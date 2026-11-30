@@ -47,6 +47,8 @@ Suggests:
     shinytest2,
     surveillance,
     gsDesign,
+    cocor,
+    MASS,
     testthat (>= 3.0.0),
     withr,
     epiR,

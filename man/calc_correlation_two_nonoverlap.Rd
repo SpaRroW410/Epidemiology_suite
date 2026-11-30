@@ -38,10 +38,11 @@ SAME sample and the two correlations share no variable -- for example, is the co
 baseline different from the correlation between two other measures at follow-up? The two Fisher z values are correlated through
 the four cross correlations r_jh, r_jm, r_kh, r_km. Steiger (1980)'s form (as implemented in the R package cocor, which is used
 only to check this function): with r_p = (r_jk + r_hm) / 2, the covariance of the two Fisher z values is
-c = \link[=(r_jh - r_p r_kh)(r_km - r_kh r_p) + (r_jm - r_jh r_p)(r_kh - r_p r_jh) + (r_jh - r_jm r_p)(r_km - r_p r_jm) +
-(r_jm - r_p r_km)(r_kh - r_km r_p)]{(r_jh - r_p r_kh)(r_km - r_kh r_p) + (r_jm - r_jh r_p)(r_kh - r_p r_jh) + (r_jh - r_jm r_p)(r_km - r_p r_jm) + (r_jm - r_p r_km)(r_kh - r_km r_p)} / \link{2 (1 - r_p^2)^2}, and Z = (z_jk - z_hm) sqrt(n - 3) / sqrt(2 - 2c).
+c = [(r_jh - r_p r_kh)(r_km - r_kh r_p) + (r_jm - r_jh r_p)(r_kh - r_p r_jh) + (r_jh - r_jm r_p)(r_km - r_p r_jm) +
+(r_jm - r_p r_km)(r_kh - r_km r_p)] / [2 (1 - r_p^2)^2], and Z = (z_jk - z_hm) sqrt(n - 3) / sqrt(2 - 2c).
 The sample size solves Z for n. The tests compare Z with cocor's Steiger statistic and the power with a simulation.
 }
 \examples{
-calc_correlation_two_nonoverlap(r_jk = 0.6, r_hm = 0.4, r_jh = 0.3, r_jm = 0.2, r_kh = 0.2, r_km = 0.3)
+calc_correlation_two_nonoverlap(r_jk = 0.6, r_hm = 0.4, r_jh = 0.3, r_jm = 0.2,
+    r_kh = 0.2, r_km = 0.3)
 }
