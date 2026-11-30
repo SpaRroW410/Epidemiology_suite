@@ -1,5 +1,10 @@
 # epidemiologysuite (development version)
 
+## Longitudinal: damped-exponential correlation (30 Nov 2026)
+
+* **Plan > Longitudinal / MMRM**, the Diggle design, can use a damped-exponential working correlation (rho to the power of the time
+  gap raised to gamma) as well as the exchangeable one. `calc_longitudinal_diggle()` gets `correlation` and `gamma`.
+
 ## Bioequivalence of highly variable drugs (30 Nov 2026)
 
 * **Plan > Equivalence (TOST)** has a new design: reference-scaled bioequivalence for a highly variable drug, with the EMA's widened

@@ -131,7 +131,7 @@ longitudinal_content <- list(
     formula_latex = paste0(
       "$$n_{\\text{per group}} = \\frac{2\\left(Z_{1-\\alpha/2} + Z_{power}\\right)^2 \\xi}{\\delta^2}, ",
       "\\quad \\xi = \\left[\\begin{pmatrix}1 & t\\end{pmatrix} V^{-1} \\begin{pmatrix}1 \\\\ t\\end{pmatrix}\\right]^{-1}_{22}$$",
-      "$$V = \\sigma^2 R, \\quad R_{jk} = \\rho \\text{ (exchangeable working correlation)}$$"
+      "$$V = \\sigma^2 R, \\quad R_{jk} = \\rho \\text{ (exchangeable)} \\ \\text{ or } \\ \\rho^{|t_j - t_k|^{\\gamma}} \\text{ (damped exponential)}$$"
     ),
     explanation = paste(
       "A second method (alongside the Liu & Liang design above) for the",
@@ -147,8 +147,13 @@ longitudinal_content <- list(
       "- **visit_times** - the time of each planned repeated measurement.",
       "- **delta** - the between-group difference in slope to detect.",
       "- **sigma2** - the marginal (residual) variance at a single visit.",
-      "- **rho** - the exchangeable working correlation between any two",
-      "  visits (0 to 1).",
+      "- **rho** - the working correlation between visits (0 to 1): for the exchangeable choice the same between any two visits; for the",
+      "  damped exponential the correlation at a time lag of one unit.",
+      "- **Working correlation** - *exchangeable*, or *damped exponential*, where the correlation between visits at times s and t is",
+      "  rho^(|t - s|^gamma): gamma = 0 gives the exchangeable correlation, gamma = 1 the usual exponential (continuous-time AR(1)),",
+      "  and a gamma between 0 and 1 a correlation that falls quickly over short gaps and then levels off. The form is as defined by",
+      "  Munoz et al. 1992 (not read here); the tests check that gamma = 0 and 1 give the two special cases and that the variance of the",
+      "  slope matches a simulation.",
       "- **alpha, power** - as elsewhere.",
       sep = "\n"
     ),

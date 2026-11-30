@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**76 open** of 363 items (287 done).
+**75 open** of 363 items (288 done).
 
 ## Waiting for the owner
 
@@ -22,7 +22,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 33 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 32 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Cross-Sectional (SVY)
 
@@ -85,7 +85,6 @@
 - [ ] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet).
 - [ ] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation).
 - [ ] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design.
-- [ ] **GEN-72** GEE marginal models, open half: the damped-exponential correlation.
 - [ ] **GEN-73** MANOVA, open half: the global test for k > 2 groups and special-effect contrasts.
 - [ ] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model.
 - [ ] **GEN-76** Multiplicity, open half: Holm's step-down as its own design (no single planning alpha; needs simulation).
