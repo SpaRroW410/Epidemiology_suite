@@ -1845,6 +1845,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Equivalence (TOST)",
        module_input_id = "tost-design", design_value = "assurance"),
 
+  list(key = "tost_scaled",
+       label = "Bioequivalence of a highly variable drug (reference-scaled: EMA ABEL or FDA RSABE)",
+       answers = paste(
+         "Answers: \"My drug is highly variable (the reference's intra-subject CV is above about 30%), so the regulator lets the",
+         "bioequivalence limits depend on that variability: how many subjects do I need in a replicate crossover study?\""
+       ),
+       outcome_type = "equivalence", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Equivalence (TOST)",
+       module_input_id = "tost-design", design_value = "scaled"),
+
   list(key = "noninferiority_means",
        label = "Non-inferiority trial, two means",
        answers = paste(
@@ -2586,7 +2596,7 @@ study_design_families <- list(
        hint = "Pilot/feasibility studies, Phase II designs, crossover, equivalence, non-inferiority, and group-sequential (interim-monitoring) testing.",
        catalog_keys = c("pilot_feasibility", "simon_two_stage", "crossover_2x2",
                          "tost_means", "tost_proportions", "tost_bioequivalence",
-                         "tost_assurance",
+                         "tost_assurance", "tost_scaled",
                          "noninferiority_means", "noninferiority_proportions",
                          "noninferiority_or", "noninferiority_hr",
                          "group_sequential_normal", "group_sequential_binary",
@@ -2775,7 +2785,7 @@ test_families <- list(
   list(id = "equivalence_noninferiority", label = "Equivalence / Non-Inferiority Test Forms",
        hint = "Two one-sided tests (TOST) for equivalence (incl. expected-power/assurance bioequivalence), non-inferiority margins, and crossover designs.",
        catalog_keys = c("tost_means", "tost_proportions", "tost_bioequivalence",
-                         "tost_assurance",
+                         "tost_assurance", "tost_scaled",
                          "noninferiority_means", "noninferiority_proportions",
                          "noninferiority_or", "noninferiority_hr", "crossover_2x2")),
   list(id = "nonparametric_tests", label = "Nonparametric Tests",

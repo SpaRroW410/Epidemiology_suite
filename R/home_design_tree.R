@@ -650,7 +650,8 @@ design_nodes <- list(
     question = "How should the bioequivalence study be powered?",
     options = list(
       list(label = "Power at an assumed true ratio and CV (standard)", next_id = "term_bioequivalence"),
-      list(label = "Expected power averaged over uncertainty in the CV/ratio (assurance)", next_id = "term_be_assurance")
+      list(label = "Expected power averaged over uncertainty in the CV/ratio (assurance)", next_id = "term_be_assurance"),
+      list(label = "A highly variable drug (reference CV above about 30%), with limits scaled to the reference's variability (replicate design)", next_id = "term_be_scaled")
     )
   ),
 
@@ -1046,6 +1047,7 @@ design_nodes <- list(
   term_tost_proportions = .term("term_tost_proportions", "Equivalence of two proportions (TOST)", "tost_proportions"),
   term_bioequivalence = .term("term_bioequivalence", "Bioequivalence crossover (TOST)", "tost_bioequivalence"),
   term_be_assurance = .term("term_be_assurance", "Bioequivalence crossover, expected power (assurance)", "tost_assurance"),
+  term_be_scaled = .term("term_be_scaled", "Bioequivalence of a highly variable drug (reference-scaled)", "tost_scaled"),
   term_noninferiority_means = .term("term_noninferiority_means", "Non-inferiority trial, two means", "noninferiority_means"),
   term_noninferiority_proportions = .term("term_noninferiority_proportions", "Non-inferiority trial, two proportions", "noninferiority_proportions"),
   term_noninferiority_or = .term("term_noninferiority_or", "Non-inferiority trial, odds ratio", "noninferiority_or"),

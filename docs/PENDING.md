@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**77 open** of 363 items (286 done).
+**76 open** of 363 items (287 done).
 
 ## Waiting for the owner
 
@@ -22,7 +22,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 34 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 33 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Cross-Sectional (SVY)
 
@@ -43,8 +43,6 @@
   only (no futility).
 - [ ] **TRIAL-31** **[blocked]** Non-inferiority, open half: a true relative-risk-scale margin (`TrialSize::RelativeRisk.NIS()` is
   odds-ratio based, so it ships as the OR design). *Unblock:* a verified RR-scale source.
-- [ ] **TRIAL-32** Bioequivalence, open half: reference-scaled designs for highly variable drugs (RSABE / ABEL); simulation-based in
-  `PowerTOST`, not wired in.
 
 ### Plan, Trials and Experiments: Several Measurements per Patient (UNIT)
 

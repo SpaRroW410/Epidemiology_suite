@@ -162,6 +162,53 @@ tost_content <- list(
     backend = "PowerTOST::sampleN.TOST(logscale = TRUE, design = \"2x2\"/\"2x2x4\"/\"2x3x3\") logic, transcribed (calc_closed_forms_tost.R; equal to the package over grids)"
   ),
 
+  scaled = list(
+    title = "Bioequivalence of a Highly Variable Drug (Reference-Scaled: EMA ABEL, FDA RSABE)",
+    formula_latex = paste0(
+      "$$\\text{ABEL: } \\ [\\,-0.76\\,s_{wR},\\ +0.76\\,s_{wR}\\,] \\text{ for } 30\\% < CV_{wR} \\le 50\\% ",
+      "\\ (\\text{capped at } CV_{wR} = 50\\%), \\quad s_{wR}^2 = \\ln(1 + CV_{wR}^2)$$",
+      "$$\\text{RSABE: } \\ (\\hat\\mu_T - \\hat\\mu_R)^2 - \\theta\\, \\hat s_{wR}^2 \\le 0 \\text{ (95\\% upper bound)}, \\quad ",
+      "\\theta = \\left(\\frac{\\ln 1.25}{0.25}\\right)^2$$"
+    ),
+    explanation = paste(
+      "For a **highly variable drug** (an intra-subject CV of the reference above about 30%) the usual 80-125% limits make bioequivalence",
+      "very hard to show, so regulators let the limits depend on the reference's own variability. You then need a **replicate design**,",
+      "in which each subject takes the reference at least twice, to estimate it.",
+      "",
+      "- **EMA (ABEL)**: at a reference CV up to 30% the limits are 80-125%; above that they widen with the reference's standard",
+      "  deviation (limit = exp(0.76 x s_wR)), up to 69.84-143.19% at a CV of 50% and above. The 90% confidence interval must lie",
+      "  inside them, and the point estimate inside 80-125%.",
+      "- **FDA (RSABE)**: above a reference CV of 30% the 95% upper bound of (mu_T - mu_R)^2 - theta s_wR^2 must be at most zero, and the",
+      "  point estimate must lie inside 80-125%. At or below 30% the usual 90% interval test applies.",
+      "- **Designs**: 2x2x4 (four periods, two sequences), 2x3x3 (partial replicate: reference twice, test once) and 2x2x3.",
+      "- **Intra-subject CV**: of the test and, if different, of the reference (the scaling uses the reference's). **theta0** is the",
+      "  assumed true ratio (a ratio of 0.90 is the usual planning value for a highly variable drug).",
+      "",
+      "There is no closed form for the power. It is **simulated** (100,000 studies per step, from the distribution of each study's",
+      "summary statistics) and the sample size is the smallest balanced number reaching the target. With the same seed the result",
+      "is the same every time; a different seed can move the sample size by one balanced step.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "CV 40%, true ratio 0.90, four-period replicate (2x2x4), EMA, power 80% -> **30 subjects** (15 per sequence), simulated power",
+      "0.8066; the limits at this reference CV are 74.6-134.0%. FDA RSABE with the same inputs needs **24**. Every simulated power",
+      "equals PowerTOST's for the same seed, and 60 of 60 sample sizes (both methods, three designs, five CVs, two ratios) equal",
+      "PowerTOST's (tests).",
+      sep = "\n"
+    ),
+    citation = paste(
+      "European Medicines Agency. Guideline on the investigation of bioequivalence (CPMP/EWP/QWP/1401/98 Rev. 1), 2010 (the ABEL",
+      "rules; not read here -- the constants 0.76, 30% and 50% are as coded in PowerTOST).",
+      "",
+      "US FDA. Guidance on progesterone (reference-scaled average bioequivalence), and Haidar SH et al. Pharm Res 2008;25:237-241",
+      "(RSABE; not read here).",
+      "",
+      "Simulation transcribed from the source of PowerTOST 1.5.7 (Labes D, Schuetz H, Lang B. PowerTOST: Power and Sample Size for",
+      "(Bio)Equivalence Studies. R package), which I read in full; PowerTOST is used only to check, not at run time."
+    ),
+    backend = "base R simulation of the study statistics, transcribed from PowerTOST (power.scABEL / power.RSABE); equal to the package for the same seed"
+  ),
+
   assurance = list(
     title = "Bioequivalence Crossover, Expected Power (Assurance)",
     formula_latex = paste0(

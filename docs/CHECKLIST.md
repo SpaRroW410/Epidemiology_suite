@@ -25,7 +25,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 225 designs of the app's catalog are built (17 Nov 2026); the open items are designs not built yet, or the open half of a built one.
+All 226 designs of the app's catalog are built (17 Nov 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -143,8 +143,11 @@ The guide's end points for designs not built yet are tested to be listed here (`
   meta-analyses, both adjustments) the tests reproduce to within the rounding of its printed percentages.
 - [ ] **TRIAL-31** **[blocked]** Non-inferiority, open half: a true relative-risk-scale margin (`TrialSize::RelativeRisk.NIS()` is
   odds-ratio based, so it ships as the OR design). *Unblock:* a verified RR-scale source.
-- [ ] **TRIAL-32** Bioequivalence, open half: reference-scaled designs for highly variable drugs (RSABE / ABEL); simulation-based in
-  `PowerTOST`, not wired in.
+- [x] **TRIAL-32** Bioequivalence, reference-scaled designs for highly variable drugs: EMA widened limits (ABEL) and FDA RSABE, for the
+  replicate designs 2x2x4, 2x3x3 and 2x2x3. Built 30 Nov 2026 as a simulation transcribed from the source of PowerTOST 1.5.7 (read in
+  full), which is used only to check: with the same seed the power is identical, and 60 of 60 sample sizes (both methods, three designs,
+  five CVs, two ratios) equal `sampleN.scABEL()` / `sampleN.RSABE()`. Open: other regulators (Health Canada, GCC), the narrow-therapeutic-
+  index limits, the guidance texts themselves (not read; constants as coded in PowerTOST).
 ### Plan, Trials and Experiments: Several Measurements per Patient (UNIT)
 
 - [x] **UNIT-01** Several units per patient (eyes, lesions, patches), same treatment in all of a patient's units -- two means -- Donner &

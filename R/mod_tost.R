@@ -24,7 +24,8 @@ mod_tost_ui <- function(id) {
           "Two means" = "means",
           "Two proportions" = "proportions",
           "Bioequivalence crossover" = "bioequivalence",
-          "Bioequivalence crossover, expected power (assurance)" = "assurance"
+          "Bioequivalence crossover, expected power (assurance)" = "assurance",
+          "Bioequivalence, highly variable drug (reference-scaled: EMA ABEL or FDA RSABE)" = "scaled"
         )
       ),
       conditionalPanel(
@@ -78,6 +79,24 @@ mod_tost_ui <- function(id) {
           "2x3x3 (partial replicate)" = "2x3x3"
         ))
       ),
+      conditionalPanel(
+        condition = design_is("scaled"),
+        radioButtons(ns("method_sc"), "Regulator and method", choices = c("EMA: widened limits (ABEL)" = "abel", "FDA: reference-scaled (RSABE)" = "rsabe"),
+                     selected = "abel"),
+        numericInput(ns("cv_sc"), "Intra-subject CV (log scale, e.g. 0.4 for 40%)", value = 0.4, min = 0.001, step = 0.01),
+        numericInput(ns("cvref_sc"), "Intra-subject CV of the reference, if different (leave empty to use the same)", value = NA, min = 0.001, step = 0.01),
+        numericInput(ns("theta0_sc"), "Assumed true test/reference ratio (theta0)", value = 0.9, min = 0.001, step = 0.01),
+        numericInput(ns("power_sc"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        selectInput(ns("design_sc"), "Replicate design", choices = c(
+          "2x2x4 (four-period full replicate)" = "2x2x4",
+          "2x3x3 (partial replicate)" = "2x3x3",
+          "2x2x3 (three-period full replicate)" = "2x2x3"
+        )),
+        advanced_options_ui(ns, id = "adv_sc",
+          numericInput(ns("alpha_sc"), "Significance level, one-sided (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
+          numericInput(ns("nsims_sc"), "Simulated studies per step", value = 1e5, min = 1000, max = 1e6, step = 10000),
+          numericInput(ns("seed_sc"), "Random seed", value = 123456, step = 1))
+      ),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -109,7 +128,13 @@ mod_tost_ui <- function(id) {
       render_formula_block(tost_content$assurance$formula_latex),
       shiny::markdown(tost_content$assurance$explanation),
       h5("Worked example"),
-      shiny::markdown(tost_content$assurance$worked_example)
+      shiny::markdown(tost_content$assurance$worked_example),
+      hr(),
+      h4(tost_content$scaled$title),
+      render_formula_block(tost_content$scaled$formula_latex),
+      shiny::markdown(tost_content$scaled$explanation),
+      h5("Worked example"),
+      shiny::markdown(tost_content$scaled$worked_example)
     ),
     tabPanel(
       "Reference",
@@ -128,7 +153,11 @@ mod_tost_ui <- function(id) {
       hr(),
       h4(tost_content$assurance$title),
       p(strong("Citation: "), tost_content$assurance$citation),
-      p(strong("Implemented via: "), code(tost_content$assurance$backend))
+      p(strong("Implemented via: "), code(tost_content$assurance$backend)),
+      hr(),
+      h4(tost_content$scaled$title),
+      p(strong("Citation: "), tost_content$scaled$citation),
+      p(strong("Implemented via: "), code(tost_content$scaled$backend))
     )
   )
 }
@@ -165,6 +194,16 @@ mod_tost_server <- function(id) {
             cv = input$cv_be, theta0 = input$theta0_be, theta1 = input$theta1_be,
             theta2 = input$theta2_be, alpha = input$alpha_be, power = input$power_be,
             design = input$design_be
+          )),
+          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        )
+      } else if (input$design == "scaled") {
+        req(input$method_sc, input$cv_sc, input$theta0_sc, input$power_sc, input$design_sc, input$alpha_sc, input$nsims_sc, input$seed_sc)
+        tryCatch(
+          list(ok = TRUE, value = calc_scaled_be(
+            method = input$method_sc, cv = input$cv_sc, cv_ref = if (is.na(input$cvref_sc)) NULL else input$cvref_sc,
+            theta0 = input$theta0_sc, design = input$design_sc, alpha = input$alpha_sc, power = input$power_sc,
+            nsims = input$nsims_sc, seed = input$seed_sc
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         )
@@ -205,6 +244,14 @@ mod_tost_server <- function(id) {
         tagList(
           p(strong("Required total sample size: "), v$n_total),
           p(sprintf("Achieved power at this n: %.4f", v$achieved_power))
+        )
+      } else if (input$design == "scaled") {
+        tagList(
+          p(strong("Required total sample size: "), v$n_total),
+          p(sprintf("Per sequence: %s", paste(v$n_per_sequence, collapse = " / "))),
+          p(sprintf("Simulated power at this n: %.4f (%s studies)", v$achieved_power, format(v$inputs$nsims, big.mark = ","))),
+          if (!is.null(v$limits)) p(sprintf("EMA limits at this reference CV: %.2f%% to %.2f%%", 100 * v$limits[1], 100 * v$limits[2])),
+          p(class = "text-muted", "The power is a simulation: a different seed can move it, and the sample size by one step, around the target.")
         )
       } else {
         tagList(
@@ -251,6 +298,8 @@ mod_tost_server <- function(id) {
                         label = "theta0 (assumed true test/reference ratio)"),
           power = list(param = "power", values = curve_range_power())
         )
+      } else if (input$design == "scaled") {
+        NULL    # no power curve: every point is a simulation and a search over n
       } else {
         req(input$cv_as, input$prior_n_as, input$theta0_as, input$theta1_as, input$theta2_as,
             input$alpha_as, input$power_as, input$design_as)
