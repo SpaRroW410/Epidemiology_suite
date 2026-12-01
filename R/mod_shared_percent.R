@@ -29,12 +29,14 @@ pct_input <- function(id, label, value, min = 0, max = 1, step = 0.01, hint = NU
 }
 
 # The fraction behind a percent field; NULL while it is empty, and a validation message (no result) while a value under 1 has not
-# been confirmed. `input` is the module's input; `id` the field's id inside the module.
-pct_value <- function(input, id) {
+# been confirmed. `input` is the module's input; `id` the field's id inside the module. quiet = TRUE gives NULL instead of the
+# message (for side lines such as the precision line, so the question is shown once, in the result).
+pct_value <- function(input, id, quiet = FALSE) {
   x <- input[[id]]
   if (is.null(x) || length(x) != 1 || is.na(x)) return(NULL)
   if (x > 0 && x < 1 && !isTRUE(all.equal(input[[paste0(id, "_keep")]], x))) {
-    validate(need(FALSE, sprintf("Did you mean %s%%? This field is in percent: %s means %s%%. Choose one above the field.",
+    if (quiet) return(NULL)
+    validate(need(FALSE, sprintf("Did you mean %s%%? This field is in percent: %s means %s%%. Use one of the two buttons under the field.",
                                  format(100 * x, trim = TRUE), format(x, trim = TRUE), format(x, trim = TRUE))))
   }
   x / 100
@@ -255,3 +257,14 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
 # A calc_*() error shown on a page whose proportions are typed in percent: "must sum to 1" also says "(100%)". Only that phrase is
 # touched (proportions are the only inputs that sum to 1); the calc_*() messages themselves are unchanged.
 .ui_message <- function(msg) gsub("sum to 1(?![0-9]|\\.[0-9])", "sum to 1 (100%)", msg, perl = TRUE)
+
+# The precision line under a proportion's inputs, in percent (the fraction version, precision_equivalents_text(), is kept for the
+# calculators whose inputs are not proportions). Same arithmetic: d = the absolute half-width, eps = d / p.
+precision_equivalents_pct <- function(estimate, value, error, conf_level, label = "p") {
+  ok <- function(x) is.numeric(x) && length(x) == 1 && !is.na(x) && is.finite(x)
+  if (!ok(estimate) || !ok(value) || !ok(conf_level) || value <= 0 || estimate == 0) return(NULL)
+  d <- .prec_absolute(estimate, value, error)
+  pc <- function(x) paste0(.prec_fmt(100 * x), "%")
+  sprintf("Absolute +/- %s percentage points = relative +/- %s of %s = %s: the %s interval aimed for is about %s to %s.",
+          .prec_fmt(100 * d), .prec_pct(d / abs(estimate)), label, pc(estimate), .prec_pct(conf_level), pc(estimate - d), pc(estimate + d))
+}

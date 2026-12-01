@@ -108,7 +108,8 @@ test_that("the CSV and JSON keep the exact fraction and carry a units note; the 
   expect_match(ss_result_to_json(v), '"inputs.p":0.3', fixed = TRUE)
   expect_match(format_justification("x", v, "c", display = .percent_display("proportion", v$inputs)), "p = 30%, d = 5 percentage points", fixed = TRUE)
   expect_equal(.percent_display("means", list(nonresponse = 0.1, sd = 15)), list(nonresponse = "10%"))
-  expect_equal(.percent_display("logrank", list(alpha = 0.05)), list())   # not converted yet: unchanged
+  expect_equal(.percent_display("logrank", list(alpha = 0.05)), list(alpha = "5%"))
+  expect_equal(.percent_display("qualitative", list(alpha = 0.05)), list())   # no percent fields: unchanged
   expect_match(.pct_units_note, "0.05 = 5%", fixed = TRUE)
 })
 
@@ -137,5 +138,21 @@ test_that("Batch A calculators: percent fields reach calc_*() as fractions (a fe
     session$setInputs(design = "kappa", kappa = 0.6, raters = "2", n_category = "2", conf_width_kappa = 0.2, conf_level_kappa = "95",
                       prop_1 = 30, prop_2 = 70)
     expect_equal(result()$value$n, calc_kappa(kappa = 0.6, n_category = 2, raters = 2, props = c(0.3, 0.7), conf_width = 0.2)$n)
+  })
+})
+
+test_that("the precision line under a proportion's inputs is in percent, with the same arithmetic as the fraction version", {
+  expect_equal(precision_equivalents_pct(0.5, 0.05, "absolute", 0.95),
+               "Absolute +/- 5 percentage points = relative +/- 10% of p = 50%: the 95% interval aimed for is about 45% to 55%.")
+  expect_match(precision_equivalents_pct(0.2, 0.1, "relative", 0.95, "sensitivity"), "\\+/- 2 percentage points .* 18% to 22%")
+  expect_match(precision_equivalents_text(0.2, 0.1, "relative", 0.95, "proportion"), "0.18 to 0.22")   # unchanged
+  expect_null(precision_equivalents_pct(NA, 0.05, "absolute", 0.95))
+})
+
+test_that("pct_value(quiet = TRUE) gives NULL, not the question, for an unconfirmed value under 1", {
+  shiny::testServer(function(input, output, session) NULL, {
+    session$setInputs(a = 0.05)
+    expect_null(pct_value(input, "a", quiet = TRUE))
+    session$setInputs(a = 5); expect_equal(pct_value(input, "a", quiet = TRUE), 0.05)
   })
 })

@@ -131,7 +131,13 @@ if (sys.nframe() == 0L && length(commandArgs(TRUE)) >= 2) {
   suppressMessages(library(shiny))
   ids <- if (length(a) >= 4) strsplit(a[4], ",")[[1]] else NULL
   mods <- if (is.null(ids)) module_registry() else Filter(function(m) m$id %in% ids, module_registry())
-  tab <- percent_parity_table(mods, extended = identical(a[3], "extended"))
-  utils::write.csv(tab, a[2], row.names = FALSE)
-  cat(nrow(tab), "rows,", length(unique(tab$module)), "modules\n")
+  # one calculator at a time, appended as it is done (a long extended run that is stopped keeps what it has)
+  if (file.exists(a[2])) file.remove(a[2])
+  n <- 0
+  for (m in mods) {
+    tab <- percent_parity_table(list(m), extended = identical(a[3], "extended"))
+    utils::write.table(tab, a[2], sep = ",", row.names = FALSE, col.names = n == 0, append = n > 0, qmethod = "double")
+    n <- n + nrow(tab)
+  }
+  cat(n, "rows,", length(mods), "modules\n")
 }

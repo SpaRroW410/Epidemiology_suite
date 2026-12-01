@@ -13,7 +13,7 @@ Status: plan given by the owner on 1 Dec 2026; recorded here before any work sta
 | 3 | Where the Home extras go (Browse all calculators, Glossary, Formulas & LaTeX, "Three versions"): a Help / More menu in the navbar, or a labelled section lower on Home. |
 | 4 | The non-design routes of the guide's first step: (a) a short "Type of task" first step, or (b) routed from the Home tiles. |
 | 5 | Approval of the Proportions pilot of the two-column layout before it is rolled out. |
-| 6 | Should alpha and power also be shown in percent? Then the list of other modules with proportion-type inputs, for batch conversion. |
+| 6 | Should alpha and power also be shown in percent? Then the list of other modules with proportion-type inputs, for batch conversion. Answered 1 Dec 2026: yes, with the unit stated in bold on every field. |
 | 9 | Case-control 2x2: show the risk ratio as "not estimable from case-control sampling" instead of a number (today it may be shown). Ratios to 2 significant figures, or 3 when below 10? |
 
 ## Part A: Rules for the whole job
@@ -228,7 +228,46 @@ Formula / Help / Reference was not added (the three tabs fit in one row). Screen
   calls in all; counts, means, SDs, alpha and power stay as they are unless the owner decides otherwise). Ask whether alpha and power
   should also be in percent.
 
-Done: --
+Done 1 Dec 2026 (owner: alpha and power in percent too, "mention this in bold and specifically"). Shared layer, new
+`R/mod_shared_percent.R`: `pct_input()` shows a field in percent and states the unit in bold in its label ("in percent (%)", "in
+percentage points", or for a margin with an absolute / relative switch "in percentage points (absolute) or in percent of the
+estimate (relative)"); `pct_value()` hands the server code the fraction, NULL while the field is empty, and while a value under 1 has
+not been confirmed a validation message instead of a result ("Did you mean 5%?"; the field shows the same question with "Use 5%"
+and "Keep 0.05%" buttons). `conf_choice_input()` (90 / 95 / 99 % / Other) and `margin_choice_input()` (+/-3 / 5 / 10 points / Other,
+the absolute / relative switch kept). No default value of any calculator is under 1%, so the guard never fires on a default.
+
+- Pilot (commit c6ca554): Proportions and the shared non-response field (`nonresponse_input()`, used by Means, Cluster, Rate,
+  Diagnostic). Batches A to E (commits e9ea75a and 972eecc): every other calculator with proportion-type inputs. Converted to
+  percent: proportions, risks, prevalences, sensitivities and specificities, response and event probabilities, allocation shares,
+  category and cell proportions (also those the page builds itself: kappa categories, contrast shares, strata, goodness-of-fit and
+  contingency cells, ordinal categories), attrition and non-response, vaccine efficacy and coverage, FDR level, I-squared,
+  bioequivalence CVs, alpha, beta, power and target conditional power; confidence levels as the 90 / 95 / 99 / Other control,
+  including the confidence level of the Analyze tools. Margins and differences of proportions (TOST and non-inferiority margins,
+  risk differences, the precision of PPV / NPV) are in percentage points. Attrition already took percentages; it now states the
+  unit in bold. The Effect Size converters' list of null / alternative proportions is typed in percent ("25, 25, 25, 25"); a list
+  that sums to 1 is refused with a request for percentages rather than divided silently.
+- Kept as decimals, on purpose: correlation-type and model coefficients (ICC, rho, R-squared, eta-squared, kappa, Cronbach's alpha,
+  AUC and C-statistic, shrinkage, nonsphericity epsilon, the CRT coefficient of variation k, the slope ICC), the Noether
+  probabilities of the nonparametric tests (effect-size parameters defined by their formulas, e.g. tau = 2 p1 - 1), the ROC false
+  positive rate bounds of a partial AUC, the information fraction and boundary shape of group sequential designs, the ITS share of
+  time points before the interruption, the competing-risks ratio rr, and the relative precision of a mean (Means: in absolute mode
+  the same field is in the outcome's units).
+- Display: the Studies entry, the protocol paragraph (and so the .docx), the power / sensitivity curves (axis in % or percentage
+  points) show percentages; the CSV and JSON keep the exact fractions with a `units_note`. Which `calc_*()` argument is in percent is
+  listed once per calculator (`.percent_input_specs`, with "switch" margins and conditional cases such as TSA's effect `mc`, a risk
+  difference only when the outcome is RD). Studies saved before the change keep their stored strings and still open and export.
+- Links between calculators (`mod_shared_link.R`): each pre-filled value is scaled by the factor between the two fields (x 100 or
+  / 100), read from the pages themselves (`data-pct-for` on every percent field), so no list has to be kept by hand; today every
+  linked proportion is in percent on both sides (factor 1) and the test checks each entry. `mod_randomization.R` and
+  `mod_survey_selection.R` only update their random seed: nothing to change.
+- `calc_*()` functions are unchanged. Their message "must sum to 1" is shown as "must sum to 1 (100%)" on the pages
+  (`.ui_message()`), as the fields now sum to 100.
+- Tests: `test-percent_inputs.R` (equality: 385, 428, 146 and the other Proportions cases, diagnostic and kappa cases, the guard,
+  old Studies entries, CSV / JSON / display, the switch and conditional units); `test-effect_links.R` (scaling of every link);
+  `test-percent_parity.R`: every calculator, design by design, on its default inputs, gives the same numbers as before the change
+  (2240 numbers in 64 calculators, reference table `tests/testthat/fixtures/percent_parity.csv` built by
+  `tools/ui-audit/percent_parity.R` from commit 8fc4281). The same tool's extended mode, which also tries every other choice of every
+  radio group and drop-down one at a time, was run once per batch against the old code: no difference.
 
 ### Phase 7: Source of the anticipated value (UI-25)
 

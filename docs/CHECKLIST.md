@@ -623,11 +623,13 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   kept; on phones a result bar above the bottom navigation. Proportions first, shown to the owner, then batches by sidebar group.
   Supersedes UI-14. Done 1 Dec 2026: pilot approved; 52 calculators converted; 0 test failures, axe clean.
   Open: label hints and statements beyond Proportions.
-- [ ] **UI-24** **[next]** UI redesign phase 6 (highest risk): percentage inputs through a shared `pct_input()` converting only at the
+- [x] **UI-24** UI redesign phase 6 (highest risk): percentage inputs through a shared `pct_input()` converting only at the
   module boundary (`calc_*` still gets fractions); confidence level and margin as segmented controls; a "Did you mean 5%?" guard;
   cross-calculator links multiplied by 100 where they target a percent input, each tested; Studies, protocol text, .docx, CSV and
   JSON consistent, older Studies still open; equality tests against the old results (e.g. 385). Owner decision: alpha and power in
-  percent too? Then the remaining modules in batches.
+  percent too? Then the remaining modules in batches. Done 1 Dec 2026: owner said yes to alpha and power, unit in bold on every
+  field; every calculator with proportion-type inputs converted (list and the coefficients kept as decimals in
+  `docs/ui_teal_plan.md`); parity test: 2240 default results unchanged.
 - [ ] **UI-25** **[next]** UI redesign phase 7: an optional "Source of estimate" field under the anticipated proportion, carried into the
   protocol paragraph, the Studies entry and the .docx (the paragraph unchanged when empty).
 - [ ] **UI-26** **[next]** UI redesign phase 8: Proportions sensitivity table, 3 prevalences x 3 margins at the chosen confidence level,

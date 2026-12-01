@@ -158,8 +158,8 @@ mod_proportion_server <- function(id) {
     precision_error <- reactive(if (identical(input$error_precision, "relative")) "relative" else "absolute")
     precision_value <- reactive(if (precision_error() == "relative") pv("eps_precision") else margin_choice_value(input, "d_choice", "d_precision"))
     output$precision_equiv <- renderUI({
-      precision_equivalents_ui(precision_equivalents_text(pv("p_precision"), precision_value(), precision_error(),
-                                                          conf(), "proportion", "p"))
+      precision_equivalents_ui(tryCatch(precision_equivalents_pct(pct_value(input, "p_precision", quiet = TRUE), precision_value(), precision_error(), conf(), "p"),
+                                         shiny.silent.error = function(e) NULL, error = function(e) NULL))
     })
 
     result <- reactive({

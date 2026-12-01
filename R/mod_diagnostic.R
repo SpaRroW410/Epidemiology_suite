@@ -201,8 +201,10 @@ mod_diagnostic_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     dx_error <- reactive(if (identical(input$error_precision, "relative")) "relative" else "absolute")
     output$precision_equiv <- renderUI({
-      a <- precision_equivalents_text(pct_value(input, "sens"), pct_value(input, "prec_sens"), dx_error(), conf_choice_value(input, "conf_level"), "proportion", "sensitivity")
-      b <- precision_equivalents_text(pct_value(input, "spec"), pct_value(input, "prec_spec"), dx_error(), conf_choice_value(input, "conf_level"), "proportion", "specificity")
+      q <- function(id) pct_value(input, id, quiet = TRUE)
+      cl <- tryCatch(conf_choice_value(input, "conf_level"), error = function(e) NULL)
+      a <- precision_equivalents_pct(q("sens"), q("prec_sens"), dx_error(), cl, "sensitivity")
+      b <- precision_equivalents_pct(q("spec"), q("prec_spec"), dx_error(), cl, "specificity")
       tagList(precision_equivalents_ui(a), precision_equivalents_ui(b))
     })
 

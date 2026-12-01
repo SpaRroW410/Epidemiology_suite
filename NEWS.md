@@ -29,6 +29,13 @@
   reference, and the folded Export and curves. On a phone the result is a bar above the bottom navigation with "Details".
   Proportions also writes out the non-response adjustment (385 / 0.90 = 428) and states the result in one sentence. 52
   calculators use it; the converters, lists, guidance pages and the Analyze tools keep their layout for now.
+* Phase 6, percentages: proportions, prevalences, risks, sensitivities and specificities, non-response, alpha, power and the
+  confidence level are now typed in percent (50, not 0.5) in every calculator, and each such field says so in bold ("in percent
+  (%)", or "in percentage points" for margins and differences). The confidence level is a 90 / 95 / 99 % / Other choice, and the
+  margin of a proportion a +/-3 / 5 / 10 / Other choice. A value under 1 typed into a percent field (0.05) is not computed: the
+  field asks "Did you mean 5%?" and offers both readings. Studies, the protocol text, the Word file and the curves show
+  percentages; CSV and JSON keep the exact fractions and say so. Coefficients (ICC, correlations, R-squared, kappa, AUC) stay
+  decimals. Results are unchanged: a test runs every calculator on its defaults and compares 2240 numbers with those before.
 
 ## Verification on every calculator (1 Dec 2026)
 

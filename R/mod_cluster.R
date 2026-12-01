@@ -210,8 +210,8 @@ mod_cluster_ui <- function(id) {
 mod_cluster_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     output$precision_equiv_survey <- renderUI({
-      precision_equivalents_ui(precision_equivalents_text(pct_value(input, "p_survey"), pct_value(input, "epsilon_survey"), input$error_survey,
-                                                          conf_choice_value(input, "conf_level_survey"), "proportion", "p"))
+      precision_equivalents_ui(precision_equivalents_pct(pct_value(input, "p_survey", quiet = TRUE), pct_value(input, "epsilon_survey", quiet = TRUE), input$error_survey,
+                                                         conf_choice_value(input, "conf_level_survey"), "p"))
     })
     result <- reactive({
       req(input$design)
