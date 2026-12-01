@@ -84,7 +84,8 @@ mod_analyze_outbreak_ui <- function(id) {
       h4("Citations"),
       p(analyze_outbreak_content$attack$citation),
       hr(),
-      p(strong("Implemented via: "), code(analyze_outbreak_content$attack$backend))
+      p(strong("Implemented via: "), code(analyze_outbreak_content$attack$backend)),
+      verification_ui("analyze_outbreak")
     )
   )
 }

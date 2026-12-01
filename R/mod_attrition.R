@@ -100,7 +100,8 @@ mod_attrition_ui <- function(id) {
       hr(),
       h4(attrition_content$noncompliance$title),
       p(strong("Basis: "), attrition_content$noncompliance$citation),
-      p(strong("Implemented via: "), code(attrition_content$noncompliance$backend))
+      p(strong("Implemented via: "), code(attrition_content$noncompliance$backend)),
+      verification_ui("attrition")
     )
   )
 }

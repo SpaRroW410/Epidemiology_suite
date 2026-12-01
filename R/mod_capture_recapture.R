@@ -45,7 +45,8 @@ mod_capture_recapture_ui <- function(id) {
       br(),
       h4(capture_recapture_content$chapman_precision$title),
       p(strong("Citation: "), capture_recapture_content$chapman_precision$citation),
-      p(strong("Implemented via: "), code(capture_recapture_content$chapman_precision$backend))
+      p(strong("Implemented via: "), code(capture_recapture_content$chapman_precision$backend)),
+      verification_ui("capture_recapture")
     )
   )
 }

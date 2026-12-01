@@ -44,7 +44,8 @@ mod_rmst_ui <- function(id) {
       br(),
       h4(rmst_content$comparison$title),
       p(strong("Citation: "), rmst_content$comparison$citation),
-      p(strong("Implemented via: "), code(rmst_content$comparison$backend))
+      p(strong("Implemented via: "), code(rmst_content$comparison$backend)),
+      verification_ui("rmst")
     )
   )
 }

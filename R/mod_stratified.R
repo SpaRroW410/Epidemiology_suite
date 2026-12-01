@@ -43,7 +43,8 @@ mod_stratified_ui <- function(id) {
       br(),
       h4(stratified_content$stratified$title),
       p(strong("Citation: "), stratified_content$stratified$citation),
-      p(strong("Implemented via: "), code(stratified_content$stratified$backend))
+      p(strong("Implemented via: "), code(stratified_content$stratified$backend)),
+      verification_ui("stratified")
     )
   )
 }

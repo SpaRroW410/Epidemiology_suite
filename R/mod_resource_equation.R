@@ -54,7 +54,8 @@ mod_resource_equation_ui <- function(id) {
       br(),
       h4(resource_equation_content$size$title),
       p(strong("Citation: "), resource_equation_content$size$citation),
-      p(strong("Implemented via: "), code(resource_equation_content$size$backend))
+      p(strong("Implemented via: "), code(resource_equation_content$size$backend)),
+      verification_ui("resource_equation")
     )
   )
 }

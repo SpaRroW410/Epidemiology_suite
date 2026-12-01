@@ -63,7 +63,8 @@ mod_multilevel_ui <- function(id) {
       "Reference",
       br(),
       p(strong("Citation: "), multilevel_content$shared$citation),
-      p(strong("Implemented via: "), code(multilevel_content$two_level$backend))
+      p(strong("Implemented via: "), code(multilevel_content$two_level$backend)),
+      verification_ui("multilevel")
     )
   )
 }

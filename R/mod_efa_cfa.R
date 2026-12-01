@@ -100,7 +100,8 @@ mod_efa_cfa_ui <- function(id) {
       hr(),
       h4(efa_cfa_content$irt_calibration$title),
       p(strong("Citation: "), efa_cfa_content$irt_calibration$citation),
-      p(strong("Implemented via: "), code(efa_cfa_content$irt_calibration$backend))
+      p(strong("Implemented via: "), code(efa_cfa_content$irt_calibration$backend)),
+      verification_ui("efa_cfa")
     )
   )
 }

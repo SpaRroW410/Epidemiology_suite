@@ -50,7 +50,7 @@ mod_analyze_meta_ui <- function(id) {
       export_controls_ui(ns)
     ),
     tabPanel("Formula / Help", br(), help_block("ratio"), hr(), help_block("difference")),
-    tabPanel("Reference", br(), ref_block("ratio"), hr(), ref_block("difference"))
+    tabPanel("Reference", br(), ref_block("ratio"), hr(), ref_block("difference"), verification_ui("analyze_meta"))
   )
 }
 

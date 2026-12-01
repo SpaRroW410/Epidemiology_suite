@@ -1443,6 +1443,26 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Cluster / Design Effect",
        module_input_id = "cluster-design", design_value = "pps_optimal"),
 
+  list(key = "crt_icc",
+       label = "Cluster randomised trial, two arms: clusters per arm from the ICC (continuous or binary outcome)",
+       answers = paste(
+         "Answers: \"We randomise whole villages, schools or clinics to two arms -- how many clusters per arm do we need, given the",
+         "cluster size and the intracluster correlation (and how much the cluster sizes vary)?\""
+       ),
+       outcome_type = "cluster", groups = "2", dependency = "independent", reference_based = NA,
+       built = TRUE, nav_target = "Cluster Randomised Trial",
+       module_input_id = "crt-measure", design_value = "icc"),
+
+  list(key = "crt_k",
+       label = "Cluster randomised trial, two arms: clusters per arm from the between-cluster coefficient of variation k (means, proportions or rates)",
+       answers = paste(
+         "Answers: \"How many clusters per arm for a cluster randomised trial when I know how much the cluster means, proportions or",
+         "rates vary between clusters (k), for example a trial counting events per person-year (Hayes and Bennett)?\""
+       ),
+       outcome_type = "cluster", groups = "2", dependency = "independent", reference_based = NA,
+       built = TRUE, nav_target = "Cluster Randomised Trial",
+       module_input_id = "crt-measure", design_value = "k"),
+
   list(key = "stepped_wedge_normal",
        label = "Stepped-wedge cluster-randomized trial (continuous outcome)",
        answers = paste(
@@ -2592,6 +2612,9 @@ study_design_families <- list(
   list(id = "glmm", label = "Monte Carlo Mixed Models",
        hint = "Cluster-randomized trials analyzed with a random-intercept (generalized) linear mixed model, or a longitudinal growth-curve model testing a group difference in slope, sized by direct Monte Carlo simulation since no closed-form formula exists.",
        catalog_keys = c("glmm_lmm_continuous", "glmm_binary", "growth_curve_lmm")),
+  list(id = "cluster_trials", label = "Cluster Randomised Trials",
+       hint = "Whole groups (villages, schools, clinics) randomised to two arms: clusters per arm from the ICC or from the between-cluster coefficient of variation, for means, proportions or rates.",
+       catalog_keys = c("crt_icc", "crt_k")),
   list(id = "clinical_trials", label = "Clinical Trials",
        hint = "Pilot/feasibility studies, Phase II designs, crossover, equivalence, non-inferiority, and group-sequential (interim-monitoring) testing.",
        catalog_keys = c("pilot_feasibility", "simon_two_stage", "crossover_2x2",

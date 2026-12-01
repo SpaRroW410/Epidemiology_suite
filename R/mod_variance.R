@@ -97,7 +97,8 @@ mod_variance_ui <- function(id) {
       hr(),
       h4(variance_content$sd_precision$title),
       p(strong("Citation: "), variance_content$sd_precision$citation),
-      p(strong("Implemented via: "), code(variance_content$sd_precision$backend))
+      p(strong("Implemented via: "), code(variance_content$sd_precision$backend)),
+      verification_ui("variance")
     )
   )
 }

@@ -46,7 +46,8 @@ mod_ecological_ui <- function(id) {
       p(strong("Citation: "), ecological_content$unit_of_analysis$citation),
       hr(),
       h4(ecological_content$ecological_fallacy$title),
-      p(strong("Citation: "), ecological_content$ecological_fallacy$citation)
+      p(strong("Citation: "), ecological_content$ecological_fallacy$citation),
+      verification_ui("ecological")
     )
   )
 }

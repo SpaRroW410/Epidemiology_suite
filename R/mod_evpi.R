@@ -62,7 +62,8 @@ mod_evpi_ui <- function(id) {
       "Reference",
       br(),
       p(strong("Citation: "), evpi_content$shared$citation),
-      p(strong("Implemented via: "), code(evpi_content$evpi$backend))
+      p(strong("Implemented via: "), code(evpi_content$evpi$backend)),
+      verification_ui("evpi")
     )
   )
 }

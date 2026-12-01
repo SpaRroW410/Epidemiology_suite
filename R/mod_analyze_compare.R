@@ -78,7 +78,8 @@ mod_analyze_compare_ui <- function(id) {
       hr(),
       h4(analyze_compare_content$means$title),
       p(strong("Citation: "), analyze_compare_content$means$citation),
-      p(strong("Implemented via: "), code(analyze_compare_content$means$backend))
+      p(strong("Implemented via: "), code(analyze_compare_content$means$backend)),
+      verification_ui("analyze_compare")
     )
   )
 }

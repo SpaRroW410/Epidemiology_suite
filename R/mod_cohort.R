@@ -51,7 +51,8 @@ mod_cohort_ui <- function(id) {
       br(),
       h4(cohort_content$cohort$title),
       p(strong("Citation: "), cohort_content$cohort$citation),
-      p(strong("Implemented via: "), code(cohort_content$cohort$backend))
+      p(strong("Implemented via: "), code(cohort_content$cohort$backend)),
+      verification_ui("cohort")
     )
   )
 }

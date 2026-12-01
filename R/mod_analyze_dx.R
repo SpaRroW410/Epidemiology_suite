@@ -111,7 +111,8 @@ mod_analyze_dx_ui <- function(id) {
       hr(),
       h4(analyze_dx_content$combined$title),
       p(strong("Citation: "), analyze_dx_content$combined$citation),
-      p(strong("Implemented via: "), code(analyze_dx_content$combined$backend))
+      p(strong("Implemented via: "), code(analyze_dx_content$combined$backend)),
+      verification_ui("analyze_dx")
     )
   )
 }

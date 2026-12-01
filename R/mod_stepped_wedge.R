@@ -71,7 +71,8 @@ mod_stepped_wedge_ui <- function(id) {
       p(strong("Implemented via: "), code(stepped_wedge_content$normal$backend)),
       hr(),
       p(strong("Binary outcome. Citation: "), stepped_wedge_content$binary$citation),
-      p(strong("Implemented via: "), code(stepped_wedge_content$binary$backend))
+      p(strong("Implemented via: "), code(stepped_wedge_content$binary$backend)),
+      verification_ui("stepped_wedge")
     )
   )
 }

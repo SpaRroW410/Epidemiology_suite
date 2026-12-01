@@ -206,7 +206,8 @@ mod_cluster_ui <- function(id) {
       hr(),
       h4(cluster_content$pps_optimal$title),
       p(strong("Citation: "), cluster_content$pps_optimal$citation),
-      p(strong("Implemented via: "), code(cluster_content$pps_optimal$backend))
+      p(strong("Implemented via: "), code(cluster_content$pps_optimal$backend)),
+      verification_ui("cluster")
     )
   )
 }

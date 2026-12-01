@@ -40,7 +40,8 @@ mod_lqas_ui <- function(id) {
       br(),
       h4(lqas_content$standard$title),
       p(strong("Citation: "), lqas_content$standard$citation),
-      p(strong("Implemented via: "), code(lqas_content$standard$backend))
+      p(strong("Implemented via: "), code(lqas_content$standard$backend)),
+      verification_ui("lqas")
     )
   )
 }

@@ -91,7 +91,8 @@ mod_analyze_vaccine_ui <- function(id) {
       hr(),
       p(strong("Implemented via: "), code(analyze_vaccine_content$risk$backend)),
       p(strong("Implemented via: "), code(analyze_vaccine_content$rate$backend)),
-      p(strong("Implemented via: "), code(analyze_vaccine_content$odds$backend))
+      p(strong("Implemented via: "), code(analyze_vaccine_content$odds$backend)),
+      verification_ui("analyze_vaccine")
     )
   )
 }

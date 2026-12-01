@@ -61,7 +61,7 @@ mod_its_ui <- function(id) {
       power_curves_ui(ns)
     ),
     tabPanel("Formula / Help", br(), help_block("level"), hr(), help_block("slope")),
-    tabPanel("Reference", br(), ref_block("level"), hr(), ref_block("slope"))
+    tabPanel("Reference", br(), ref_block("level"), hr(), ref_block("slope"), verification_ui("its"))
   )
 }
 

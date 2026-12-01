@@ -72,7 +72,8 @@ mod_epidemic_model_ui <- function(id) {
       h4("Citations"),
       p(epidemic_model_content$herd$citation),
       hr(),
-      p(strong("Implemented via: "), code(epidemic_model_content$sim$backend))
+      p(strong("Implemented via: "), code(epidemic_model_content$sim$backend)),
+      verification_ui("epidemic_model")
     )
   )
 }

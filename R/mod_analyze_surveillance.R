@@ -67,7 +67,8 @@ mod_analyze_surveillance_ui <- function(id) {
       h4("Citations"),
       p(analyze_surveillance_content$ears$citation),
       hr(),
-      p(strong("Implemented via: "), code(analyze_surveillance_content$ears$backend))
+      p(strong("Implemented via: "), code(analyze_surveillance_content$ears$backend)),
+      verification_ui("analyze_surveillance")
     )
   )
 }

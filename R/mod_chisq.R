@@ -153,7 +153,8 @@ mod_chisq_ui <- function(id) {
       hr(),
       h4(chisq_content$cochran_q$title),
       p(strong("Citation: "), chisq_content$cochran_q$citation),
-      p(strong("Implemented via: "), code(chisq_content$cochran_q$backend))
+      p(strong("Implemented via: "), code(chisq_content$cochran_q$backend)),
+      verification_ui("chisq")
     )
   )
 }

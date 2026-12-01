@@ -88,7 +88,8 @@ mod_regression_ui <- function(id) {
         h4(regression_content$r2_increase$title),
         p(strong("Citation: "), regression_content$r2_increase$citation),
         p(strong("Implemented via: "), code(regression_content$r2_increase$backend))
-      )
+      ),
+      verification_ui("regression")
     )
   )
 }

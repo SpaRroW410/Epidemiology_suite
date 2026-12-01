@@ -118,7 +118,8 @@ mod_analyze_rates_ui <- function(id) {
       hr(),
       h4(analyze_rates_content$stratified$title),
       p(strong("Citation: "), analyze_rates_content$stratified$citation),
-      p(strong("Implemented via: "), code(analyze_rates_content$stratified$backend))
+      p(strong("Implemented via: "), code(analyze_rates_content$stratified$backend)),
+      verification_ui("analyze_rates")
     )
   )
 }

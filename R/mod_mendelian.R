@@ -70,7 +70,7 @@ mod_mendelian_ui <- function(id) {
       power_curves_ui(ns)
     ),
     tabPanel("Formula / Help", br(), help_block("continuous"), hr(), help_block("binary")),
-    tabPanel("Reference", br(), ref_block("continuous"), hr(), ref_block("binary"))
+    tabPanel("Reference", br(), ref_block("continuous"), hr(), ref_block("binary"), verification_ui("mendelian"))
   )
 }
 

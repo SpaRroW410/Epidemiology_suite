@@ -116,7 +116,8 @@ mod_glmm_ui <- function(id) {
       hr(),
       h4(glmm_content$growth_curve$title),
       p(strong("Citation: "), glmm_content$growth_curve$citation),
-      p(strong("Implemented via: "), code(glmm_content$growth_curve$backend))
+      p(strong("Implemented via: "), code(glmm_content$growth_curve$backend)),
+      verification_ui("glmm")
     )
   )
 }

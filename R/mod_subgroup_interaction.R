@@ -40,7 +40,8 @@ mod_subgroup_interaction_ui <- function(id) {
       br(),
       h4(subgroup_interaction_content$standard$title),
       p(strong("Citation: "), subgroup_interaction_content$standard$citation),
-      p(strong("Implemented via: "), code(subgroup_interaction_content$standard$backend))
+      p(strong("Implemented via: "), code(subgroup_interaction_content$standard$backend)),
+      verification_ui("subgroup_interaction")
     )
   )
 }

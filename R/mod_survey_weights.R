@@ -66,7 +66,8 @@ mod_survey_weights_ui <- function(id) {
       h4("Citations"),
       p(survey_weights_content$classes$citation),
       hr(),
-      p(strong("Implemented via: "), code(survey_weights_content$classes$backend))
+      p(strong("Implemented via: "), code(survey_weights_content$classes$backend)),
+      verification_ui("survey_weights")
     )
   )
 }

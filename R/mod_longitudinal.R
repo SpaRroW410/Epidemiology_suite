@@ -166,7 +166,8 @@ mod_longitudinal_ui <- function(id) {
       hr(),
       h4(longitudinal_content$hu$title),
       p(strong("Citation: "), longitudinal_content$hu$citation),
-      p(strong("Implemented via: "), code(longitudinal_content$hu$backend))
+      p(strong("Implemented via: "), code(longitudinal_content$hu$backend)),
+      verification_ui("longitudinal")
     )
   )
 }

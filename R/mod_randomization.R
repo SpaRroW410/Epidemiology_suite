@@ -98,7 +98,8 @@ mod_randomization_ui <- function(id) {
       h4("Citations"),
       p(randomization_content$block$citation),
       hr(),
-      p(strong("Implemented via: "), code(randomization_content$block$backend))
+      p(strong("Implemented via: "), code(randomization_content$block$backend)),
+      verification_ui("randomization")
     )
   )
 }

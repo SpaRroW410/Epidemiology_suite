@@ -59,7 +59,8 @@ mod_sccs_ui <- function(id) {
       br(),
       h4(sccs_content$samplesize$title),
       p(strong("Citation: "), sccs_content$samplesize$citation),
-      p(strong("Implemented via: "), code(sccs_content$samplesize$backend))
+      p(strong("Implemented via: "), code(sccs_content$samplesize$backend)),
+      verification_ui("sccs")
     )
   )
 }

@@ -73,7 +73,8 @@ mod_rm_anova_ui <- function(id) {
       hr(),
       h4(mod_rm_anova_content$interaction$title),
       p(strong("Citation: "), mod_rm_anova_content$interaction$citation),
-      p(strong("Implemented via: "), code(mod_rm_anova_content$interaction$backend))
+      p(strong("Implemented via: "), code(mod_rm_anova_content$interaction$backend)),
+      verification_ui("rm_anova")
     )
   )
 }

@@ -25,7 +25,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 226 designs of the app's catalog are built (17 Nov 2026); the open items are designs not built yet, or the open half of a built one.
+All 228 designs of the app's catalog are built (17 Nov 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -148,6 +148,12 @@ The guide's end points for designs not built yet are tested to be listed here (`
   full), which is used only to check: with the same seed the power is identical, and 60 of 60 sample sizes (both methods, three designs,
   five CVs, two ratios) equal `sampleN.scABEL()` / `sampleN.RSABE()`. Open: other regulators (Health Canada, GCC), the narrow-therapeutic-
   index limits, the guidance texts themselves (not read; constants as coded in PowerTOST).
+- [x] **TRIAL-33** Two-arm parallel cluster randomised trial: clusters per arm, with the clustering as an ICC (continuous or binary;
+  unequal cluster sizes through the coefficient of variation of cluster size) or as the between-cluster coefficient of variation k
+  (continuous, binary or rate, Hayes & Bennett). Built 1 Dec 2026 from Rutterford, Copas & Eldridge 2015 (Int J Epidemiol 44:1051,
+  PMC4521133, read in full: equations 3, 5, 7, 8, 14, 17 and the one-extra-cluster advice); simulations of the cluster-level analysis
+  reach the target power (0.81, 0.80; 0.86 for the slightly conservative rate formula). Open: matched / stratified designs, a rate
+  outcome with an ICC, cluster-level dropout.
 ### Plan, Trials and Experiments: Several Measurements per Patient (UNIT)
 
 - [x] **UNIT-01** Several units per patient (eyes, lesions, patches), same treatment in all of a patient's units -- two means -- Donner &
@@ -654,6 +660,11 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [x] **ENG-06** UI audit tools: `tools/ui-audit/audit.R`, `a11y.R`, `contrast.R`, `live_timing.js`.
 - [x] **ENG-09** Project documents reorganised: SDD, this checklist (the only place status is kept), PENDING generated from it and
   tested, NEWS; the old roadmap, plan, to-do list and checklists archived (6 Nov 2026).
+- [x] **ENG-11** Verification record on every calculator: a table on each Reference tab with one or two checks of the answer
+  against a published worked example, a reference R package, a simulation or a hand calculation, labelled by type
+  (`R/content_verification.R`, `verification_ui()`). A fixed record, not recomputed in the app; `test-verification_records.R`
+  re-runs 77 of the 96 recorded values and checks every calculator has a row. Found and fixed one wrong worked example
+  (capture-recapture: +/-10% needs 776, not 474) (1 Dec 2026).
 - [ ] **ENG-07** Re-snapshot `renv.lock` when convenient (it lists packages removed from the runtime and not the test-only ones).
 - [ ] **ENG-08** The sandbox's `R CMD check` ends with a locale warning and a clock note that are not the package's; confirm on a normal
   machine or in CI.

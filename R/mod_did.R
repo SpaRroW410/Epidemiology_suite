@@ -49,7 +49,8 @@ mod_did_ui <- function(id) {
       br(),
       h4(did_content$did$title),
       p(strong("Citation: "), did_content$did$citation),
-      p(strong("Implemented via: "), code(did_content$did$backend))
+      p(strong("Implemented via: "), code(did_content$did$backend)),
+      verification_ui("did")
     )
   )
 }

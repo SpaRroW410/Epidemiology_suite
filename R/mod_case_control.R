@@ -188,7 +188,8 @@ mod_case_control_ui <- function(id) {
       hr(),
       h4(case_control_content$case_cohort$title),
       p(strong("Citation: "), case_control_content$case_cohort$citation),
-      p(strong("Implemented via: "), code(case_control_content$case_cohort$backend))
+      p(strong("Implemented via: "), code(case_control_content$case_cohort$backend)),
+      verification_ui("case_control")
     )
   )
 }

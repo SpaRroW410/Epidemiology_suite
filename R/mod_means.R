@@ -347,7 +347,8 @@ mod_means_ui <- function(id) {
       hr(),
       h4(means_content$posthoc_pairwise$title),
       p(strong("Citation: "), means_content$posthoc_pairwise$citation),
-      p(strong("Implemented via: "), code(means_content$posthoc_pairwise$backend))
+      p(strong("Implemented via: "), code(means_content$posthoc_pairwise$backend)),
+      verification_ui("means")
     )
   )
 }

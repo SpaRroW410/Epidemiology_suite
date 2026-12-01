@@ -95,7 +95,8 @@ mod_rule_of_three_ui <- function(id) {
       hr(),
       h4(rule_of_three_content$detect_imperfect$title),
       p(strong("Citation: "), rule_of_three_content$detect_imperfect$citation),
-      p(strong("Implemented via: "), code(rule_of_three_content$detect_imperfect$backend))
+      p(strong("Implemented via: "), code(rule_of_three_content$detect_imperfect$backend)),
+      verification_ui("rule_of_three")
     )
   )
 }

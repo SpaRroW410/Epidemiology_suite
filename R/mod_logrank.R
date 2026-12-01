@@ -193,7 +193,8 @@ mod_logrank_ui <- function(id) {
       hr(),
       h4(logrank_content$weighted_logrank$title),
       p(strong("Citation: "), logrank_content$weighted_logrank$citation),
-      p(strong("Implemented via: "), code(logrank_content$weighted_logrank$backend))
+      p(strong("Implemented via: "), code(logrank_content$weighted_logrank$backend)),
+      verification_ui("logrank")
     )
   )
 }

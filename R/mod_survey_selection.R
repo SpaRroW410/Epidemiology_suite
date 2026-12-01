@@ -93,7 +93,8 @@ mod_survey_selection_ui <- function(id) {
       h4("Citations"),
       p(survey_selection_content$pps$citation),
       hr(),
-      p(strong("Implemented via: "), code(survey_selection_content$pps$backend))
+      p(strong("Implemented via: "), code(survey_selection_content$pps$backend)),
+      verification_ui("survey_selection")
     )
   )
 }
