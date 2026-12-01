@@ -30,17 +30,18 @@ test_that("each example on a tile is a built catalog design", {
 test_that("the Help page holds the guide, Browse, the glossary, the formulas and the versions, with the old tab values", {
   html <- as.character(help_panel_ui())
   expect_match(html, 'id="home_helper"', fixed = TRUE)
-  for (v in c("Guided questions", "Browse all calculators", "Glossary", "Formulas & LaTeX", "Three versions"))
+  for (v in c("Guided questions", "Browse all calculators", "Glossary", "Formulas &amp; LaTeX", "Three versions"))
     expect_match(html, sprintf('data-value="%s"', v), fixed = TRUE, info = v)
   expect_match(html, "design_wizard_freetext", fixed = TRUE)   # the free-text description of the study is still there
-  menu <- as.character(help_menu_ui())
-  for (v in names(.help_tabs)) expect_match(menu, sprintf('data-help-tab="%s"', v), fixed = TRUE, info = v)
-  expect_match(menu, "Study design guide", fixed = TRUE)
 })
 
 test_that("the app has the Help menu and its hidden page in the navbar", {
-  html <- as.character(epidemiologysuite_app()$ui())
+  skip_if_not_installed("htmltools")
+  html <- as.character(htmltools::as.tags(attr(epidemiologysuite_app(lazy = TRUE), "ui_tags")))
   expect_match(html, 'data-value="help_menu"', fixed = TRUE)
   expect_match(html, 'data-value="Help"', fixed = TRUE)
   expect_match(html, 'id="home_helper"', fixed = TRUE)
+  # one menu item per tab of the Help page
+  for (v in gsub("&", "&amp;", names(.help_tabs), fixed = TRUE)) expect_match(html, sprintf('data-help-tab="%s"', v), fixed = TRUE, info = v)
+  expect_match(html, "Study design guide", fixed = TRUE)
 })

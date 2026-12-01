@@ -7,8 +7,13 @@ test_that("on a phone the navbar is a bottom tab bar and the calculators are one
   bar <- "document.querySelector('nav.navbar .navbar-collapse')"
   expect_equal(app$get_js(sprintf("getComputedStyle(%s).position", bar)), "fixed")
   expect_equal(app$get_js(sprintf("Math.round(%s.getBoundingClientRect().bottom) === window.innerHeight", bar)), TRUE)
-  tabs <- unlist(app$get_js("Array.from(document.querySelectorAll('nav.navbar .navbar-nav > li.nav-item > a')).map(function(a){return a.textContent.trim()})"))
-  expect_equal(tabs, c("Home", "Plan", "Analyze", "Studies", "Cite"))
+  tabs <- unlist(app$get_js("Array.from(document.querySelectorAll('nav.navbar .navbar-nav > li.nav-item > a')).filter(function(a){return a.offsetParent !== null}).map(function(a){return a.textContent.trim()})"))
+  expect_equal(tabs, c("Home", "Plan", "Analyze", "Studies", "Cite", "Help"))   # Help: the Help menu, since 1 Dec 2026
+  # the Help menu opens upwards, above the bar
+  app$run_js("document.querySelector('nav.navbar a[data-value=\"help_menu\"]').click()")
+  app$wait_for_js("!!document.querySelector('.dropdown-menu.show')", timeout = 10000)
+  expect_true(app$get_js("document.querySelector('.dropdown-menu.show').getBoundingClientRect().bottom <= document.querySelector('nav.navbar .navbar-collapse').getBoundingClientRect().top + 1"))
+  app$run_js("document.querySelector('nav.navbar a[data-value=\"help_menu\"]').click()")
   # the dark-mode switch is in the bar too, inside the window (it is outside the tab list: R/accessibility.R)
   expect_true(app$get_js("(function () { var e = document.querySelector('.navbar-extras bslib-input-dark-mode'); if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth + 1; })()"))
   # six tabs still fit: the bar does not scroll sideways and every tab is inside the window

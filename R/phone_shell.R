@@ -19,11 +19,11 @@ phone_shell_assets <- function() {
   }
   nav.navbar .navbar-collapse > ul, nav.navbar .navbar-nav { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; width: 100%; margin: 0 !important; align-items: stretch; }
   nav.navbar .navbar-nav > li.nav-item:has(> a[disabled]) { display: none !important; }   /* the hidden Help page has a link-less tab */
-  nav.navbar .navbar-nav > li.nav-item, nav.navbar .navbar-nav > li.dropdown { flex: 1 1 0; text-align: center; position: relative; }
+  nav.navbar .navbar-nav > li.nav-item, nav.navbar .navbar-nav > li.dropdown { flex: 1 1 auto; min-width: 0; text-align: center; position: relative; }
   /* the Help menu (R/home_help.R) is a tab of the bar like the others and opens upwards, above the bar */
-  nav.navbar .navbar-nav > li.dropdown > .dropdown-toggle { display: block; padding: .9rem .25rem !important; font-size: .9rem; font-weight: 600; min-height: 3rem; color: var(--bs-body-color) !important; }
+  nav.navbar .navbar-nav > li.dropdown > .dropdown-toggle { display: block; padding: .9rem .1rem !important; font-size: .84rem; font-weight: 600; min-height: 3rem; color: var(--bs-body-color) !important; }
   nav.navbar .navbar-nav > li.dropdown > .dropdown-menu { position: absolute !important; top: auto !important; bottom: 100% !important; left: auto !important; right: 0 !important; transform: none !important; inset: auto 0 100% auto !important; margin-bottom: .25rem; }
-  nav.navbar .navbar-nav > li.nav-item > .nav-link { padding: .9rem .25rem !important; font-size: .9rem; font-weight: 600; min-height: 3rem; color: var(--bs-body-color) !important; }
+  nav.navbar .navbar-nav > li.nav-item > .nav-link { padding: .9rem .1rem !important; font-size: .84rem; font-weight: 600; min-height: 3rem; color: var(--bs-body-color) !important; }
   nav.navbar .navbar-nav > li.nav-item > .nav-link.active { color: var(--bs-primary) !important; box-shadow: inset 0 3px 0 var(--bs-primary); }
   html[data-bs-theme='dark'] nav.navbar .navbar-nav > li.nav-item > .nav-link.active { color: var(--bs-primary-text-emphasis) !important; }
   nav.navbar .navbar-collapse > ul.navbar-nav { flex: 1 1 auto; min-width: 0; width: auto !important; }   /* the tabs share the bar with the dark-mode switch */
