@@ -12,7 +12,9 @@ calc_longitudinal_diggle(
   rho,
   alpha = 0.05,
   power = 0.8,
-  alternative = "two.sided"
+  alternative = "two.sided",
+  correlation = c("exchangeable", "damped_exponential"),
+  gamma = 1
 )
 }
 \arguments{
@@ -23,14 +25,20 @@ calc_longitudinal_diggle(
 \item{sigma2}{Residual variance (marginal variance at each visit, before
 applying the correlation) (> 0)}
 
-\item{rho}{A single exchangeable working correlation between any two
-visits (0,1)}
+\item{rho}{The working correlation (0,1): with \code{correlation = "exchangeable"} the same correlation between any two
+visits; with \code{"damped_exponential"} the correlation at a time lag of one unit}
 
 \item{alpha}{Significance level (0,1)}
 
 \item{power}{Desired power (0,1)}
 
 \item{alternative}{"two.sided" or "one.sided"}
+
+\item{correlation}{"exchangeable" (default) or "damped_exponential": the correlation between visits at times s and t is
+\verb{rho^(|t - s|^gamma)} (Munoz et al. 1992, not read; a form checked below)}
+
+\item{gamma}{Damping parameter of the damped-exponential correlation (>= 0): 0 gives the exchangeable correlation, 1 the
+continuous-time AR(1) (exponential) one, values between 0 and 1 a correlation that falls quickly and then levels off}
 }
 \value{
 list(n_total, n_per_group, inputs)

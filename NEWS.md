@@ -1,5 +1,18 @@
 # epidemiologysuite (development version)
 
+## Longitudinal: damped-exponential correlation (30 Nov 2026)
+
+* **Plan > Longitudinal / MMRM**, the Diggle design, can use a damped-exponential working correlation (rho to the power of the time
+  gap raised to gamma) as well as the exchangeable one. `calc_longitudinal_diggle()` gets `correlation` and `gamma`.
+
+## Bioequivalence of highly variable drugs (30 Nov 2026)
+
+* **Plan > Equivalence (TOST)** has a new design: reference-scaled bioequivalence for a highly variable drug, with the EMA's widened
+  limits (ABEL) or the FDA's reference-scaled test (RSABE), for the replicate designs 2x2x4, 2x3x3 and 2x2x3. The power is a
+  simulation, transcribed from PowerTOST (which the tests compare against: identical power for the same seed). New function
+  `calc_scaled_be()`; the guide offers it under bioequivalence.
+* Fixes: two Rd/Suggests warnings that made R CMD check fail on every platform after the last merge.
+
 ## Group sequential: Lan-DeMets spending with any number of looks (28 Nov 2026)
 
 * **Plan > Group Sequential Design** has a new design: Lan-DeMets alpha spending (O'Brien-Fleming-type or Pocock-type) with any

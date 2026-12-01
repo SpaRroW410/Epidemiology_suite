@@ -276,11 +276,15 @@ calc_mmrm_ar1 <- function(rho, ra, rb = NULL, sigma, times = seq_along(ra), lamb
 #' @param delta Slope difference between the two groups to detect (!= 0)
 #' @param sigma2 Residual variance (marginal variance at each visit, before
 #'   applying the correlation) (> 0)
-#' @param rho A single exchangeable working correlation between any two
-#'   visits (0,1)
+#' @param rho The working correlation (0,1): with `correlation = "exchangeable"` the same correlation between any two
+#'   visits; with `"damped_exponential"` the correlation at a time lag of one unit
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
 #' @param alternative "two.sided" or "one.sided"
+#' @param correlation "exchangeable" (default) or "damped_exponential": the correlation between visits at times s and t is
+#'   `rho^(|t - s|^gamma)` (Munoz et al. 1992, not read; a form checked below)
+#' @param gamma Damping parameter of the damped-exponential correlation (>= 0): 0 gives the exchangeable correlation, 1 the
+#'   continuous-time AR(1) (exponential) one, values between 0 and 1 a correlation that falls quickly and then levels off
 #' @return list(n_total, n_per_group, inputs)
 #' @examples
 #' # Diggle et al. (2002) p. 29: 3 visits at 0, 2 and 5, one-sided; 313 per group
@@ -289,7 +293,11 @@ calc_mmrm_ar1 <- function(rho, ra, rb = NULL, sigma, times = seq_along(ra), lamb
 #' @export
 calc_longitudinal_diggle <- function(visit_times, delta, sigma2, rho,
                                       alpha = 0.05, power = 0.8,
-                                      alternative = "two.sided") {
+                                      alternative = "two.sided",
+                                      correlation = c("exchangeable", "damped_exponential"), gamma = 1) {
+  correlation <- match.arg(correlation)
+  if (correlation == "damped_exponential" && (!is.numeric(gamma) || length(gamma) != 1 || is.na(gamma) || gamma < 0))
+    stop("gamma must be a single number >= 0.")
   if (!is.numeric(visit_times) || length(visit_times) < 2 || any(is.na(visit_times))) {
     stop("visit_times must be a numeric vector of at least 2 values.")
   }
@@ -305,7 +313,10 @@ calc_longitudinal_diggle <- function(visit_times, delta, sigma2, rho,
   }
 
   m <- length(visit_times)
-  R <- matrix(rho, m, m) + diag(1 - rho, m)
+  R <- if (correlation == "exchangeable") matrix(rho, m, m) + diag(1 - rho, m) else {
+    lag <- abs(outer(visit_times, visit_times, "-"))
+    out <- rho^(lag^gamma); out[lag == 0] <- 1; out      # a lag of 0 is a correlation of 1, also for gamma = 0
+  }
   V <- sigma2 * R
   xi <- .solve_safe(rbind(1, visit_times) %*% .solve_safe(V) %*% cbind(1, visit_times))[2, 2]
   z_alpha <- if (alternative == "two.sided") qnorm(1 - alpha / 2) else qnorm(1 - alpha)
@@ -314,7 +325,8 @@ calc_longitudinal_diggle <- function(visit_times, delta, sigma2, rho,
   new_ss_result(list(
     n_total = 2 * ceiling(n), n_per_group = ceiling(n),
     inputs = list(visit_times = visit_times, delta = delta, sigma2 = sigma2, rho = rho,
-                  alpha = alpha, power = power, alternative = alternative)
+                  alpha = alpha, power = power, alternative = alternative,
+                  correlation = correlation, gamma = if (correlation == "damped_exponential") gamma else NULL)
   ))
 }
 

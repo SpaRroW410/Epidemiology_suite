@@ -225,3 +225,35 @@ test_that("calc_longitudinal_hu rejects invalid inputs", {
   expect_error(calc_longitudinal_hu(visit_times = t, p = p, delta = 1, sigma2_slope = -1, sigma2_residual = 1), "positive")
   expect_error(calc_longitudinal_hu(visit_times = t, p = p, delta = 1, sigma2_slope = 1, sigma2_residual = 1, cor_intercept_slope = 1.5), "\\[-1, 1\\]")
 })
+
+# GEN-72: damped-exponential working correlation, rho^(|lag|^gamma) (form from Munoz et al. 1992, not read; checked below)
+test_that("the damped-exponential correlation with gamma = 0 is the exchangeable one, and gamma = 1 the continuous-time AR(1)", {
+  ex <- calc_longitudinal_diggle(c(0, 2, 5), 0.5, 100, 0.2, alternative = "one.sided")
+  expect_equal(ex$n_per_group, 313)                                       # Diggle et al. 2002, p. 29
+  g0 <- calc_longitudinal_diggle(c(0, 2, 5), 0.5, 100, 0.2, alternative = "one.sided", correlation = "damped_exponential", gamma = 0)
+  expect_equal(g0$n_per_group, ex$n_per_group)
+  # gamma = 1: V_jk = sigma2 rho^|t_j - t_k|, computed here directly
+  t <- c(0, 1, 2, 4, 7); V <- 9 * 0.7^abs(outer(t, t, "-")); X <- cbind(1, t)
+  xi <- solve(t(X) %*% solve(V) %*% X)[2, 2]
+  n <- 2 * (qnorm(0.975) + qnorm(0.8))^2 * xi / 0.4^2
+  g1 <- calc_longitudinal_diggle(t, 0.4, 9, 0.7, correlation = "damped_exponential", gamma = 1)
+  expect_equal(g1$n_per_group, ceiling(n))
+})
+
+test_that("the damped-exponential variance of the slope matches a simulation of the GLS estimate", {
+  skip_on_cran(); skip_if_not_installed("mvtnorm")
+  t <- c(0, 1, 2, 4); V <- 4 * 0.6^(abs(outer(t, t, "-"))^0.5); X <- cbind(1, t); Vi <- solve(V)
+  xi <- solve(t(X) %*% Vi %*% X)[2, 2]; N <- 300; set.seed(1)
+  est <- replicate(3000, (solve(N * t(X) %*% Vi %*% X) %*% (t(X) %*% Vi %*% colSums(mvtnorm::rmvnorm(N, rep(0, 4), V))))[2])
+  expect_equal(var(est) / (xi / N), 1, tolerance = 0.06)
+  # and the function's n follows from that variance
+  n <- 2 * (qnorm(0.975) + qnorm(0.8))^2 * xi / 0.3^2
+  expect_equal(calc_longitudinal_diggle(t, 0.3, 4, 0.6, correlation = "damped_exponential", gamma = 0.5)$n_per_group, ceiling(n))
+})
+
+test_that("a faster fall of the correlation needs more subjects here, and gamma is checked", {
+  n1 <- calc_longitudinal_diggle(c(0, 2, 5), 0.5, 100, 0.5, correlation = "damped_exponential", gamma = 0.5)$n_per_group
+  n2 <- calc_longitudinal_diggle(c(0, 2, 5), 0.5, 100, 0.5, correlation = "damped_exponential", gamma = 2)$n_per_group
+  expect_gt(n2, n1)
+  expect_error(calc_longitudinal_diggle(c(0, 2, 5), 0.5, 100, 0.5, correlation = "damped_exponential", gamma = -1), "gamma")
+})

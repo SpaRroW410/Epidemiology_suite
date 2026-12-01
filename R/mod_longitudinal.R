@@ -68,7 +68,12 @@ mod_longitudinal_ui <- function(id) {
         textInput(ns("visit_times_diggle"), "Visit times (comma-separated)", value = "0, 2, 5"),
         numericInput(ns("delta_diggle"), "Slope difference to detect (delta)", value = 0.5, step = 0.1),
         numericInput(ns("sigma2_diggle"), "Marginal (residual) variance at a single visit", value = 100, min = 0.0001, step = 1),
-        numericInput(ns("rho_diggle"), "Exchangeable working correlation (rho)", value = 0.2, min = 0.001, max = 0.999, step = 0.01),
+        selectInput(ns("correlation_diggle"), "Working correlation", choices = c(
+          "Exchangeable (the same between any two visits)" = "exchangeable",
+          "Damped exponential (falls with the time between visits)" = "damped_exponential")),
+        numericInput(ns("rho_diggle"), "Working correlation (rho; for the damped exponential, at a lag of one time unit)", value = 0.2, min = 0.001, max = 0.999, step = 0.01),
+        conditionalPanel(condition = sprintf("input['%s'] == 'damped_exponential'", ns("correlation_diggle")),
+          numericInput(ns("gamma_diggle"), "Damping parameter (gamma; 0 = exchangeable, 1 = exponential)", value = 1, min = 0, step = 0.1)),
         selectInput(ns("alternative_diggle"), "Alternative hypothesis",
                     choices = c("Two-sided" = "two.sided", "One-sided" = "one.sided"), selected = "one.sided"),
         numericInput(ns("alpha_diggle"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
@@ -215,7 +220,8 @@ mod_longitudinal_server <- function(id) {
             list(ok = TRUE, value = calc_longitudinal_diggle(
               visit_times = visit_times, delta = input$delta_diggle, sigma2 = input$sigma2_diggle,
               rho = input$rho_diggle, alpha = input$alpha_diggle, power = input$power_diggle,
-              alternative = input$alternative_diggle
+              alternative = input$alternative_diggle,
+              correlation = if (is.null(input$correlation_diggle)) "exchangeable" else input$correlation_diggle, gamma = if (is.null(input$gamma_diggle) || is.na(input$gamma_diggle)) 1 else input$gamma_diggle
             ))
           },
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
@@ -332,7 +338,8 @@ mod_longitudinal_server <- function(id) {
           calc_fn = calc_longitudinal_diggle,
           args = list(visit_times = visit_times, delta = input$delta_diggle, sigma2 = input$sigma2_diggle,
                        rho = input$rho_diggle, alpha = input$alpha_diggle, power = input$power_diggle,
-                       alternative = input$alternative_diggle),
+                       alternative = input$alternative_diggle,
+                       correlation = if (is.null(input$correlation_diggle)) "exchangeable" else input$correlation_diggle, gamma = if (is.null(input$gamma_diggle) || is.na(input$gamma_diggle)) 1 else input$gamma_diggle),
           effect = delta_axis(input$delta_diggle), power = axis_power
         )
       } else if (input$design == "edland") {
