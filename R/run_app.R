@@ -104,15 +104,18 @@ epidemiologysuite_app <- function(lazy = getOption("epidemiologysuite.lazy", TRU
       header = tagList(browser_notice_ui(), server_notice_ui(), studies_assets(), tags$style(HTML(.workbench_css)), accessibility_script(), phone_shell_assets(), sidebar_filter_assets(), sidebar_personal_assets(),
                        if (length(pending_titles)) lazy_sidebar_assets(pending_titles, show_progress = .background_load_enabled()))
     ),
-    list(home_panel),   # "Find a calculator" is a section of Home since 28 Nov 2026 (docs/ui_remap_plan.md, step 6)
+    list(home_panel),   # task-first Home since 1 Dec 2026 (docs/ui_teal_plan.md, phase 3); its old "Find a calculator" section is the Help page
     workbench_panels,
     list(nav_panel("Studies", studies_ui()), nav_panel("Cite", cite_ui())),
+    # the Help menu (guide, every calculator, glossary, formulas, versions) and the page it opens, hidden from the navbar itself
+    list(help_menu_ui(), bslib::nav_panel_hidden(value = "Help", help_panel_ui())),
     # light / dark switch (starts from the viewer's operating-system setting)
     list(bslib::nav_item(nav_search_ui()), bslib::nav_item(bslib::input_dark_mode(id = "dark_mode")))
   ))
 
   server <- function(input, output, session) {
     home_server(input, output, session)
+    help_server(input, output, session)
     sidebar_personal_server(input, session)    # favourites and recent: also saved to a file when run on the user's own computer
     cite_server(input, output, session)
     studies_server(input, output, session)

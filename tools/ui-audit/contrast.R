@@ -33,7 +33,7 @@ if (!length(only)) {
   check("Home")
   # the "Find a calculator" tabs have been a section of Home since 28 Nov 2026, so no top tab is selected first
   for (t in c("Guided questions", "Browse all calculators", "Formulas & LaTeX", "Glossary")) {
-    app$run_js(sprintf("var a = document.querySelector('#home_helper a[data-value=\"%s\"]'); if (a) a.click();", t)); Sys.sleep(1)
+    app$run_js(sprintf("var a = document.querySelector('a[data-help-tab=\"%s\"]'); if (a) a.click();", t)); Sys.sleep(1)   # the Help menu
     app$wait_for_idle(800)
     if (t == "Browse all calculators") { app$run_js("var b = document.querySelector('#home_browse_accordion .accordion-button'); if (b) b.click();"); Sys.sleep(1) }
     check(paste("Find:", t))

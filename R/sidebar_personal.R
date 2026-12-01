@@ -84,7 +84,8 @@ ul.nav-stacked > li > a { padding-right: 1.6rem !important; }
     if (report && window.Shiny && Shiny.setInputValue) Shiny.setInputValue('es_personal', { fav: state.fav, recent: state.recent }, { priority: 'event' });
     render();
   }
-  window.esPersonal = { isFav: function (t) { return state.fav.indexOf(t) >= 0; } };
+  window.esPersonal = { isFav: function (t) { return state.fav.indexOf(t) >= 0; }, open: function (t) { open(t); },
+                        lists: function () { return { fav: state.fav.slice(), recent: state.recent.slice() }; } };
   function links() { return Array.prototype.slice.call(document.querySelectorAll('ul.nav-stacked a[data-value]')); }
   function linkFor(t) { return links().filter(function (a) { return a.getAttribute('data-value') === t; })[0]; }
   function open(t) {
@@ -105,6 +106,7 @@ ul.nav-stacked > li > a { padding-right: 1.6rem !important; }
     return d;
   }
   function render() {
+    try { document.dispatchEvent(new CustomEvent('es-personal-changed')); } catch (e) {}   // Home's Saved work panel listens
     document.querySelectorAll('ul.nav-stacked').forEach(function (ul) {
       var box = ul.parentNode.querySelector('.sidebar-personal');
       if (!box) { box = document.createElement('div'); box.className = 'sidebar-personal'; box.setAttribute('aria-label', 'Favorite and recent calculators');

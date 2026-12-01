@@ -39,7 +39,7 @@ browser_notice_ui <- function() {
                       "designs run when Calculate is pressed and are faster in the installed R package."),
                     p("To install the R package, run in R:"),
                     tags$pre(class = "install-code", .noWS = c("after-begin", "before-end"), HTML(paste0("<code>", gsub("<", "&lt;", gsub("&", "&amp;", gsub("; ", "\n", .install_instructions, fixed = TRUE), fixed = TRUE), fixed = TRUE), "</code>"))),
-                    p(class = "small text-muted mb-0", "The same command is given on the Cite page and under \"Three versions: which one should I use?\" on Home.")))))
+                    p(class = "small text-muted mb-0", "The same command is given on the Cite page and under Help, \"Three versions: which one to use\".")))))
   )
 }
 

@@ -13,8 +13,9 @@ test_that("the table compares the three versions on every row and marks the one 
   expect_equal(.current_version(), "server")
 })
 
-test_that("the table is folded on Home and shown on the Cite tab", {
-  expect_match(as.character(home_panel_ui()), "Three versions: which one should I use?", fixed = TRUE)
+test_that("the table is on the Help page (Help menu, since 1 Dec 2026) and on the Cite tab", {
+  expect_match(as.character(help_panel_ui()), "Three versions: which one to use", fixed = TRUE)
+  expect_match(as.character(help_panel_ui()), "You are using the", fixed = TRUE)
   expect_match(as.character(cite_ui()), "Which version did you use?", fixed = TRUE)
 })
 

@@ -41,8 +41,8 @@ audit <- function(width, label) {
     list(id = "guide_choices", title = NULL, go = function() {
       app$set_inputs(design_wizard_freetext = "determinants of smoking in youth of a city"); app$click("design_wizard_parse") }),
     list(id = "guide_last_step", title = NULL, go = function() app$click("design_wizard_rq_survey")),
-    list(id = "find_browse", title = NULL, go = function() app$run_js("document.querySelector('#home_helper a[data-value=\"Browse all calculators\"]').click()")),
-    list(id = "find_glossary", title = NULL, go = function() app$run_js("document.querySelector('#home_helper a[data-value=\"Glossary\"]').click()")),
+    list(id = "find_browse", title = NULL, go = function() app$run_js("document.querySelector('a[data-help-tab=\"Browse all calculators\"]').click()")),
+    list(id = "find_glossary", title = NULL, go = function() app$run_js("document.querySelector('a[data-help-tab=\"Glossary\"]').click()")),
     list(id = "studies", title = NULL, go = function() {
       ui_open_module(app, "Proportions"); app$run_js("document.getElementById('proportion-study_target').nextElementSibling.click();")
       app$wait_for_idle(800, timeout = 60000); ui_select_tab(app, "main_nav", "Studies") }),
