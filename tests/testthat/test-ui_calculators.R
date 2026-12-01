@@ -43,21 +43,21 @@ test_that("precision calculators: relative precision, the hard stop, the 20% war
   ui_open_module(app, "Proportions")
   expect_match(ui_output_text(app, "proportion-result"), "Sample for analysis: 385")   # the result card, phase 5
   expect_match(ui_output_text(app, "proportion-precision_equiv"), "relative \\+/- 10% of p")
-  app$set_inputs(`proportion-p_precision` = 0.03)
+  app$set_inputs(`proportion-p_precision` = 3)   # percent since phase 6
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "proportion-result"), "would reach below 0")
-  app$set_inputs(`proportion-p_precision` = 0.2, `proportion-error_precision` = "relative", `proportion-eps_precision` = 0.1,
-                 `proportion-nonresponse_precision` = 0.1)
+  app$set_inputs(`proportion-p_precision` = 20, `proportion-error_precision` = "relative", `proportion-eps_precision` = 10,
+                 `proportion-nonresponse_precision` = 10)
   app$wait_for_idle(800, timeout = 60000)
   st <- ui_output_text(app, "proportion-result")
   expect_match(st, ": 1537")
   expect_match(st, "rounded up to 1708 to enroll")
-  app$set_inputs(`proportion-eps_precision` = 0.3)
+  app$set_inputs(`proportion-eps_precision` = 30)
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "proportion-result"), "above 20%")
 
   ui_open_module(app, "Incidence Rate")
-  app$set_inputs(`rate-error_rate` = "relative", `rate-epsilon_rate` = 0.2, `rate-nonresponse_rate` = 0.1)
+  app$set_inputs(`rate-error_rate` = "relative", `rate-epsilon_rate` = 0.2, `rate-nonresponse_rate` = 10)   # the shared non-response field is in percent (phase 6)
   app$wait_for_idle(800, timeout = 60000)
   st <- ui_output_text(app, "rate-result")
   expect_match(st, "Required number of events: 97")
@@ -67,7 +67,7 @@ test_that("precision calculators: relative precision, the hard stop, the 20% war
   app$set_inputs(`diagnostic-sens` = 0.95)
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "diagnostic-result"), "1 - sensitivity")
-  app$set_inputs(`diagnostic-sens` = 0.9, `diagnostic-nonresponse_precision` = 0.1)
+  app$set_inputs(`diagnostic-sens` = 0.9, `diagnostic-nonresponse_precision` = 10)
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "diagnostic-result"), "non-response / loss to follow-up")
   expect_equal(ui_output_errors(app), 0)

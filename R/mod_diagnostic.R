@@ -228,7 +228,7 @@ mod_diagnostic_server <- function(id) {
             sens = input$sens, spec = input$spec, prevalence = input$prevalence,
             prec_sens = input$prec_sens, prec_spec = input$prec_spec,
             conf_level = input$conf_level, error = dx_error(),
-            nonresponse = .nonresponse_value(input$nonresponse_precision)
+            nonresponse = .nonresponse_pct(input, "nonresponse_precision")
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         )

@@ -11,25 +11,36 @@
 
 # --- the other group's proportion: one of p1, OR, RR, RD ----------------------------------------------------------------------
 # `p1_id` is the id the calculator already used for the proportion, so its server code and tests still find it.
-prop_given_ui <- function(ns, prefix, p1_id, p1_label, p1_default, ref_label = "the reference group", min = 0.001) {
+# percent = TRUE: the proportion and the risk difference are entered in percent (docs/ui_teal_plan.md, phase 6); read them with
+# prop_given_args(percent = TRUE).
+prop_given_ui <- function(ns, prefix, p1_id, p1_label, p1_default, ref_label = "the reference group", min = 0.001, percent = FALSE) {
   given <- paste0(prefix, "_given")
   tagList(
     radioButtons(ns(given), "Effect to detect, given as",
                  choiceNames = list(p1_label, tagList("Odds ratio", info_tip("odds_ratio")), tagList("Risk (prevalence) ratio", info_tip("risk_ratio")),
                                     tagList("Risk difference", info_tip("risk_difference"))),
                  choiceValues = c("p1", "OR", "RR", "RD"), inline = FALSE),
-    conditionalPanel(.sh_cond(ns, given, "p1"), numericInput(ns(p1_id), p1_label, value = p1_default, min = min, max = 1 - min, step = 0.01)),
+    conditionalPanel(.sh_cond(ns, given, "p1"),
+      if (percent) pct_input(ns(p1_id), p1_label, value = p1_default, min = min, max = 1 - min, step = 0.01)
+      else numericInput(ns(p1_id), p1_label, value = p1_default, min = min, max = 1 - min, step = 0.01)),
     conditionalPanel(.sh_cond(ns, given, "OR"), numericInput(ns(paste0(prefix, "_OR")), paste0("Odds ratio, compared with ", ref_label), value = 2, min = 0.01, step = 0.1)),
     conditionalPanel(.sh_cond(ns, given, "RR"), numericInput(ns(paste0(prefix, "_RR")), paste0("Risk (prevalence) ratio, compared with ", ref_label), value = 2, min = 0.01, step = 0.1)),
-    conditionalPanel(.sh_cond(ns, given, "RD"), numericInput(ns(paste0(prefix, "_RD")), paste0("Risk difference, compared with ", ref_label), value = 0.1, step = 0.01)),
+    conditionalPanel(.sh_cond(ns, given, "RD"),
+      if (percent) pct_input(ns(paste0(prefix, "_RD")), paste0("Risk difference, compared with ", ref_label), value = 0.1, min = -1, max = 1, step = 0.01, points = TRUE)
+      else numericInput(ns(paste0(prefix, "_RD")), paste0("Risk difference, compared with ", ref_label), value = 0.1, step = 0.01)),
     uiOutput(ns(paste0(prefix, "_equiv")))
   )
 }
 
 # The arguments of calc_*() for the chosen route: list(p1 = ...), list(OR = ...), list(RR = ...) or list(RD = ...)
-prop_given_args <- function(input, prefix, p1_id) {
+prop_given_args <- function(input, prefix, p1_id, percent = FALSE) {
   mode <- input[[paste0(prefix, "_given")]]
   if (is.null(mode)) mode <- "p1"
+  if (percent) return(switch(mode,
+    p1 = { v <- pct_value(input, p1_id); req(v); list(p1 = v) },
+    OR = { req(input[[paste0(prefix, "_OR")]]); list(OR = input[[paste0(prefix, "_OR")]]) },
+    RR = { req(input[[paste0(prefix, "_RR")]]); list(RR = input[[paste0(prefix, "_RR")]]) },
+    RD = { x <- input[[paste0(prefix, "_RD")]]; req(!is.null(x), !is.na(x)); list(RD = x / 100) }))
   switch(mode,
     p1 = { req(input[[p1_id]]); list(p1 = input[[p1_id]]) },
     OR = { req(input[[paste0(prefix, "_OR")]]); list(OR = input[[paste0(prefix, "_OR")]]) },
@@ -38,22 +49,25 @@ prop_given_args <- function(input, prefix, p1_id) {
 }
 
 # The other group's proportion as a number (for the power curves, which vary it): NULL while the inputs are incomplete or impossible.
-prop_given_p1 <- function(input, prefix, p1_id, p_ref) {
+prop_given_p1 <- function(input, prefix, p1_id, p_ref, percent = FALSE) {
   if (is.null(.sh_num(p_ref))) return(NULL)
-  args <- tryCatch(prop_given_args(input, prefix, p1_id), error = function(e) NULL)
+  args <- tryCatch(prop_given_args(input, prefix, p1_id, percent), error = function(e) NULL)
   if (is.null(args)) return(NULL)
   tryCatch(do.call(calc_es_proportions, c(list(p_ref), args))$p1, error = function(e) NULL)
 }
 
 # The line under the inputs: all the equivalents, as OpenEpi shows them. `ref` is a function returning the reference proportion.
-prop_given_server <- function(input, output, prefix, p1_id, ref, ref_name = "the reference group") {
+prop_given_server <- function(input, output, prefix, p1_id, ref, ref_name = "the reference group", percent = FALSE) {
   output[[paste0(prefix, "_equiv")]] <- renderUI({
-    p0 <- .sh_num(ref())
+    p0 <- .sh_num(tryCatch(ref(), error = function(e) NULL))
     if (is.null(p0) || p0 <= 0 || p0 >= 1) return(NULL)
-    args <- tryCatch(prop_given_args(input, prefix, p1_id), error = function(e) NULL)
+    args <- tryCatch(prop_given_args(input, prefix, p1_id, percent), error = function(e) NULL)
     if (is.null(args)) return(NULL)
     e <- tryCatch(do.call(calc_es_proportions, c(list(p0), args)), error = function(e) e)
     if (inherits(e, "error")) return(div(class = "text-danger small mb-2", conditionMessage(e)))
+    if (percent) return(div(class = "text-muted small mb-2", sprintf(
+      "Compared with %s (%s): proportion %s, odds ratio %s, risk ratio %s, risk difference %s percentage points.",
+      ref_name, .pct_fmt(p0), .pct_fmt(e$p1), .sh_fmt(e$OR, 4), .sh_fmt(e$RR, 4), format(signif(100 * e$RD, 4), trim = TRUE))))
     div(class = "text-muted small mb-2", sprintf(
       "Compared with %s (%s): proportion %s, odds ratio %s, risk ratio %s, risk difference %s.",
       ref_name, .sh_fmt(p0, 4), .sh_fmt(e$p1, 4), .sh_fmt(e$OR, 4),

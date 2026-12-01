@@ -411,7 +411,7 @@ mod_means_server <- function(id) {
             mean = input$mean_precision, sd = input$sd_precision,
             epsilon = input$epsilon_precision, error = input$error_precision,
             conf_level = input$conf_level_precision, N = N,
-            nonresponse = .nonresponse_value(input$nonresponse_precision)
+            nonresponse = .nonresponse_pct(input, "nonresponse_precision")
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         ))

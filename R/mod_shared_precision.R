@@ -11,8 +11,9 @@ precision_type_input <- function(id, label = "Precision expressed as", selected 
   radioButtons(id, tagList(label, info_tip("absolute_relative")), choices = choices, selected = selected)
 }
 
-nonresponse_input <- function(id, label = "Expected non-response / loss to follow-up (fraction; 0 = none, 0.1 = 10%)") {
-  numericInput(id, tagList(label, info_tip("nonresponse")), value = 0, min = 0, max = 0.95, step = 0.05)
+# In percent since 1 Dec 2026 (docs/ui_teal_plan.md, phase 6): 10 = 10%; the server reads it with .nonresponse_pct().
+nonresponse_input <- function(id, label = "Expected non-response / loss to follow-up") {
+  pct_input(id, label, value = 0, min = 0, max = 0.95, step = 0.05, hint = "0 = none; for example 10 = 10%", tip = info_tip("nonresponse"))
 }
 
 # `kind`: "proportion", "mean", "cluster", "rate" or "diagnostic"
@@ -49,5 +50,10 @@ nonresponse_result_ui <- function(enrolled, required, nonresponse, what = "parti
 # Non-response input as a number (empty = 0).
 .nonresponse_value <- function(x) {
   x <- .input_or_null(x)
+  if (is.null(x)) 0 else x
+}
+# The non-response field (in percent) as a fraction for calc_*(): empty = 0; a value under 1 waits for "Did you mean ...%?".
+.nonresponse_pct <- function(input, id) {
+  x <- pct_value(input, id)
   if (is.null(x)) 0 else x
 }

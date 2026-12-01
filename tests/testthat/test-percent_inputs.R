@@ -1,0 +1,113 @@
+# Percentage inputs (docs/ui_teal_plan.md, phase 6): the fields are in percent, the calc_*() functions still get fractions, so
+# entering 50% / +/- 5 must give exactly what 0.5 / 0.05 gave before. Also the "Did you mean 5%?" guard: a value under 1 does not
+# compute until it is confirmed.
+
+test_that("pct_value(): percent to fraction, empty is NULL, a value under 1 waits for confirmation", {
+  shiny::testServer(function(input, output, session) {
+    output$x <- renderText(format(pct_value(input, "a")))
+  }, {
+    session$setInputs(a = 50); expect_equal(pct_value(input, "a"), 0.5)
+    session$setInputs(a = 0); expect_equal(pct_value(input, "a"), 0)
+    session$setInputs(a = NA); expect_null(pct_value(input, "a"))
+    session$setInputs(a = 0.05)
+    expect_error(pct_value(input, "a"), "Did you mean 5%")
+    session$setInputs(a_keep = 0.05); expect_equal(pct_value(input, "a"), 0.0005)
+  })
+})
+
+prop_server <- function(...) shiny::testServer(mod_proportion_server, args = list(id = "proportion"), ...)
+
+test_that("Proportions, precision: 50% and +/- 5 points at 95% give 385, as 0.5 / 0.05 / 0.95 did", {
+  prop_server({
+    session$setInputs(design = "precision", p_precision = 50, error_precision = "absolute", d_choice = "5", conf_level = "95",
+                      nonresponse_precision = 0, N_precision = NA)
+    expect_equal(result()$value$n, 385)
+    expect_equal(result()$value$n, calc_proportion_precision(p = 0.5, d = 0.05, conf_level = 0.95)$n)
+    session$setInputs(nonresponse_precision = 10)
+    expect_equal(result()$value$n_enrolled, 428)
+    expect_equal(result()$value$n_enrolled, calc_proportion_precision(p = 0.5, d = 0.05, nonresponse = 0.1)$n_enrolled)
+    session$setInputs(nonresponse_precision = 0, d_choice = "other", d_precision = 3.5, conf_level = "other", conf_level_other = 97)
+    expect_equal(result()$value$n, calc_proportion_precision(p = 0.5, d = 0.035, conf_level = 0.97)$n)
+    session$setInputs(d_choice = "10", conf_level = "99")
+    expect_equal(result()$value$n, calc_proportion_precision(p = 0.5, d = 0.10, conf_level = 0.99)$n)
+    session$setInputs(error_precision = "relative", eps_precision = 10, p_precision = 20, conf_level = "95")
+    expect_equal(result()$value$n, calc_proportion_precision(p = 0.2, d = 0.1, error = "relative")$n)
+  })
+})
+
+test_that("Proportions, hypothesis tests: percent inputs (alpha and power too) give the fraction results", {
+  prop_server({
+    session$setInputs(design = "single", p0 = 20, p1_single = 30, alpha = 5, power = 80, alternative = "two.sided")
+    expect_equal(result()$value$n, 146)
+    expect_equal(result()$value$n, calc_proportion_1s(p0 = 0.2, p1 = 0.3, alpha = 0.05, power = 0.8)$n)
+    session$setInputs(design = "two_sample", p2_two = 25, two_given = "p1", p1_two = 10)
+    expect_equal(result()$value$n_per_group, calc_proportion_2s(p1 = 0.1, p2 = 0.25)$n_per_group)
+    session$setInputs(two_given = "RD", two_RD = -15)
+    expect_equal(result()$value$n_per_group, calc_proportion_2s(p2 = 0.25, RD = -0.15)$n_per_group)
+    session$setInputs(two_given = "OR", two_OR = 2)   # a ratio: not a percent
+    expect_equal(result()$value$n_per_group, calc_proportion_2s(p2 = 0.25, OR = 2)$n_per_group)
+    session$setInputs(design = "posthoc_pairwise", tau_posthoc = 3, p1_posthoc = 20, p2_posthoc = 40, alpha = 5, power = 90)
+    expect_equal(result()$value$n_per_group, calc_proportion_posthoc_pairwise(3, 0.2, 0.4, alpha = 0.05, power = 0.9)$n_per_group)
+  })
+})
+
+test_that("Proportions: a value under 1 in a percent field gives no result until it is confirmed", {
+  prop_server({
+    session$setInputs(design = "precision", p_precision = 0.5, error_precision = "absolute", d_choice = "5", conf_level = "95",
+                      nonresponse_precision = 0, N_precision = NA)
+    expect_error(result(), "Did you mean 50%")
+    session$setInputs(p_precision_keep = 0.5, error_precision = "relative", eps_precision = 20)   # "Keep 0.5%": a rare outcome
+    expect_true(isTRUE(result()$ok))
+    expect_equal(result()$value$inputs$p, 0.005)
+    session$setInputs(error_precision = "absolute")
+    session$setInputs(p_precision = 50)
+    expect_equal(result()$value$n, 385)
+  })
+})
+
+test_that("the shared non-response field is in percent in all five precision calculators", {
+  shiny::testServer(mod_means_server, args = list(id = "means"), {
+    session$setInputs(design = "single_precision", mean_precision = 75, sd_precision = 15, epsilon_precision = 0.2,
+                      error_precision = "relative", conf_level_precision = 0.95, nonresponse_precision = 10, N_mean_precision = NA)
+    r <- result()
+    if (isTRUE(r$ok)) expect_equal(r$value$inputs$nonresponse, 0.1)
+  })
+  for (f in c("R/mod_cluster.R", "R/mod_diagnostic.R", "R/mod_means.R", "R/mod_proportion.R", "R/mod_rate.R")) {
+    src <- paste(readLines(test_path("..", "..", f)), collapse = "\n")
+    expect_match(src, ".nonresponse_pct(input, ", fixed = TRUE, info = f)
+  }
+})
+
+test_that("percent fields state their unit in bold", {
+  html <- as.character(mod_proportion_ui("proportion"))
+  expect_match(html, '<strong class="pct-unit">in percent (%)</strong>', fixed = TRUE)
+  expect_match(html, '<strong class="pct-unit">in percentage points</strong>', fixed = TRUE)
+  expect_match(html, "pct-guard", fixed = TRUE)
+  expect_match(as.character(nonresponse_input("x")), "in percent (%)", fixed = TRUE)
+})
+
+test_that("a study saved before the change (inputs as fractions) still groups, normalizes and exports next to a new entry", {
+  new <- study_entry("proportion", "Proportions", calc_proportion_precision(p = 0.3, d = 0.05), proportion_content[["precision"]])
+  old <- new; old$inputs$p <- "0.3"; old$inputs$d <- "0.05"; old$inputs$conf_level <- "0.95"
+  old$key <- sub("p=30%", "p=0.3", old$key, fixed = TRUE); old$id <- "e1"; new$id <- "e2"
+  expect_false(identical(old$key, new$key))                       # not taken for the same entry
+  st <- studies_normalize(list(studies = list(list(id = "s1", name = "S", entries = list(old, new)))))
+  expect_length(st$studies[[1]]$entries, 2)
+  tb <- study_table(list(old, new))
+  expect_equal(tb$table$d, c("0.05", "5 percentage points"))
+  skip_if_not_installed("officer")
+  f <- tempfile(fileext = ".docx"); on.exit(unlink(f))
+  writeBin(study_docx(list(id = "s1", name = "S", entries = list(old, new))), f)
+  txt <- paste(officer::docx_summary(officer::read_docx(f))$text, collapse = " ")
+  expect_match(txt, "5 percentage points", fixed = TRUE)
+  expect_match(txt, "0.05", fixed = TRUE)
+})
+
+test_that("the CSV and JSON keep the exact fraction and carry a units note; the paragraph shows percent", {
+  v <- calc_proportion_precision(p = 0.3, d = 0.05)
+  expect_match(ss_result_to_json(v), '"inputs.p":0.3', fixed = TRUE)
+  expect_match(format_justification("x", v, "c", display = .percent_display("proportion", v$inputs)), "p = 30%, d = 5 percentage points", fixed = TRUE)
+  expect_equal(.percent_display("means", list(nonresponse = 0.1, sd = 15)), list(nonresponse = "10%"))
+  expect_equal(.percent_display("logrank", list(alpha = 0.05)), list())   # not converted yet: unchanged
+  expect_match(.pct_units_note, "0.05 = 5%", fixed = TRUE)
+})

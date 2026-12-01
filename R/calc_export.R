@@ -238,7 +238,7 @@ ss_result_to_json <- function(result) {
 #'   `backend` field); omitted from the paragraph if NULL
 #' @return A single character string (one paragraph, no line breaks)
 #' @noRd
-format_justification <- function(design_title, result, citation, backend = NULL) {
+format_justification <- function(design_title, result, citation, backend = NULL, display = NULL) {
   stopifnot(is.list(result))
   if (is.null(citation) || !nzchar(citation)) {
     stop("citation must be a non-empty string -- never omit the source a reviewer would ask for.")
@@ -269,7 +269,8 @@ format_justification <- function(design_title, result, citation, backend = NULL)
   if (length(given) > 0) result$inputs <- given else result$inputs <- NULL
   if (!is.null(result$inputs) && is.list(result$inputs) && length(result$inputs) > 0) {
     input_txt <- vapply(names(result$inputs), function(nm) {
-      sprintf("%s = %s", nm, .ss_result_fmt_value(result$inputs[[nm]]))
+      # `display`: inputs the calculator shows in another unit (percent, R/mod_shared_percent.R), already formatted
+      sprintf("%s = %s", nm, if (!is.null(display[[nm]])) display[[nm]] else .ss_result_fmt_value(result$inputs[[nm]]))
     }, character(1))
   }
 

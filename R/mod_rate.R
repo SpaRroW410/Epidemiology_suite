@@ -205,7 +205,7 @@ mod_rate_server <- function(id) {
         tryCatch(
           list(ok = TRUE, value = do.call(calc_rate_precision, c(
             list(rate = input$rate, conf_level = input$conf_level, method = input$method,
-                 nonresponse = .nonresponse_value(input$nonresponse_rate)),
+                 nonresponse = .nonresponse_pct(input, "nonresponse_rate")),
             rate_precision_args()
           ))),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))

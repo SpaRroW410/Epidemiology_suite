@@ -152,8 +152,12 @@ render_export_handlers <- function(output, result, content_fn, value_fn = functi
   # Studies: "Add to study" and the recent calculations (R/mod_studies.R)
   study_capture_server(result, content_fn, value_fn)
 
+  # the calculator's id, for the inputs it shows in percent (R/mod_shared_percent.R)
+  module_id <- tryCatch(sub("-$", "", shiny::getDefaultReactiveDomain()$ns("")), error = function(e) "")
+  pct <- !is.null(.percent_input_specs[[if (length(module_id) && nzchar(module_id)) module_id else ""]])
   output$justification_text <- renderText({
-    build(function(v, entry) format_justification(entry$title, v, entry$citation, entry$backend))
+    build(function(v, entry) format_justification(entry$title, v, entry$citation, entry$backend,
+                                                   display = .percent_display(module_id, v$inputs)))
   })
   # the result card of calculator_layout_ui() (docs/ui_teal_plan.md, phase 5), with a headline read from the result
   if (isTRUE(card)) render_result_card(output, result, content_fn,
@@ -161,11 +165,20 @@ render_export_handlers <- function(output, result, content_fn, value_fn = functi
                                        eager = eager)
   output$download_csv <- downloadHandler(
     filename = function() paste0("epidemiologysuite_", slug(), ".csv"),
-    content = function(file) writeLines(build(function(v, entry) ss_result_to_csv(v)), file)
+    content = function(file) writeLines(build(function(v, entry) {
+      x <- ss_result_to_csv(v)
+      # the CSV keeps the exact fractions; a calculator that shows percent says so in a note column
+      if (pct) { l <- strsplit(x, "\n", fixed = TRUE)[[1]]; l[1] <- paste0(l[1], ",\"units_note\""); l[-1] <- paste0(l[-1], ",\"", .pct_units_note, "\""); x <- paste(l, collapse = "\n") }
+      x
+    }), file)
   )
   output$download_json <- downloadHandler(
     filename = function() paste0("epidemiologysuite_", slug(), ".json"),
-    content = function(file) writeLines(build(function(v, entry) ss_result_to_json(v)), file)
+    content = function(file) writeLines(build(function(v, entry) {
+      x <- ss_result_to_json(v)
+      if (pct) x <- sub("\\}$", paste0(",\"units_note\":\"", .pct_units_note, "\"}"), x)
+      x
+    }), file)
   )
   output$download_bibtex <- downloadHandler(
     filename = function() paste0("epidemiologysuite_", slug(), ".bib"),

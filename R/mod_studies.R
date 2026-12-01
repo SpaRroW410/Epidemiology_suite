@@ -45,9 +45,12 @@ study_entry <- function(module_id, module_title, value, content) {
   headline <- Filter(.ss_result_is_headline, names(results))
   if (length(headline) == 0) headline <- utils::head(names(results), 3)
   inputs <- .study_fmt_list(value$inputs)
+  # inputs entered in percent are shown in percent (phase 6); the stored result keeps the fractions
+  shown <- .percent_display(module_id, value$inputs)
+  for (a in intersect(names(shown), names(inputs))) inputs[[a]] <- shown[[a]]
   notes <- c(value$precision_notes, value$notes)
   notes <- as.character(notes[nzchar(notes)])
-  justification <- tryCatch(format_justification(content$title, value, content$citation, content$backend), error = function(e) "")
+  justification <- tryCatch(format_justification(content$title, value, content$citation, content$backend, display = shown), error = function(e) "")
   key <- paste(module_id, content$title, paste(names(inputs), unlist(inputs), sep = "=", collapse = ";"),
                paste(headline, unlist(results[headline]), sep = "=", collapse = ";"), sep = "|")
   list(module = module_id, module_title = module_title, design = as.character(content$title),

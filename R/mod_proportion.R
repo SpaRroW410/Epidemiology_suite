@@ -38,51 +38,48 @@ mod_proportion_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("precision"),
-        numericInput(ns("p_precision"), label_hint("Expected proportion, p", "Use 0.5 if unknown and the precision is absolute"),
-                     value = 0.5, min = 0, max = 1, step = 0.01),
+        # in percent since 1 Dec 2026 (docs/ui_teal_plan.md, phase 6); converted back to fractions in the server (pct_value())
+        pct_input(ns("p_precision"), "Expected proportion, p", 0.5, min = 0, max = 1, step = 0.01,
+                  hint = "Use 50 if unknown and the precision is absolute"),
         precision_type_input(ns("error_precision"),
-                             absolute = "Absolute (+/- d on the 0-1 scale of p)",
-                             relative = "Relative (+/- a fraction of p)"),
+                             absolute = "Absolute (\u00b1 d percentage points)",
+                             relative = "Relative (\u00b1 a percentage of p)"),
         conditionalPanel(
           condition = sprintf("input['%s'] != 'relative'", ns("error_precision")),
-          numericInput(ns("d_precision"), label_hint("Absolute margin of error, d", "For example 0.05 = +/- 5 percentage points"),
-                       value = 0.05, min = 0.001, max = 0.5, step = 0.01)
+          margin_choice_input(ns, "d_choice", "d_precision")
         ),
         conditionalPanel(
           condition = sprintf("input['%s'] == 'relative'", ns("error_precision")),
-          numericInput(ns("eps_precision"), label_hint("Relative margin of error", "A fraction of p, for example 0.10 = +/- 10% of p"),
-                       value = 0.10, min = 0.001, max = 0.99, step = 0.01)
+          pct_input(ns("eps_precision"), "Relative margin of error", 0.10, min = 0.001, max = 0.99, step = 0.01,
+                    hint = "A percentage of p, for example 10 = \u00b1 10% of p")
         ),
-        numericInput(ns("conf_level"), label_hint("Confidence level", "For example 0.95"),
-                     value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+        conf_choice_input(ns, "conf_level"),
         nonresponse_input(ns("nonresponse_precision")),
         uiOutput(ns("precision_equiv")),
         precision_guidance_ui("proportion")
       ),
       conditionalPanel(
         condition = design_is("single"),
-        numericInput(ns("p0"), label_hint("Reference proportion, p0", "The known or published value"), value = 0.20, min = 0, max = 1, step = 0.01),
-        numericInput(ns("p1_single"), label_hint("Expected proportion, p1", "The value expected in the study population"), value = 0.30, min = 0, max = 1, step = 0.01)
+        pct_input(ns("p0"), "Reference proportion, p0", 0.20, min = 0, max = 1, step = 0.01, hint = "The known or published value"),
+        pct_input(ns("p1_single"), "Expected proportion, p1", 0.30, min = 0, max = 1, step = 0.01, hint = "The value expected in the study population")
       ),
       conditionalPanel(
         condition = design_is("two_sample"),
-        numericInput(ns("p2_two"), label_hint("Proportion in group 2, p2", "The reference or control group"), value = 0.25, min = 0, max = 1, step = 0.01),
-        p(class = "text-muted small mb-1", "Fill in ONE of the following for group 1; the others are calculated."),
-        prop_given_ui(ns, "two", "p1_two", "p1 (group 1 proportion)", 0.10, ref_label = "group 2", min = 0)
+        pct_input(ns("p2_two"), "Proportion in group 2, p2", 0.25, min = 0, max = 1, step = 0.01, hint = "The reference or control group"),
+        p(class = "text-muted small mb-1", "Fill in one of the following for group 1; the others are calculated."),
+        prop_given_ui(ns, "two", "p1_two", "Proportion in group 1, p1", 0.10, ref_label = "group 2", min = 0, percent = TRUE)
       ),
       conditionalPanel(
         condition = design_is("posthoc_pairwise"),
         numericInput(ns("tau_posthoc"), label_hint("Pairwise comparisons planned, tau", "The alpha is divided among them"),
                      value = 3, min = 1, step = 1),
-        numericInput(ns("p1_posthoc"), label_hint("Proportion in the first group of this pair, p1"),
-                     value = 0.2, min = 0, max = 1, step = 0.01),
-        numericInput(ns("p2_posthoc"), label_hint("Proportion in the second group of this pair, p2"),
-                     value = 0.4, min = 0, max = 1, step = 0.01)
+        pct_input(ns("p1_posthoc"), "Proportion in the first group of this pair, p1", 0.2, min = 0, max = 1, step = 0.01),
+        pct_input(ns("p2_posthoc"), "Proportion in the second group of this pair, p2", 0.4, min = 0, max = 1, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("single", "two_sample", "posthoc_pairwise"),
-        numericInput(ns("alpha"), label_hint("Significance level, alpha", "For example 0.05"), value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power"), label_hint("Power", "For example 0.80"), value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha"), "Significance level, alpha", 0.05, min = 0.001, max = 0.5, step = 0.01, hint = "For example 5"),
+        pct_input(ns("power"), "Power", 0.8, min = 0.5, max = 0.999, step = 0.01, hint = "For example 80")
       ),
       advanced_options_ui(
         ns, condition = design_is("precision", "single", "two_sample"),
@@ -154,57 +151,60 @@ mod_proportion_ui <- function(id) {
 
 mod_proportion_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    prop_given_server(input, output, "two", "p1_two", ref = function() input$p2_two, ref_name = "group 2")
+    # every percent field is read through pct_value(): a fraction for calc_*() (docs/ui_teal_plan.md, phase 6)
+    pv <- function(id) pct_value(input, id)
+    conf <- function() conf_choice_value(input, "conf_level")
+    prop_given_server(input, output, "two", "p1_two", ref = function() pv("p2_two"), ref_name = "group 2", percent = TRUE)
     precision_error <- reactive(if (identical(input$error_precision, "relative")) "relative" else "absolute")
-    precision_value <- reactive(if (precision_error() == "relative") input$eps_precision else input$d_precision)
+    precision_value <- reactive(if (precision_error() == "relative") pv("eps_precision") else margin_choice_value(input, "d_choice", "d_precision"))
     output$precision_equiv <- renderUI({
-      precision_equivalents_ui(precision_equivalents_text(input$p_precision, precision_value(), precision_error(),
-                                                          input$conf_level, "proportion", "p"))
+      precision_equivalents_ui(precision_equivalents_text(pv("p_precision"), precision_value(), precision_error(),
+                                                          conf(), "proportion", "p"))
     })
 
     result <- reactive({
       req(input$design)
 
       if (input$design == "precision") {
-        req(input$p_precision, precision_value(), input$conf_level)
+        req(pv("p_precision"), precision_value(), conf())
         # N_precision is optional: numericInput(value = NA) renders an empty
         # field, which Shiny reports as NULL (untouched) or NA (cleared) --
         # either means "no finite population correction".
         N <- .input_or_null(input$N_precision)
         tryCatch(
           list(ok = TRUE, value = calc_proportion_precision(
-            p = input$p_precision, d = precision_value(),
-            conf_level = input$conf_level, N = N, error = precision_error(),
-            nonresponse = .nonresponse_value(input$nonresponse_precision)
+            p = pv("p_precision"), d = precision_value(),
+            conf_level = conf(), N = N, error = precision_error(),
+            nonresponse = .nonresponse_pct(input, "nonresponse_precision")
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         )
       } else if (input$design == "single") {
-        req(input$p0, input$p1_single, input$alpha, input$power, input$alternative)
+        req(pv("p0"), pv("p1_single"), pv("alpha"), pv("power"), input$alternative)
         tryCatch(
           list(ok = TRUE, value = calc_proportion_1s(
-            p0 = input$p0, p1 = input$p1_single,
-            alpha = input$alpha, power = input$power,
+            p0 = pv("p0"), p1 = pv("p1_single"),
+            alpha = pv("alpha"), power = pv("power"),
             alternative = input$alternative
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         )
       } else if (input$design == "two_sample") {
-        req(input$p2_two, input$alpha, input$power, input$alternative)
+        req(pv("p2_two"), pv("alpha"), pv("power"), input$alternative)
         tryCatch(
           list(ok = TRUE, value = do.call(calc_proportion_2s, c(list(
-            p2 = input$p2_two,
-            alpha = input$alpha, power = input$power,
+            p2 = pv("p2_two"),
+            alpha = pv("alpha"), power = pv("power"),
             alternative = input$alternative
-          ), prop_given_args(input, "two", "p1_two")))),
+          ), prop_given_args(input, "two", "p1_two", percent = TRUE)))),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         )
       } else {
-        req(input$tau_posthoc, input$p1_posthoc, input$p2_posthoc, input$alpha, input$power)
+        req(input$tau_posthoc, pv("p1_posthoc"), pv("p2_posthoc"), pv("alpha"), pv("power"))
         tryCatch(
           list(ok = TRUE, value = calc_proportion_posthoc_pairwise(
-            tau = input$tau_posthoc, p1 = input$p1_posthoc, p2 = input$p2_posthoc,
-            alpha = input$alpha, power = input$power
+            tau = input$tau_posthoc, p1 = pv("p1_posthoc"), p2 = pv("p2_posthoc"),
+            alpha = pv("alpha"), power = pv("power")
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         )
@@ -230,8 +230,8 @@ mod_proportion_server <- function(id) {
           if (!is.null(nr) && nr > 0) p(strong(sprintf("Allowing for %s non-response: ", .prec_pct(nr))),
             sprintf("%d \u00f7 %.2f = %s, rounded up to %d to enroll.", v$n, 1 - nr,
                     format(round(v$n / (1 - nr), 1), nsmall = 1), v$n_enrolled)),
-          p(sprintf("Precision (%s): +/- %s on the 0-1 scale = +/- %s of p. Z = %.4f", v$inputs$error,
-                    .prec_fmt(v$d_absolute), .prec_pct(v$epsilon_relative), v$z)),
+          p(sprintf("Precision (%s): \u00b1%s percentage points = \u00b1%s of p. Z = %.4f", v$inputs$error,
+                    format(signif(100 * v$d_absolute, 4), trim = TRUE), .prec_pct(v$epsilon_relative), v$z)),
           precision_notes_ui(v$precision_notes)
         )
       } else if (input$design == "single") {
@@ -264,42 +264,42 @@ mod_proportion_server <- function(id) {
     # rollout as items 8/9.
     render_power_curves(output, function() {
       if (input$design == "single") {
-        req(input$p0, input$p1_single, input$alpha, input$power, input$alternative)
+        req(pv("p0"), pv("p1_single"), pv("alpha"), pv("power"), input$alternative)
         list(
           calc_fn = calc_proportion_1s,
-          args = list(p0 = input$p0, p1 = input$p1_single, alpha = input$alpha,
-                       power = input$power, alternative = input$alternative),
+          args = list(p0 = pv("p0"), p1 = pv("p1_single"), alpha = pv("alpha"),
+                       power = pv("power"), alternative = input$alternative),
           effect = list(param = "p1", values = curve_range_proportion(), label = "p1 (expected proportion)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "two_sample") {
-        p1 <- prop_given_p1(input, "two", "p1_two", input$p2_two)
-        req(p1, input$p2_two, input$alpha, input$power, input$alternative)
+        p1 <- prop_given_p1(input, "two", "p1_two", pv("p2_two"), percent = TRUE)
+        req(p1, pv("p2_two"), pv("alpha"), pv("power"), input$alternative)
         list(
           calc_fn = calc_proportion_2s,
-          args = list(p1 = p1, p2 = input$p2_two, alpha = input$alpha,
-                       power = input$power, alternative = input$alternative),
+          args = list(p1 = p1, p2 = pv("p2_two"), alpha = pv("alpha"),
+                       power = pv("power"), alternative = input$alternative),
           effect = list(param = "p2", values = curve_range_proportion(), label = "p2 (group 2 proportion)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "posthoc_pairwise") {
-        req(input$tau_posthoc, input$p1_posthoc, input$p2_posthoc, input$alpha, input$power)
+        req(input$tau_posthoc, pv("p1_posthoc"), pv("p2_posthoc"), pv("alpha"), pv("power"))
         list(
           calc_fn = calc_proportion_posthoc_pairwise,
-          args = list(tau = input$tau_posthoc, p1 = input$p1_posthoc, p2 = input$p2_posthoc,
-                       alpha = input$alpha, power = input$power),
+          args = list(tau = input$tau_posthoc, p1 = pv("p1_posthoc"), p2 = pv("p2_posthoc"),
+                       alpha = pv("alpha"), power = pv("power")),
           effect = list(param = "p2", values = curve_range_proportion(), label = "p2 (this pair's second group proportion)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "precision") {
         # Precision-based: there is no power, so the two curves are n against
         # the key assumption (p) and against the precision target (d).
-        req(input$p_precision, precision_value(), input$conf_level)
+        req(pv("p_precision"), precision_value(), conf())
         N <- .input_or_null(input$N_precision)
         rel <- precision_error() == "relative"
         list(
           calc_fn = calc_proportion_precision,
-          args = list(p = input$p_precision, d = precision_value(), conf_level = input$conf_level, N = N,
+          args = list(p = pv("p_precision"), d = precision_value(), conf_level = conf(), N = N,
                       error = precision_error()),
           effect = list(param = "p", values = curve_range_proportion(),
                       label = "p (expected proportion)",

@@ -265,7 +265,7 @@ mod_cluster_server <- function(id) {
             b = input$b_survey, b_sd = b_sd, p = input$p_survey,
             epsilon = input$epsilon_survey, error = input$error_survey,
             rho = input$rho_survey, N_psu = N_psu, conf_level = input$conf_level_survey,
-            nonresponse = .nonresponse_value(input$nonresponse_survey)
+            nonresponse = .nonresponse_pct(input, "nonresponse_survey")
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         )
