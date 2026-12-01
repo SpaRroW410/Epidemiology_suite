@@ -612,10 +612,12 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   Formulas & LaTeX and "Three versions" relocated, not deleted (owner decision: Help / More menu or a section lower on Home); every
   link of the old section cards kept. Done 1 Dec 2026: a Help menu in the navbar (owner); every old
   Home id kept; 0 test failures, axe clean.
-- [ ] **UI-22** **[next]** UI redesign phase 4: the guide one question at a time, previous answers with "Edit", option cards (title,
+- [x] **UI-22** UI redesign phase 4: the guide one question at a time, previous answers with "Edit", option cards (title,
   an example from practice, the resulting design), a classification-tree side panel (Grimes & Schulz 2002; collapsed on phones);
   first question unchanged; the non-design routes kept (owner decision: a "Type of task" step or the Home tiles); free text still
-  pre-fills; `test-ui_wizard.R` and `test-ui_every_design.R` pass.
+  pre-fills; `test-ui_wizard.R` and `test-ui_every_design.R` pass. Done 1 Dec 2026: a "Type of task"
+  step (owner, a); the tree unchanged; 0 test failures (every-design included), axe clean. Examples only on the classifying
+  questions so far.
 - [ ] **UI-23** **[next]** UI redesign phase 5: shared two-column calculator layout (inputs left, sticky result card right with the
   arithmetic, a formal result sentence, Copy protocol text, Add to study, formula and reference); Export, curves and Advanced options
   kept; on phones a result bar above the bottom navigation. Proportions first, shown to the owner, then batches by sidebar group.

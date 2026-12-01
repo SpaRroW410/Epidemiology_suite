@@ -19,6 +19,11 @@
   work" panel (your studies, favorite and recent calculators; the most used calculators until there is something saved) and a row
   with the counts, the DOI and the R package. The guide, Browse all calculators, the glossary, Formulas & LaTeX and "Three
   versions" are in a new Help menu in the top bar (on a phone, a tab of the bottom bar). Nothing was removed.
+* Phase 4, the study design guide: it starts with the type of task (plan a study, analyze existing counts, study logistics, browse
+  by test, a review, mixed methods, a case report); planning a study leads to the design questions. Each answer is a card with an
+  example and the design it leads to; the answers so far are listed above the question with "Edit" on each; a side panel shows
+  where the study sits in the classification of clinical research (Grimes & Schulz 2002), folded under the question on a phone.
+  The free-text description still fills in the answers, and every design is still reachable.
 
 ## Verification on every calculator (1 Dec 2026)
 

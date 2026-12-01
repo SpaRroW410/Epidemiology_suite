@@ -151,7 +151,25 @@ phone, light and dark. Screenshots in `docs/ui_teal_screens/phase3/`.
 - Keep the free-text feature ("describe your study in a sentence"); it fills in the answer row the same way it does now.
 - `test-ui_wizard.R` and `test-ui_every_design.R` must still pass: every design endpoint remains reachable.
 
-Done: --
+Done 1 Dec 2026 (owner: (a), a "Type of task" step). New `R/design_wizard_steps.R`; the decision tree (`R/home_design_tree.R`) is
+unchanged, so the free-text reader, the tree tests and every end point are as before. The guide opens on "What is the task?":
+"Plan a study: identify its design and the sample size" leads to the tree's first question, which now shows its nine design options;
+the six other tasks (existing counts, study logistics, browse by test family, a review, mixed methods, a case report or series) are
+root's options 10-15 offered here and lead straight to their tools (the step answers root for them), and the first design question
+has a link back to the type of task. One question at a time, as before; each option is a card (the radio input
+`design_wizard_choice` is kept, so the keyboard and the tests work as before) with the title, an example from community or
+hospital practice for the classifying questions (type of task, the first question, allocation, selection basis, unit of
+allocation; illustrations, not claims from a source) and the design it leads to (its own label, else the end point it reaches,
+else the design its answer sets). The answers so far are a numbered row above the question ("2. What is the primary purpose of
+your study? Compare groups / ...") with "Edit" on each: it replays the earlier answers and drops the later ones; answers filled in
+by the free-text reader keep their "auto-suggested" note. A side panel shows the classification of clinical research with the
+current path marked, citing Grimes & Schulz, Lancet 2002;359:57-61 (the abstract was read in PubMed; the full text was not
+available); on phones it is folded under the question. Also: buttons styled as links no longer render as filled grey buttons.
+Tests: new `test-design_wizard_steps.R` (the task step covers root, Edit replays reach the same question for free-text traces, the
+classification path, the cards); a browser test for the type of task and Edit. Full suite 0 failures; the slow
+`test-ui_every_design.R` 0 failures; axe clean on 18 pages, light and dark. Not done: examples for the options of the later, more
+specific questions (about 140 question nodes); they show the design they lead to but no example. Screenshots in
+`docs/ui_teal_screens/phase4/`.
 
 ### Phase 5: Shared calculator layout (UI-23; `mod_shared_ui.R`, pilot on `mod_proportion.R`)
 
