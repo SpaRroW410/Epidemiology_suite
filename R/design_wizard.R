@@ -28,14 +28,23 @@ design_wizard_body <- function() {
                     placeholder = "e.g. \"We compared cases and controls, individually matched, for exposure to pesticide.\""),
       actionButton("design_wizard_parse", "Suggest from this text", class = "btn-outline-primary btn-sm")
     ),
-    uiOutput("design_wizard_objectives"),
-    uiOutput("design_wizard_trace"),
-    uiOutput("design_wizard_body")
+    tags$style(HTML(wizard_steps_css)),
+    # one question at a time, the answers so far above it, and the classification of the design beside it (under it on a phone,
+    # folded); docs/ui_teal_plan.md, phase 4
+    div(class = "row g-3",
+      div(class = "col-lg-8",
+        uiOutput("design_wizard_objectives"),
+        uiOutput("design_wizard_trace"),
+        uiOutput("design_wizard_body"),
+        div(class = "d-lg-none mt-3", tags$details(class = "wz-tree-phone", tags$summary("Classification of the study design"),
+                                                   div(class = "mt-2", uiOutput("design_wizard_tree_phone"))))),
+      div(class = "col-lg-4 d-none d-lg-block", uiOutput("design_wizard_tree")))
   )
 }
 
 design_wizard_server <- function(input, output, session) {
-  state <- reactiveValues(node_id = "root", trace = list(), flags = list(), history = list(), objectives = list())
+  # the guide starts with the type of task (R/design_wizard_steps.R); "root" is the tree's first design question
+  state <- reactiveValues(node_id = "task", trace = list(), flags = list(), history = list(), objectives = list())
   # one step back: every move first saves where the user was
   remember <- function() {
     state$history <- c(state$history, list(list(node_id = state$node_id, trace = state$trace, flags = state$flags)))
@@ -69,12 +78,7 @@ design_wizard_server <- function(input, output, session) {
     warnings <- state$flags$warnings
     if (length(state$trace) == 0 && is.null(conflict) && !length(warnings)) return(NULL)
     tagList(
-      if (length(state$trace)) tags$ul(class = "text-muted small",
-        lapply(state$trace, function(t) tags$li(paste0(
-          t$question, " -> ", t$answer,
-          if (!is.null(t$confidence)) paste0(" (auto-suggested", if (!is.null(t$words)) paste0(" from \"", t$words, "\""), ", ",
-                                             t$confidence, " confidence)") else ""
-        )))),
+      .render_wizard_answers(state$trace),
       # the description fits two answers of the next question: say which words point where, and let the user choose (FIND-18)
       if (!is.null(conflict)) {
         opts <- design_nodes[[conflict$node_id]]$options
@@ -97,15 +101,31 @@ design_wizard_server <- function(input, output, session) {
   }))
 
   output$design_wizard_body <- renderUI({
-    node <- design_nodes[[state$node_id]]
     can_back <- length(state$history) > 0
+    if (identical(state$node_id, "task")) return(.render_wizard_task(can_back))
+    node <- design_nodes[[state$node_id]]
     if (isTRUE(node$terminal)) .render_design_terminal(node, state$flags, can_back) else .render_design_question(node, can_back)
   })
+  output$design_wizard_tree <- renderUI(.render_wizard_tree(state$trace))
+  output$design_wizard_tree_phone <- renderUI(.render_wizard_tree(state$trace))
 
   observeEvent(input$design_wizard_next, {
+    req(input$design_wizard_choice)
+    if (identical(state$node_id, "task")) {
+      # the type of task: "Plan a study" goes on to the design questions; the other tasks answer the tree's first question
+      t <- .wizard_task_options()[[as.integer(input$design_wizard_choice)]]
+      req(t)
+      remember()
+      state$parse_note <- NULL
+      state$trace <- c(state$trace, list(list(question = .wizard_task_question, answer = t$label)))
+      if (is.na(t$root)) { state$node_id <- "root"; return() }
+      opt <- design_nodes$root$options[[t$root]]
+      for (nm in names(opt$set)) state$flags[[nm]] <- opt$set[[nm]]
+      state$node_id <- if (is.function(opt$next_id)) opt$next_id(state$flags) else opt$next_id
+      return()
+    }
     node <- design_nodes[[state$node_id]]
     req(!isTRUE(node$terminal))
-    req(input$design_wizard_choice)
     opt <- node$options[[as.integer(input$design_wizard_choice)]]
 
     if (!is.null(opt$set)) {
@@ -129,7 +149,7 @@ design_wizard_server <- function(input, output, session) {
 
   observeEvent(input$design_wizard_restart, {
     state$parse_note <- NULL
-    state$node_id <- "root"
+    state$node_id <- "task"
     state$trace <- list()
     state$flags <- list()
     state$history <- list()
@@ -174,6 +194,26 @@ design_wizard_server <- function(input, output, session) {
     }, ignoreInit = TRUE)
   })
 
+  # Edit an earlier answer: go back to that question with the answers before it (the later ones are dropped)
+  for (i in seq_len(.wizard_max_edit)) local({
+    k <- i
+    observeEvent(input[[paste0("design_wizard_edit_", k)]], {
+      req(length(state$trace) >= k)
+      keep <- state$flags[intersect(names(state$flags), c("determinants", "population"))]   # what the free-text reader noted
+      r <- .wizard_replay(state$trace[seq_len(k - 1)])
+      req(r)
+      remember()
+      state$parse_note <- NULL
+      state$node_id <- r$node_id; state$trace <- r$trace; state$flags <- c(r$flags, keep[setdiff(names(keep), names(r$flags))])
+    }, ignoreInit = TRUE)
+  })
+  # from the design questions back to the type of task (for the tasks that are not a study design)
+  observeEvent(input$design_wizard_to_task, {
+    remember()
+    state$parse_note <- NULL
+    state$node_id <- "task"; state$trace <- list(); state$flags <- list()
+  }, ignoreInit = TRUE)
+
   # FIND-13: a study has several objectives, each with its own design: save this one, then answer the questions again for the next
   .max_objectives <- 12L
   observeEvent(input$design_wizard_objective_add, {
@@ -181,7 +221,7 @@ design_wizard_server <- function(input, output, session) {
     req(isTRUE(node$terminal), length(state$objectives) < .max_objectives)
     key <- .terminal_catalog_key(node, state$flags)
     state$objectives <- c(state$objectives, list(list(design = node$design, key = key, trace = state$trace)))
-    state$parse_note <- NULL; state$node_id <- "root"; state$trace <- list(); state$flags <- list(); state$history <- list()
+    state$parse_note <- NULL; state$node_id <- "task"; state$trace <- list(); state$flags <- list(); state$history <- list()
     updateTextAreaInput(session, "design_wizard_freetext", value = "")
   }, ignoreInit = TRUE)
   observeEvent(input$design_wizard_objectives_clear, state$objectives <- list(), ignoreInit = TRUE)
@@ -243,18 +283,26 @@ design_wizard_server <- function(input, output, session) {
 }
 
 .render_design_question <- function(node, can_back = FALSE) {
-  choice_labels <- vapply(node$options, `[[`, character(1), "label")
+  # the tree's first question shows the study designs; the other tasks are offered in the type-of-task step
+  idx <- if (identical(node$id, "root")) .wizard_design_root_options else seq_along(node$options)
   tagList(
-    if (!is.null(node$help)) p(class = "text-muted", node$help),
-    radioButtons("design_wizard_choice", node$question, width = "100%",
-                 choiceNames = as.list(choice_labels),
-                 choiceValues = as.list(as.character(seq_along(node$options))),
-                 selected = character(0)),
+    .render_wizard_cards(node$id, node$question, node$options[idx], idx, node$help),
+    if (identical(node$id, "root")) p(class = "small text-muted",
+      "For a task that is not a study design (existing counts, study logistics, a review, mixed methods, a case report), ",
+      actionLink("design_wizard_to_task", "return to the type of task"), "."),
     if (can_back) tagList(actionButton("design_wizard_back", "Back", class = "btn-outline-secondary"), " "),
     actionButton("design_wizard_next", "Next", class = "btn-primary"),
-    if (!identical(node$id, "root")) tagList(
-      " ", actionButton("design_wizard_restart", "Start over", class = "btn-link")
-    )
+    tagList(" ", actionButton("design_wizard_restart", "Start over", class = "btn-link"))
+  )
+}
+
+.render_wizard_task <- function(can_back = FALSE) {
+  opts <- .wizard_task_options()
+  tagList(
+    .render_wizard_cards("task", "What is the task?", opts, seq_along(opts),
+                         "Planning a study leads to the design questions. The other tasks lead directly to their tools."),
+    if (can_back) tagList(actionButton("design_wizard_back", "Back", class = "btn-outline-secondary"), " "),
+    actionButton("design_wizard_next", "Next", class = "btn-primary")
   )
 }
 

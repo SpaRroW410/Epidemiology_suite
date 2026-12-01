@@ -39,7 +39,7 @@ test_that("wizard: a cohort with a measured outcome reaches the means calculator
   app$click("design_wizard_back"); app$wait_for_idle(800, timeout = 30000)
   expect_match(ui_output_text(app, "design_wizard_body"), "Anything unusual about the two groups")
   app$click("design_wizard_restart"); app$wait_for_idle(800, timeout = 30000)
-  expect_match(ui_output_text(app, "design_wizard_body"), "primary purpose of your study")
+  expect_match(ui_output_text(app, "design_wizard_body"), "What is the task?")   # Start over: the type of task (phase 4)
   expect_equal(ui_output_errors(app), 0)
 })
 
