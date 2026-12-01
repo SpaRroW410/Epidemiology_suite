@@ -15,6 +15,7 @@ mod_capture_recapture_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       div(class = "alert alert-info",
           strong("Precision-based, not a hypothesis test: "),
           "plans the second-sample size n2 to achieve a target precision on ",
@@ -25,11 +26,8 @@ mod_capture_recapture_ui <- function(id) {
       numericInput(ns("precision"), "Target relative precision (fraction of N, e.g. 0.10 for +/-10%)",
                    value = 0.10, min = 0.001, max = 0.99, step = 0.01),
       numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -81,7 +79,7 @@ mod_capture_recapture_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() capture_recapture_content$chapman_precision)
+    render_export_handlers(output, result, function() capture_recapture_content$chapman_precision, card = TRUE)
 
     # Precision curves (ROADMAP P1 item 10): a precision-based design has no
     # power, so its two curves are n against the key assumption and n against

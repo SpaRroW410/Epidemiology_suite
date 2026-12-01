@@ -14,17 +14,15 @@ mod_lqas_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       numericInput(ns("p_upper"), "Upper threshold (acceptable/high-performing proportion)",
                    value = 0.80, min = 0.001, max = 0.999, step = 0.01),
       numericInput(ns("p_lower"), "Lower threshold (unacceptable/low-performing proportion)",
                    value = 0.50, min = 0.001, max = 0.999, step = 0.01),
       numericInput(ns("alpha"), "Producer's risk (alpha)", value = 0.10, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("beta"), "Consumer's risk (beta)", value = 0.10, min = 0.001, max = 0.5, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -74,7 +72,7 @@ mod_lqas_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() lqas_content$standard)
+    render_export_handlers(output, result, function() lqas_content$standard, card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): LQAS has no power input, but its
     # consumer's risk beta is the type II error -- the chance a bad lot

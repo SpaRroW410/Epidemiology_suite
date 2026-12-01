@@ -21,6 +21,7 @@ mod_cluster_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       p(class = "text-muted",
         "The design effect applies to any cluster design: a survey of villages, schools or wards, a cluster-randomized trial, or a",
         "quasi-experimental community trial."),
@@ -146,11 +147,8 @@ mod_cluster_ui <- function(id) {
           numericInput(ns("target_cv_pps"), "Target coefficient of variation (CV)", value = 0.05, min = 0.0001, max = 1, step = 0.01)
         )
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -341,7 +339,7 @@ mod_cluster_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() cluster_content[[input$design]])
+    render_export_handlers(output, result, function() cluster_content[[input$design]], card = TRUE)
 
     # Precision curves (ROADMAP P1 item 10): a precision-based design has no
     # power, so its two curves are n against the key assumption and n against

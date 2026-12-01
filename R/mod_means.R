@@ -109,6 +109,7 @@ mod_means_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -247,11 +248,8 @@ mod_means_ui <- function(id) {
           )
         )
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -576,7 +574,7 @@ mod_means_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() means_content[[input$design]])
+    render_export_handlers(output, result, function() means_content[[input$design]], card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): wired for the four designs with a
     # single scalar effect parameter and a power argument to vary.

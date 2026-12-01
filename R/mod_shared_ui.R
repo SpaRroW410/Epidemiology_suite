@@ -137,7 +137,7 @@ export_accordion_ui <- function(ns) {
 #'   bundles a required-k result with a companion achieved-power one) --
 #'   pick whichever one is this module's own headline answer.
 #' @noRd
-render_export_handlers <- function(output, result, content_fn, value_fn = function(res) res$value) {
+render_export_handlers <- function(output, result, content_fn, value_fn = function(res) res$value, card = FALSE, eager = TRUE) {
   build <- function(fn) {
     res <- result()
     req(res$ok)
@@ -154,6 +154,9 @@ render_export_handlers <- function(output, result, content_fn, value_fn = functi
   output$justification_text <- renderText({
     build(function(v, entry) format_justification(entry$title, v, entry$citation, entry$backend))
   })
+  # the result card of calculator_layout_ui() (docs/ui_teal_plan.md, phase 5), with a headline read from the result
+  if (isTRUE(card)) render_result_card(output, result, content_fn,
+                                       headline_fn = function() .generic_headline(result(), value_fn), eager = eager)
   output$download_csv <- downloadHandler(
     filename = function() paste0("epidemiologysuite_", slug(), ".csv"),
     content = function(file) writeLines(build(function(v, entry) ss_result_to_csv(v)), file)
@@ -385,36 +388,43 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
 # wrapping its inputs in calculator_layout_ui() (instead of the Result heading, export_controls_ui() and power_curves_ui()) and calling
 # render_result_card() next to render_export_handlers(). Ids are unchanged: the result is still output "result".
 
-calculator_layout_ui <- function(ns, ...) {
+calculator_layout_ui <- function(ns, ..., curves = TRUE, after_result = NULL) {
   tagList(
     div(class = "calc-layout row g-4",
       div(class = "col-lg-7 calc-inputs", ...),
-      div(class = "col-lg-5 calc-result-col", result_card_ui(ns))),
+      div(class = "col-lg-5 calc-result-col", result_card_ui(ns, curves = curves, after_result = after_result))),
     # the phone's result bar (shown under 576 px, above the bottom navigation)
     div(class = "calc-result-bar", role = "status", `aria-live` = "polite",
         uiOutput(ns("headline_bar"), inline = TRUE),
         tags$a(href = paste0("#", ns("result_card")), class = "btn btn-sm btn-light calc-result-bar-details", "Details")))
 }
 
-result_card_ui <- function(ns) {
+result_card_ui <- function(ns, curves = TRUE, after_result = NULL) {
   div(class = "calc-result-card card", id = ns("result_card"),
     div(class = "calc-result-head", uiOutput(ns("headline"))),
     div(class = "card-body",
       uiOutput(ns("result")),
+      after_result,
       uiOutput(ns("statement")),
       div(class = "calc-result-actions d-flex flex-wrap gap-2 align-items-center mt-2",
         tags$button(type = "button", class = "btn btn-sm btn-primary",
           # the paragraph is rendered (kept up to date even while the Export panel is folded) in output justification_text
+          # when the paragraph has not been drawn yet (a simulation calculator keeps it folded until asked), open the Export panel
+          # and copy once it is there
           onclick = sprintf(paste0(
-            "var t = document.getElementById('%s'); if (!t || !navigator.clipboard) return;",
-            "navigator.clipboard.writeText(t.textContent).then(function (b) { return function () {",
-            "  var o = b.innerText; b.innerText = 'Copied'; setTimeout(function () { b.innerText = o; }, 1500); }; }(this));"),
-            ns("justification_text")),
+            "var b = this, id = '%s', acc = '%s', n = 0; if (!navigator.clipboard) return;",
+            "function done() { var o = b.innerText; b.innerText = 'Copied'; setTimeout(function () { b.innerText = o; }, 1500); }",
+            "function go() { var t = document.getElementById(id), x = t ? t.textContent.trim() : '';",
+            "  if (x) { navigator.clipboard.writeText(x).then(done); return; }",
+            "  if (n === 0) { var h = document.querySelector('#' + acc + ' .accordion-button.collapsed'); if (h) h.click(); }",
+            "  if (++n < 30) setTimeout(go, 150); }",
+            "go();"),
+            ns("justification_text"), ns("export_acc")),
           "Copy protocol text"),
         study_add_ui(ns)),
       uiOutput(ns("method_line")),
       export_accordion_ui(ns),
-      power_curves_ui(ns)))
+      if (isTRUE(curves)) power_curves_ui(ns)))
 }
 
 # A label with its hint below it (the inputs' rows of the shared layout).
@@ -426,7 +436,7 @@ label_hint <- function(label, hint = NULL, tip = NULL) {
 #' @param headline_fn function() returning list(label, value, sub) for the teal strip (NULL: no headline yet)
 #' @param statement_fn function() returning one formal sentence stating the result (NULL: none)
 #' @noRd
-render_result_card <- function(output, result, content_fn, headline_fn, statement_fn = NULL) {
+render_result_card <- function(output, result, content_fn, headline_fn, statement_fn = NULL, eager = TRUE) {
   safe <- function(fn) tryCatch(fn(), error = function(e) NULL, shiny.silent.error = function(e) NULL)
   head_ui <- function(compact = FALSE) {
     h <- safe(headline_fn)
@@ -450,8 +460,48 @@ render_result_card <- function(output, result, content_fn, headline_fn, statemen
       " The formula and a worked example are on the Formula / Help tab.")
   })
   # "Copy protocol text" reads this output, so it is kept up to date while the Export panel is folded
-  outputOptions(output, "justification_text", suspendWhenHidden = FALSE)
+  # (not for the simulation calculators, eager = FALSE: their result is computed only when asked)
+  if (isTRUE(eager)) outputOptions(output, "justification_text", suspendWhenHidden = FALSE)
   invisible(NULL)
+}
+
+# A headline for the result card read from the result itself: the total sample size if there is one (with the size per group under
+# it), else the first sample-size, number-of-studies or power field, else the first number; the number to enroll when it differs.
+.headline_label <- function(nm) {
+  lab <- c(n = "Required sample size", N = "Required sample size", n_total = "Required sample size", n_per_group = "Required sample size per group",
+           n2 = "Second sample size, n2", nclusters = "Clusters per step", n_patients_per_arm = "Patients per arm",
+           n_interaction_total = "Required sample size for the interaction test", n_effective = "Sample size with the design effect",
+           n_exact = "Required sample size (exact)", exact_bound = "Upper bound (exact)", evpi_per_patient = "EVPI per patient",
+           e = "Error degrees of freedom, E",
+           n_per_arm = "Required sample size per arm", n_enrolled = "Required sample size", n_per_sequence = "Required per sequence",
+           k = "Required number of studies", clusters_per_arm = "Clusters per arm", n_events = "Required number of events",
+           events = "Required number of events", power = "Power", achieved_power = "Power")
+  if (!is.na(lab[nm])) return(unname(lab[nm]))
+  x <- gsub("_", " ", nm)
+  paste0(toupper(substring(x, 1, 1)), substring(x, 2))
+}
+.generic_headline <- function(res, value_fn = function(r) r$value) {
+  if (!isTRUE(res$ok)) return(NULL)
+  v <- tryCatch(value_fn(res), error = function(e) NULL)
+  if (!is.list(v)) return(NULL)
+  nms <- setdiff(names(v), "inputs")
+  num <- nms[vapply(nms, function(n) is.numeric(v[[n]]) && length(v[[n]]) == 1 && is.finite(v[[n]]), logical(1))]
+  if (!length(num)) return(NULL)
+  # a check of a design that is already chosen (the resource equation) reports E and its verdict, not a sample size
+  if (all(c("e", "verdict") %in% names(v))) return(list(label = .headline_label("e"), value = .ss_result_fmt_value(v$e), sub = v$verdict))
+  pref <- c("n_enrolled", "n_total", "n", "n2", "N", "nclusters", "clusters_per_arm", "n_patients_per_arm", "n_per_group", "n_per_arm",
+            "n_interaction_total", "n_effective", "n_exact", "n_events", "events", "k", "exact_bound", "evpi_per_patient")
+  inputs_like <- c("n_items", "n1", "n_pre", "n_post", "n_unadjusted")   # copies of inputs or parts, never the answer
+  num <- setdiff(num, inputs_like)
+  if (!length(num)) return(NULL)
+  pick <- c(intersect(pref, num), Filter(.ss_result_is_headline, num), num)[[1]]
+  per <- intersect(c("n_per_group", "n_per_arm", "clusters_per_arm"), num)
+  sub <- NULL
+  if (identical(pick, "n_enrolled") && "n" %in% num && v$n_enrolled != v$n) sub <- sprintf("%s for analysis, enrolled for non-response", .ss_result_fmt_value(v$n))
+  else if (identical(pick, "n_enrolled")) pick <- if ("n_total" %in% num) "n_total" else if ("n" %in% num) "n" else pick
+  if (is.null(sub) && pick %in% c("n_total", "n") && length(per) && per[[1]] != pick) sub <- sprintf("%s %s", .ss_result_fmt_value(v[[per[[1]]]]),
+    switch(per[[1]], n_per_group = "per group", n_per_arm = "per arm", clusters_per_arm = "clusters per arm"))
+  list(label = .headline_label(pick), value = .ss_result_fmt_value(v[[pick]]), sub = sub)
 }
 
 .calculator_layout_css <- "
@@ -464,7 +514,7 @@ render_result_card <- function(output, result, content_fn, headline_fn, statemen
 .calc-result-card { position: sticky; top: 4.5rem; border-color: var(--app-border); }
 .calc-result-head { background: var(--bs-primary); color: #fff; padding: .8rem 1rem; border-radius: calc(.375rem - 1px) calc(.375rem - 1px) 0 0; }
 html[data-bs-theme='dark'] .calc-result-head { background: var(--app-navbar); }
-.calc-headline-label { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; opacity: .9; }
+.calc-headline-label { font-size: .9rem; opacity: .9; }
 .calc-headline-value { font-size: 2.4rem; font-weight: 700; line-height: 1.1; }
 .calc-headline-sub { font-size: .9rem; opacity: .95; }
 .calc-statement { border-left: 3px solid var(--bs-primary); padding-left: .7rem; margin-top: .6rem; }

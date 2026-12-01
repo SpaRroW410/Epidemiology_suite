@@ -16,6 +16,7 @@ mod_stratified_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       selectInput(ns("k"), "Number of strata", choices = 2:8, selected = 3),
       uiOutput(ns("strata_ui")),
       numericInput(ns("e"), "Desired absolute precision (e)", value = 0.1, min = 0.0001, step = 0.01),
@@ -23,11 +24,8 @@ mod_stratified_ui <- function(id) {
       radioButtons(ns("type"), "Allocation",
                    choices = c("Proportional (allocate by stratum size)" = "proportional",
                                "Optimal / Neyman (allocate by size x SD)" = "optimal")),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -95,7 +93,7 @@ mod_stratified_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() stratified_content$stratified)
+    render_export_handlers(output, result, function() stratified_content$stratified, card = TRUE)
 
     # Precision curves (ROADMAP P1 item 10): a precision-based design has no
     # power, so its two curves are n against the key assumption and n against
