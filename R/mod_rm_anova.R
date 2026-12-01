@@ -17,6 +17,7 @@ mod_rm_anova_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Effect to test",
         choices = c(
@@ -33,11 +34,8 @@ mod_rm_anova_ui <- function(id) {
                    value = 0.7, min = 0.01, max = 1, step = 0.01),
       numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -108,7 +106,7 @@ mod_rm_anova_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() rm_anova_content[[input$design]])
+    render_export_handlers(output, result, function() rm_anova_content[[input$design]], card = TRUE)
 
     render_power_curves(output, function() {
       fv <- effect_f_value(input, "f")

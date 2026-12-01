@@ -22,6 +22,7 @@ mod_multiplicity_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Base test to re-run with the adjusted alpha",
         choices = c(
@@ -115,11 +116,8 @@ mod_multiplicity_ui <- function(id) {
         condition = paste0("!(", design_is("fdr_microarray"), ")"),
         numericInput(ns("power"), "Desired power (average power, for the FDR design; per-comparison power otherwise)", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -284,7 +282,7 @@ mod_multiplicity_server <- function(id) {
       key <- input$design
       remap <- c("proportion_1s" = "overview", "proportion_2s" = "overview", "means_1s" = "overview", "means_2s" = "overview", "fdr_means_2s" = "fdr")
       multiplicity_content[[if (key %in% names(remap)) remap[[key]] else key]]
-    })
+    }, card = TRUE, eager = FALSE)
 
     # Power curves (ROADMAP P1 item 10): wired for the four designs that
     # re-run an already-wired single-effect base test (proportion_1s/2s,

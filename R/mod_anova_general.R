@@ -18,6 +18,7 @@ mod_anova_general_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       numericInput(ns("u"), "Numerator df for the effect being tested (u)", value = 3, min = 1, step = 1),
       p(class = "text-muted",
         "u = (a-1) for a main effect with a levels; u = (a-1)(b-1) for an a x b interaction."),
@@ -34,11 +35,8 @@ mod_anova_general_ui <- function(id) {
       ),
       numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -91,7 +89,7 @@ mod_anova_general_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() anova_general_content$anova_general)
+    render_export_handlers(output, result, function() anova_general_content$anova_general, card = TRUE)
 
     render_power_curves(output, function() {
       es <- if (input$effect_size_type == "f2") input$f2 else input$eta2

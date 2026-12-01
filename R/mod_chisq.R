@@ -19,6 +19,7 @@ mod_chisq_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -83,11 +84,8 @@ mod_chisq_ui <- function(id) {
       ),
       numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -372,7 +370,7 @@ mod_chisq_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() chisq_content[[input$design]])
+    render_export_handlers(output, result, function() chisq_content[[input$design]], card = TRUE, eager = FALSE)
 
     # Power curves (ROADMAP P1 item 10): wired for "mcnemar" only -- every
     # other design here takes a vector/matrix of proportions (gof,

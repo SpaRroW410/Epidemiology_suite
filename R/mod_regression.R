@@ -22,6 +22,7 @@ mod_regression_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -48,11 +49,8 @@ mod_regression_ui <- function(id) {
       ),
       numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -135,7 +133,7 @@ mod_regression_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() regression_content[[input$design]])
+    render_export_handlers(output, result, function() regression_content[[input$design]], card = TRUE)
 
     render_power_curves(output, function() {
       if (input$design == "r2") {

@@ -14,16 +14,14 @@ mod_manova_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       numericInput(ns("p"), "Number of response variables (p)", value = 3, min = 1, step = 1),
       numericInput(ns("d2"), "Squared Mahalanobis distance (D-squared)",
                    value = 0.25, min = 0.0001, step = 0.01),
       numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -71,7 +69,7 @@ mod_manova_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() manova_content$hotelling)
+    render_export_handlers(output, result, function() manova_content$hotelling, card = TRUE)
 
     render_power_curves(output, function() {
       req(input$p, input$d2, input$alpha, input$power)

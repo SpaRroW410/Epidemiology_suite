@@ -21,6 +21,7 @@ mod_meta_power_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("es_type"), "Effect size type",
         choices = c("Cohen's d" = "d", "Correlation (r)" = "r", "Odds ratio (2x2 table)" = "or"),
@@ -55,11 +56,8 @@ mod_meta_power_ui <- function(id) {
                     "Fixed-effect (assumes zero heterogeneity)" = "fixed"),
         selected = "random"
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -133,7 +131,7 @@ mod_meta_power_server <- function(id) {
     })
 
     render_export_handlers(output, result, function() meta_power_content$power,
-                            value_fn = function(res) res$k_res)
+                            value_fn = function(res) res$k_res, card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): required k vs. effect size / power
     # for the d and r effect types. The "or" type takes a whole 2x2 table

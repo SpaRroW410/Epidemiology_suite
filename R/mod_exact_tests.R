@@ -18,6 +18,7 @@ mod_exact_tests_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -90,11 +91,8 @@ mod_exact_tests_ui <- function(id) {
             choices = c("Two-sided" = "two.sided", "Less" = "less", "Greater" = "greater")
           ))
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -246,7 +244,7 @@ mod_exact_tests_server <- function(id) {
       key <- input$design
       remap <- c("sign" = "sign_test")
       exact_tests_content[[if (key %in% names(remap)) remap[[key]] else key]]
-    })
+    }, card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): every exact design searches for the
     # smallest n whose exact power reaches the target, which costs

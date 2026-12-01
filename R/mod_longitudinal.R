@@ -26,6 +26,7 @@ mod_longitudinal_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -106,11 +107,8 @@ mod_longitudinal_ui <- function(id) {
         numericInput(ns("alpha_hu"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
         numericInput(ns("power_hu"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -288,7 +286,7 @@ mod_longitudinal_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() longitudinal_content[[input$design]])
+    render_export_handlers(output, result, function() longitudinal_content[[input$design]], card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): all five designs; effect = delta
     # in each, scanned symmetrically around 0 (0 itself is excluded).

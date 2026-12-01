@@ -17,6 +17,7 @@ mod_correlation_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -84,11 +85,8 @@ mod_correlation_ui <- function(id) {
           choices = c("Two-sided" = "two.sided", "Less" = "less", "Greater" = "greater")
         )
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -293,7 +291,7 @@ mod_correlation_server <- function(id) {
       key <- input$design
       remap <- c("single" = "pearson")
       correlation_content[[if (key %in% names(remap)) remap[[key]] else key]]
-    })
+    }, card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): wired for the six designs with one
     # scalar correlation-like (or slope) effect. "two_dependent" needs

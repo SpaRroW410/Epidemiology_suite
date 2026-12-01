@@ -17,6 +17,7 @@ mod_variance_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -57,11 +58,8 @@ mod_variance_ui <- function(id) {
         condition = design_is("sd_precision"),
         numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -156,7 +154,7 @@ mod_variance_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() variance_content[[input$design]])
+    render_export_handlers(output, result, function() variance_content[[input$design]], card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): wired for "single"/"two".
     # "sd_precision" has no power argument (it isn't a hypothesis test).

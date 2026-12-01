@@ -23,6 +23,7 @@ mod_bayesian_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -70,11 +71,8 @@ mod_bayesian_ui <- function(id) {
                      value = 0.8, min = 0.5, max = 0.999, step = 0.01),
         monte_carlo_calculate_ui(ns, "may take up to 10-15 seconds. Set the inputs above, then click Calculate.")
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -193,7 +191,7 @@ mod_bayesian_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() bayesian_content[[input$design]])
+    render_export_handlers(output, result, function() bayesian_content[[input$design]], card = TRUE, eager = FALSE)
 
     # Power curves (ROADMAP P1 item 10): only the assurance design -- BFDA is
     # Monte Carlo. (An early draft click-gated this on a ~1.1 s first-call
