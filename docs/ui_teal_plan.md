@@ -42,7 +42,8 @@ Done 1 Dec 2026: on `ui-teal` at main 951c69e (PR #53 merged), the full suite (`
 sandbox (DescTools, clusterPower, metafor, mirai, sampling, surveillance, swCRTdesign). Reference screenshots in
 `docs/ui_teal_screens/before/`: Home, the guide, Proportions and the 2x2 analysis at 1366 px; Home, Proportions and the 2x2
 analysis at 390 px. Already visible in them: the 2x2 cells stack in one column on a phone (phase 10) and the NNH shows a trailing
-point ("223.", phase 9).
+point ("223.", phase 9). The slow-lane `test-ui_every_design.R` (every design of every calculator renders without an output error),
+run separately with `S2R_SLOW_TESTS=true` after phase 1: 0 failures, 16 skips (calculators with no design selector).
 
 ### Phase 1: Teal colour scheme, colours only, no layout change (UI-19)
 
