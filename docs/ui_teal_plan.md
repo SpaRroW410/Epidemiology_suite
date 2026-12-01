@@ -58,7 +58,18 @@ point ("223.", phase 9).
 - Update `test-accessibility.R` so every new colour pair passes WCAG AA (4.5:1 for text).
 - Decision for the owner: keep the serif font stack or switch body text to a system sans-serif stack; show both before deciding.
 
-Done: --
+Done 1 Dec 2026 (owner's font choice: A, the serif stack stays). `R/run_app.R`: primary `#0e5a6a`; `.theme_tokens` holds the
+tint `#e6f1f3`, the border `#a9cdd5`, the navbar teal (`#0b4652` in dark mode) and the dark-mode colours; Bootstrap's primary
+subtle colours, link colour and table-active colour come from them. Info was `#0b7285`, a teal next to the new primary, and is a
+muted indigo `#475389` now (hue more than 30 degrees away, tested); warning, danger, success and the greys unchanged. Solid teal
+navbar with white text and a white line under the active tab on desktop; on a phone the title bar is teal and the bottom tab bar
+keeps its own colours (phase 10). Primary buttons filled teal; outline buttons white with a teal border; selected radios and pills
+teal. Dark mode: text, links, outlines, selected controls and filled buttons in the lighter teal `#5fb8c9` (dark text on the
+filled ones). The browser build's start-up screen uses the same teal. `test-accessibility.R` checks 12 new colour pairs at WCAG
+AA (4.5:1). axe-core finds no violation on Home, the guide, Browse, Glossary, Studies, Cite, Proportions, Means and the 2x2
+analysis, desktop and phone, light and dark (the audit tools still opened the removed "Find a calculator" tab and were fixed).
+Full suite: 0 failures. Not changed: the plots keep their own palette (`.plot_palette()`). Screenshots in
+`docs/ui_teal_screens/phase1/`.
 
 ### Phase 2: Shell and wording (UI-20)
 

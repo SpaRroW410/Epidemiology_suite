@@ -5,6 +5,10 @@
 * The owner's interface plan (teal scheme, formal wording, clinician-first layout) is recorded in `docs/ui_teal_plan.md`, 13 phases on
   branch `ui-teal` (checklist UI-18 to UI-30). Phase 0 done: the test suite passes before any change, and reference screenshots
   of Home, the guide, Proportions and the 2x2 analysis (desktop and phone) are in `docs/ui_teal_screens/before/`.
+* Phase 1, teal colours: the primary colour is teal (`#0e5a6a`) instead of blue, with a light teal tint for selected rows and
+  highlighted cells; the top bar is solid teal with white text; information boxes are a muted indigo so they are not mistaken for
+  buttons; dark mode uses a lighter teal. Layout and font unchanged (the serif font stays, owner's choice). Every new colour pair
+  passes WCAG AA; the axe scan is clean in light and dark mode.
 
 ## Verification on every calculator (1 Dec 2026)
 

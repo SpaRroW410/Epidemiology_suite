@@ -598,9 +598,10 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [x] **UI-18** UI redesign (`docs/ui_teal_plan.md`, owner's plan of 1 Dec 2026), phase 0: baseline. Full suite green on
   branch `ui-teal`; reference screenshots of Home, Proportions, the 2x2 analysis, the guide and the phone view. Done 1 Dec 2026 (0 failures;
   screenshots in `docs/ui_teal_screens/before/`).
-- [ ] **UI-19** **[next]** UI redesign phase 1: teal colour scheme, colours only (primary `#0e5a6a`, tint `#e6f1f3`, border `#a9cdd5`;
+- [x] **UI-19** UI redesign phase 1: teal colour scheme, colours only (primary `#0e5a6a`, tint `#e6f1f3`, border `#a9cdd5`;
   info colour separated from primary; teal navbar, buttons and selected options; a lighter teal in dark mode; every new pair WCAG AA
-  in `test-accessibility.R`). Owner decision: serif or system sans-serif body font, shown side by side first.
+  in `test-accessibility.R`). Owner decision: serif or system sans-serif body font, shown side by side first. Done 1 Dec
+  2026: serif kept (owner); info became indigo `#475389`; axe clean light and dark; 0 test failures.
 - [ ] **UI-20** **[next]** UI redesign phase 2: shell and wording. The browser banner with the R install code becomes one header line
   plus an "R package" link (dialog or Cite page), no banner on phones; a formal-wording pass (same meaning); one spelling convention
   (owner decision: Analyse or Analyze).
