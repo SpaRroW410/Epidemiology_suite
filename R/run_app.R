@@ -92,7 +92,14 @@ epidemiologysuite_app <- function(lazy = getOption("epidemiologysuite.lazy", TRU
         # server). "Source Serif 4" is used if it is installed on the viewer's machine.
         base_font = font_collection("Source Serif 4", "Georgia", "Cambria", "Times New Roman", "serif"),
         heading_font = font_collection("Source Serif 4", "Georgia", "Cambria", "Times New Roman", "serif"),
-        "font-size-base" = "0.95rem"
+        "font-size-base" = "0.95rem",
+        # teal scheme (docs/ui_teal_plan.md, phase 1): the light tint and border for selected rows, highlighted cells and
+        # panels, links in the primary colour, and a lighter teal for text and links on the dark background
+        "primary-bg-subtle" = .theme_tokens[["tint"]], "primary-border-subtle" = .theme_tokens[["border"]],
+        "primary-text-emphasis" = .theme_colours[["primary"]], "link-color" = .theme_colours[["primary"]],
+        "primary-text-emphasis-dark" = .theme_tokens[["dark_primary"]], "link-color-dark" = .theme_tokens[["dark_primary"]],
+        "primary-bg-subtle-dark" = .theme_tokens[["dark_tint"]], "primary-border-subtle-dark" = .theme_tokens[["dark_border"]],
+        "table-active-bg-factor" = 1, "table-active-bg" = .theme_tokens[["tint"]]
       ),
       header = tagList(browser_notice_ui(), server_notice_ui(), studies_assets(), tags$style(HTML(.workbench_css)), accessibility_script(), phone_shell_assets(), sidebar_filter_assets(), sidebar_personal_assets(),
                        if (length(pending_titles)) lazy_sidebar_assets(pending_titles, show_progress = .background_load_enabled()))
@@ -137,18 +144,55 @@ epidemiologysuite_app <- function(lazy = getOption("epidemiologysuite.lazy", TRU
   app
 }
 
-# Theme colours that replace litera's: each reaches the WCAG AA contrast of 4.5:1 against white (checked in test-accessibility.R)
-.theme_colours <- c(primary = "#2a66cf", secondary = "#5d6770", info = "#0b7285", warning = "#8a5300", danger = "#c62828", success = "#157347")
+# Theme colours that replace litera's: each reaches the WCAG AA contrast of 4.5:1 against white (checked in test-accessibility.R).
+# Teal scheme since 1 Dec 2026 (docs/ui_teal_plan.md, phase 1): primary teal #0e5a6a (was blue #2a66cf). The info colour was a
+# teal too (#0b7285), too close to the new primary for an information box to be told apart from a primary button, so it is a
+# muted indigo now. Warning, danger, success and the greys are unchanged.
+.theme_colours <- c(primary = "#0e5a6a", secondary = "#5d6770", info = "#475389", warning = "#8a5300", danger = "#c62828", success = "#157347")
+
+# The other colours of the teal scheme. tint: selected rows, highlighted cells, panels; border: their outline; navbar: the solid
+# top bar (white text on it); dark_*: the same roles on the dark background, where the primary teal itself is too dark to read.
+.theme_tokens <- c(tint = "#e6f1f3", border = "#a9cdd5", navbar = "#0e5a6a", navbar_dark = "#0b4652",
+                   dark_primary = "#5fb8c9", dark_on_primary = "#0b1f24", dark_tint = "#0d2f36", dark_border = "#1f5f6b")
+
+# The CSS below names the teal-scheme colours as @TOKEN@ placeholders, filled in from .theme_tokens here.
+.fill_theme_tokens <- function(css) {
+  map <- c(TINT = "tint", BORDER = "border", NAVBAR = "navbar", NAVBARDARK = "navbar_dark", DPRIMARY = "dark_primary",
+           DONPRIMARY = "dark_on_primary", DTINT = "dark_tint", DBORDER = "dark_border")
+  for (k in names(map)) css <- gsub(paste0("@", k, "@"), .theme_tokens[[map[[k]]]], css, fixed = TRUE)
+  stopifnot(!grepl("@[A-Z]+@", css))
+  css
+}
 
 # Styling for the workbench sidebars: a scrollable, sticky module list whose group
 # headers are small caps labels (navset_pill_list renders them as .navbar-brand
 # items, which are far too large for a list heading). On phones the list stacks
 # above the calculator, so its height is capped.
-.workbench_css <- paste0(info_tip_css, "
-/* litera's navbar is painted light with a fixed background; in dark mode its light-coloured links would be unreadable on it */
-html[data-bs-theme='dark'] nav.navbar.navbar-default { background-color: var(--bs-tertiary-bg) !important; }
-html[data-bs-theme='dark'] nav.navbar .navbar-brand, html[data-bs-theme='dark'] nav.navbar .nav-link { color: var(--bs-body-color) !important; }
-html[data-bs-theme='dark'] nav.navbar .nav-link.active { color: var(--bs-primary-text-emphasis) !important; }
+.workbench_css <- .fill_theme_tokens(paste0(info_tip_css, "
+/* teal scheme (docs/ui_teal_plan.md, phase 1): a solid teal top bar with white text and a white line under the active tab; a
+   darker teal in dark mode. On a phone the tabs are a bar at the bottom (phone_shell.R), which keeps its own colours; only the
+   title bar at the top turns teal there. */
+:root { --app-tint: @TINT@; --app-border: @BORDER@; --app-navbar: @NAVBAR@; }
+html[data-bs-theme='dark'] { --app-tint: @DTINT@; --app-border: @DBORDER@; --app-navbar: @NAVBARDARK@; }
+nav.navbar.navbar-default { background-color: var(--app-navbar) !important; border-bottom: 0; }
+nav.navbar .navbar-brand { color: #fff !important; }
+@media (min-width: 576px) {
+  nav.navbar .navbar-nav > li > .nav-link { color: rgba(255, 255, 255, .88) !important; }
+  nav.navbar .navbar-nav > li > .nav-link:hover, nav.navbar .navbar-nav > li > .nav-link:focus-visible { color: #fff !important; }
+  nav.navbar .navbar-nav > li > .nav-link.active { color: #fff !important; box-shadow: inset 0 -3px 0 #fff; }
+  nav.navbar .navbar-extras bslib-input-dark-mode { --text-1: #fff; --text-2: #fff; --text-1-light: #fff; --text-2-light: #fff; --text-1-dark: #fff; --text-2-dark: #fff; }
+}
+nav.navbar .navbar-toggler { border-color: rgba(255, 255, 255, .6); }
+nav.navbar .navbar-toggler-icon { filter: invert(1); }
+/* selected rows, highlighted cells and panels in the light tint */
+.table-active, .table > tbody > tr.active > td, .selectize-dropdown .active { background-color: var(--app-tint) !important; }
+.table-primary { --bs-table-bg: var(--app-tint); --bs-table-border-color: var(--app-border); }
+/* dark mode: the primary teal is too dark on the dark background, so its text, outlines and selected controls use a lighter teal */
+html[data-bs-theme='dark'] .btn-primary { --bs-btn-bg: @DPRIMARY@; --bs-btn-border-color: @DPRIMARY@; --bs-btn-color: @DONPRIMARY@; --bs-btn-hover-bg: #7ccad8; --bs-btn-hover-border-color: #7ccad8; --bs-btn-hover-color: @DONPRIMARY@; --bs-btn-active-bg: #7ccad8; --bs-btn-active-color: @DONPRIMARY@; --bs-btn-disabled-bg: @DPRIMARY@; --bs-btn-disabled-color: @DONPRIMARY@; }
+html[data-bs-theme='dark'] .form-check-input:checked { background-color: @DPRIMARY@; border-color: @DPRIMARY@; }
+html[data-bs-theme='dark'] .form-check-input:focus { border-color: @DPRIMARY@; box-shadow: 0 0 0 .25rem rgba(95, 184, 201, .25); }
+html[data-bs-theme='dark'] .text-primary { color: @DPRIMARY@ !important; }
+html[data-bs-theme='dark'] .nav-pills .nav-link.active, html[data-bs-theme='dark'] .nav-pills .show > .nav-link { background-color: @DPRIMARY@ !important; color: @DONPRIMARY@ !important; }
 .design-card summary { cursor: pointer; }
 .dc-unsourced { color: var(--bs-warning-text-emphasis); cursor: help; }   /* the design cards' mark for a statement with no confirmed source */
 .navbar-extras { display: flex; align-items: center; gap: .5rem; margin-left: auto; }   /* the search box and the dark-mode switch, at the right end */
@@ -163,7 +207,7 @@ html { scroll-padding-bottom: 7rem; }   /* a focused input is scrolled clear of 
   box-shadow: 0 -6px 12px rgba(0, 0, 0, .07); padding: .5rem .25rem .25rem; margin-bottom: .5rem; }   /* the dark-mode switch sits at the right end of the navbar */
 /* the darker light-mode colours above (secondary, danger, warning) are too dark for the dark background */
 html[data-bs-theme='dark'] .btn-outline-secondary { --bs-btn-color: #adb5bd; --bs-btn-border-color: #adb5bd; --bs-btn-hover-bg: #adb5bd; --bs-btn-hover-border-color: #adb5bd; --bs-btn-hover-color: #212529; --bs-btn-active-bg: #adb5bd; --bs-btn-active-color: #212529; --bs-btn-disabled-color: #adb5bd; --bs-btn-disabled-border-color: #adb5bd; }
-html[data-bs-theme='dark'] .btn-outline-primary { --bs-btn-color: #6ea8fe; --bs-btn-border-color: #6ea8fe; --bs-btn-hover-bg: #2a66cf; --bs-btn-hover-border-color: #2a66cf; --bs-btn-hover-color: #fff; --bs-btn-disabled-color: #6ea8fe; --bs-btn-disabled-border-color: #6ea8fe; }
+html[data-bs-theme='dark'] .btn-outline-primary { --bs-btn-color: @DPRIMARY@; --bs-btn-border-color: @DPRIMARY@; --bs-btn-hover-bg: @DPRIMARY@; --bs-btn-hover-border-color: @DPRIMARY@; --bs-btn-hover-color: @DONPRIMARY@; --bs-btn-active-bg: @DPRIMARY@; --bs-btn-active-color: @DONPRIMARY@; --bs-btn-disabled-color: @DPRIMARY@; --bs-btn-disabled-border-color: @DPRIMARY@; }
 html[data-bs-theme='dark'] .btn-outline-danger { --bs-btn-color: #ea868f; --bs-btn-border-color: #ea868f; --bs-btn-hover-bg: #c62828; --bs-btn-hover-border-color: #c62828; --bs-btn-hover-color: #fff; }
 html[data-bs-theme='dark'] .text-danger { color: #ea868f !important; }
 html[data-bs-theme='dark'] .text-warning { color: #ffda6a !important; }
@@ -182,4 +226,4 @@ html[data-bs-theme='dark'] .text-warning { color: #ffda6a !important; }
 @media (max-width: 575.98px) {
   .tab-pane > .row > .col-sm-3 > ul.nav-stacked { position: static; max-height: 40vh; }
 }
-")
+"))
