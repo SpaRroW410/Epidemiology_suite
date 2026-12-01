@@ -17,6 +17,7 @@ mod_efa_cfa_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -60,11 +61,8 @@ mod_efa_cfa_ui <- function(id) {
                       "Polytomous (graded response / partial credit)" = "polytomous")
         )
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -172,7 +170,15 @@ mod_efa_cfa_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() efa_cfa_content[[input$design]])
+    render_export_handlers(output, result, function() efa_cfa_content[[input$design]], card = TRUE, headline_fn = function() {
+      res <- result()
+      if (!isTRUE(res$ok)) return(NULL)
+      v <- res$value
+      # the subjects-per-item rule: the 10:1 size as the headline, the 5:1 and 20:1 sizes under it
+      if (!is.null(v$n_10to1)) return(list(label = "Sample size at 10 subjects per item", value = v$n_10to1,
+                                           sub = sprintf("5:1 = %d; 20:1 = %d (%d items)", v$n_5to1, v$n_20to1, v$n_items)))
+      .generic_headline(res)
+    })
 
     # Power curves (ROADMAP P1 item 10): only "rmsea" has a power argument.
     # It scans candidate n one at a time (~0.31 s per call), so its curves

@@ -20,6 +20,7 @@ mod_roc_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -55,11 +56,8 @@ mod_roc_ui <- function(id) {
           numericInput(ns("fpr21"), "Curve 2: FPR lower bound", value = 0, min = 0, max = 1, step = 0.01)
         )
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -143,7 +141,7 @@ mod_roc_server <- function(id) {
       key <- input$design
       remap <- c("compare_two" = "compare_two_aucs")
       roc_content[[if (key %in% names(remap)) remap[[key]] else key]]
-    })
+    }, card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): wired for "single_auc" only.
     # "compare_two" has 8+ scalar inputs (binormal A/B parameters for two

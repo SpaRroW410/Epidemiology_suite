@@ -23,6 +23,7 @@ mod_prediction_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Outcome type",
         choices = c(
@@ -99,11 +100,8 @@ mod_prediction_ui <- function(id) {
         ),
         numericInput(ns("simobs_ev"), "Simulated observations (LP distribution)", value = 100000, min = 1000, step = 1000)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -271,7 +269,7 @@ mod_prediction_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() prediction_content[[input$design]])
+    render_export_handlers(output, result, function() prediction_content[[input$design]], card = TRUE)
 
     # Precision curves (ROADMAP P1 item 10): a precision-based design has no
     # power, so its two curves are n against the key assumption and n against

@@ -17,6 +17,7 @@ mod_agreement_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -70,11 +71,8 @@ mod_agreement_ui <- function(id) {
         numericInput(ns("conf_width_ccc"), "Desired CI width", value = 0.2, min = 0.001, max = 1.99, step = 0.01),
         numericInput(ns("conf_level_ccc"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -236,7 +234,7 @@ mod_agreement_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() agreement_content[[input$design]])
+    render_export_handlers(output, result, function() agreement_content[[input$design]], card = TRUE)
 
     # Precision curves (ROADMAP P1 item 10): a precision-based design has no
     # power, so its two curves are n against the key assumption and n against

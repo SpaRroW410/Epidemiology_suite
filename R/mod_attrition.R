@@ -37,6 +37,7 @@ mod_attrition_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = FALSE,
       p(class = "text-muted",
         "Turn the number you need to analyze (from any calculator under Plan: Sample Size) into the number to enroll."),
       radioButtons(
@@ -65,10 +66,8 @@ mod_attrition_ui <- function(id) {
         numericInput(ns("nc_out"), "Drop-out in the treatment arm (% who stop treatment)", value = 10, min = 0, max = 99, step = 1),
         numericInput(ns("nc_in"), "Drop-in in the control arm (% who take up the treatment)", value = 5, min = 0, max = 99, step = 1)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -195,6 +194,6 @@ mod_attrition_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() attrition_content[[input$design]])
+    render_export_handlers(output, result, function() attrition_content[[input$design]], card = TRUE)
   })
 }

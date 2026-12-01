@@ -21,6 +21,7 @@ mod_diagnostic_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -115,11 +116,8 @@ mod_diagnostic_ui <- function(id) {
           choices = c("Two-sided" = "two.sided", "Less" = "less", "Greater" = "greater")
         )
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -354,7 +352,7 @@ mod_diagnostic_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() diagnostic_content[[input$design]])
+    render_export_handlers(output, result, function() diagnostic_content[[input$design]], card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): wired for the four designs with a
     # power argument and one clear scalar effect to vary.
