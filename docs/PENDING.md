@@ -3,7 +3,23 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**75 open** of 365 items (290 done).
+**88 open** of 378 items (290 done).
+
+## Next, in order
+
+- **UI-18** UI redesign (`docs/ui_teal_plan.md`, owner's plan of 1 Dec 2026), phase 0: baseline. Full suite green on branch `ui-teal`; reference screenshots of Home, Proportions, the 2x2 analysis, the guide and the phone view.
+- **UI-19** UI redesign phase 1: teal colour scheme, colours only (primary `#0e5a6a`, tint `#e6f1f3`, border `#a9cdd5`; info colour separated from primary; teal navbar, buttons and selected options; a lighter teal in dark mode; every new pair WCAG AA in `test-accessibility.R`). Owner decision: serif or system sans-serif body font, shown side by side first.
+- **UI-20** UI redesign phase 2: shell and wording. The browser banner with the R install code becomes one header line plus an "R package" link (dialog or Cite page), no banner on phones; a formal-wording pass (same meaning); one spelling convention (owner decision: Analyse or Analyze).
+- **UI-21** UI redesign phase 3: Home as "Select a task": one search field, four task tiles (study planning, analysis of existing data, outbreak and surveillance, field survey methods), a guide panel with one "Begin" button, "Saved work" (recent Studies, recent / favourite calculators, or "Most used" when there is no history), a footer of chips. Browse all, Glossary, Formulas & LaTeX and "Three versions" relocated, not deleted (owner decision: Help / More menu or a section lower on Home); every link of the old section cards kept.
+- **UI-22** UI redesign phase 4: the guide one question at a time, previous answers with "Edit", option cards (title, an example from practice, the resulting design), a classification-tree side panel (Grimes & Schulz 2002; collapsed on phones); first question unchanged; the non-design routes kept (owner decision: a "Type of task" step or the Home tiles); free text still pre-fills; `test-ui_wizard.R` and `test-ui_every_design.R` pass.
+- **UI-23** UI redesign phase 5: shared two-column calculator layout (inputs left, sticky result card right with the arithmetic, a formal result sentence, Copy protocol text, Add to study, formula and reference); Export, curves and Advanced options kept; on phones a result bar above the bottom navigation. Proportions first, shown to the owner, then batches by sidebar group. Supersedes UI-14.
+- **UI-24** UI redesign phase 6 (highest risk): percentage inputs through a shared `pct_input()` converting only at the module boundary (`calc_*` still gets fractions); confidence level and margin as segmented controls; a "Did you mean 5%?" guard; cross-calculator links multiplied by 100 where they target a percent input, each tested; Studies, protocol text, .docx, CSV and JSON consistent, older Studies still open; equality tests against the old results (e.g. 385). Owner decision: alpha and power in percent too? Then the remaining modules in batches.
+- **UI-25** UI redesign phase 7: an optional "Source of estimate" field under the anticipated proportion, carried into the protocol paragraph, the Studies entry and the .docx (the paragraph unchanged when empty).
+- **UI-26** UI redesign phase 8: Proportions sensitivity table, 3 prevalences x 3 margins at the chosen confidence level, current cell highlighted, computed with the existing `calc_*` function; in addition to the curves.
+- **UI-27** UI redesign phase 9: 2x2 analysis as a real 2x2 table (a / b / c / d, live totals and risks per 1,000), optional exposure / outcome labels, design as a segmented control, the principal measure by design (owner decision: case-control risk ratio shown as "not estimable"), a CI line with a mark at 1, a formal result sentence, a "Measures of impact" card, adequacy notes, display rounding on screen only (owner decision: 2 or 3 significant figures below 10); `test-calc_analyze_2x2.R` unchanged.
+- **UI-28** UI redesign phase 10: phones: the 2x2 grid keeps two columns at 360 px (tested), the sticky result bar, no install banner; `test-phone_shell.R` passes.
+- **UI-29** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic test evaluation, Vaccine efficacy and Outbreak measures, one tool per commit.
+- **UI-30** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild, a manual desktop and phone check in light and dark mode, NEWS, version 1.1.0, `CITATION.cff` / `inst/CITATION`, a new Zenodo version.
 
 ## Waiting for the owner
 
@@ -142,13 +158,54 @@
   Selection and Survey Weights (no help page wording found for their inputs yet).
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
 
-## 5. Interface and accessibility (UI) -- 4 open
+## 5. Interface and accessibility (UI) -- 17 open
 
 - [ ] **UI-11** A person's keyboard and screen-reader walk-through (a scan cannot judge reading order or whether names make sense).
 - [ ] **UI-13** **[owner]** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in
   the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.)
-- [ ] **UI-14** **[optional]** Two-column layout on wide screens (inputs left, result right).
+- [ ] **UI-14** **[optional]** Two-column layout on wide screens (inputs left, result right). Taken up by UI-23 (1 Dec 2026).
 - [ ] **UI-15** Revisit with real usage: Home quick links and cards, the background loading order and the four start-up calculators.
+- [ ] **UI-18** **[next]** UI redesign (`docs/ui_teal_plan.md`, owner's plan of 1 Dec 2026), phase 0: baseline. Full suite green on
+  branch `ui-teal`; reference screenshots of Home, Proportions, the 2x2 analysis, the guide and the phone view.
+- [ ] **UI-19** **[next]** UI redesign phase 1: teal colour scheme, colours only (primary `#0e5a6a`, tint `#e6f1f3`, border `#a9cdd5`;
+  info colour separated from primary; teal navbar, buttons and selected options; a lighter teal in dark mode; every new pair WCAG AA
+  in `test-accessibility.R`). Owner decision: serif or system sans-serif body font, shown side by side first.
+- [ ] **UI-20** **[next]** UI redesign phase 2: shell and wording. The browser banner with the R install code becomes one header line
+  plus an "R package" link (dialog or Cite page), no banner on phones; a formal-wording pass (same meaning); one spelling convention
+  (owner decision: Analyse or Analyze).
+- [ ] **UI-21** **[next]** UI redesign phase 3: Home as "Select a task": one search field, four task tiles (study planning, analysis of
+  existing data, outbreak and surveillance, field survey methods), a guide panel with one "Begin" button, "Saved work" (recent
+  Studies, recent / favourite calculators, or "Most used" when there is no history), a footer of chips. Browse all, Glossary,
+  Formulas & LaTeX and "Three versions" relocated, not deleted (owner decision: Help / More menu or a section lower on Home); every
+  link of the old section cards kept.
+- [ ] **UI-22** **[next]** UI redesign phase 4: the guide one question at a time, previous answers with "Edit", option cards (title,
+  an example from practice, the resulting design), a classification-tree side panel (Grimes & Schulz 2002; collapsed on phones);
+  first question unchanged; the non-design routes kept (owner decision: a "Type of task" step or the Home tiles); free text still
+  pre-fills; `test-ui_wizard.R` and `test-ui_every_design.R` pass.
+- [ ] **UI-23** **[next]** UI redesign phase 5: shared two-column calculator layout (inputs left, sticky result card right with the
+  arithmetic, a formal result sentence, Copy protocol text, Add to study, formula and reference); Export, curves and Advanced options
+  kept; on phones a result bar above the bottom navigation. Proportions first, shown to the owner, then batches by sidebar group.
+  Supersedes UI-14.
+- [ ] **UI-24** **[next]** UI redesign phase 6 (highest risk): percentage inputs through a shared `pct_input()` converting only at the
+  module boundary (`calc_*` still gets fractions); confidence level and margin as segmented controls; a "Did you mean 5%?" guard;
+  cross-calculator links multiplied by 100 where they target a percent input, each tested; Studies, protocol text, .docx, CSV and
+  JSON consistent, older Studies still open; equality tests against the old results (e.g. 385). Owner decision: alpha and power in
+  percent too? Then the remaining modules in batches.
+- [ ] **UI-25** **[next]** UI redesign phase 7: an optional "Source of estimate" field under the anticipated proportion, carried into the
+  protocol paragraph, the Studies entry and the .docx (the paragraph unchanged when empty).
+- [ ] **UI-26** **[next]** UI redesign phase 8: Proportions sensitivity table, 3 prevalences x 3 margins at the chosen confidence level,
+  current cell highlighted, computed with the existing `calc_*` function; in addition to the curves.
+- [ ] **UI-27** **[next]** UI redesign phase 9: 2x2 analysis as a real 2x2 table (a / b / c / d, live totals and risks per 1,000),
+  optional exposure / outcome labels, design as a segmented control, the principal measure by design (owner decision: case-control
+  risk ratio shown as "not estimable"), a CI line with a mark at 1, a formal result sentence, a "Measures of impact" card, adequacy
+  notes, display rounding on screen only (owner decision: 2 or 3 significant figures below 10); `test-calc_analyze_2x2.R` unchanged.
+- [ ] **UI-28** **[next]** UI redesign phase 10: phones: the 2x2 grid keeps two columns at 360 px (tested), the sticky result bar, no
+  install banner; `test-phone_shell.R` passes.
+- [ ] **UI-29** **[next]** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic
+  test evaluation, Vaccine efficacy and Outbreak measures, one tool per commit.
+- [ ] **UI-30** **[next]** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild,
+  a manual desktop and phone check in light and dark mode, NEWS, version 1.1.0, `CITATION.cff` / `inst/CITATION`, a new Zenodo
+  version.
 
 ## 6. The R package (PKG) -- 5 open
 

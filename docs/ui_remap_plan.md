@@ -4,6 +4,9 @@ Status: decided with the owner on 24 Nov 2026 (grouping, one set of names, four 
 stays first; Attrition goes to group 7; the checklist is regrouped too). Step 1 built 27 Nov 2026; the rest in the order below, one
 commit each, tests after each, and any open question cleared with the owner first.
 
+Follow-up (1 Dec 2026): the visual and layout redesign (teal scheme, formal wording, clinician-first layout) is planned in
+[`ui_teal_plan.md`](ui_teal_plan.md).
+
 ## What is wrong now
 
 - The Plan sidebar has 20 groups for 71 calculators; 11 groups hold a single calculator, and "General Statistical Tests" holds 15.

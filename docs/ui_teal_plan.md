@@ -1,0 +1,231 @@
+# UI redesign: teal scheme, formal wording, clinician-first layout (plan, 1 Dec 2026)
+
+Status: plan given by the owner on 1 Dec 2026; recorded here before any work starts. Follows the earlier remap
+([`ui_remap_plan.md`](ui_remap_plan.md)). Checklist items UI-18 to UI-30, one per phase, marked **[next]** in
+[`CHECKLIST.md`](CHECKLIST.md). Each phase gets a "Done" note below when it is finished, as in the remap plan.
+
+## Open questions for the owner (asked when the phase is reached, not guessed)
+
+| Phase | Question |
+|---|---|
+| 1 | Body font: keep the serif stack (Source Serif 4 / Georgia) or switch to a system sans-serif stack (system-ui, "Segoe UI", Roboto, Arial, sans-serif)? Shown side by side first. |
+| 2 | One spelling convention: "Analyse" (British, suggested) or "Analyze". |
+| 3 | Where the Home extras go (Browse all calculators, Glossary, Formulas & LaTeX, "Three versions"): a Help / More menu in the navbar, or a labelled section lower on Home. |
+| 4 | The non-design routes of the guide's first step: (a) a short "Type of task" first step, or (b) routed from the Home tiles. |
+| 5 | Approval of the Proportions pilot of the two-column layout before it is rolled out. |
+| 6 | Should alpha and power also be shown in percent? Then the list of other modules with proportion-type inputs, for batch conversion. |
+| 9 | Case-control 2x2: show the risk ratio as "not estimable from case-control sampling" instead of a number (today it may be shown). Ratios to 2 significant figures, or 3 when below 10? |
+
+## Part A: Rules for the whole job
+
+1. Work on a new branch (`ui-teal`). Make one commit per phase and run the full test suite (`tests/testthat`) after each phase. Stop
+   and ask the owner if any test fails or a decision is unclear.
+2. Do not change any `calc_*` function or the R package's exported API. All changes are in the UI layer (`mod_*`, `home_*`,
+   `design_*`, `phone_shell.R`, `run_app.R`, CSS).
+3. Do not rename module ids, input ids or calculator ids. Links, Studies, the guide, `run_app(calculator = ...)`, favourites and
+   recent items all depend on them.
+4. Never delete a feature. If something leaves a page, move it somewhere else and say where. Ask the owner before removing anything.
+5. Use no web fonts or online resources, so the offline and Shinylive build keeps working.
+6. Write all on-screen text in a formal register, like a protocol or textbook. No casual phrases, no emojis, no exclamation marks.
+7. Record this plan as `docs/ui_teal_plan.md` and link it from `docs/ui_remap_plan.md`. Keep a "done" note for each step.
+
+## Part B: Phases
+
+### Phase 0: Baseline (UI-18)
+
+- Run all tests and confirm they pass before any change.
+- Take reference screenshots of the current Home page, the Proportions calculator, the 2x2 analysis, the guide and the phone view,
+  for before/after comparison.
+
+Done: --
+
+### Phase 1: Teal colour scheme, colours only, no layout change (UI-19)
+
+- In `R/run_app.R`, set `.theme_colours["primary"]` to teal `#0e5a6a` (currently `#2a66cf`).
+- Add theme tokens: light tint `#e6f1f3` for selected rows, highlighted cells and info panels; border `#a9cdd5`; text and link
+  colour = primary.
+- Check info (`#0b7285`) against the new primary; darken or neutralise it so info boxes are not confused with primary buttons.
+- Keep warning, danger and success as they are. Keep neutral greys.
+- Top navigation bar: solid teal background with white text, and a white underline on the active tab.
+- Buttons: primary is filled teal; secondary is white with a teal border.
+- Selected radio and segmented options use teal.
+- Dark mode (`input_dark_mode` already exists): a lighter teal for dark backgrounds; every teal element readable in both modes.
+- Update `test-accessibility.R` so every new colour pair passes WCAG AA (4.5:1 for text).
+- Decision for the owner: keep the serif font stack or switch body text to a system sans-serif stack; show both before deciding.
+
+Done: --
+
+### Phase 2: Shell and wording (UI-20)
+
+- Browser notice (`browser_notice_ui()`): replace the large teal banner that contains the R install code with one short line in the
+  header ("Runs locally in the browser") plus an "R package" link that opens the install instructions in a dialog or on the Cite
+  page. Do not show the banner on phones. Keep the information; only move it.
+- Formal wording pass over Home, the guide, the calculator labels touched in later phases, and the result text. Keep the meaning
+  identical.
+- One spelling convention throughout (Analyse vs Analyze: ask the owner; British English suggested).
+
+Done: --
+
+### Phase 3: Home page (UI-21; `home_hub.R`, `home_finder.R`, `home_catalog.R`, `home_versions.R`, `home_design_tree.R`)
+
+- Heading "Select a task", one subtitle line, then one large search field. The navbar search may stay; remove the duplicate search
+  inside the cards.
+- Four task tiles, each with a teal top border, a title, a one-line description, four example items and a link:
+  1. Study planning: sample size and power.
+  2. Analysis of existing data: 2x2 tables, Mantel-Haenszel, diagnostic tests, rates, SMR, vaccine efficacy.
+  3. Outbreak and surveillance: attack rates, EARS/CUSUM, SIR/SEIR, herd immunity.
+  4. Field survey methods: 30x7 cluster, PPS, systematic sampling, randomisation lists, non-response and weights.
+- A "Study design selection guide" panel with one "Begin" button. The full guide no longer appears on Home.
+- A "Saved work" panel showing recent Studies and recent or favourite calculators (from `sidebar_personal.R` and `mod_studies.R`).
+  With no history, show the current "Most used" calculators instead, so new users still have shortcuts.
+- A footer row of small chips: number of calculators and designs, DOI, R package link.
+- Relocate, do not delete: Browse all calculators, Glossary, Formulas & LaTeX, and the "Three versions: which one should I use?"
+  section; in a Help / More navbar menu or a labelled section lower on Home (ask the owner which).
+- The four current section cards (Plan / Analyze / Outbreak / Survey) are replaced by the task tiles; every link they had must
+  still exist.
+
+Done: --
+
+### Phase 4: Study design guide (UI-22; `design_wizard.R`, `design_free_text.R`, `design_cards.R`)
+
+- One question at a time.
+- Above the question, a row of previous answers ("1. Exposure assigned by investigator: No (observational)") with an "Edit" link
+  on each.
+- Each option is a card with a formal title, one example from community or hospital practice, and the resulting design name as a
+  small label.
+- A side panel shows the design classification tree with the current path highlighted, and a note "Based on the classification of
+  Grimes and Schulz (Lancet, 2002)". On phones the tree collapses under the question.
+- The first question stays as it is now (the branching follows `docs/design_identification_algorithm.md`, based on how
+  participants were selected).
+- The current first step has 15 options. The non-design options (analyse counts, randomisation list, browse by test family,
+  systematic review, mixed methods, case report or series) must stay reachable: (a) a short first step "Type of task" before the
+  design questions, or (b) routed from the Home tiles. Ask the owner which. No route removed.
+- Keep the free-text feature ("describe your study in a sentence"); it fills in the answer row the same way it does now.
+- `test-ui_wizard.R` and `test-ui_every_design.R` must still pass: every design endpoint remains reachable.
+
+Done: --
+
+### Phase 5: Shared calculator layout (UI-23; `mod_shared_ui.R`, pilot on `mod_proportion.R`)
+
+- Desktop: two columns. Left: inputs, each row as label + short hint on the left and the control on the right. Right: a sticky
+  result card.
+- Result card: a teal header strip showing "Required sample size" and the large number. Below it: the arithmetic (sample for
+  analysis, then the non-response adjustment shown explicitly, e.g. 385 / 0.90 = 428); a one-sentence formal statement of the
+  result; buttons Copy protocol text and Add to study; the formula and reference line.
+- Keep the existing Export (protocol paragraph, CSV, JSON, citation), Power / sensitivity curves and Advanced options; they move
+  under the result card or stay collapsed, not removed.
+- Phones: the result becomes a bar fixed above the bottom navigation, with "Details" opening the full result card. Formula / Help /
+  Reference move into the overflow menu.
+- Built in the shared UI layer so every calculator can use it. Proportions first, shown to the owner before roll-out; then batches
+  by sidebar group, tests after each batch.
+
+Done: --
+
+### Phase 6: Percentage inputs (UI-24; highest-risk phase)
+
+- A shared helper (e.g. `pct_input()`) that shows a numeric input in percent and returns a fraction to the server code. Convert
+  only at the module boundary; `calc_*` keeps receiving fractions.
+- Applied first to: Proportions (expected proportion, absolute margin, relative margin, p0, p1, p2); the shared non-response input
+  in `mod_shared_precision.R`; confidence level as a segmented control 90 / 95 / 99 % plus "Other".
+- Margin of error: segmented control +/-3 / +/-5 / +/-10 percentage points plus "Other". Keep the absolute / relative switch.
+- Guard: a value under 1 typed into a percent field (e.g. 0.05) shows "Did you mean 5%?" and is not silently computed.
+- `mod_shared_link.R` pushes values into other calculators' inputs with `updateNumericInput()`; every pushed value going into a
+  percent input is multiplied by 100. A test for each link that targets a converted input.
+- Check `mod_randomization.R` and `mod_survey_selection.R` (they also call `updateNumericInput()`).
+- Studies entries, the protocol paragraph, the .docx export, CSV and JSON show percentages where the screen does. JSON and CSV still
+  carry the exact numeric value, with the unit in the field name or a note.
+- Studies saved before the change show fractions; they must still display and export correctly and not be treated as duplicates or
+  errors.
+- Tests: for each converted calculator, 50 % / +/-5 gives exactly the same `calc_*` result as 0.5 / 0.05 did before (e.g. 385 for
+  the default proportion case).
+- After the pilot, list every other module with proportion-type inputs and convert them in batches (about 925 `numericInput()`
+  calls in all; counts, means, SDs, alpha and power stay as they are unless the owner decides otherwise). Ask whether alpha and power
+  should also be in percent.
+
+Done: --
+
+### Phase 7: Source of the anticipated value (UI-25)
+
+- An optional text field under expected prevalence / proportion (and similar inputs in other calculators later): "Source of
+  estimate (included in protocol text)".
+- Inserted into the justification / protocol paragraph, the Studies entry and the .docx export. When empty, the paragraph reads
+  exactly as it does now.
+
+Done: --
+
+### Phase 8: Sensitivity table (UI-26)
+
+- Proportions calculator: a 3 x 3 table of required sample size for alternative prevalence values (20 / 30 / 50 %, or values
+  around the user's input) against +/-3 / +/-5 / +/-10 points at the chosen confidence level, with the current cell highlighted.
+- Computed with the existing `calc_*` function; no new formula.
+- In addition to the Power / sensitivity curves, not a replacement. Later the same idea for Means and other precision calculators.
+
+Done: --
+
+### Phase 9: 2x2 table analysis (UI-27; `mod_analyze_2x2.R`, `content_analyze_2x2.R`)
+
+- The input laid out as a real 2x2 table: columns Outcome present, Outcome absent, Total, Risk per 1,000; rows Exposed, Unexposed,
+  Total; small a / b / c / d labels in the cells; totals and risks calculated live.
+- Optional "Exposure label" and "Outcome label" fields, used in the result sentence.
+- Study design as a segmented control (Cohort / trial, Cross-sectional, Case-control).
+- The principal measure depends on the design: cohort, the risk ratio as the headline; case-control, the odds ratio as the headline,
+  with the risk ratio shown as "not estimable from case-control sampling" rather than a number (confirm with the owner first: today
+  the RR may be displayed for case-control data); cross-sectional, the headline labelled "prevalence ratio" (same arithmetic as RR),
+  prevalence odds ratio as secondary.
+- Below the headline, a simple confidence-interval line with a reference mark at 1.
+- A formal result sentence, e.g. "The risk of the outcome among the exposed was 4.0 times that among the unexposed (6.0 vs 1.5 per
+  1,000; 95% CI 1.4 to 11.2). Chi-square p = 0.004; Fisher's exact p = 0.006."
+- A "Measures of impact" card: risk difference per 1,000, AF exposed, PAF, NNT/NNH.
+- Measures secondary for the chosen design (e.g. OR in a cohort) collapsed under "Show", not removed.
+- Data adequacy notes before the results: few events, any expected cell count below 5, any zero cell.
+- Display rounding: ratios to 2 significant figures (3 when below 10 preferred: ask the owner); risks and risk differences per
+  1,000; p to 3 decimals ("p < 0.001" below that); no trailing decimal point. Exports (CSV / JSON) keep full precision.
+- `test-calc_analyze_2x2.R` passes unchanged. UI tests added for the design switch and the rounding.
+
+Done: --
+
+### Phase 10: Phones (UI-28; `phone_shell.R`)
+
+- The 2x2 table stays a grid on phones (today the headings and four cells stack in one column, so it is not clear which cell is a,
+  b, c or d).
+- Sticky result bar on calculators (from Phase 5).
+- No install banner on phones (from Phase 2).
+- `test-phone_shell.R` passes; a check that the 2x2 grid keeps two columns at 360 px width.
+
+Done: --
+
+### Phase 11: Units and rounding in the other Analyse tools (UI-29)
+
+- The Phase 9 display rules (per 1,000, p to 3 decimals, no trailing dots, principal measure first) in Mantel-Haenszel; Rates;
+  Standardisation / SMR; Diagnostic test evaluation; Vaccine efficacy; Outbreak measures. One tool per commit.
+
+Done: --
+
+### Phase 12: Testing and release (UI-30)
+
+- Run the full test suite, including `test-ui_smoke.R`, `test-ui_every_design.R`, `test-ui_lazy.R`, `test-browser_build.R` and
+  `test-accessibility.R`.
+- Rebuild the browser (Shinylive) version and confirm it starts and loads calculators in the background as before.
+- Manual checklist on desktop and on a phone, in light and dark mode: every calculator opens; search, favourites and recent work;
+  the guide reaches every design, and free text pre-fills; Add to study and Word export; Export CSV / JSON / citation; curves and
+  advanced options; Cite page and glossary; `run_app(calculator = ...)` opens the right calculator.
+- Update `NEWS.md`, bump the version (e.g. 1.1.0), update `CITATION.cff` / `inst/CITATION`, and release a new Zenodo version (the
+  concept DOI stays the same).
+
+Done: --
+
+## Part C: Places where a function could be lost, and how each is protected
+
+1. Percent conversion (Phase 6): a silent factor-of-100 error is the only way results could become wrong. Protected by converting
+   only at the boundary, equality tests against the old results, the "Did you mean 5%?" check, and converting the cross-calculator
+   links.
+2. Guide routes (Phase 4): the 15-option first step includes non-design tasks. Protected by keeping every route (via a "Type of
+   task" step or the Home tiles) and the every-design test.
+3. Free-text study description: must still pre-fill the guide.
+4. Home extras: Browse all, Glossary, Formulas & LaTeX, "Three versions", Most used. Moved, not deleted.
+5. Install instructions: moved into a link / dialog, not deleted.
+6. Odds ratio in cohort, risk ratio in case-control: collapsed or marked, not deleted. Exports still include all measures.
+7. Rounding: on screen only; exports keep full precision.
+8. Studies saved before the change: must still open and export.
+9. Ids: no module, input or calculator id is renamed, so links, favourites, recent items and Studies keep working.
+10. Offline build: no web fonts or external assets.
