@@ -3,11 +3,10 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**86 open** of 378 items (292 done).
+**85 open** of 378 items (293 done).
 
 ## Next, in order
 
-- **UI-20** UI redesign phase 2: shell and wording. The browser banner with the R install code becomes one header line plus an "R package" link (dialog or Cite page), no banner on phones; a formal-wording pass (same meaning); one spelling convention (owner decision: Analyse or Analyze).
 - **UI-21** UI redesign phase 3: Home as "Select a task": one search field, four task tiles (study planning, analysis of existing data, outbreak and surveillance, field survey methods), a guide panel with one "Begin" button, "Saved work" (recent Studies, recent / favourite calculators, or "Most used" when there is no history), a footer of chips. Browse all, Glossary, Formulas & LaTeX and "Three versions" relocated, not deleted (owner decision: Help / More menu or a section lower on Home); every link of the old section cards kept.
 - **UI-22** UI redesign phase 4: the guide one question at a time, previous answers with "Edit", option cards (title, an example from practice, the resulting design), a classification-tree side panel (Grimes & Schulz 2002; collapsed on phones); first question unchanged; the non-design routes kept (owner decision: a "Type of task" step or the Home tiles); free text still pre-fills; `test-ui_wizard.R` and `test-ui_every_design.R` pass.
 - **UI-23** UI redesign phase 5: shared two-column calculator layout (inputs left, sticky result card right with the arithmetic, a formal result sentence, Copy protocol text, Add to study, formula and reference); Export, curves and Advanced options kept; on phones a result bar above the bottom navigation. Proportions first, shown to the owner, then batches by sidebar group. Supersedes UI-14.
@@ -156,16 +155,13 @@
   Selection and Survey Weights (no help page wording found for their inputs yet).
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
 
-## 5. Interface and accessibility (UI) -- 15 open
+## 5. Interface and accessibility (UI) -- 14 open
 
 - [ ] **UI-11** A person's keyboard and screen-reader walk-through (a scan cannot judge reading order or whether names make sense).
 - [ ] **UI-13** **[owner]** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in
   the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.)
 - [ ] **UI-14** **[optional]** Two-column layout on wide screens (inputs left, result right). Taken up by UI-23 (1 Dec 2026).
 - [ ] **UI-15** Revisit with real usage: Home quick links and cards, the background loading order and the four start-up calculators.
-- [ ] **UI-20** **[next]** UI redesign phase 2: shell and wording. The browser banner with the R install code becomes one header line
-  plus an "R package" link (dialog or Cite page), no banner on phones; a formal-wording pass (same meaning); one spelling convention
-  (owner decision: Analyse or Analyze).
 - [ ] **UI-21** **[next]** UI redesign phase 3: Home as "Select a task": one search field, four task tiles (study planning, analysis of
   existing data, outbreak and surveillance, field survey methods), a guide panel with one "Begin" button, "Saved work" (recent
   Studies, recent / favourite calculators, or "Most used" when there is no history), a footer of chips. Browse all, Glossary,

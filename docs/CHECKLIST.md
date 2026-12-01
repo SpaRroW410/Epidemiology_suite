@@ -602,9 +602,10 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   info colour separated from primary; teal navbar, buttons and selected options; a lighter teal in dark mode; every new pair WCAG AA
   in `test-accessibility.R`). Owner decision: serif or system sans-serif body font, shown side by side first. Done 1 Dec
   2026: serif kept (owner); info became indigo `#475389`; axe clean light and dark; 0 test failures.
-- [ ] **UI-20** **[next]** UI redesign phase 2: shell and wording. The browser banner with the R install code becomes one header line
+- [x] **UI-20** UI redesign phase 2: shell and wording. The browser banner with the R install code becomes one header line
   plus an "R package" link (dialog or Cite page), no banner on phones; a formal-wording pass (same meaning); one spelling convention
-  (owner decision: Analyse or Analyze).
+  (owner decision: Analyse or Analyze). Done 1 Dec 2026:
+  "Analyze" (American) throughout the on-screen text; two titles renamed with saved favourites mapped; 0 test failures.
 - [ ] **UI-21** **[next]** UI redesign phase 3: Home as "Select a task": one search field, four task tiles (study planning, analysis of
   existing data, outbreak and surveillance, field survey methods), a guide panel with one "Begin" button, "Saved work" (recent
   Studies, recent / favourite calculators, or "Most used" when there is no history), a footer of chips. Browse all, Glossary,

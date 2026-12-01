@@ -81,7 +81,21 @@ Full suite: 0 failures. Not changed: the plots keep their own palette (`.plot_pa
   identical.
 - One spelling convention throughout (Analyse vs Analyze: ask the owner; British English suggested).
 
-Done: --
+Done 1 Dec 2026 (owner: "Analyze", American spelling). Browser notice (`R/browser_build.R`): the banner with the install code
+became one line under the navbar, "Browser version: runs locally in the browser", and an "R package" link opening a dialog with
+the full text (nothing entered leaves the device; simulations are faster in the package) and the install command on three lines;
+the line is hidden on phones, and the command stays on the Cite page and under "Three versions" on Home. Formal wording on Home,
+the guide and result text: contractions expanded ("does not", "it is"), casual phrases rewritten ("this points you to the right
+calculator" became "the guide then suggests an appropriate calculator"), meaning unchanged; the quoted research questions in
+Browse ("Answers: ...") keep the researcher's voice, with contractions expanded. American spelling in on-screen strings (171
+strings: randomized, analyzed, program, standardized, center, enroll, favorites, hemoglobin, ...); left as published: citations
+and paper titles, the Expanded Programme on Immunization, the free-text reader's patterns (it still accepts both spellings) and
+the file name `favourites.txt`. Two calculator titles changed with it, "Cluster Randomized Trial" and "Mendelian Randomization"
+(ids unchanged); because favourites and recent items are kept by title, saved old titles are mapped to the new ones in the
+browser's list and in the saved file (`.personal_renamed_titles`, tested). The two audit-tool and five test strings that named the
+old wording were updated. Full suite: 0 failures after updating two browser-test strings ("Enrol" to "Enroll"). Not in this phase:
+the Formula / Help texts of the calculators (their explanations were not part of the wording pass, apart from the spelling).
+Screenshots in `docs/ui_teal_screens/phase2/`.
 
 ### Phase 3: Home page (UI-21; `home_hub.R`, `home_finder.R`, `home_catalog.R`, `home_versions.R`, `home_design_tree.R`)
 

@@ -9,6 +9,11 @@
   highlighted cells; the top bar is solid teal with white text; information boxes are a muted indigo so they are not mistaken for
   buttons; dark mode uses a lighter teal. Layout and font unchanged (the serif font stays, owner's choice). Every new colour pair
   passes WCAG AA; the axe scan is clean in light and dark mode.
+* Phase 2, shell and wording: in the browser version the banner with the R install code is now one line ("Browser version: runs
+  locally in the browser") with an "R package" link that opens the install instructions in a dialog; it is not shown on phones.
+  Home, the guide and the result text use formal wording (no contractions or casual phrases) and American spelling throughout
+  (randomized, analyzed, program, ...; citations keep their published spelling). "Cluster Randomised Trial" and "Mendelian
+  Randomisation" are now "Cluster Randomized Trial" and "Mendelian Randomization"; favourites saved under the old names are kept.
 
 ## Verification on every calculator (1 Dec 2026)
 
