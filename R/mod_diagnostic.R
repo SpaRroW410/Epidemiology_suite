@@ -204,7 +204,8 @@ mod_diagnostic_ui <- function(id) {
       hr(),
       h4(diagnostic_content$odds_ratio$title),
       p(strong("Citation: "), diagnostic_content$odds_ratio$citation),
-      p(strong("Implemented via: "), code(diagnostic_content$odds_ratio$backend))
+      p(strong("Implemented via: "), code(diagnostic_content$odds_ratio$backend)),
+      verification_ui("diagnostic")
     )
   )
 }

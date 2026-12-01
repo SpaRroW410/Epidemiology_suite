@@ -139,7 +139,8 @@ mod_analyze_tests_ui <- function(id) {
       hr(),
       h4(analyze_tests_content$trend$title),
       p(strong("Citation: "), analyze_tests_content$trend$citation),
-      p(strong("Implemented via: "), code(analyze_tests_content$trend$backend))
+      p(strong("Implemented via: "), code(analyze_tests_content$trend$backend)),
+      verification_ui("analyze_tests")
     )
   )
 }

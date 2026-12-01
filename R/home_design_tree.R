@@ -575,7 +575,10 @@ design_nodes <- list(
       list(label = "Single subject, repeated periods (N-of-1)", next_id = "term_n_of_1"),
       list(label = "Groups/clusters, and I want to simulate the mixed-model analysis directly (Monte Carlo)", next_id = "glmm_outcome", set = list(cluster = TRUE, design = "cluster_rct")),
       list(label = "Each patient has several eyes, lesions or patches, and all of a patient's units get the same treatment", next_id = "pu_outcome"),
-      list(label = "Each patient has several eyes, lesions or patches, and gets both treatments (split-face, one eye per arm)", next_id = "term_pu_within")
+      list(label = "Each patient has several eyes, lesions or patches, and gets both treatments (split-face, one eye per arm)", next_id = "term_pu_within"),
+      # added last (1 Dec 2026) so that the free-text rules' option numbers stay as they were
+      list(label = "Groups/clusters, two arms, and I want the number of clusters per arm directly (cluster randomised trial)", next_id = "crt_measure",
+           set = list(cluster = TRUE, design = "cluster_rct"))
     )
   ),
 
@@ -594,6 +597,16 @@ design_nodes <- list(
     options = list(
       list(label = "Continuous (a measurement)", next_id = "term_stepped_wedge"),
       list(label = "Binary (yes / no, an odds ratio)", next_id = "term_stepped_wedge_binary")
+    )
+  ),
+
+  crt_measure = list(
+    id = "crt_measure", stage = 3,
+    question = "How do you know how alike people in the same cluster are?",
+    options = list(
+      list(label = "An intracluster correlation (ICC), for a continuous or yes / no outcome", next_id = "term_crt_icc"),
+      list(label = "How much the cluster means, proportions or rates vary between clusters (coefficient of variation k), or a rate outcome",
+           next_id = "term_crt_k")
     )
   ),
 
@@ -1039,6 +1052,8 @@ design_nodes <- list(
     note = "Continuous outcome (Hooper et al. 2016)."),
   term_stepped_wedge_binary = .term("term_stepped_wedge_binary", "Stepped-wedge cluster-randomised trial, binary outcome", "stepped_wedge_binary",
     note = "Logit scale, cross-sectional, constant cluster effect (Xia et al. 2021; power equals the authors' R function). Needs the SD of the cluster effect on the log odds scale."),
+  term_crt_icc = .term("term_crt_icc", "Cluster randomised trial, two arms (ICC)", "crt_icc"),
+  term_crt_k = .term("term_crt_k", "Cluster randomised trial, two arms (coefficient of variation k)", "crt_k"),
   term_glmm_cont = .term("term_glmm_cont", "Cluster-randomised trial, continuous outcome (Monte Carlo LMM)", "glmm_lmm_continuous"),
   term_glmm_binary = .term("term_glmm_binary", "Cluster-randomised trial, binary outcome (Monte Carlo GLMM)", "glmm_binary"),
 

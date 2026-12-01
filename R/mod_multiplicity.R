@@ -165,7 +165,8 @@ mod_multiplicity_ui <- function(id) {
       hr(),
       h4(multiplicity_content$dunnett$title),
       p(strong("Citation: "), multiplicity_content$dunnett$citation),
-      p(strong("Implemented via: "), code(multiplicity_content$dunnett$backend))
+      p(strong("Implemented via: "), code(multiplicity_content$dunnett$backend)),
+      verification_ui("multiplicity")
     )
   )
 }

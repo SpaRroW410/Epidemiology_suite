@@ -148,7 +148,8 @@ mod_proportion_ui <- function(id) {
       hr(),
       h4(proportion_content$posthoc_pairwise$title),
       p(strong("Citation: "), proportion_content$posthoc_pairwise$citation),
-      p(strong("Implemented via: "), code(proportion_content$posthoc_pairwise$backend))
+      p(strong("Implemented via: "), code(proportion_content$posthoc_pairwise$backend)),
+      verification_ui("proportion")
     )
   )
 }

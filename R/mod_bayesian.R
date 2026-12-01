@@ -100,7 +100,8 @@ mod_bayesian_ui <- function(id) {
       hr(),
       h4(bayesian_content$bfda$title),
       p(strong("Citation: "), bayesian_content$bfda$citation),
-      p(strong("Implemented via: "), code(bayesian_content$bfda$backend))
+      p(strong("Implemented via: "), code(bayesian_content$bfda$backend)),
+      verification_ui("bayesian")
     )
   )
 }

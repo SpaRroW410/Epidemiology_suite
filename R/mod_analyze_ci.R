@@ -66,7 +66,8 @@ mod_analyze_ci_ui <- function(id) {
       hr(),
       h4(analyze_ci_content$mean$title),
       p(strong("Citation: "), analyze_ci_content$mean$citation),
-      p(strong("Implemented via: "), code(analyze_ci_content$mean$backend))
+      p(strong("Implemented via: "), code(analyze_ci_content$mean$backend)),
+      verification_ui("analyze_ci")
     )
   )
 }

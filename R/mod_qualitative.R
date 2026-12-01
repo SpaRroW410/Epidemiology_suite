@@ -53,7 +53,8 @@ mod_qualitative_ui <- function(id) {
       p(strong("Citation: "), qualitative_content$information_power$citation),
       hr(),
       h4(qualitative_content$purposive_theoretical$title),
-      p(strong("Citation: "), qualitative_content$purposive_theoretical$citation)
+      p(strong("Citation: "), qualitative_content$purposive_theoretical$citation),
+      verification_ui("qualitative")
     )
   )
 }

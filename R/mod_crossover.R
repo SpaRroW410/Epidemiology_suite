@@ -39,7 +39,8 @@ mod_crossover_ui <- function(id) {
       br(),
       h4(crossover_content$crossover_2x2$title),
       p(strong("Citation: "), crossover_content$crossover_2x2$citation),
-      p(strong("Implemented via: "), code(crossover_content$crossover_2x2$backend))
+      p(strong("Implemented via: "), code(crossover_content$crossover_2x2$backend)),
+      verification_ui("crossover")
     )
   )
 }

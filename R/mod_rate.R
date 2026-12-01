@@ -163,7 +163,8 @@ mod_rate_ui <- function(id) {
       hr(),
       h4(rate_content$negative_binomial$title),
       p(strong("Citation: "), rate_content$negative_binomial$citation),
-      p(strong("Implemented via: "), code(rate_content$negative_binomial$backend))
+      p(strong("Implemented via: "), code(rate_content$negative_binomial$backend)),
+      verification_ui("rate")
     )
   )
 }

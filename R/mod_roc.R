@@ -85,7 +85,8 @@ mod_roc_ui <- function(id) {
       hr(),
       h4(roc_content$compare_two_aucs$title),
       p(strong("Citation: "), roc_content$compare_two_aucs$citation),
-      p(strong("Implemented via: "), code(roc_content$compare_two_aucs$backend))
+      p(strong("Implemented via: "), code(roc_content$compare_two_aucs$backend)),
+      verification_ui("roc")
     )
   )
 }

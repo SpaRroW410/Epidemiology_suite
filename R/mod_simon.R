@@ -39,7 +39,8 @@ mod_simon_ui <- function(id) {
       br(),
       h4(simon_content$ph2simon$title),
       p(strong("Citation: "), simon_content$ph2simon$citation),
-      p(strong("Implemented via: "), code(simon_content$ph2simon$backend))
+      p(strong("Implemented via: "), code(simon_content$ph2simon$backend)),
+      verification_ui("simon")
     )
   )
 }

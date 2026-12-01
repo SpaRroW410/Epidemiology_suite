@@ -128,7 +128,8 @@ mod_logistic_ui <- function(id) {
       hr(),
       h4(logistic_content$continuous_adjusted$title),
       p(strong("Citation: "), logistic_content$continuous_adjusted$citation),
-      p(strong("Implemented via: "), code(logistic_content$continuous_adjusted$backend))
+      p(strong("Implemented via: "), code(logistic_content$continuous_adjusted$backend)),
+      verification_ui("logistic")
     )
   )
 }

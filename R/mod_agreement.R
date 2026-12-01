@@ -130,7 +130,8 @@ mod_agreement_ui <- function(id) {
       hr(),
       h4(agreement_content$ccc$title),
       p(strong("Citation: "), agreement_content$ccc$citation),
-      p(strong("Implemented via: "), code(agreement_content$ccc$backend))
+      p(strong("Implemented via: "), code(agreement_content$ccc$backend)),
+      verification_ui("agreement")
     )
   )
 }

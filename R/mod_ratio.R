@@ -93,7 +93,8 @@ mod_ratio_ui <- function(id) {
       hr(),
       h4(ratio_content$rate_ratio$title),
       p(strong("Citation: "), ratio_content$rate_ratio$citation),
-      p(strong("Implemented via: "), code(ratio_content$rate_ratio$backend))
+      p(strong("Implemented via: "), code(ratio_content$rate_ratio$backend)),
+      verification_ui("ratio")
     )
   )
 }

@@ -175,7 +175,8 @@ mod_group_sequential_ui <- function(id) {
       hr(),
       h4(group_sequential_content$conditional_power_ssr$title),
       p(strong("Citation: "), group_sequential_content$conditional_power_ssr$citation),
-      p(strong("Implemented via: "), code(group_sequential_content$conditional_power_ssr$backend))
+      p(strong("Implemented via: "), code(group_sequential_content$conditional_power_ssr$backend)),
+      verification_ui("group_sequential")
     )
   )
 }

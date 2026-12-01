@@ -197,7 +197,8 @@ mod_effect_size_ui <- function(id) {
       lapply(unname(.es_designs), function(d) {
         e <- effect_size_content[[d]]
         tagList(h4(e$title), p(strong("Citation: "), e$citation), p(strong("Implemented via: "), code(e$backend)), hr())
-      })
+      }),
+      verification_ui("effect_size")
     )
   )
 }

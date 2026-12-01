@@ -78,7 +78,8 @@ mod_analyze_2x2_ui <- function(id) {
       h4(analyze_2x2_content$cross_sectional$title),
       p(strong("Implemented via: "), code(analyze_2x2_content$cross_sectional$backend)),
       h4(analyze_2x2_content$case_control$title),
-      p(strong("Implemented via: "), code(analyze_2x2_content$case_control$backend))
+      p(strong("Implemented via: "), code(analyze_2x2_content$case_control$backend)),
+      verification_ui("analyze_2x2")
     )
   )
 }

@@ -156,6 +156,7 @@ design_wizard_server <- function(input, output, session) {
   observeEvent(input$design_wizard_jump_deff, {
     .design_wizard_go(session, "cluster_deff")
   }, ignoreInit = TRUE)
+  observeEvent(input$design_wizard_jump_crt, .design_wizard_go(session, "crt_icc"), ignoreInit = TRUE)
   observeEvent(input$design_wizard_jump_rank, {
     node <- design_nodes[[state$node_id]]
     .design_wizard_go(session, .rank_alternative(.terminal_catalog_key(node, state$flags)))
@@ -270,7 +271,7 @@ design_wizard_server <- function(input, output, session) {
 
 # Terminals that already account for clustering themselves -- no need to
 # tell the user to inflate their n afterwards.
-.cluster_aware_keys <- c("cluster_deff", "cluster_deff_calc", "cluster_deff_variable", "cluster_survey",
+.cluster_aware_keys <- c("crt_icc", "crt_k", "cluster_deff", "cluster_deff_calc", "cluster_deff_variable", "cluster_survey",
                          "cluster_pps_optimal", "stepped_wedge_normal",
                          "glmm_lmm_continuous", "glmm_binary", "multilevel_three_level")
 
@@ -379,10 +380,12 @@ design_wizard_server <- function(input, output, session) {
     if (!is.null(node$note)) div(class = "alert alert-info small", node$note),
     if (isTRUE(flags$cluster) && !any(key %in% .cluster_aware_keys)) div(class = "alert alert-info small",
       p(paste(
-        "This was reached via a cluster-randomised design. The module below",
-        "returns the n for individually randomised subjects -- inflate it by",
-        "the design effect, DEFF = 1 + (m - 1) x ICC (or the unequal-cluster-size",
-        "version), or simulate the mixed-model analysis directly.")),
+        "This was reached via a cluster-randomised design. The calculator below",
+        "returns the n for individually randomised subjects. For the number of clusters per arm use the",
+        "Cluster Randomised Trial calculator; or inflate n by the design effect, DEFF = 1 + (m - 1) x ICC",
+        "(or the unequal-cluster-size version); or simulate the mixed-model analysis directly.")),
+      actionButton("design_wizard_jump_crt", "Go to: Cluster Randomised Trial (clusters per arm)", class = "btn-primary btn-sm"),
+      " ",
       actionButton("design_wizard_jump_deff", "Go to: Cluster / Design Effect", class = "btn-light btn-sm"),
       " ",
       actionButton("design_wizard_jump_glmm", "Go to: Monte Carlo Mixed Models", class = "btn-light btn-sm")),

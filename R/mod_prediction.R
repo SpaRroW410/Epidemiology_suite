@@ -149,7 +149,8 @@ mod_prediction_ui <- function(id) {
       hr(),
       h4(prediction_content$external_validation$title),
       p(strong("Citation: "), prediction_content$external_validation$citation),
-      p(strong("Implemented via: "), code(prediction_content$external_validation$backend))
+      p(strong("Implemented via: "), code(prediction_content$external_validation$backend)),
+      verification_ui("prediction")
     )
   )
 }

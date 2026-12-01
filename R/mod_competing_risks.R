@@ -45,7 +45,8 @@ mod_competing_risks_ui <- function(id) {
       br(),
       h4(competing_risks_content$joint$title),
       p(strong("Citation: "), competing_risks_content$joint$citation),
-      p(strong("Implemented via: "), code(competing_risks_content$joint$backend))
+      p(strong("Implemented via: "), code(competing_risks_content$joint$backend)),
+      verification_ui("competing_risks")
     )
   )
 }

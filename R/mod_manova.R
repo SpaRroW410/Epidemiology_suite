@@ -39,7 +39,8 @@ mod_manova_ui <- function(id) {
       br(),
       h4(manova_content$hotelling$title),
       p(strong("Citation: "), manova_content$hotelling$citation),
-      p(strong("Implemented via: "), code(manova_content$hotelling$backend))
+      p(strong("Implemented via: "), code(manova_content$hotelling$backend)),
+      verification_ui("manova")
     )
   )
 }

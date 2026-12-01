@@ -129,7 +129,8 @@ mod_analyze_std_ui <- function(id) {
       hr(),
       h4(analyze_std_content$smr$title),
       p(strong("Citation: "), analyze_std_content$smr$citation),
-      p(strong("Implemented via: "), code(analyze_std_content$smr$backend))
+      p(strong("Implemented via: "), code(analyze_std_content$smr$backend)),
+      verification_ui("analyze_std")
     )
   )
 }

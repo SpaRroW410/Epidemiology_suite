@@ -43,7 +43,8 @@ mod_pilot_ui <- function(id) {
       br(),
       h4(pilot_content$rule_of_thumb$title),
       p(strong("Citation: "), pilot_content$rule_of_thumb$citation),
-      p(strong("Implemented via: "), code(pilot_content$rule_of_thumb$backend))
+      p(strong("Implemented via: "), code(pilot_content$rule_of_thumb$backend)),
+      verification_ui("pilot")
     )
   )
 }

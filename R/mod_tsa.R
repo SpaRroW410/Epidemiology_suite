@@ -85,7 +85,8 @@ mod_tsa_ui <- function(id) {
       "Reference",
       br(),
       p(strong("Citation: "), tsa_content$shared$citation),
-      p(strong("Implemented via: "), code(tsa_content$rr$backend))
+      p(strong("Implemented via: "), code(tsa_content$rr$backend)),
+      verification_ui("tsa")
     )
   )
 }

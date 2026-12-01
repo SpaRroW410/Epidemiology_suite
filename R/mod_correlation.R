@@ -174,7 +174,8 @@ mod_correlation_ui <- function(id) {
       hr(),
       h4(correlation_content$spearman$title),
       p(strong("Citation: "), correlation_content$spearman$citation),
-      p(strong("Implemented via: "), code(correlation_content$spearman$backend))
+      p(strong("Implemented via: "), code(correlation_content$spearman$backend)),
+      verification_ui("correlation")
     )
   )
 }

@@ -150,7 +150,8 @@ mod_exact_tests_ui <- function(id) {
       hr(),
       h4(exact_tests_content$sign_test$title),
       p(strong("Citation: "), exact_tests_content$sign_test$citation),
-      p(strong("Implemented via: "), code(exact_tests_content$sign_test$backend))
+      p(strong("Implemented via: "), code(exact_tests_content$sign_test$backend)),
+      verification_ui("exact_tests")
     )
   )
 }

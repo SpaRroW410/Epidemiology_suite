@@ -74,7 +74,8 @@ mod_meta_power_ui <- function(id) {
       "Reference",
       br(),
       p(strong("Citation: "), meta_power_content$power$citation),
-      p(strong("Implemented via: "), code(meta_power_content$power$backend))
+      p(strong("Implemented via: "), code(meta_power_content$power$backend)),
+      verification_ui("meta_power")
     )
   )
 }

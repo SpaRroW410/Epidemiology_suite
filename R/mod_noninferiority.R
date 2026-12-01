@@ -117,7 +117,8 @@ mod_noninferiority_ui <- function(id) {
       hr(),
       h4(noninferiority_content$hazard_ratio$title),
       p(strong("Citation: "), noninferiority_content$hazard_ratio$citation),
-      p(strong("Implemented via: "), code(noninferiority_content$hazard_ratio$backend))
+      p(strong("Implemented via: "), code(noninferiority_content$hazard_ratio$backend)),
+      verification_ui("noninferiority")
     )
   )
 }

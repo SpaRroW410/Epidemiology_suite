@@ -219,7 +219,8 @@ mod_nonparametric_ui <- function(id) {
       hr(),
       h4(nonparametric_content$animal_rank_test$title),
       p(strong("Citation: "), nonparametric_content$animal_rank_test$citation),
-      p(strong("Implemented via: "), code(nonparametric_content$animal_rank_test$backend))
+      p(strong("Implemented via: "), code(nonparametric_content$animal_rank_test$backend)),
+      verification_ui("nonparametric")
     )
   )
 }

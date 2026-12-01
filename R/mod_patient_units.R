@@ -112,7 +112,8 @@ mod_patient_units_ui <- function(id) {
       hr(),
       h4(patient_units_content$within_continuous$title),
       p(strong("Citation: "), patient_units_content$within_continuous$citation),
-      p(strong("Implemented via: "), code(patient_units_content$within_continuous$backend))
+      p(strong("Implemented via: "), code(patient_units_content$within_continuous$backend)),
+      verification_ui("patient_units")
     )
   )
 }

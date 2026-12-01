@@ -157,7 +157,8 @@ mod_tost_ui <- function(id) {
       hr(),
       h4(tost_content$scaled$title),
       p(strong("Citation: "), tost_content$scaled$citation),
-      p(strong("Implemented via: "), code(tost_content$scaled$backend))
+      p(strong("Implemented via: "), code(tost_content$scaled$backend)),
+      verification_ui("tost")
     )
   )
 }

@@ -24,6 +24,7 @@ module_blurbs <- c(
   glmm                 = "Cluster trials and growth curves by simulation",
   tsa                  = "Trial sequential analysis of a meta-analysis",
   stepped_wedge        = "Stepped-wedge cluster trial, continuous or binary",
+  crt                  = "Clusters per arm when whole groups are randomised",
   patient_units        = "Several eyes or lesions per patient",
   resource_equation    = "Animal studies: the resource equation",
   randomization        = "Make a reproducible randomization list",

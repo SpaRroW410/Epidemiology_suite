@@ -1,5 +1,21 @@
 # epidemiologysuite (development version)
 
+## Verification on every calculator (1 Dec 2026)
+
+* Each calculator's **Reference** tab ends with a **Verification** table: one or two checks of the calculator's answer against a
+  published worked example, a reference R package, a simulation or a hand calculation from the formula, labelled by type, with the
+  source's value next to the app's. It is a fixed record (nothing is recomputed when the app runs); the unit tests re-run the checks
+  and fail if an answer changes.
+* Fix: the capture-recapture worked example said a +/-10% target needs a second sample of 474; that is the answer for a 10%
+  coefficient of variation (+/-19.6%). The calculator was right (776); the text is corrected.
+
+## Cluster randomised trial calculator (1 Dec 2026)
+
+* New calculator **Plan > Trials and Experiments > Cluster Randomised Trial**: clusters per arm for a two-arm trial that randomises
+  whole villages, schools or clinics, with the clustering as an ICC (means or proportions, equal or unequal cluster sizes) or as the
+  coefficient of variation between clusters (means, proportions or rates per person-time). From Rutterford, Copas & Eldridge 2015.
+  The guide offers it when whole groups are randomised. New function `calc_crt()`.
+
 ## Longitudinal: damped-exponential correlation (30 Nov 2026)
 
 * **Plan > Longitudinal / MMRM**, the Diggle design, can use a damped-exponential working correlation (rho to the power of the time

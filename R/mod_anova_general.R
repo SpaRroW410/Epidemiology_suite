@@ -54,7 +54,8 @@ mod_anova_general_ui <- function(id) {
       br(),
       h4(anova_general_content$anova_general$title),
       p(strong("Citation: "), anova_general_content$anova_general$citation),
-      p(strong("Implemented via: "), code(anova_general_content$anova_general$backend))
+      p(strong("Implemented via: "), code(anova_general_content$anova_general$backend)),
+      verification_ui("anova_general")
     )
   )
 }

@@ -77,7 +77,8 @@ mod_analyze_mh_ui <- function(id) {
       h4("Citations"),
       p(analyze_mh_content$cohort$citation),
       hr(),
-      p(strong("Implemented via: "), code(analyze_mh_content$cohort$backend))
+      p(strong("Implemented via: "), code(analyze_mh_content$cohort$backend)),
+      verification_ui("analyze_mh")
     )
   )
 }
