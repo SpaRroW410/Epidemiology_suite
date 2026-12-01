@@ -618,10 +618,11 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   pre-fills; `test-ui_wizard.R` and `test-ui_every_design.R` pass. Done 1 Dec 2026: a "Type of task"
   step (owner, a); the tree unchanged; 0 test failures (every-design included), axe clean. Examples only on the classifying
   questions so far.
-- [ ] **UI-23** **[next]** UI redesign phase 5: shared two-column calculator layout (inputs left, sticky result card right with the
+- [x] **UI-23** UI redesign phase 5: shared two-column calculator layout (inputs left, sticky result card right with the
   arithmetic, a formal result sentence, Copy protocol text, Add to study, formula and reference); Export, curves and Advanced options
   kept; on phones a result bar above the bottom navigation. Proportions first, shown to the owner, then batches by sidebar group.
-  Supersedes UI-14.
+  Supersedes UI-14. Done 1 Dec 2026: pilot approved; 52 calculators converted; 0 test failures, axe clean.
+  Open: label hints and statements beyond Proportions.
 - [ ] **UI-24** **[next]** UI redesign phase 6 (highest risk): percentage inputs through a shared `pct_input()` converting only at the
   module boundary (`calc_*` still gets fractions); confidence level and margin as segmented controls; a "Did you mean 5%?" guard;
   cross-calculator links multiplied by 100 where they target a percent input, each tested; Studies, protocol text, .docx, CSV and

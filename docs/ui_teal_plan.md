@@ -185,7 +185,27 @@ specific questions (about 140 question nodes); they show the design they lead to
 - Built in the shared UI layer so every calculator can use it. Proportions first, shown to the owner before roll-out; then batches
   by sidebar group, tests after each batch.
 
-Done: --
+Done 1 Dec 2026 (owner approved the Proportions pilot). Shared layer in `R/mod_shared_ui.R`: `calculator_layout_ui()` (inputs left,
+each row a label and the control beside it; the result card right, sticky), `result_card_ui()`, `render_result_card()`,
+`label_hint()`, `export_accordion_ui()`, a generic headline read from the result (`.generic_headline()`: the total, the size
+per group under it, the number to enroll when it differs, with labels for the fields that are not a plain n) and
+`render_export_handlers(card = TRUE, eager, headline_fn)`. The card: a teal strip with the headline, the module's result as
+before (output `result`, ids unchanged), the arithmetic, a formal sentence (Proportions), "Copy protocol text" (copies the
+protocol paragraph; for the simulation calculators, whose result is computed only when asked, it opens the Export panel first),
+"Add to study", the method and its reference, then the folded Export and power / sensitivity curves. On a phone the card follows
+the inputs and a teal bar above the bottom navigation shows the headline with "Details". Proportions (pilot): label-and-hint rows,
+the non-response adjustment written out (385 / 0.90 = 427.8, rounded up to 428), a one-sentence statement per design. Converted
+by sidebar group, tests after each batch: 52 calculators in all (Estimate 9, Trials 12, Observational 6, Survival 3, Tests 15,
+Diagnosis 5, Attrition and EVPI). Own headlines where the generic one would mislead: Simon (the minimax design), Interrupted Time
+Series (time points), Competing Risks (patients for the chi-square test), Psychometrics (10 subjects per item), EVPI (money, two
+decimals); resource-equation checks show E and the verdict. Not converted (no single answer to put in a headline): Effect Size,
+Pilot, Epidemic Models, Randomization List, Survey Sample Selection, Survey Weights, Qualitative, Ecological; the 12 Analyze tools
+follow in phases 9 and 11. Group Sequential's interim-analysis inputs now come before the result. Also: the calc_ prefix is kept
+for the exported calculators (the layout helpers are named calculator_*), headline labels are not upper case. Full suite 0
+failures, slow every-design test 0 failures, axe clean (15 calculators light, 6 dark, desktop and phone). Not done: the
+label-and-hint rows and the one-sentence statement exist for Proportions only; the other calculators keep their labels in the
+two-column rows and have no statement (writing one per design for about 50 calculators is open); the phone's overflow menu for
+Formula / Help / Reference was not added (the three tabs fit in one row). Screenshots in `docs/ui_teal_screens/phase5/`.
 
 ### Phase 6: Percentage inputs (UI-24; highest-risk phase)
 

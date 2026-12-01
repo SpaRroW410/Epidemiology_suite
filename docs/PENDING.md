@@ -3,11 +3,10 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**83 open** of 378 items (295 done).
+**82 open** of 378 items (296 done).
 
 ## Next, in order
 
-- **UI-23** UI redesign phase 5: shared two-column calculator layout (inputs left, sticky result card right with the arithmetic, a formal result sentence, Copy protocol text, Add to study, formula and reference); Export, curves and Advanced options kept; on phones a result bar above the bottom navigation. Proportions first, shown to the owner, then batches by sidebar group. Supersedes UI-14.
 - **UI-24** UI redesign phase 6 (highest risk): percentage inputs through a shared `pct_input()` converting only at the module boundary (`calc_*` still gets fractions); confidence level and margin as segmented controls; a "Did you mean 5%?" guard; cross-calculator links multiplied by 100 where they target a percent input, each tested; Studies, protocol text, .docx, CSV and JSON consistent, older Studies still open; equality tests against the old results (e.g. 385). Owner decision: alpha and power in percent too? Then the remaining modules in batches.
 - **UI-25** UI redesign phase 7: an optional "Source of estimate" field under the anticipated proportion, carried into the protocol paragraph, the Studies entry and the .docx (the paragraph unchanged when empty).
 - **UI-26** UI redesign phase 8: Proportions sensitivity table, 3 prevalences x 3 margins at the chosen confidence level, current cell highlighted, computed with the existing `calc_*` function; in addition to the curves.
@@ -153,17 +152,13 @@
   Selection and Survey Weights (no help page wording found for their inputs yet).
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
 
-## 5. Interface and accessibility (UI) -- 12 open
+## 5. Interface and accessibility (UI) -- 11 open
 
 - [ ] **UI-11** A person's keyboard and screen-reader walk-through (a scan cannot judge reading order or whether names make sense).
 - [ ] **UI-13** **[owner]** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in
   the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.)
 - [ ] **UI-14** **[optional]** Two-column layout on wide screens (inputs left, result right). Taken up by UI-23 (1 Dec 2026).
 - [ ] **UI-15** Revisit with real usage: Home quick links and cards, the background loading order and the four start-up calculators.
-- [ ] **UI-23** **[next]** UI redesign phase 5: shared two-column calculator layout (inputs left, sticky result card right with the
-  arithmetic, a formal result sentence, Copy protocol text, Add to study, formula and reference); Export, curves and Advanced options
-  kept; on phones a result bar above the bottom navigation. Proportions first, shown to the owner, then batches by sidebar group.
-  Supersedes UI-14.
 - [ ] **UI-24** **[next]** UI redesign phase 6 (highest risk): percentage inputs through a shared `pct_input()` converting only at the
   module boundary (`calc_*` still gets fractions); confidence level and margin as segmented controls; a "Did you mean 5%?" guard;
   cross-calculator links multiplied by 100 where they target a percent input, each tested; Studies, protocol text, .docx, CSV and

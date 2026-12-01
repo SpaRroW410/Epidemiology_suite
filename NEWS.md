@@ -24,6 +24,11 @@
   example and the design it leads to; the answers so far are listed above the question with "Edit" on each; a side panel shows
   where the study sits in the classification of clinical research (Grimes & Schulz 2002), folded under the question on a phone.
   The free-text description still fills in the answers, and every design is still reachable.
+* Phase 5, calculator layout: the sample-size calculators show their inputs on the left and a result card on the right that stays
+  in view: a teal header with the required sample size, the result, "Copy protocol text", "Add to study", the method and its
+  reference, and the folded Export and curves. On a phone the result is a bar above the bottom navigation with "Details".
+  Proportions also writes out the non-response adjustment (385 / 0.90 = 428) and states the result in one sentence. 52
+  calculators use it; the converters, lists, guidance pages and the Analyze tools keep their layout for now.
 
 ## Verification on every calculator (1 Dec 2026)
 
