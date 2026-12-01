@@ -20,7 +20,7 @@ mod_stratified_ui <- function(id) {
       selectInput(ns("k"), "Number of strata", choices = 2:8, selected = 3),
       uiOutput(ns("strata_ui")),
       numericInput(ns("e"), "Desired absolute precision (e)", value = 0.1, min = 0.0001, step = 0.01),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       radioButtons(ns("type"), "Allocation",
                    choices = c("Proportional (allocate by stratum size)" = "proportional",
                                "Optimal / Neyman (allocate by size x SD)" = "optimal")),
@@ -63,7 +63,7 @@ mod_stratified_server <- function(id) {
     })
 
     result <- reactive({
-      req(input$k, input$e, input$conf_level, input$type)
+      req(input$k, input$e, conf_choice_value(input, "conf_level"), input$type)
       k <- as.integer(input$k)
       Nh_vals <- lapply(seq_len(k), function(i) input[[paste0("Nh_", i)]])
       Sh_vals <- lapply(seq_len(k), function(i) input[[paste0("Sh_", i)]])
@@ -73,7 +73,7 @@ mod_stratified_server <- function(id) {
       tryCatch(
         list(ok = TRUE, value = calc_stratified_sampling(
           Nh = as.numeric(unlist(Nh_vals)), Sh = as.numeric(unlist(Sh_vals)),
-          e = input$e, conf_level = input$conf_level, type = input$type
+          e = input$e, conf_level = conf_choice_value(input, "conf_level"), type = input$type
         )),
         error = function(e) list(ok = FALSE, message = conditionMessage(e))
       )
@@ -99,7 +99,7 @@ mod_stratified_server <- function(id) {
     # power, so its two curves are n against the key assumption and n against
     # the precision target.
     render_power_curves(output, function() {
-      req(input$k, input$e, input$conf_level, input$type)
+      req(input$k, input$e, conf_choice_value(input, "conf_level"), input$type)
       k <- as.integer(input$k)
       Nh_vals <- lapply(seq_len(k), function(i) input[[paste0("Nh_", i)]])
       Sh_vals <- lapply(seq_len(k), function(i) input[[paste0("Sh_", i)]])
@@ -110,7 +110,7 @@ mod_stratified_server <- function(id) {
       list(
         calc_fn = strat_by_scale,
         args = list(Nh = as.numeric(unlist(Nh_vals)), Sh = as.numeric(unlist(Sh_vals)), scale = 1,
-                     e = input$e, conf_level = input$conf_level, type = input$type),
+                     e = input$e, conf_level = conf_choice_value(input, "conf_level"), type = input$type),
         effect = list(param = "scale", values = curve_range_multiplicative(1),
                       label = "Multiplier on every stratum's SD (1 = as entered)",
                       title = "Required n vs. within-stratum variability"),

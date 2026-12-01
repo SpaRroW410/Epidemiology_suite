@@ -111,3 +111,29 @@ test_that("the CSV and JSON keep the exact fraction and carry a units note; the 
   expect_equal(.percent_display("logrank", list(alpha = 0.05)), list())   # not converted yet: unchanged
   expect_match(.pct_units_note, "0.05 = 5%", fixed = TRUE)
 })
+
+test_that("Studies and protocol display: percent, percentage points, and margins that follow the absolute/relative switch", {
+  expect_equal(.percent_kind("diagnostic", "sens"), "pct")
+  expect_equal(.percent_kind("diagnostic", "prec_ppv"), "points")
+  expect_equal(.percent_kind("diagnostic", "prec_sens", "absolute"), "points")
+  expect_equal(.percent_kind("diagnostic", "prec_sens", "relative"), "pct")
+  expect_null(.percent_kind("cluster", "icc"))   # a coefficient: stays a decimal
+  expect_equal(.percent_display("diagnostic", list(sens = 0.9, prec_sens = 0.05, error = "absolute", icc = 0.1)),
+               list(sens = "90%", prec_sens = "5 percentage points"))
+  expect_equal(.percent_display("rule_of_three", list(se = c(0.9, 0.85), N = 1000)), list(se = "90%, 85%"))
+  expect_equal(.percent_display("cluster", list(epsilon = 0.1, error = "relative")), list(epsilon = "10%"))
+})
+
+test_that("Batch A calculators: percent fields reach calc_*() as fractions (a few hand-checked cases besides the parity table)", {
+  shiny::testServer(mod_diagnostic_server, args = list(id = "diagnostic"), {
+    session$setInputs(design = "precision", sens = 90, spec = 85, prevalence = 10, error_precision = "absolute",
+                      prec_sens = 5, prec_spec = 5, conf_level = "other", conf_level_other = 90, nonresponse_precision = 0)
+    expect_equal(result()$value$n, calc_diagnostic_accuracy(sens = 0.9, spec = 0.85, prevalence = 0.1, prec_sens = 0.05,
+                                                                  prec_spec = 0.05, conf_level = 0.9)$n)
+  })
+  shiny::testServer(mod_agreement_server, args = list(id = "agreement"), {
+    session$setInputs(design = "kappa", kappa = 0.6, raters = "2", n_category = "2", conf_width_kappa = 0.2, conf_level_kappa = "95",
+                      prop_1 = 30, prop_2 = 70)
+    expect_equal(result()$value$n, calc_kappa(kappa = 0.6, n_category = 2, raters = 2, props = c(0.3, 0.7), conf_width = 0.2)$n)
+  })
+})

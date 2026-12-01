@@ -270,6 +270,15 @@ power_curves_ui <- function(ns) {
 
 render_power_curves <- function(output, curve_spec, input = NULL) {
   gated_store <- reactiveVal(NULL)
+  # an axis whose argument the calculator takes in percent is drawn in percent (docs/ui_teal_plan.md, phase 6)
+  dom <- shiny::getDefaultReactiveDomain()
+  module_id <- if (is.null(dom)) NULL else sub("-$", "", dom$ns(""))
+  axis_scale <- function(spec, axis) {
+    kind <- .percent_kind(module_id, axis$param, spec$args$error)
+    label <- if (!is.null(axis$label)) axis$label else axis$param
+    if (is.null(kind)) return(list(f = 1, label = label))
+    list(f = 100, label = paste0(label, if (kind == "points") " (percentage points)" else " (%)"))
+  }
 
   is_gated <- function(spec) !is.null(spec) && !is.null(spec$gated)
   store_matches <- function(store, spec) {
@@ -328,10 +337,10 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
            cex = 0.9, col = pal$muted)
       return(invisible())
     }
-    label <- if (!is.null(axis$label)) axis$label else axis$param
+    sc <- axis_scale(spec, axis); label <- sc$label
     main <- if (!is.null(axis$title)) axis$title else
       if (which == "power") "Required n vs. power" else "Required n vs. effect size"
-    plot(pts$x, pts$y, type = "l", lwd = 2, xlab = label, ylab = "Required n", main = main)
+    plot(sc$f * pts$x, pts$y, type = "l", lwd = 2, xlab = label, ylab = "Required n", main = main)
     skipped <- attr(pts, "timeouts")
     if (!is.null(skipped) && skipped > 0) {
       mtext(sprintf("%d point(s) left out: too slow to compute (typically where the effect is close to zero)", skipped),
@@ -342,7 +351,7 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
     if (!is.null(current)) {
       fname <- .ss_curve_n_field(current)
       if (!is.null(fname)) {
-        points(spec$args[[axis$param]], current[[fname]], pch = 19, col = pal$accent)
+        points(sc$f * spec$args[[axis$param]], current[[fname]], pch = 19, col = pal$accent)
       }
     }
   }
@@ -365,7 +374,7 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
   # text description of a curve for people who cannot see it (the plot's alt text): axes, ranges, the trend, and the current setting
   .curve_alt <- function(pts, spec, which) {
     axis <- spec[[which]]
-    label <- if (!is.null(axis$label)) axis$label else axis$param
+    sc <- axis_scale(spec, axis); label <- sc$label
     main <- if (!is.null(axis$title)) axis$title else
       if (which == "power") "Required n vs. power" else "Required n vs. effect size"
     if (is.null(pts) || nrow(pts) == 0) return(sprintf("%s. No valid points for the current inputs, so no curve is drawn.", main))
@@ -373,13 +382,13 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
     d <- diff(pts$y)
     trend <- if (all(d <= 1e-9)) "The required n falls as the horizontal value increases."
       else if (all(d >= -1e-9)) "The required n rises as the horizontal value increases."
-      else sprintf("The required n is lowest at %s = %s and highest at %s = %s.", label, fmt(pts$x[which.min(pts$y)]), label, fmt(pts$x[which.max(pts$y)]))
+      else sprintf("The required n is lowest at %s = %s and highest at %s = %s.", label, fmt(sc$f * pts$x[which.min(pts$y)]), label, fmt(sc$f * pts$x[which.max(pts$y)]))
     cur <- if (is_gated(spec)) NULL else tryCatch(do.call(spec$calc_fn, spec$args), error = function(e) NULL)
     fname <- if (is.null(cur)) NULL else .ss_curve_n_field(cur)
     now <- if (!is.null(fname)) sprintf(" At the current setting, %s = %s, the required n is %s (marked with a red dot).",
-                                         label, fmt(spec$args[[axis$param]]), fmt(cur[[fname]])) else ""
+                                         label, fmt(sc$f * spec$args[[axis$param]]), fmt(cur[[fname]])) else ""
     sprintf("Line chart: %s. Horizontal axis: %s, from %s to %s. Vertical axis: required n, from %s to %s. %s%s",
-            main, label, fmt(min(pts$x)), fmt(max(pts$x)), fmt(min(pts$y)), fmt(max(pts$y)), trend, now)
+            main, label, fmt(sc$f * min(pts$x)), fmt(sc$f * max(pts$x)), fmt(min(pts$y)), fmt(max(pts$y)), trend, now)
   }
 
   output$curve_effect <- renderPlot({

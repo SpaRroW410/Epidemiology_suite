@@ -153,8 +153,7 @@ mod_means_ui <- function(id) {
         selectInput(ns("error_precision"), "Precision expressed as",
                     choices = c("Relative (fraction of the mean, e.g. 0.10 = +/- 10%)" = "relative",
                                 "Absolute (same units as the mean)" = "absolute")),
-        numericInput(ns("conf_level_precision"), "Confidence level",
-                     value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+        conf_choice_input(ns, "conf_level_precision", label = "Confidence level", value = 0.95),
         nonresponse_input(ns("nonresponse_precision")),
         uiOutput(ns("precision_equiv")),
         precision_guidance_ui("mean")
@@ -229,8 +228,8 @@ mod_means_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is_not("single_precision"),
-        numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       advanced_options_ui(
         ns, condition = design_is("single_precision", "single", "two_sample", "two_sample_unequal_n", "welch", "paired"),
@@ -373,7 +372,7 @@ mod_means_server <- function(id) {
     })
     output$precision_equiv <- renderUI({
       precision_equivalents_ui(precision_equivalents_text(input$mean_precision, input$epsilon_precision, input$error_precision,
-                                                          input$conf_level_precision, "mean"))
+                                                          conf_choice_value(input, "conf_level_precision"), "mean"))
     })
     output$group_means_ui <- renderUI({
       req(input$k)
@@ -393,8 +392,8 @@ mod_means_server <- function(id) {
         fluidRow(
           column(4, numericInput(session$ns(paste0("contrast_mu_", i)), sprintf("Group %d: mu", i), value = 0)),
           column(4, numericInput(session$ns(paste0("contrast_c_", i)), sprintf("Group %d: c", i), value = 0, step = 0.5)),
-          column(4, numericInput(session$ns(paste0("contrast_f_", i)), sprintf("Group %d: f", i),
-                                  value = default_f, min = 0.001, max = 0.999, step = 0.01))
+          column(4, pct_input(session$ns(paste0("contrast_f_", i)), sprintf("Group %d: share of n, f", i),
+                               default_f, min = 0.001, max = 0.999, step = 0.01))
         )
       }))
     })
@@ -404,20 +403,20 @@ mod_means_server <- function(id) {
 
       if (input$design == "single_precision") {
         req(input$mean_precision, input$sd_precision, input$epsilon_precision,
-            input$error_precision, input$conf_level_precision)
+            input$error_precision, conf_choice_value(input, "conf_level_precision"))
         N <- .input_or_null(input$N_precision)
         return(tryCatch(
           list(ok = TRUE, value = calc_means_single_precision(
             mean = input$mean_precision, sd = input$sd_precision,
             epsilon = input$epsilon_precision, error = input$error_precision,
-            conf_level = input$conf_level_precision, N = N,
+            conf_level = conf_choice_value(input, "conf_level_precision"), N = N,
             nonresponse = .nonresponse_pct(input, "nonresponse_precision")
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         ))
       }
 
-      req(input$alpha, input$power)
+      req(pct_value(input, "alpha"), pct_value(input, "power"))
 
       if (input$design == "anova") {
         req(input$k, input$sd_anova)
@@ -429,7 +428,7 @@ mod_means_server <- function(id) {
         return(tryCatch(
           list(ok = TRUE, value = calc_means_anova(
             group_means = group_means, sd = input$sd_anova,
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         ))
@@ -440,7 +439,7 @@ mod_means_server <- function(id) {
         k <- as.integer(input$k_contrast)
         mu_vals <- lapply(seq_len(k), function(i) input[[paste0("contrast_mu_", i)]])
         c_vals <- lapply(seq_len(k), function(i) input[[paste0("contrast_c_", i)]])
-        f_vals <- lapply(seq_len(k), function(i) input[[paste0("contrast_f_", i)]])
+        f_vals <- lapply(seq_len(k), function(i) pct_value(input, paste0("contrast_f_", i)))
         req(!any(vapply(mu_vals, is.null, logical(1))),
             !any(vapply(c_vals, is.null, logical(1))),
             !any(vapply(f_vals, is.null, logical(1))))
@@ -449,7 +448,7 @@ mod_means_server <- function(id) {
           list(ok = TRUE, value = calc_means_planned_contrast(
             mu = as.numeric(unlist(mu_vals)), sigma = input$sigma_contrast,
             ci = as.numeric(unlist(c_vals)), fi = as.numeric(unlist(f_vals)),
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         ))
@@ -460,7 +459,7 @@ mod_means_server <- function(id) {
         return(tryCatch(
           list(ok = TRUE, value = calc_means_posthoc_pairwise(
             tau = input$tau_posthoc, sigma = input$sigma_posthoc,
-            margin = input$margin_posthoc, alpha = input$alpha, power = input$power
+            margin = input$margin_posthoc, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         ))
@@ -473,7 +472,7 @@ mod_means_server <- function(id) {
         tryCatch(
           list(ok = TRUE, value = calc_means_1s(
             mu0 = input$mu0, mu1 = input$mu1_single, sd = input$sd_single,
-            alpha = input$alpha, power = input$power,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
@@ -481,7 +480,7 @@ mod_means_server <- function(id) {
       } else if (input$design == "two_sample") {
         tryCatch(
           list(ok = TRUE, value = do.call(calc_means_2s_indep, c(.means_args(input, "two"), list(
-            alpha = input$alpha, power = input$power,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )))),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
@@ -490,7 +489,7 @@ mod_means_server <- function(id) {
         req(input$n1_unequal)
         tryCatch(
           list(ok = TRUE, value = do.call(calc_means_2s_unequal_n, c(.means_args(input, "unequal"), list(
-            n1 = input$n1_unequal, alpha = input$alpha, power = input$power,
+            n1 = input$n1_unequal, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )))),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
@@ -499,7 +498,7 @@ mod_means_server <- function(id) {
         req(input$ratio_welch)
         tryCatch(
           list(ok = TRUE, value = do.call(calc_means_welch, c(.means_args(input, "welch", separate = TRUE), list(
-            ratio = input$ratio_welch, alpha = input$alpha, power = input$power,
+            ratio = input$ratio_welch, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )))),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
@@ -509,7 +508,7 @@ mod_means_server <- function(id) {
         tryCatch(
           list(ok = TRUE, value = do.call(calc_means_paired, c(list(
             mean_diff = input$mean_diff), .paired_sd_args(input), list(
-            alpha = input$alpha, power = input$power,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )))),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
@@ -584,34 +583,34 @@ mod_means_server <- function(id) {
     # rollout as items 8/9.
     render_power_curves(output, function() {
       if (input$design == "single") {
-        req(input$mu0, input$mu1_single, input$sd_single, input$alpha, input$power, input$alternative)
+        req(input$mu0, input$mu1_single, input$sd_single, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_means_1s,
           args = list(mu0 = input$mu0, mu1 = input$mu1_single, sd = input$sd_single,
-                       alpha = input$alpha, power = input$power, alternative = input$alternative),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "mu1", values = curve_range_around(input$mu0, 3 * input$sd_single),
                         label = "mu1 (expected mean)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "two_sample") {
         r <- .means_resolved(input, "two")
-        req(input$alpha, input$power, input$alternative)
+        req(pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_means_2s_indep,
           args = list(mu1 = r$mu1, mu2 = r$mu2, sd = r$sd,
-                       alpha = input$alpha, power = input$power, alternative = input$alternative),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "mu2", values = curve_range_around(r$mu1, 3 * r$sd),
                         label = "mu2 (group 2 mean)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "welch") {
         r <- .means_resolved(input, "welch", separate = TRUE)
-        req(input$ratio_welch, input$alpha, input$power, input$alternative)
+        req(input$ratio_welch, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_means_welch,
           args = list(mu1 = r$mu1, mu2 = r$mu2,
                        sd1 = r$sd1, sd2 = r$sd2, ratio = input$ratio_welch,
-                       alpha = input$alpha, power = input$power, alternative = input$alternative),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "mu2", values = curve_range_around(r$mu1, 3 * r$sd1),
                         label = "mu2 (group 2 mean)"),
           power = list(param = "power", values = curve_range_power())
@@ -619,21 +618,21 @@ mod_means_server <- function(id) {
       } else if (input$design == "paired") {
         a <- .paired_sd_args(input)
         sdd <- if (!is.null(a$sd_diff)) a$sd_diff else calc_es_paired(input$mean_diff, sd1 = a$sd1, sd2 = a$sd2, r = a$r)$sd_diff
-        req(input$mean_diff, input$alpha, input$power, input$alternative)
+        req(input$mean_diff, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_means_paired,
           args = list(mean_diff = input$mean_diff, sd_diff = sdd,
-                       alpha = input$alpha, power = input$power, alternative = input$alternative),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "mean_diff", values = curve_range_around(0, 3 * sdd),
                         label = "mean_diff (mean of paired differences)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "posthoc_pairwise") {
-        req(input$tau_posthoc, input$sigma_posthoc, input$margin_posthoc, input$alpha, input$power)
+        req(input$tau_posthoc, input$sigma_posthoc, input$margin_posthoc, pct_value(input, "alpha"), pct_value(input, "power"))
         list(
           calc_fn = calc_means_posthoc_pairwise,
           args = list(tau = input$tau_posthoc, sigma = input$sigma_posthoc, margin = input$margin_posthoc,
-                       alpha = input$alpha, power = input$power),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "margin", values = curve_range_multiplicative(abs(input$margin_posthoc)),
                         label = "Assumed difference between this pair's means"),
           power = list(param = "power", values = curve_range_power())
@@ -641,7 +640,7 @@ mod_means_server <- function(id) {
       } else if (input$design == "anova") {
         # The effect is a whole vector of group means, so the curve scales
         # the differences between them (1 = as entered) via an adapter.
-        req(input$k, input$sd_anova, input$alpha, input$power)
+        req(input$k, input$sd_anova, pct_value(input, "alpha"), pct_value(input, "power"))
         k <- as.integer(input$k)
         mean_vals <- lapply(seq_len(k), function(i) input[[paste0("group_mean_", i)]])
         req(!any(vapply(mean_vals, is.null, logical(1))))
@@ -653,17 +652,17 @@ mod_means_server <- function(id) {
         list(
           calc_fn = anova_by_scale,
           args = list(group_means = group_means, scale = 1, sd = input$sd_anova,
-                       alpha = input$alpha, power = input$power),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "scale", values = curve_range_multiplicative(1),
                         label = "Multiplier on the differences between group means (1 = as entered)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "planned_contrast") {
-        req(input$k_contrast, input$sigma_contrast, input$alpha, input$power)
+        req(input$k_contrast, input$sigma_contrast, pct_value(input, "alpha"), pct_value(input, "power"))
         k <- as.integer(input$k_contrast)
         mu_vals <- lapply(seq_len(k), function(i) input[[paste0("contrast_mu_", i)]])
         c_vals <- lapply(seq_len(k), function(i) input[[paste0("contrast_c_", i)]])
-        f_vals <- lapply(seq_len(k), function(i) input[[paste0("contrast_f_", i)]])
+        f_vals <- lapply(seq_len(k), function(i) pct_value(input, paste0("contrast_f_", i)))
         req(!any(vapply(mu_vals, is.null, logical(1))), !any(vapply(c_vals, is.null, logical(1))),
             !any(vapply(f_vals, is.null, logical(1))))
         mu <- as.numeric(unlist(mu_vals))
@@ -674,21 +673,21 @@ mod_means_server <- function(id) {
         list(
           calc_fn = contrast_by_scale,
           args = list(mu = mu, scale = 1, sigma = input$sigma_contrast, ci = as.numeric(unlist(c_vals)),
-                       fi = as.numeric(unlist(f_vals)), alpha = input$alpha, power = input$power),
+                       fi = as.numeric(unlist(f_vals)), alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "scale", values = curve_range_multiplicative(1),
                         label = "Multiplier on the differences between group means (1 = as entered)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "single_precision") {
         req(input$mean_precision, input$sd_precision, input$epsilon_precision,
-            input$error_precision, input$conf_level_precision)
+            input$error_precision, conf_choice_value(input, "conf_level_precision"))
         N <- input$N_precision
         if (is.null(N) || is.na(N)) N <- NULL
         list(
           calc_fn = calc_means_single_precision,
           args = list(mean = input$mean_precision, sd = input$sd_precision,
                        epsilon = input$epsilon_precision, error = input$error_precision,
-                       conf_level = input$conf_level_precision, N = N),
+                       conf_level = conf_choice_value(input, "conf_level_precision"), N = N),
           effect = list(param = "sd", values = curve_range_multiplicative(input$sd_precision),
                       label = "sd (expected standard deviation)",
                       title = "Required n vs. expected standard deviation"),
@@ -698,11 +697,11 @@ mod_means_server <- function(id) {
         )
       } else if (input$design == "two_sample_unequal_n") {
         r <- .means_resolved(input, "unequal")
-        req(input$n1_unequal, input$alpha, input$power, input$alternative)
+        req(input$n1_unequal, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_means_2s_unequal_n,
           args = list(mu1 = r$mu1, mu2 = r$mu2, sd = r$sd,
-                       n1 = input$n1_unequal, alpha = input$alpha, power = input$power,
+                       n1 = input$n1_unequal, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
                        alternative = input$alternative),
           effect = list(param = "mu2", values = curve_range_around(r$mu1, 3 * r$sd),
                         label = "mu2 (group 2 mean)"),

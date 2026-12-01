@@ -7,11 +7,15 @@
 # (the result waits) until the person either takes 5% or keeps the value as entered.
 
 # The unit, in bold, in the label of every percent field.
-.pct_unit <- function(points = FALSE) strong(class = "pct-unit", if (points) "in percentage points" else "in percent (%)")
+# points: FALSE (a proportion, in percent), TRUE (a difference of proportions, in percentage points) or "switch" (a margin that is
+# absolute or relative as the calculator's switch says).
+.pct_unit <- function(points = FALSE) strong(class = "pct-unit",
+  if (identical(points, "switch")) "in percentage points (absolute) or in percent of the estimate (relative)"
+  else if (isTRUE(points)) "in percentage points" else "in percent (%)")
 
 #' A numeric input shown in percent
 #' @param value,min,max,step as fractions (0.05), as the calculator used them before; the field shows them in percent (5)
-#' @param points TRUE for a difference of two proportions (percentage points)
+#' @param points TRUE for a difference of two proportions (percentage points); "switch" for a margin that may be absolute or relative
 #' @noRd
 pct_input <- function(id, label, value, min = 0, max = 1, step = 0.01, hint = NULL, tip = NULL, points = FALSE) {
   r <- function(x) if (is.null(x) || is.na(x)) x else round(100 * x, 10)
@@ -37,13 +41,19 @@ pct_value <- function(input, id) {
 }
 
 # The confidence level as a segmented control: 90, 95 or 99 percent, or another value in percent.
-conf_choice_input <- function(ns, id = "conf_level", other_id = paste0(id, "_other"), selected = "95", label = "Confidence level") {
+# `value` (a fraction) picks the preset it equals, or "Other" holding that value.
+conf_choice_input <- function(ns, id = "conf_level", other_id = paste0(id, "_other"), selected = NULL, label = "Confidence level",
+                              value = 0.95) {
+  if (is.null(selected)) {
+    pre <- c("90", "95", "99")[abs(c(0.90, 0.95, 0.99) - value) < 1e-9]
+    selected <- if (length(pre)) pre else "other"
+  }
   tagList(
     div(class = "seg-control",
       radioButtons(ns(id), tagList(label, " ", .pct_unit()), inline = TRUE,
                    choices = c("90%" = "90", "95%" = "95", "99%" = "99", "Other" = "other"), selected = selected)),
     conditionalPanel(sprintf("input['%s'] == 'other'", ns(id)),
-                     pct_input(ns(other_id), "Other confidence level", 0.95, min = 0.5, max = 0.999, step = 0.005)))
+                     pct_input(ns(other_id), "Other confidence level", value, min = 0.5, max = 0.999, step = 0.005)))
 }
 conf_choice_value <- function(input, id = "conf_level", other_id = paste0(id, "_other")) {
   ch <- input[[id]]
@@ -113,25 +123,54 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
 
 
 # ---- How a saved or exported result shows these inputs (docs/ui_teal_plan.md, phase 6) -------------------------------------------
-# The Studies entry and the protocol paragraph show an input in percent where the calculator's screen does; the CSV and JSON keep
-# the exact fraction and say so (.pct_units_note). Per calculator: the calc_*() inputs entered in percent; "d" of Proportions is a
-# margin in percentage points when the precision is absolute and a percentage of p when it is relative.
+# The Studies entry, the protocol paragraph and the curves show an input in percent where the calculator's screen does; the CSV and
+# JSON keep the exact fraction and say so (.pct_units_note). Per calculator, the calc_*() arguments that come from percent fields:
+#   pct     proportions, probabilities, alpha, power, confidence levels, non-response: "30%"
+#   points  differences and margins of proportions: "5 percentage points"
+#   switch  margins that are absolute (percentage points) or relative (percent of the estimate) as the calculation's `error` says
 .percent_input_specs <- list(
-  proportion = c("p", "d", "conf_level", "nonresponse", "p0", "p1", "p2", "alpha", "power"),
-  means = "nonresponse", cluster = "nonresponse", rate = "nonresponse", diagnostic = "nonresponse"
+  proportion = list(pct = c("p", "conf_level", "nonresponse", "p0", "p1", "p2", "alpha", "power"), switch = "d"),
+  means = list(pct = c("alpha", "power", "conf_level", "nonresponse", "fi")),
+  cluster = list(pct = c("p", "conf_level", "nonresponse"), switch = "epsilon"),
+  rate = list(pct = c("alpha", "power", "conf_level", "nonresponse", "prop_exposed", "epsilon")),
+  ratio = list(pct = c("p1", "p2", "conf_level")),
+  stratified = list(pct = "conf_level"),
+  capture_recapture = list(pct = c("conf_level", "precision")),
+  rule_of_three = list(pct = c("conf_level", "p", "prev", "se", "sp")),
+  lqas = list(pct = c("alpha", "beta", "p_lower", "p_upper")),
+  pilot = list(pct = "conf_level"),
+  variance = list(pct = c("alpha", "power", "conf_level")),
+  diagnostic = list(pct = c("alpha", "power", "conf_level", "nonresponse", "p1", "p2", "prevalence", "sens", "sens0", "sens1",
+                            "spec", "spec0", "spec1"),
+                    points = c("prec_ppv", "prec_npv"), switch = c("prec_sens", "prec_spec")),
+  agreement = list(pct = c("conf_level", "props"))
 )
 .pct_units_note <- "Proportions, margins, confidence levels, non-response, alpha and power are given here as fractions (0.05 = 5%)."
 
-# Display strings for the percent inputs of a result's inputs (a named list; empty when the calculator has none).
+# How one argument of a calculator is shown: "pct", "points" or NULL (not a percent input). `error` is the calculation's
+# absolute/relative switch, for the "switch" arguments.
+.percent_kind <- function(module_id, arg, error = NULL) {
+  sp <- .percent_input_specs[[if (is.null(module_id)) "" else module_id]]
+  if (is.null(sp) || is.null(arg)) return(NULL)
+  if (arg %in% sp$pct) return("pct")
+  if (arg %in% sp$points) return("points")
+  if (arg %in% sp$switch) return(if (identical(error, "relative")) "pct" else "points")
+  NULL
+}
+
+.pct_points_fmt <- function(x, digits = 4)
+  paste(format(signif(100 * x, digits), trim = TRUE, scientific = FALSE), if (isTRUE(all.equal(abs(100 * x), 1))) "percentage point" else "percentage points")
+
+# Display strings for the percent inputs of a result's inputs (a named list; empty when the calculator has none). A vector input
+# (the sensitivities of several tests) is shown as a comma-separated list.
 .percent_display <- function(module_id, inputs) {
-  args <- .percent_input_specs[[if (is.null(module_id)) "" else module_id]]
-  if (is.null(args) || !is.list(inputs)) return(list())
+  if (!is.list(inputs)) return(list())
   out <- list()
-  for (a in intersect(args, names(inputs))) {
+  for (a in names(inputs)) {
+    kind <- .percent_kind(module_id, a, inputs$error)
     x <- inputs[[a]]
-    if (!is.numeric(x) || length(x) != 1 || is.na(x)) next
-    out[[a]] <- if (identical(module_id, "proportion") && identical(a, "d") && !identical(inputs$error, "relative"))
-      paste(format(signif(100 * x, 4), trim = TRUE, scientific = FALSE), "percentage points") else .pct_fmt(x)
+    if (is.null(kind) || !is.numeric(x) || !length(x) || anyNA(x)) next
+    out[[a]] <- paste(vapply(x, if (kind == "points") .pct_points_fmt else .pct_fmt, ""), collapse = ", ")
   }
   out
 }

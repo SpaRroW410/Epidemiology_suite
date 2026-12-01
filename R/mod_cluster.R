@@ -78,7 +78,7 @@ mod_cluster_ui <- function(id) {
           radioButtons(ns("dc_total_as"), "Overall spread of the outcome", inline = TRUE,
                        choices = c("Overall proportion (binary outcome)" = "p", "Total variance of individuals" = "var")),
           conditionalPanel(condition = sprintf("input['%s'] == 'p'", ns("dc_total_as")),
-                           numericInput(ns("dc_p"), "Overall proportion", value = 0.3, min = 0.001, max = 0.999, step = 0.01)),
+                           pct_input(ns("dc_p"), "Overall proportion", 0.3, min = 0.001, max = 0.999, step = 0.01)),
           conditionalPanel(condition = sprintf("input['%s'] == 'var'", ns("dc_total_as")),
                            numericInput(ns("dc_vtotal"), "Total variance of the outcome among individuals", value = 40, min = 0.0001, step = 0.1))),
         conditionalPanel(
@@ -104,22 +104,19 @@ mod_cluster_ui <- function(id) {
                      value = 75, min = 0.001, step = 1),
         numericInput(ns("b_sd_survey"), "SD of cluster size (optional; leave blank if constant)",
                      value = NA, min = 0),
-        numericInput(ns("p_survey"), "p (expected proportion)",
-                     value = 0.46, min = 0, max = 1, step = 0.01),
-        numericInput(ns("epsilon_survey"), "Desired precision (epsilon)",
-                     value = 0.10, min = 0.0001, step = 0.01),
+        pct_input(ns("p_survey"), "p (expected proportion)", 0.46, min = 0, max = 1, step = 0.01),
+        pct_input(ns("epsilon_survey"), "Desired precision (epsilon)", 0.10, min = 0.0001, max = 1, step = 0.01, points = "switch"),
         selectInput(ns("error_survey"), "Precision expressed as",
-                    choices = c("Relative (fraction of p, e.g. 0.10 = +/- 10% of p)" = "relative",
-                                "Absolute (same 0-1 scale as p, e.g. 0.05 = +/- 5 points)" = "absolute")),
+                    choices = c("Relative (a percentage of p; for example 10 = +/- 10% of p)" = "relative",
+                                "Absolute (percentage points; for example 5 = +/- 5 points)" = "absolute")),
         numericInput(ns("rho_survey"), with_tip("Intracluster correlation (rho)", "icc"),
                      value = 0.20, min = 0, max = 0.999, step = 0.01),
         numericInput(ns("N_psu_survey"),
                      "Total number of clusters in the population (optional; leave blank if unlimited)",
                      value = NA, min = 1),
-        numericInput(ns("conf_level_survey"), "Confidence level",
-                     value = 0.90, min = 0.5, max = 0.999, step = 0.01),
+        conf_choice_input(ns, "conf_level_survey", label = "Confidence level", value = 0.90),
         nonresponse_input(ns("nonresponse_survey"),
-                          "Expected non-response within clusters (fraction; 0 = none, 0.1 = 10%)"),
+                          "Expected non-response within clusters"),
         uiOutput(ns("precision_equiv_survey")),
         precision_guidance_ui("cluster")
       ),
@@ -213,8 +210,8 @@ mod_cluster_ui <- function(id) {
 mod_cluster_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     output$precision_equiv_survey <- renderUI({
-      precision_equivalents_ui(precision_equivalents_text(input$p_survey, input$epsilon_survey, input$error_survey,
-                                                          input$conf_level_survey, "proportion", "p"))
+      precision_equivalents_ui(precision_equivalents_text(pct_value(input, "p_survey"), pct_value(input, "epsilon_survey"), input$error_survey,
+                                                          conf_choice_value(input, "conf_level_survey"), "proportion", "p"))
     })
     result <- reactive({
       req(input$design)
@@ -240,7 +237,7 @@ mod_cluster_server <- function(id) {
                            calc_cluster_deff_variance(cluster_size = input$dc_m, var_between = input$dc_vb, var_within = input$dc_vw, n_base = nb) },
             means = { req(input$dc_m, input$dc_vmeans)
                       if (identical(input$dc_total_as, "var")) { req(input$dc_vtotal); calc_cluster_deff_variance(cluster_size = input$dc_m, var_means = input$dc_vmeans, var_total = input$dc_vtotal, n_base = nb) }
-                      else { req(input$dc_p); calc_cluster_deff_variance(cluster_size = input$dc_m, var_means = input$dc_vmeans, p = input$dc_p, n_base = nb) } },
+                      else { req(pct_value(input, "dc_p")); calc_cluster_deff_variance(cluster_size = input$dc_m, var_means = input$dc_vmeans, p = pct_value(input, "dc_p"), n_base = nb) } },
             design = { req(input$dc_vdesign, input$dc_vsrs)
                        calc_cluster_deff_variance(var_design = input$dc_vdesign, var_srs = input$dc_vsrs, n_base = nb) }))
         }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
@@ -254,17 +251,17 @@ mod_cluster_server <- function(id) {
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
         )
       } else if (input$design == "survey") {
-        req(input$b_survey, input$p_survey, input$epsilon_survey, input$error_survey,
-            input$rho_survey, input$conf_level_survey)
+        req(input$b_survey, pct_value(input, "p_survey"), pct_value(input, "epsilon_survey"), input$error_survey,
+            input$rho_survey, conf_choice_value(input, "conf_level_survey"))
         b_sd <- input$b_sd_survey
         if (is.null(b_sd) || is.na(b_sd)) b_sd <- NULL
         N_psu <- input$N_psu_survey
         if (is.null(N_psu) || is.na(N_psu)) N_psu <- NULL
         tryCatch(
           list(ok = TRUE, value = calc_cluster_survey_binary(
-            b = input$b_survey, b_sd = b_sd, p = input$p_survey,
-            epsilon = input$epsilon_survey, error = input$error_survey,
-            rho = input$rho_survey, N_psu = N_psu, conf_level = input$conf_level_survey,
+            b = input$b_survey, b_sd = b_sd, p = pct_value(input, "p_survey"),
+            epsilon = pct_value(input, "epsilon_survey"), error = input$error_survey,
+            rho = input$rho_survey, N_psu = N_psu, conf_level = conf_choice_value(input, "conf_level_survey"),
             nonresponse = .nonresponse_pct(input, "nonresponse_survey")
           )),
           error = function(e) list(ok = FALSE, message = conditionMessage(e))
@@ -376,21 +373,21 @@ mod_cluster_server <- function(id) {
                       title = "Required n vs. cluster size")
         )
       } else if (input$design == "survey") {
-        req(input$b_survey, input$p_survey, input$epsilon_survey, input$error_survey,
-            input$rho_survey, input$conf_level_survey)
+        req(input$b_survey, pct_value(input, "p_survey"), pct_value(input, "epsilon_survey"), input$error_survey,
+            input$rho_survey, conf_choice_value(input, "conf_level_survey"))
         b_sd <- input$b_sd_survey
         if (is.null(b_sd) || is.na(b_sd)) b_sd <- NULL
         N_psu <- input$N_psu_survey
         if (is.null(N_psu) || is.na(N_psu)) N_psu <- NULL
         list(
           calc_fn = calc_cluster_survey_binary,
-          args = list(b = input$b_survey, b_sd = b_sd, p = input$p_survey, epsilon = input$epsilon_survey,
+          args = list(b = input$b_survey, b_sd = b_sd, p = pct_value(input, "p_survey"), epsilon = pct_value(input, "epsilon_survey"),
                        error = input$error_survey, rho = input$rho_survey, N_psu = N_psu,
-                       conf_level = input$conf_level_survey),
+                       conf_level = conf_choice_value(input, "conf_level_survey")),
           effect = list(param = "rho", values = curve_range_within(0, 0.5),
                       label = "Intracluster correlation (rho)",
                       title = "Required n vs. ICC"),
-          power = list(param = "epsilon", values = curve_range_multiplicative(input$epsilon_survey, 0.25, 3),
+          power = list(param = "epsilon", values = curve_range_multiplicative(pct_value(input, "epsilon_survey"), 0.25, 3),
                       label = "Desired precision (epsilon)",
                       title = "Required n vs. precision (epsilon)")
         )
