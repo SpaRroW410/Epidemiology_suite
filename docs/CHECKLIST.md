@@ -595,8 +595,9 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   description of each calculator on hover; a filter box over the sidebars (name or description, both workbenches); favourites (star)
   and the last five calculators at the top of the sidebars, also saved to a file when run from the R package on one's own computer;
   Home as the one start page with three doors (the "Find a calculator" top tab became a section of Home). Every calculator kept.
-- [ ] **UI-18** **[next]** UI redesign (`docs/ui_teal_plan.md`, owner's plan of 1 Dec 2026), phase 0: baseline. Full suite green on
-  branch `ui-teal`; reference screenshots of Home, Proportions, the 2x2 analysis, the guide and the phone view.
+- [x] **UI-18** UI redesign (`docs/ui_teal_plan.md`, owner's plan of 1 Dec 2026), phase 0: baseline. Full suite green on
+  branch `ui-teal`; reference screenshots of Home, Proportions, the 2x2 analysis, the guide and the phone view. Done 1 Dec 2026 (0 failures;
+  screenshots in `docs/ui_teal_screens/before/`).
 - [ ] **UI-19** **[next]** UI redesign phase 1: teal colour scheme, colours only (primary `#0e5a6a`, tint `#e6f1f3`, border `#a9cdd5`;
   info colour separated from primary; teal navbar, buttons and selected options; a lighter teal in dark mode; every new pair WCAG AA
   in `test-accessibility.R`). Owner decision: serif or system sans-serif body font, shown side by side first.

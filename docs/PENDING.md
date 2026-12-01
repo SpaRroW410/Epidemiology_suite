@@ -3,11 +3,10 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**88 open** of 378 items (290 done).
+**87 open** of 378 items (291 done).
 
 ## Next, in order
 
-- **UI-18** UI redesign (`docs/ui_teal_plan.md`, owner's plan of 1 Dec 2026), phase 0: baseline. Full suite green on branch `ui-teal`; reference screenshots of Home, Proportions, the 2x2 analysis, the guide and the phone view.
 - **UI-19** UI redesign phase 1: teal colour scheme, colours only (primary `#0e5a6a`, tint `#e6f1f3`, border `#a9cdd5`; info colour separated from primary; teal navbar, buttons and selected options; a lighter teal in dark mode; every new pair WCAG AA in `test-accessibility.R`). Owner decision: serif or system sans-serif body font, shown side by side first.
 - **UI-20** UI redesign phase 2: shell and wording. The browser banner with the R install code becomes one header line plus an "R package" link (dialog or Cite page), no banner on phones; a formal-wording pass (same meaning); one spelling convention (owner decision: Analyse or Analyze).
 - **UI-21** UI redesign phase 3: Home as "Select a task": one search field, four task tiles (study planning, analysis of existing data, outbreak and surveillance, field survey methods), a guide panel with one "Begin" button, "Saved work" (recent Studies, recent / favourite calculators, or "Most used" when there is no history), a footer of chips. Browse all, Glossary, Formulas & LaTeX and "Three versions" relocated, not deleted (owner decision: Help / More menu or a section lower on Home); every link of the old section cards kept.
@@ -158,15 +157,13 @@
   Selection and Survey Weights (no help page wording found for their inputs yet).
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
 
-## 5. Interface and accessibility (UI) -- 17 open
+## 5. Interface and accessibility (UI) -- 16 open
 
 - [ ] **UI-11** A person's keyboard and screen-reader walk-through (a scan cannot judge reading order or whether names make sense).
 - [ ] **UI-13** **[owner]** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in
   the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.)
 - [ ] **UI-14** **[optional]** Two-column layout on wide screens (inputs left, result right). Taken up by UI-23 (1 Dec 2026).
 - [ ] **UI-15** Revisit with real usage: Home quick links and cards, the background loading order and the four start-up calculators.
-- [ ] **UI-18** **[next]** UI redesign (`docs/ui_teal_plan.md`, owner's plan of 1 Dec 2026), phase 0: baseline. Full suite green on
-  branch `ui-teal`; reference screenshots of Home, Proportions, the 2x2 analysis, the guide and the phone view.
 - [ ] **UI-19** **[next]** UI redesign phase 1: teal colour scheme, colours only (primary `#0e5a6a`, tint `#e6f1f3`, border `#a9cdd5`;
   info colour separated from primary; teal navbar, buttons and selected options; a lighter teal in dark mode; every new pair WCAG AA
   in `test-accessibility.R`). Owner decision: serif or system sans-serif body font, shown side by side first.

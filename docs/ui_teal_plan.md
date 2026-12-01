@@ -37,7 +37,12 @@ Status: plan given by the owner on 1 Dec 2026; recorded here before any work sta
 - Take reference screenshots of the current Home page, the Proportions calculator, the 2x2 analysis, the guide and the phone view,
   for before/after comparison.
 
-Done: --
+Done 1 Dec 2026: on `ui-teal` at main 951c69e (PR #53 merged), the full suite (`tests/testthat`, browser tests included) ran with
+0 failures; 118 skips: 104 in the slow lane (`S2R_SLOW_TESTS`, run weekly in CI) and 14 for reference packages not installed in the
+sandbox (DescTools, clusterPower, metafor, mirai, sampling, surveillance, swCRTdesign). Reference screenshots in
+`docs/ui_teal_screens/before/`: Home, the guide, Proportions and the 2x2 analysis at 1366 px; Home, Proportions and the 2x2
+analysis at 390 px. Already visible in them: the 2x2 cells stack in one column on a phone (phase 10) and the NNH shows a trailing
+point ("223.", phase 9).
 
 ### Phase 1: Teal colour scheme, colours only, no layout change (UI-19)
 

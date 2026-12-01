@@ -1,5 +1,11 @@
 # epidemiologysuite (development version)
 
+## UI redesign started (1 Dec 2026)
+
+* The owner's interface plan (teal scheme, formal wording, clinician-first layout) is recorded in `docs/ui_teal_plan.md`, 13 phases on
+  branch `ui-teal` (checklist UI-18 to UI-30). Phase 0 done: the test suite passes before any change, and reference screenshots
+  of Home, the guide, Proportions and the 2x2 analysis (desktop and phone) are in `docs/ui_teal_screens/before/`.
+
 ## Verification on every calculator (1 Dec 2026)
 
 * Each calculator's **Reference** tab ends with a **Verification** table: one or two checks of the calculator's answer against a
