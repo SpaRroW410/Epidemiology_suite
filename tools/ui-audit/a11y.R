@@ -53,7 +53,7 @@ audit <- function(width, label) {
   for (m in c(list(list(id = "home", title = "Home")), module_registry(), extra_pages)) {
     if (!is.null(only) && m$id != "home" && !(m$id %in% only) && !(extras && is.function(m$go))) next
     err <- tryCatch({
-      if (is.function(m$go)) { ui_select_tab(app, "main_nav", "Home"); app$wait_for_idle(300, timeout = 60000); if (startsWith(m$id, "guide_") || startsWith(m$id, "find_")) ui_select_tab(app, "main_nav", "Find a calculator"); m$go(); app$wait_for_idle(800, timeout = 60000) }
+      if (is.function(m$go)) { ui_select_tab(app, "main_nav", "Home"); app$wait_for_idle(300, timeout = 60000); m$go(); app$wait_for_idle(800, timeout = 60000) }
       else if (m$id == "home") { ui_select_tab(app, "main_nav", "Home"); app$wait_for_idle(500, timeout = 60000) } else ui_open_module(app, m$title)
       NULL
     }, error = function(e) conditionMessage(e))

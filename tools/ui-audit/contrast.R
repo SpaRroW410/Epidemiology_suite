@@ -31,7 +31,7 @@ check <- function(where) {
 }
 if (!length(only)) {
   check("Home")
-  ui_select_tab(app, "main_nav", "Find a calculator"); app$wait_for_idle(800)
+  # the "Find a calculator" tabs have been a section of Home since 28 Nov 2026, so no top tab is selected first
   for (t in c("Guided questions", "Browse all calculators", "Formulas & LaTeX", "Glossary")) {
     app$run_js(sprintf("var a = document.querySelector('#home_helper a[data-value=\"%s\"]'); if (a) a.click();", t)); Sys.sleep(1)
     app$wait_for_idle(800)
