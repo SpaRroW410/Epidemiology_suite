@@ -187,7 +187,7 @@ nav.navbar .navbar-brand { color: #fff !important; }
 }
 nav.navbar .navbar-toggler { border-color: rgba(255, 255, 255, .6); }
 nav.navbar .navbar-toggler-icon { filter: invert(1); }
-/* actionButton(class = "btn-link") also gets btn-default, which litera paints as a filled grey button: keep it a link */
+/* actionButton(class = btn-link) also gets btn-default, which litera paints as a filled grey button: keep it a link */
 .btn.btn-default.btn-link { background: transparent; border-color: transparent; color: var(--bs-link-color); box-shadow: none; }
 .btn.btn-default.btn-link:hover, .btn.btn-default.btn-link:focus-visible { color: var(--bs-link-hover-color, var(--bs-link-color)); text-decoration: underline; }
 /* selected rows, highlighted cells and panels in the light tint */

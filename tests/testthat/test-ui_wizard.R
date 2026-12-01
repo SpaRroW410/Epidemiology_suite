@@ -83,3 +83,20 @@ test_that("wizard: the PubMed builder at an end point writes the search from the
   expect_equal(href, pubmed_url(q))
   expect_equal(ui_output_errors(app), 0)
 })
+
+test_that("wizard: the type of task leads straight to a task's tools, and Edit returns to an earlier answer", {
+  skip_if_no_ui()
+  app <- ui_driver()
+  .wizard_open(app)
+  if (app$get_js("!!document.getElementById('design_wizard_restart')")) { app$click("design_wizard_restart"); app$wait_for_idle(500, timeout = 30000) }
+  expect_match(ui_output_text(app, "design_wizard_body"), "What is the task?")
+  ui_wait_bound(app, "design_wizard_choice"); app$set_inputs(design_wizard_choice = "2"); app$click("design_wizard_next"); app$wait_for_idle(800, timeout = 30000)
+  expect_match(ui_output_text(app, "design_wizard_body"), "What do you want to analyze from counts you already have?")
+  expect_match(ui_output_text(app, "design_wizard_trace"), "Type of task")
+  app$click("design_wizard_edit_1"); app$wait_for_idle(800, timeout = 30000)
+  expect_match(ui_output_text(app, "design_wizard_body"), "What is the task?")
+  ui_wait_bound(app, "design_wizard_choice"); app$set_inputs(design_wizard_choice = "1"); app$click("design_wizard_next"); app$wait_for_idle(800, timeout = 30000)
+  expect_match(ui_output_text(app, "design_wizard_body"), "primary purpose of your study")
+  expect_match(ui_output_text(app, "design_wizard_tree"), "Classification of the study design")
+  expect_equal(ui_output_errors(app), 0)
+})
