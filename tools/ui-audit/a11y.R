@@ -53,7 +53,10 @@ audit <- function(width, label) {
   for (m in c(list(list(id = "home", title = "Home")), module_registry(), extra_pages)) {
     if (!is.null(only) && m$id != "home" && !(m$id %in% only) && !(extras && is.function(m$go))) next
     err <- tryCatch({
-      if (is.function(m$go)) { ui_select_tab(app, "main_nav", "Home"); app$wait_for_idle(300, timeout = 60000); m$go(); app$wait_for_idle(800, timeout = 60000) }
+      if (is.function(m$go)) { ui_select_tab(app, "main_nav", "Home"); app$wait_for_idle(300, timeout = 60000)
+        # the guide is on the Help page since 1 Dec 2026 (docs/ui_teal_plan.md, phase 3): open it there before its later steps
+        if (m$id %in% c("guide_choices", "guide_last_step")) { app$run_js("document.querySelector('a[data-help-tab=\"Guided questions\"]').click()"); app$wait_for_idle(800, timeout = 60000) }
+        m$go(); app$wait_for_idle(800, timeout = 60000) }
       else if (m$id == "home") { ui_select_tab(app, "main_nav", "Home"); app$wait_for_idle(500, timeout = 60000) } else ui_open_module(app, m$title)
       NULL
     }, error = function(e) conditionMessage(e))

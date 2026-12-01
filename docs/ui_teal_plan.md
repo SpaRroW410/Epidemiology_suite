@@ -115,7 +115,24 @@ Screenshots in `docs/ui_teal_screens/phase2/`.
 - The four current section cards (Plan / Analyze / Outbreak / Survey) are replaced by the task tiles; every link they had must
   still exist.
 
-Done: --
+Done 1 Dec 2026 (owner: the extras go to a Help menu in the navbar). Home (`R/home_hub.R`): "Select a task", one subtitle line,
+one large search field with a "Browse all calculators" link under it (the duplicate search inside the old door card is gone; the
+navbar search stays); four task tiles with a teal top border, a title, a one-line description, four examples that open their
+calculator on that design (catalog keys, all built designs, tested) and a link: Study planning (all 60 planning calculators),
+Analysis of existing data (all 12 analysis tools), Outbreak and surveillance (Outbreak Measures), Field survey methods (Survey
+Sample Selection); a "Study design selection guide" panel with one "Begin" button; a "Saved work" panel filled in the browser from
+the studies of this tab (with results) and the favorite and recent calculators, showing the six most used calculators when there
+is nothing yet; a row of chips (72 calculators, 228 designs; the DOI; "R package", which opens the Cite page with the install
+command). The Help menu (`R/home_help.R`) has five items: Study design guide, Browse all calculators, Glossary, Formulas & LaTeX,
+Three versions: which one to use. They open one hidden page, "Help", whose tabs keep the old values of `home_helper`, so the guide
+(free-text description included), Browse, the glossary and the formula sandbox are the same code as before; "Begin" and "Browse
+all calculators" on Home open it. Every id of the old Home is kept (`home_search`, `home_go_wizard`, `home_go_browse`,
+`home_go_plan`, `home_go_analyze`, `home_go_outbreak`, `home_go_survey`, `home_quick_*`), and the old cards' four links are the
+tiles' links. On a phone, Help is a sixth tab of the bottom bar on the same row, opening upwards (tested at 390 px). A hidden
+panel's link stays "active" after another tab is chosen, so Help would not open a second time; a small script clears it.
+Tests: new `test-home_help.R`; the browser tests and the two audit tools follow the guide, Browse and the glossary to the Help
+page. Full suite: 0 failures; axe clean on 18 pages (Home, the guide and its steps, Browse, Glossary, Studies, Cite) on desktop and
+phone, light and dark. Screenshots in `docs/ui_teal_screens/phase3/`.
 
 ### Phase 4: Study design guide (UI-22; `design_wizard.R`, `design_free_text.R`, `design_cards.R`)
 

@@ -14,6 +14,11 @@
   Home, the guide and the result text use formal wording (no contractions or casual phrases) and American spelling throughout
   (randomized, analyzed, program, ...; citations keep their published spelling). "Cluster Randomised Trial" and "Mendelian
   Randomisation" are now "Cluster Randomized Trial" and "Mendelian Randomization"; favourites saved under the old names are kept.
+* Phase 3, Home: Home is now "Select a task": one search field, four task tiles (study planning, analysis of existing data,
+  outbreak and surveillance, field survey methods) with four examples each, a panel that starts the study design guide, a "Saved
+  work" panel (your studies, favorite and recent calculators; the most used calculators until there is something saved) and a row
+  with the counts, the DOI and the R package. The guide, Browse all calculators, the glossary, Formulas & LaTeX and "Three
+  versions" are in a new Help menu in the top bar (on a phone, a tab of the bottom bar). Nothing was removed.
 
 ## Verification on every calculator (1 Dec 2026)
 

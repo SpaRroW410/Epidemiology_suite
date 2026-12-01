@@ -606,11 +606,12 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   plus an "R package" link (dialog or Cite page), no banner on phones; a formal-wording pass (same meaning); one spelling convention
   (owner decision: Analyse or Analyze). Done 1 Dec 2026:
   "Analyze" (American) throughout the on-screen text; two titles renamed with saved favourites mapped; 0 test failures.
-- [ ] **UI-21** **[next]** UI redesign phase 3: Home as "Select a task": one search field, four task tiles (study planning, analysis of
+- [x] **UI-21** UI redesign phase 3: Home as "Select a task": one search field, four task tiles (study planning, analysis of
   existing data, outbreak and surveillance, field survey methods), a guide panel with one "Begin" button, "Saved work" (recent
   Studies, recent / favourite calculators, or "Most used" when there is no history), a footer of chips. Browse all, Glossary,
   Formulas & LaTeX and "Three versions" relocated, not deleted (owner decision: Help / More menu or a section lower on Home); every
-  link of the old section cards kept.
+  link of the old section cards kept. Done 1 Dec 2026: a Help menu in the navbar (owner); every old
+  Home id kept; 0 test failures, axe clean.
 - [ ] **UI-22** **[next]** UI redesign phase 4: the guide one question at a time, previous answers with "Edit", option cards (title,
   an example from practice, the resulting design), a classification-tree side panel (Grimes & Schulz 2002; collapsed on phones);
   first question unchanged; the non-design routes kept (owner decision: a "Type of task" step or the Home tiles); free text still
