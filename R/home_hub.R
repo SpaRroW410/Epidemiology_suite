@@ -208,14 +208,14 @@ home_sandbox_ui <- function() {
     shiny::markdown(paste(
       "Every formula in this app is typeset with MathJax using standard",
       "LaTeX, wrapped in `$$...$$` for display-mode equations (e.g.",
-      "`$$n = ...$$`). A multi-line formula is just several `$$...$$` blocks",
+      "`$$n = ...$$`). A multi-line formula is several `$$...$$` blocks",
       "one after another. Because R itself treats a single backslash as an",
-      "escape character, every LaTeX backslash has to be doubled when it's",
+      "escape character, every LaTeX backslash has to be doubled when it is",
       "written inside an R string -- `\\frac` becomes `\\\\frac`,",
       "`\\alpha` becomes `\\\\alpha`, and so on.",
       "",
-      "Try it yourself below -- type LaTeX (without the `$$`) and see it",
-      "rendered live."
+      "To test an expression, type LaTeX below (without the `$$`); it is",
+      "rendered as it is typed."
     )),
     textAreaInput(
       "home_latex_sandbox", NULL,

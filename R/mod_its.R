@@ -38,7 +38,7 @@ mod_its_ui <- function(id) {
       ),
       numericInput(ns("effect"), "Change to detect (units of the outcome; for a slope, units per time point)", value = 2, step = 0.1),
       numericInput(ns("sd"), "SD of the series around its trend", value = 1.5, min = 0.0001, step = 0.1),
-      numericInput(ns("rho"), "Autocorrelation between neighbouring time points (rho; 0 if independent)", value = 0.3,
+      numericInput(ns("rho"), "Autocorrelation between neighboring time points (rho; 0 if independent)", value = 0.3,
                    min = -0.99, max = 0.99, step = 0.05),
       conditionalPanel(
         condition = solve_is("n"),

@@ -89,13 +89,13 @@ mod_prediction_ui <- function(id) {
         numericInput(ns("cslope_ev"), "Anticipated calibration slope", value = 1),
         numericInput(ns("csciwidth_ev"), "Target CI width for calibration slope", value = 0.2, min = 0.0001),
         numericInput(ns("cstatciwidth_ev"), "Target CI width for C-statistic", value = 0.1, min = 0.0001),
-        checkboxInput(ns("include_nb"), "Also assess standardised net benefit (optional 4th criterion)", value = FALSE),
+        checkboxInput(ns("include_nb"), "Also assess standardized net benefit (optional 4th criterion)", value = FALSE),
         conditionalPanel(
           condition = include_nb_is_true,
           numericInput(ns("sensitivity_ev"), "Anticipated sensitivity at threshold", value = 0.6, min = 0.0001, max = 0.9999, step = 0.001),
           numericInput(ns("specificity_ev"), "Anticipated specificity at threshold", value = 0.7, min = 0.0001, max = 0.9999, step = 0.001),
           numericInput(ns("threshold_ev"), "Risk threshold", value = 0.2, min = 0.0001, max = 0.9999, step = 0.001),
-          numericInput(ns("nbciwidth_ev"), "Target CI width for standardised net benefit", value = 0.2, min = 0.0001)
+          numericInput(ns("nbciwidth_ev"), "Target CI width for standardized net benefit", value = 0.2, min = 0.0001)
         ),
         numericInput(ns("simobs_ev"), "Simulated observations (LP distribution)", value = 100000, min = 1000, step = 1000)
       ),
@@ -255,7 +255,7 @@ mod_prediction_server <- function(id) {
         )
         if (!is.null(v$n4)) {
           rows <- tagList(rows, p(sprintf(
-            "Criterion 4 (standardised net benefit): n = %d (standardised NB = %.3f, SE = %.4f)",
+            "Criterion 4 (standardized net benefit): n = %d (standardized NB = %.3f, SE = %.4f)",
             v$n4, v$standardised_nb, v$se_nb
           )))
         }

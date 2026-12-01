@@ -4,7 +4,7 @@
 
 mendelian_meta <- list(
   id = "mendelian",
-  nav_title = "Mendelian Randomisation"
+  nav_title = "Mendelian Randomization"
 )
 
 mod_mendelian_ui <- function(id) {

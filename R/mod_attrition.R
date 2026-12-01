@@ -38,7 +38,7 @@ mod_attrition_ui <- function(id) {
       "Calculate",
       br(),
       p(class = "text-muted",
-        "Turn the number you need to analyze (from any calculator under Plan: Sample Size) into the number to enrol."),
+        "Turn the number you need to analyze (from any calculator under Plan: Sample Size) into the number to enroll."),
       radioButtons(
         ns("design"), "What do you want to allow for?",
         choices = c("Losses at one or several stages (non-response, loss to follow-up, ...)" = "stages",
@@ -154,7 +154,7 @@ mod_attrition_server <- function(id) {
                   tags$td(sprintf("%.1f", v[[paste0("expected_after_stage_", i)]])))
         })
         tagList(
-          h5(sprintf("Enrol %d participants", v$n_enrolled)),
+          h5(sprintf("Enroll %d participants", v$n_enrolled)),
           p(sprintf("To have %d analyzable after an overall loss of %s (retention %s), recruit %d -- %d more than needed. Adding the losses instead would give %d, which falls short.",
                     v$n_required, pct(v$overall_loss), pct(v$overall_retention), v$n_enrolled, v$extra_to_recruit, v$n_if_loss_added_instead)),
           tags$table(
@@ -175,10 +175,10 @@ mod_attrition_server <- function(id) {
                   tags$td(strong(v[[paste0("n_enrolled_arm_", i)]])))
         })
         tagList(
-          h5(sprintf("Enrol %d participants in total", v$n_enrolled_total)),
+          h5(sprintf("Enroll %d participants in total", v$n_enrolled_total)),
           tags$table(
             class = "table table-sm",
-            tags$thead(tags$tr(tags$th("Arm"), tags$th("Analyzable needed"), tags$th("Expected loss"), tags$th("Enrol"))),
+            tags$thead(tags$tr(tags$th("Arm"), tags$th("Analyzable needed"), tags$th("Expected loss"), tags$th("Enroll"))),
             tags$tbody(rows)
           ),
           p(sprintf("%d more than the %d needed. Using the average loss for every arm would give %d in total and under-recruit the arm that loses more.",

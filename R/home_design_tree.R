@@ -58,7 +58,7 @@ design_nodes <- list(
   root = list(
     id = "root", stage = 1,
     question = "What is the primary purpose of your study?",
-    help = "If you have a hypothesis or are testing for a difference/association, choose \"Compare\". If you're just describing your own population with no comparison, choose \"Estimate\".",
+    help = "If there is a hypothesis, or a difference or association is to be tested, choose \"Compare\". If the study only describes its own population, with no comparison, choose \"Estimate\".",
     options = list(
       list(label = "Estimate a parameter with precision (prevalence, mean, rate...)", next_id = "est_type"),
       list(label = "Compare groups / test an association or hypothesis", next_id = "allocation"),
@@ -71,7 +71,7 @@ design_nodes <- list(
       list(label = "Something else: survey sampling, scale development, rare events, animal studies, pilots, health economics, genetics", next_id = "other_purpose"),
       list(label = "Analyze counts I already have (a 2x2 table: risk ratio, odds ratio, ...)", next_id = "analyze_type"),
       list(label = "Plan study logistics: a randomization list, enrolling extra for attrition, selecting a survey sample, or survey weights", next_id = "planning_type"),
-      list(label = "I already know which statistical test I'll use -- browse by test family", next_id = "bytest_family"),
+      list(label = "I already know which statistical test I will use -- browse by test family", next_id = "bytest_family"),
       list(label = "Review published studies (systematic or scoping review, umbrella review, qualitative evidence synthesis)", next_id = "review_type"),
       list(label = "Combine a qualitative and a quantitative part (mixed methods)", next_id = "mm_sequence"),
       list(label = "Describe one patient or a short series of patients (case report, case series)", next_id = "case_desc")
@@ -152,7 +152,7 @@ design_nodes <- list(
     question = "What do you need to plan?",
     options = list(
       list(label = "A randomization list (permuted blocks, strata or simple), reproducible from a seed", next_id = "planning_rand_type"),
-      list(label = "How many to enrol to allow for attrition, non-response or non-compliance", next_id = "planning_attr_type"),
+      list(label = "How many to enroll to allow for attrition, non-response or non-compliance", next_id = "planning_attr_type"),
       list(label = "Select the units of a survey sample from a list (random, systematic, PPS, WHO EPI 30 x 7 clusters)", next_id = "planning_sel_type"),
       list(label = "Survey weights: design weights, nonresponse adjustment, effective sample size", next_id = "planning_weight_type"),
       list(label = "Infectious-disease models: herd immunity and vaccination coverage, an SIR / SEIR epidemic, R0", next_id = "planning_epi_type"),
@@ -337,7 +337,7 @@ design_nodes <- list(
   est_type = list(
     id = "est_type", stage = 1,
     question = "What are you estimating?",
-    help = "No comparison group and no hypothesis here -- just a target precision (confidence interval width) and a confidence level.",
+    help = "No comparison group and no hypothesis: only a target precision (confidence interval width) and a confidence level.",
     options = list(
       list(label = "A proportion / prevalence", next_id = "term_prop_precision", set = list(design = "descriptive_cs")),
       list(label = "A mean", next_id = "term_mean_precision", set = list(design = "descriptive_cs")),
@@ -392,7 +392,7 @@ design_nodes <- list(
   # ---------------------------------------------------------------- sec. 1E ----
   agree_scale = list(
     id = "agree_scale", stage = 1,
-    question = "What's the scale of the outcome being rated or measured?",
+    question = "What is the scale of the outcome being rated or measured?",
     options = list(
       list(label = "Categorical (e.g. present/absent, disease grade)", next_id = "term_kappa"),
       list(label = "Continuous -- reliability coefficient (ICC)", next_id = "term_icc"),
@@ -407,7 +407,7 @@ design_nodes <- list(
   pred_type = list(
     id = "pred_type", stage = 1,
     question = "Developing a new model, or validating an existing one?",
-    help = "Development sample sizes follow Riley et al.'s criteria (minimise overfitting, precise intercept/R-squared), not a single hypothesis test.",
+    help = "Development sample sizes follow Riley et al.'s criteria (minimize overfitting, precise intercept/R-squared), not a single hypothesis test.",
     options = list(
       list(label = "Develop a model -- binary outcome (logistic)", next_id = "term_pred_binary"),
       list(label = "Develop a model -- continuous outcome (linear)", next_id = "term_pred_continuous"),
@@ -545,7 +545,7 @@ design_nodes <- list(
       list(label = "Genome-wide or candidate-gene association study", next_id = "term_gwas"),
       list(label = "Gene-environment interaction", next_id = "term_gxe"),
       list(label = "Two-group gene-expression (microarray) study with FDR control", next_id = "term_microarray"),
-      list(label = "Genetic variants as a stand-in for an exposure, to estimate its effect (Mendelian randomisation)", next_id = "mr_outcome")
+      list(label = "Genetic variants as a stand-in for an exposure, to estimate its effect (Mendelian randomization)", next_id = "mr_outcome")
     )
   ),
 
@@ -553,12 +553,12 @@ design_nodes <- list(
   allocation = list(
     id = "allocation", stage = 2,
     question = "Who determines who receives the exposure or intervention?",
-    help = "If you assign it yourself, the study is experimental (a trial). If you only observe what happened naturally, it's observational.",
+    help = "If the investigator assigns it, the study is experimental (a trial). If the investigator only observes what happened naturally, the study is observational.",
     options = list(
       list(label = "I (the investigator) assign it", next_id = "exp_unit", set = list(design = "parallel_rct")),
       list(label = "I only observe what happened naturally", next_id = "selection_basis"),
       list(label = "I (my team) assign it, but not at random (quasi-experiment)", next_id = "quasi_type", set = list(assigned = "team")),
-      list(label = "Someone else assigned it -- a programme, a policy or a law -- and I study its effect (natural experiment)",
+      list(label = "Someone else assigned it -- a program, a policy or a law -- and I study its effect (natural experiment)",
            next_id = "quasi_type", set = list(assigned = "other"))
     )
   ),
@@ -577,7 +577,7 @@ design_nodes <- list(
       list(label = "Each patient has several eyes, lesions or patches, and all of a patient's units get the same treatment", next_id = "pu_outcome"),
       list(label = "Each patient has several eyes, lesions or patches, and gets both treatments (split-face, one eye per arm)", next_id = "term_pu_within"),
       # added last (1 Dec 2026) so that the free-text rules' option numbers stay as they were
-      list(label = "Groups/clusters, two arms, and I want the number of clusters per arm directly (cluster randomised trial)", next_id = "crt_measure",
+      list(label = "Groups/clusters, two arms, and I want the number of clusters per arm directly (cluster randomized trial)", next_id = "crt_measure",
            set = list(cluster = TRUE, design = "cluster_rct"))
     )
   ),
@@ -625,7 +625,7 @@ design_nodes <- list(
     question = "What is the comparison intent of the trial?",
     options = list(
       list(label = "Show one arm is better (superiority)", next_id = "outcome_type"),
-      list(label = "Show it's not unacceptably worse (non-inferiority)", next_id = "noninf_outcome", set = list(design = "noninferiority")),
+      list(label = "Show that it is not unacceptably worse (non-inferiority)", next_id = "noninf_outcome", set = list(design = "noninferiority")),
       list(label = "Show both arms are practically equivalent (equivalence)", next_id = "equiv_outcome", set = list(design = "noninferiority")),
       list(label = "Show pharmacokinetic equivalence of formulations (bioequivalence)", next_id = "be_type", set = list(design = "none")),
       list(label = "Single-arm, response rate vs. a historical control (Phase II)", next_id = "term_simon", set = list(design = "none")),
@@ -725,7 +725,7 @@ design_nodes <- list(
       list(label = "The unit of observation is a group/area, not a person (ecological)", next_id = "eco_time"),
       list(label = "Exposed and unexposed matched on a propensity score", next_id = "term_psm"),
       list(label = "Exposure changes over time within the same people (time-varying exposure)", next_id = "term_time_varying"),
-      list(label = "Genetic variants stand in for the exposure (Mendelian randomisation)", next_id = "mr_outcome")
+      list(label = "Genetic variants stand in for the exposure (Mendelian randomization)", next_id = "mr_outcome")
     )
   ),
 
@@ -738,7 +738,7 @@ design_nodes <- list(
     help = "The exposed and unexposed groups are the two groups being compared; what matters here is how the outcome is measured.",
     options = list(
       list(label = "Whether the disease/event occurred (a risk: relative risk)", next_id = "term_cohort_rr"),
-      list(label = "A measurement compared between exposed and unexposed (a difference in means, e.g. blood pressure, haemoglobin)",
+      list(label = "A measurement compared between exposed and unexposed (a difference in means, e.g. blood pressure, hemoglobin)",
            next_id = "cont_summary", set = list(outcome = "continuous", cont_next = "indep_cont")),
       list(label = "An incidence rate per person-time (rate ratio)", next_id = "term_count_rate"),
       list(label = "Time to an event (survival, hazard ratio)", next_id = "surv_type"),
@@ -771,8 +771,8 @@ design_nodes <- list(
     question = "Are cases and controls matched?",
     options = list(
       list(label = "No -- unmatched (two independent groups)", next_id = "indep_cont"),
-      list(label = "Yes -- individually matched, one control per case (analysed as paired differences)", next_id = "term_two_groups_paired_cont"),
-      list(label = "Frequency-matched (analysed as two independent groups, adjusting for the matching factors)", next_id = "indep_cont"),
+      list(label = "Yes -- individually matched, one control per case (analyzed as paired differences)", next_id = "term_two_groups_paired_cont"),
+      list(label = "Frequency-matched (analyzed as two independent groups, adjusting for the matching factors)", next_id = "indep_cont"),
       list(label = "Yes -- individually matched, two or more controls per case (conditional logistic regression)", next_id = "term_cc_matched_measured")
     )
   ),
@@ -784,7 +784,7 @@ design_nodes <- list(
     options = list(
       list(label = "No -- unmatched", next_id = "term_cc_unmatched"),
       list(label = "Yes -- individually matched 1:1 or 1:m", next_id = "term_cc_matched"),
-      list(label = "Frequency-matched (matched at group level, analysed unmatched/stratified)", next_id = "term_cc_freq_matched")
+      list(label = "Frequency-matched (matched at group level, analyzed unmatched/stratified)", next_id = "term_cc_freq_matched")
     )
   ),
 
@@ -794,7 +794,7 @@ design_nodes <- list(
   # which question follows.
   cont_summary = list(
     id = "cont_summary", stage = 3,
-    question = "How is the outcome summarised in your pilot data or in the literature?",
+    question = "How is the outcome summarized in your pilot data or in the literature?",
     help = "Symmetric measurements are usually reported as mean and SD; skewed ones (length of stay, costs, many biomarkers) as median and IQR.",
     options = list(
       list(label = "Mean and standard deviation (roughly symmetric)", set = list(summary = "mean"),
@@ -817,7 +817,7 @@ design_nodes <- list(
       list(label = "Count / rate (e.g. episodes per person-time)", next_id = "rate_type"),
       list(label = "Time-to-event (e.g. survival, time to recurrence)", next_id = "surv_type"),
       list(label = "Repeated measurements over time on the same subjects (longitudinal)", next_id = "long_type"),
-      list(label = "Several continuous outcomes analysed jointly (multivariate)", next_id = "term_manova"),
+      list(label = "Several continuous outcomes analyzed jointly (multivariate)", next_id = "term_manova"),
       list(label = "Continuous but clearly non-normal -- a rank-based (nonparametric) test", next_id = "np_type")
     )
   ),
@@ -838,7 +838,7 @@ design_nodes <- list(
     question = "Which time-to-event design?",
     options = list(
       list(label = "Log-rank test (two survival curves)", next_id = "term_logrank"),
-      list(label = "Log-rank test stratified by a factor (e.g. centre)", next_id = "term_surv_stratified"),
+      list(label = "Log-rank test stratified by a factor (e.g. center)", next_id = "term_surv_stratified"),
       list(label = "Log-rank test allowing for accrual, follow-up and noncompliance", next_id = "term_surv_noncompliance"),
       list(label = "Non-proportional hazards (weighted log-rank, e.g. delayed effect)", next_id = "term_weighted_logrank"),
       list(label = "Restricted mean survival time (RMST) difference", next_id = "term_rmst"),
@@ -851,7 +851,7 @@ design_nodes <- list(
 
   long_type = list(
     id = "long_type", stage = 3,
-    question = "How will the repeated measurements be analysed?",
+    question = "How will the repeated measurements be analyzed?",
     options = list(
       list(label = "Difference in rate of change between two groups (GEE / GLS, Liu & Liang)", next_id = "term_long_slope"),
       list(label = "Difference in rate of change (Diggle et al.)", next_id = "term_long_diggle"),
@@ -935,7 +935,7 @@ design_nodes <- list(
       list(label = "Standard large-sample test (z / chi-square)", next_id = "term_two_groups_independent"),
       list(label = "Small samples -- Fisher's exact test", next_id = "term_exact_fisher"),
       list(label = "Small samples -- Boschloo's exact unconditional test", next_id = "term_exact_boschloo"),
-      list(label = "Pooled across strata or centres (Mantel-Haenszel)", next_id = "term_mantel_haenszel")
+      list(label = "Pooled across strata or centers (Mantel-Haenszel)", next_id = "term_mantel_haenszel")
     )
   ),
 
@@ -1048,14 +1048,14 @@ design_nodes <- list(
     note = "Bioconductor tools for RNA-seq designs (RNASeqPower, PROPER, ssize) are not available here -- this is the exact Liu & Hwang FDR design for two-group expression studies."),
 
   term_crossover = .term("term_crossover", "Crossover trial (2x2, continuous)", "crossover_2x2"),
-  term_stepped_wedge = .term("term_stepped_wedge", "Stepped-wedge cluster-randomised trial", "stepped_wedge_normal",
+  term_stepped_wedge = .term("term_stepped_wedge", "Stepped-wedge cluster-randomized trial", "stepped_wedge_normal",
     note = "Continuous outcome (Hooper et al. 2016)."),
-  term_stepped_wedge_binary = .term("term_stepped_wedge_binary", "Stepped-wedge cluster-randomised trial, binary outcome", "stepped_wedge_binary",
+  term_stepped_wedge_binary = .term("term_stepped_wedge_binary", "Stepped-wedge cluster-randomized trial, binary outcome", "stepped_wedge_binary",
     note = "Logit scale, cross-sectional, constant cluster effect (Xia et al. 2021; power equals the authors' R function). Needs the SD of the cluster effect on the log odds scale."),
-  term_crt_icc = .term("term_crt_icc", "Cluster randomised trial, two arms (ICC)", "crt_icc"),
-  term_crt_k = .term("term_crt_k", "Cluster randomised trial, two arms (coefficient of variation k)", "crt_k"),
-  term_glmm_cont = .term("term_glmm_cont", "Cluster-randomised trial, continuous outcome (Monte Carlo LMM)", "glmm_lmm_continuous"),
-  term_glmm_binary = .term("term_glmm_binary", "Cluster-randomised trial, binary outcome (Monte Carlo GLMM)", "glmm_binary"),
+  term_crt_icc = .term("term_crt_icc", "Cluster randomized trial, two arms (ICC)", "crt_icc"),
+  term_crt_k = .term("term_crt_k", "Cluster randomized trial, two arms (coefficient of variation k)", "crt_k"),
+  term_glmm_cont = .term("term_glmm_cont", "Cluster-randomized trial, continuous outcome (Monte Carlo LMM)", "glmm_lmm_continuous"),
+  term_glmm_binary = .term("term_glmm_binary", "Cluster-randomized trial, binary outcome (Monte Carlo GLMM)", "glmm_binary"),
 
   term_simon = .term("term_simon", "Simon two-stage Phase II design", "simon_two_stage"),
   term_tost_means = .term("term_tost_means", "Equivalence of two means (TOST)", "tost_means"),
@@ -1109,8 +1109,8 @@ design_nodes <- list(
   term_plan_randomization_block = .term("term_plan_randomization_block", "Randomization list: permuted blocks", "plan_randomization_block"),
   term_plan_randomization_stratified = .term("term_plan_randomization_stratified", "Randomization list: blocks within strata", "plan_randomization_stratified"),
   term_plan_randomization_simple = .term("term_plan_randomization_simple", "Randomization list: simple", "plan_randomization_simple"),
-  term_plan_attrition_stages = .term("term_plan_attrition_stages", "Enrol extra for attrition and non-response", "plan_attrition_stages"),
-  term_plan_attrition_arms = .term("term_plan_attrition_arms", "Enrol extra, per arm", "plan_attrition_arms"),
+  term_plan_attrition_stages = .term("term_plan_attrition_stages", "Enroll extra for attrition and non-response", "plan_attrition_stages"),
+  term_plan_attrition_arms = .term("term_plan_attrition_arms", "Enroll extra, per arm", "plan_attrition_arms"),
   term_plan_attrition_noncompliance = .term("term_plan_attrition_noncompliance", "Inflate for drop-out and drop-in", "plan_attrition_noncompliance"),
   term_analyze_rate_stratified = .term("term_analyze_rate_stratified", "Mantel-Haenszel rate ratio over strata", "analyze_rate_stratified"),
   term_analyze_vaccine_risk = .term("term_analyze_vaccine_risk", "Vaccine efficacy from attack rates", "analyze_vaccine_risk"),
@@ -1134,7 +1134,7 @@ design_nodes <- list(
       "each has its own calculator.")),
   term_cc_unmatched = .term("term_cc_unmatched", "Unmatched case-control study", "case_control_unmatched"),
   term_cc_freq_matched = .term("term_cc_freq_matched", "Frequency-matched case-control study", "case_control_unmatched",
-    note = "Frequency matching is analysed like an unmatched design (stratified), not the individually-matched formula -- use the unmatched calculator."),
+    note = "Frequency matching is analyzed like an unmatched design (stratified), not the individually-matched formula -- use the unmatched calculator."),
   term_cc_matched = .term("term_cc_matched", "Individually matched case-control study", "case_control_matched"),
   term_cc_matched_measured = .term("term_cc_matched_measured", "Matched case-control study, measured exposure (1:m)",
     "case_control_matched_measured",
@@ -1286,7 +1286,7 @@ design_nodes <- list(
       list(label = "What an experience is like for the people who live it (phenomenology)", next_id = "term_qual_phenomenology"),
       list(label = "Build a theory of a process from the data (grounded theory)", next_id = "term_qual_grounded"),
       list(label = "The shared culture and practices of a group, by spending time with it (ethnography)", next_id = "term_qual_ethnography"),
-      list(label = "One or a few bounded cases -- a programme, a clinic, a village -- in depth (qualitative case study)", next_id = "term_qual_case_study"),
+      list(label = "One or a few bounded cases -- a program, a clinic, a village -- in depth (qualitative case study)", next_id = "term_qual_case_study"),
       list(label = "Describe views and experiences in plain terms (qualitative descriptive, thematic analysis)", next_id = "term_qual_descriptive"),
       list(label = "Not decided yet", next_id = "term_qualitative")
     )
@@ -1316,7 +1316,7 @@ design_nodes <- list(
   quasi_type = list(
     id = "quasi_type", stage = 2,
     question = "How is the effect measured?",
-    help = "Without randomisation the comparison carries the weight: a group that did not receive it, or many measurements over time, or a cut-off that decided who received it.",
+    help = "Without randomization the comparison carries the weight: a group that did not receive it, or many measurements over time, or a cut-off that decided who received it.",
     options = list(
       list(label = "Many measurements before and after a start date, e.g. monthly counts for two years either side (interrupted time series)", next_id = "its_effect"),
       list(label = "Before and after, in the group that received it and in a comparison group that did not (controlled before-after / difference-in-differences)", next_id = "term_did"),
@@ -1331,7 +1331,7 @@ design_nodes <- list(
     help = "Each person is their own comparison, so the before and after values are paired.",
     options = list(
       list(label = "A measurement (a score, blood pressure, ...)", next_id = "term_prepost_means"),
-      list(label = "Yes / no (present or absent, practises it or not)", next_id = "term_prepost_props")
+      list(label = "Yes / no (present or absent, practices it or not)", next_id = "term_prepost_props")
     )
   ),
 
@@ -1354,7 +1354,7 @@ design_nodes <- list(
   its_effect = list(
     id = "its_effect", stage = 3,
     question = "What kind of change do you expect at the start date?",
-    help = "An immediate step (a change in level) is typical when a rule takes effect on one day; a change in slope when the effect builds up, for example as a programme is taken up. The usual segmented regression estimates both; choose the one your main hypothesis is about.",
+    help = "An immediate step (a change in level) is typical when a rule takes effect on one day; a change in slope when the effect builds up, for example as a program is taken up. The usual segmented regression estimates both; choose the one your main hypothesis is about.",
     options = list(
       list(label = "An immediate, lasting step up or down (change in level)", next_id = "term_its"),
       list(label = "A gradual change: the trend afterwards differs from the trend before (change in slope)", next_id = "term_its_slope")
@@ -1371,15 +1371,15 @@ design_nodes <- list(
   # Mendelian randomisation (OBS-15, built 14 Nov 2026): one question, the outcome, decides between the two designs of the calculator
   mr_outcome = list(
     id = "mr_outcome", stage = 3,
-    question = "In your Mendelian randomisation study, what kind of outcome is it?",
+    question = "In your Mendelian randomization study, what kind of outcome is it?",
     help = "Both calculators need the share of the exposure's variance that your genetic variants explain (R-squared), from a published genome-wide association study or your own data. A yes/no outcome needs far more people than a measured one.",
     options = list(
       list(label = "A measurement (continuous outcome, e.g. blood pressure)", next_id = "term_mr"),
       list(label = "A disease or event, yes / no (cases and controls)", next_id = "term_mr_binary")
     )
   ),
-  term_mr = .term("term_mr", "Mendelian randomisation, continuous outcome (single genetic instrument)", "mendelian_continuous"),
-  term_mr_binary = .term("term_mr_binary", "Mendelian randomisation, binary outcome (single genetic instrument)", "mendelian_binary"),
+  term_mr = .term("term_mr", "Mendelian randomization, continuous outcome (single genetic instrument)", "mendelian_continuous"),
+  term_mr_binary = .term("term_mr_binary", "Mendelian randomization, binary outcome (single genetic instrument)", "mendelian_binary"),
 
   # ================================================================== #
   # Guidance terminals -- deliberately no numeric N
@@ -1414,7 +1414,7 @@ design_nodes <- list(
     note = paste("The unit is a setting and the time spent in it (observation, field notes, informal interviews), more than a number of people.", .qual_note)),
   term_qual_case_study = list(id = "term_qual_case_study", terminal = TRUE, guidance = TRUE,
     design = "Qualitative case study -- no numeric sample size", catalog_key = "qualitative_guidance",
-    note = paste("Define the case's boundaries (place, time, organisation) first; the sources within it (interviews, documents, observation) are chosen to cover it.", .qual_note)),
+    note = paste("Define the case's boundaries (place, time, organization) first; the sources within it (interviews, documents, observation) are chosen to cover it.", .qual_note)),
   term_qual_descriptive = list(id = "term_qual_descriptive", terminal = TRUE, guidance = TRUE,
     design = "Qualitative descriptive study (thematic analysis) -- no numeric sample size", catalog_key = "qualitative_guidance",
     note = paste("Interviews or focus groups with people chosen to cover the range of views (purposive sampling).", .qual_note)),
@@ -1461,7 +1461,7 @@ design_nodes <- list(
     catalog_key = "ecological_guidance",
     note = paste(
       "Group-level data followed over time: the trend describes the groups, not the individuals in them (the ecological fallacy).",
-      "Changes in how cases are counted or coded over the years also change the trend. If a programme or policy started at a known",
+      "Changes in how cases are counted or coded over the years also change the trend. If a program or policy started at a known",
       "date, an interrupted time series (Compare groups -> Someone else assigned it) asks the question more directly."))
 )
 

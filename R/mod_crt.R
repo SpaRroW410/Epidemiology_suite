@@ -3,7 +3,7 @@
 
 crt_meta <- list(
   id = "crt",
-  nav_title = "Cluster Randomised Trial"
+  nav_title = "Cluster Randomized Trial"
 )
 
 mod_crt_ui <- function(id) {
@@ -99,10 +99,10 @@ mod_crt_server <- function(id) {
                                                   format(v$people_total), format(v$inputs$cluster_size))),
         if (!is.null(v$person_time_per_arm)) p(sprintf("Person-time per arm: %s.", format(v$person_time_per_arm))),
         if (!is.null(v$design_effect)) p(class = "text-muted", sprintf(
-          "Design effect %.3f: an individually randomised trial would need %s per arm.", v$design_effect, format(v$individual_per_arm))),
+          "Design effect %.3f: an individually randomized trial would need %s per arm.", v$design_effect, format(v$individual_per_arm))),
         p(class = "text-muted small", if (isTRUE(v$inputs$add_one)) "Includes one extra cluster per arm for the small number of clusters."
                                       else "No extra cluster added."),
-        if (v$clusters_per_arm < 4) p(class = "text-warning small", "Very few clusters: a cluster randomised trial with fewer than about 4 clusters per arm cannot give a reliable answer; consider more, smaller clusters.")
+        if (v$clusters_per_arm < 4) p(class = "text-warning small", "Very few clusters: a cluster randomized trial with fewer than about 4 clusters per arm cannot give a reliable answer; consider more, smaller clusters.")
       )
     })
 

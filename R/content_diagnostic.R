@@ -17,7 +17,7 @@ diagnostic_content <- list(
     formula_latex = paste0(
       "$$n_{Sn} = \\frac{Z_{1-\\alpha/2}^2 \\, Sn(1-Sn)}{W_{Sn}^2 \\times P}$$",
       "$$n_{Sp} = \\frac{Z_{1-\\alpha/2}^2 \\, Sp(1-Sp)}{W_{Sp}^2 \\times (1-P)}$$",
-      "$$N = \\max(n_{Sn},\\, n_{Sp}), \\qquad W = \\epsilon \\times Sn \\text{ (or } Sp\\text{) if relative}, \\qquad N_{\\text{enrol}} = \\left\\lceil \\frac{N}{1-r} \\right\\rceil$$"
+      "$$N = \\max(n_{Sn},\\, n_{Sp}), \\qquad W = \\epsilon \\times Sn \\text{ (or } Sp\\text{) if relative}, \\qquad N_{\\text{enroll}} = \\left\\lceil \\frac{N}{1-r} \\right\\rceil$$"
     ),
     explanation = paste(
       "Estimating a diagnostic test's sensitivity and specificity is",
@@ -46,7 +46,7 @@ diagnostic_content <- list(
       "- **Confidence level** - typically 0.95 (95%), giving Z = 1.96.",
       "- **Non-response / loss r (optional)** - the fraction of those enrolled",
       "  expected to have no usable index-test or reference-standard result;",
-      "  the number to enrol is N / (1 - r), rounded up.",
+      "  the number to enroll is N / (1 - r), rounded up.",
       "",
       "n_Sn and n_Sp are each the *total* sample size (not just the",
       "diseased or healthy subgroup) needed to hit that metric's precision",
@@ -330,7 +330,7 @@ diagnostic_content <- list(
       "  or negative (LR-, for interpreting a negative result).",
       "- **Desired CI width** - the full width of the confidence interval",
       "  for the chosen LR -- note this is on the ratio scale (LRs are",
-      "  analysed on the log scale internally but reported on the",
+      "  analyzed on the log scale internally but reported on the",
       "  original scale, so the interval is asymmetric around the point",
       "  estimate).",
       "",

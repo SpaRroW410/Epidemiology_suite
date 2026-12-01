@@ -12,7 +12,7 @@ did_content <- list(
       "Use this to plan a **difference-in-differences** (controlled before-after) study: a group of units (people, clinics,",
       "districts) that gets an intervention and a comparison group that does not, with the same continuous outcome measured on",
       "every unit at one or more time points **before** and **after** the intervention starts. The effect is the change in the",
-      "intervention group beyond the change in the comparison group. The groups need not be randomised, and may differ at the start.",
+      "intervention group beyond the change in the comparison group. The groups need not be randomized, and may differ at the start.",
       "",
       "- **delta** - the effect to detect, in the units of the outcome (the extra change in the intervention group).",
       "- **SD** - the standard deviation of the outcome between units at one time point.",

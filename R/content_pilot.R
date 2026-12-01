@@ -58,7 +58,7 @@ pilot_content <- list(
       "Julious SA. Sample size of 12 per group rule of thumb for a pilot",
       "study. Pharm Stat. 2005;4(4):287-291; Whitehead AL, Julious SA,",
       "Cooper CL, Campbell MJ. Estimating the sample size for a pilot",
-      "randomised trial to minimise the overall trial sample size for the",
+      "randomized trial to minimize the overall trial sample size for the",
       "external pilot and main trial for a continuous outcome variable.",
       "Stat Methods Med Res. 2016;25(3):1057-1073; Lancaster GA, Dodd S,",
       "Williamson PR. Design and analysis of pilot studies: recommendations",

@@ -30,7 +30,7 @@ mod_ecological_ui <- function(id) {
         strong("No formula, on purpose: "),
         "An ecological study's unit of analysis is a group (a district, a ",
         "school, a country-year), not an individual, so this app's ",
-        "individual-level sample-size formulas don't transfer -- what needs ",
+        "individual-level sample-size formulas do not transfer -- what needs ",
         "planning is the number of groups and their between-group variance, ",
         "and the resulting association carries its own well-documented ",
         "interpretive hazard regardless of group count."

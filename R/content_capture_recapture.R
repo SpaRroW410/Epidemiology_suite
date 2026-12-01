@@ -17,7 +17,7 @@ capture_recapture_content <- list(
       "n1 individuals in a first sample, then drawing a second sample of",
       "n2 individuals and counting how many (m2) are already marked.",
       "There is no R package on CRAN that plans n2 in advance -- `Rcapture`",
-      "and similar packages only *analyse* an already-collected m2, they",
+      "and similar packages only *analyze* an already-collected m2, they",
       "don't help you choose n2 before the study.",
       "",
       "**The estimator.** The Chapman (1951) modification of the classic",

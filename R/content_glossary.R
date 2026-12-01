@@ -16,7 +16,7 @@ glossary <- list(
     formula = "Confidence level = 1 - alpha"),
   power = list(
     label = "Power",
-    short = "The chance that the study finds a difference of the size you specify, if it really exists. Usually 0.80 or 0.90.",
+    short = "The probability that the study detects a difference of the specified size, if that difference exists. Usually 0.80 or 0.90.",
     long = paste("1 - beta, where beta is the probability of missing a true difference of the planned size (a type II error).",
                  "More power needs a larger sample."),
     formula = "Power = 1 - beta"),
@@ -133,7 +133,7 @@ glossary <- list(
     label = "Design effect (DEFF)",
     short = "How many times larger a cluster sample must be than a simple random sample for the same precision. Often taken as 1.5 or 2 if unknown.",
     long = paste("DEFF = 1 + (m - 1) x ICC, for m people per cluster. A DEFF of 2 means twice as many people are needed. It applies to any cluster design:",
-                 "a survey of villages or schools, a cluster-randomised trial, or a quasi-experimental community trial. If the ICC is not known, a",
+                 "a survey of villages or schools, a cluster-randomized trial, or a quasi-experimental community trial. If the ICC is not known, a",
                  "design effect of 1.5 or 2 is commonly assumed: a review of nutrition and mortality surveys in emergencies recommended 1.5 for",
                  "child malnutrition and 2 or less for mortality (Kaiser et al. 2006, Disasters 30:199-211). It can also be worked out from the",
                  "variance between clusters."),
@@ -148,7 +148,7 @@ glossary <- list(
     long = "Taken from the literature or a pilot study. With the odds ratio (or the proportion of cases exposed) it defines the effect to detect."),
   nonresponse = list(
     label = "Non-response / loss to follow-up",
-    short = "The share of those enrolled you expect not to give usable data. Enrol n / (1 - r), not n x (1 + r).",
+    short = "The share of those enrolled you expect not to give usable data. Enroll n / (1 - r), not n x (1 + r).",
     long = "With 20% loss, 100 analyzable people need 125 enrolled, not 120. Inflating restores the number, not the bias if those lost differ from those who stay.",
     formula = "n_enrolled = n / (1 - r)"),
   median_iqr = list(

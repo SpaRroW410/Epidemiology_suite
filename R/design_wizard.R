@@ -11,19 +11,19 @@
 design_wizard_body <- function() {
   tagList(
     p(paste(
-      "Answer a few questions about your study and this points you to the",
-      "right calculator -- showing its reasoning as it goes, so you can",
-      "check it. It only ever suggests; nothing is decided silently, and",
-      "you can start over at any point if a question doesn't fit your study."
+      "Answer the questions below about the study; the guide then suggests",
+      "an appropriate calculator and shows its reasoning at each step, so",
+      "that it can be checked. It only suggests: nothing is decided without",
+      "being shown, and the guide can be restarted at any point if a question does not fit the study."
     )),
     div(class = "card card-body bg-body-tertiary mb-3",
       p(class = "small text-muted",
-        paste("Optional: describe your study in a sentence or two and this",
-              "will pre-fill as many answers below as it can confidently",
-              "infer, then stop at the first question it isn't sure about --",
-              "check the pre-filled trail and continue manually from there.",
-              "This is keyword-based, not a language model: it never guesses",
-              "a final answer, it only skips questions it's confident about.")),
+        paste("Optional: describe the study in one or two sentences. The answers",
+              "that can be inferred with confidence are filled in below, and the",
+              "guide stops at the first question that cannot be; check the",
+              "filled-in answers and continue from there. The reader is",
+              "keyword-based, not a language model: it never guesses a final",
+              "answer and skips only the questions it can answer with confidence.")),
       textAreaInput("design_wizard_freetext", NULL, rows = 4, width = "100%", resize = "vertical",
                     placeholder = "e.g. \"We compared cases and controls, individually matched, for exposure to pesticide.\""),
       actionButton("design_wizard_parse", "Suggest from this text", class = "btn-outline-primary btn-sm")
@@ -292,7 +292,7 @@ design_wizard_server <- function(input, output, session) {
                 when = "You will study a sample of the population once, measuring the outcome and the possible factors together. The usual design for \"determinants of ... in the youth of a city\".",
                 answers = c(1, 1)),
   case_control = list(label = "Cases compared with people without the condition (case-control)",
-                      when = "You start from people who have the outcome and people who do not, and look back at their exposures. Good for rare outcomes.",
+                      when = "You start from people who have the outcome and people who do not, and look back at their exposures. Suitable for rare outcomes.",
                       answers = c(2, 2, 2)),
   cohort = list(label = "People followed over time (cohort)",
                 when = "You start from people with and without the exposures and follow them until the outcome appears.",
@@ -380,17 +380,17 @@ design_wizard_server <- function(input, output, session) {
     if (!is.null(node$note)) div(class = "alert alert-info small", node$note),
     if (isTRUE(flags$cluster) && !any(key %in% .cluster_aware_keys)) div(class = "alert alert-info small",
       p(paste(
-        "This was reached via a cluster-randomised design. The calculator below",
-        "returns the n for individually randomised subjects. For the number of clusters per arm use the",
-        "Cluster Randomised Trial calculator; or inflate n by the design effect, DEFF = 1 + (m - 1) x ICC",
+        "This was reached via a cluster-randomized design. The calculator below",
+        "returns the n for individually randomized subjects. For the number of clusters per arm use the",
+        "Cluster Randomized Trial calculator; or inflate n by the design effect, DEFF = 1 + (m - 1) x ICC",
         "(or the unequal-cluster-size version); or simulate the mixed-model analysis directly.")),
-      actionButton("design_wizard_jump_crt", "Go to: Cluster Randomised Trial (clusters per arm)", class = "btn-primary btn-sm"),
+      actionButton("design_wizard_jump_crt", "Go to: Cluster Randomized Trial (clusters per arm)", class = "btn-primary btn-sm"),
       " ",
       actionButton("design_wizard_jump_deff", "Go to: Cluster / Design Effect", class = "btn-light btn-sm"),
       " ",
       actionButton("design_wizard_jump_glmm", "Go to: Monte Carlo Mixed Models", class = "btn-light btn-sm")),
     if (identical(flags$summary, "median") && !is.null(.rank_alternative(key))) div(class = "alert alert-info small",
-      p(strong("Your outcome is summarised by a median and IQR. "),
+      p(strong("Your outcome is summarized by a median and IQR. "),
         "Either estimate a mean and SD from them and use the calculator below (Wan et al. 2014: mean = (q1 + median + q3) / 3,",
         "SD = IQR / 1.35 for a large sample; the Means calculator has a converter under its design list), or, for a clearly skewed",
         "outcome, plan the rank-based test instead."),
@@ -411,6 +411,6 @@ design_wizard_server <- function(input, output, session) {
     actionButton("design_wizard_objective_add", "Save as an objective and plan another", class = "btn-outline-primary btn-sm"),
     " ",
     if (can_back) tagList(actionButton("design_wizard_back", "Back one question", class = "btn-outline-secondary btn-sm"), " "),
-    actionButton("design_wizard_restart", "Start over / this isn't my design", class = "btn-link")
+    actionButton("design_wizard_restart", "Start over / this is not my design", class = "btn-link")
   )
 }

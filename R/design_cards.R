@@ -77,16 +77,16 @@ design_cards <- list(
   sr_meta = list(title = "Systematic review with meta-analysis",
     fallback = .s("If the studies are too different to pool, a systematic review without meta-analysis, reporting the synthesis with SWiM.", "swim"),
     threats = list(
-      .threat("Publication bias (small or negative studies unpublished)", "Search trial registries and grey literature; inspect a funnel plot."),
+      .threat("Publication bias (small or negative studies unpublished)", "Search trial registries and gray literature; inspect a funnel plot."),
       .threat("Heterogeneity between studies", "Random-effects model; subgroup analysis or meta-regression planned in the protocol."),
-      .threat("Risk of bias in the included studies", "Assess each study (RoB 2 for trials, ROBINS-I for non-randomised studies); repeat the analysis without the high-risk ones.")),
-    guideline = "prisma2020", measure = "Pooled RR, OR, HR or (standardised) mean difference, with heterogeneity (I-squared)",
+      .threat("Risk of bias in the included studies", "Assess each study (RoB 2 for trials, ROBINS-I for non-randomized studies); repeat the analysis without the high-risk ones.")),
+    guideline = "prisma2020", measure = "Pooled RR, OR, HR or (standardized) mean difference, with heterogeneity (I-squared)",
     workflow = "Search -> remove duplicates -> two reviewers screen -> risk of bias -> random-effects forest plot"),
 
   sr_narrative = list(title = "Systematic review without meta-analysis",
     fallback = .s("If the literature is too sparse or varied for a focused question, a scoping review."),
     threats = list(
-      .threat("Vote counting by p-values", "Synthesise the direction and size of effects with the methods SWiM describes.", "swim"),
+      .threat("Vote counting by p-values", "Synthesize the direction and size of effects with the methods SWiM describes.", "swim"),
       .threat("Selective outcome reporting", "Register the protocol (e.g. PROSPERO) and compare reported outcomes with trial registries."),
       .threat("Groupings chosen after seeing the results", "Pre-specify how studies will be grouped for the synthesis, and report it.", "swim")),
     guideline = c("prisma2020", "swim"), measure = "Direction and range of effects, by pre-specified group",
@@ -120,12 +120,12 @@ design_cards <- list(
     workflow = "Search for reviews -> appraise -> overlap matrix (CCA) -> synthesis across reviews"),
 
   qes = list(title = "Qualitative evidence synthesis",
-    fallback = .s("If the qualitative studies are too thin for an interpretive synthesis, a scoping review that catalogues them."),
+    fallback = .s("If the qualitative studies are too thin for an interpretive synthesis, a scoping review that catalogs them."),
     threats = list(
       .threat("Findings stripped of their context", "Extract the context of each study with its findings."),
       .threat("The reviewers' own interpretation", "Keep a reflexive record and an audit trail of how themes were translated across studies."),
-      .threat("Unclear confidence in the findings", "Rate confidence in each synthesised finding (GRADE-CERQual).")),
-    guideline = c("entreq", "emerge"), measure = "Synthesised themes or a line of argument",
+      .threat("Unclear confidence in the findings", "Rate confidence in each synthesized finding (GRADE-CERQual).")),
+    guideline = c("entreq", "emerge"), measure = "Synthesized themes or a line of argument",
     workflow = "Purposive search -> appraisal -> code the studies' findings -> translate across studies -> synthesis"),
 
   # ---- qualitative ----
@@ -134,7 +134,7 @@ design_cards <- list(
     threats = list(
       .threat("The researcher's preconceptions", "Write down and set aside prior assumptions before collecting data (bracketing)."),
       .threat("Superficial interviews", "Open, experience-focused questions; long interviews."),
-      .threat("Generalising beyond the sample", "Describe the participants and context in detail; check the description with participants.")),
+      .threat("Generalizing beyond the sample", "Describe the participants and context in detail; check the description with participants.")),
     guideline = c("coreq", "srqr"), measure = "The essence of the experience, with its themes",
     workflow = "Purposive sample -> bracketing -> in-depth interviews -> analysis -> essential description"),
 
@@ -159,7 +159,7 @@ design_cards <- list(
   case_study = list(title = "Qualitative case study",
     fallback = .s("If several sources within the case are not available, a qualitative descriptive study."),
     threats = list(
-      .threat("Unclear boundaries of the case", "Define the place, time and organisation of the case first."),
+      .threat("Unclear boundaries of the case", "Define the place, time and organization of the case first."),
       .threat("Relying on one source", "Combine interviews, observation and documents."),
       .threat("Findings that do not transfer", "Describe the context fully; compare cases if there are several.")),
     guideline = c("coreq", "srqr"), measure = "Within-case and cross-case findings",
@@ -205,21 +205,21 @@ design_cards <- list(
   mm_embedded = list(title = "Embedded mixed methods (qualitative work in a trial)",
     fallback = .s("If the qualitative work could change the trial's conduct or unblind it, a trial without it (but then a null result cannot be told apart from a failed implementation)."),
     threats = list(
-      .threat("The qualitative work changes behaviour in the trial", "Interview a subset, or after the primary outcome is collected."),
+      .threat("The qualitative work changes behavior in the trial", "Interview a subset, or after the primary outcome is collected."),
       .threat("Unblinding the outcome assessors", "Keep the qualitative team separate from the outcome assessment."),
       .threat("A token qualitative strand", "Plan it as a process evaluation (fidelity, context, mechanisms) linked to the trial's results.")),
     guideline = c("consort2025", "gramms"), measure = "The trial's effect, with the process evaluation's findings",
-    workflow = "Trial (enrol -> randomise -> follow up) + interviews on delivery and acceptability -> integration"),
+    workflow = "Trial (enroll -> randomize -> follow up) + interviews on delivery and acceptability -> integration"),
 
   # ---- trials ----
-  parallel_rct = list(title = "Parallel-group randomised trial",
-    fallback = .s("If randomisation is refused or not feasible, a controlled before-after study or a cohort with propensity scores, which cannot protect against unmeasured confounding."),
+  parallel_rct = list(title = "Parallel-group randomized trial",
+    fallback = .s("If randomization is refused or not feasible, a controlled before-after study or a cohort with propensity scores, which cannot protect against unmeasured confounding."),
     threats = list(
-      .threat("Allocation that can be foreseen or changed", "Central, computer-generated randomisation with concealed allocation."),
+      .threat("Allocation that can be foreseen or changed", "Central, computer-generated randomization with concealed allocation."),
       .threat("Knowing the allocation changes care or assessment", "Blind participants and outcome assessors where possible (placebo or sham)."),
-      .threat("Drop-out and non-adherence", "Analyse by intention to treat; per-protocol analysis as a sensitivity analysis.")),
+      .threat("Drop-out and non-adherence", "Analyze by intention to treat; per-protocol analysis as a sensitivity analysis.")),
     guideline = "consort2025", measure = "Risk ratio, risk difference, hazard ratio or mean difference",
-    workflow = "Eligible people -> concealed randomisation -> intervention vs control -> blinded outcome (ITT)"),
+    workflow = "Eligible people -> concealed randomization -> intervention vs control -> blinded outcome (ITT)"),
 
   crossover = list(title = "Crossover trial",
     fallback = .s("If the treatment cures, acts for a long time or many drop out between periods, a parallel-group trial (which needs more participants)."),
@@ -228,19 +228,19 @@ design_cards <- list(
       .threat("Period effects (the condition changes over time)", "Use a stable, chronic condition; include period in the analysis."),
       .threat("Drop-out between periods", "Keep the periods short; plan for it in the sample size.")),
     guideline = "consort_crossover", measure = "Within-person difference (mean difference or paired odds ratio)",
-    workflow = "Randomise the sequence -> A, washout, B  |  B, washout, A -> within-person comparison"),
+    workflow = "Randomize the sequence -> A, washout, B  |  B, washout, A -> within-person comparison"),
 
-  cluster_rct = list(title = "Cluster randomised trial",
-    fallback = .s("If every cluster must eventually receive the intervention, a stepped-wedge trial; if too few clusters can be randomised, a controlled before-after study."),
+  cluster_rct = list(title = "Cluster randomized trial",
+    fallback = .s("If every cluster must eventually receive the intervention, a stepped-wedge trial; if too few clusters can be randomized, a controlled before-after study."),
     threats = list(
-      .threat("Recruiting people after the clusters are allocated", "Identify and recruit participants before randomising the clusters, or keep recruiters blind."),
-      .threat("Ignoring the correlation within clusters", "Inflate the sample size by the design effect and analyse with mixed models or GEE (Cluster / Design Effect calculator)."),
-      .threat("Imbalance between few clusters", "Stratified or covariate-constrained randomisation.")),
+      .threat("Recruiting people after the clusters are allocated", "Identify and recruit participants before randomizing the clusters, or keep recruiters blind."),
+      .threat("Ignoring the correlation within clusters", "Inflate the sample size by the design effect and analyze with mixed models or GEE (Cluster / Design Effect calculator)."),
+      .threat("Imbalance between few clusters", "Stratified or covariate-constrained randomization.")),
     guideline = "consort_cluster", measure = "Cluster-adjusted RR, OR or mean difference, with the ICC",
-    workflow = "Identify clusters -> enrol -> randomise clusters -> mixed-model or GEE analysis"),
+    workflow = "Identify clusters -> enroll -> randomize clusters -> mixed-model or GEE analysis"),
 
-  stepped_wedge = list(title = "Stepped-wedge cluster randomised trial",
-    fallback = .s("If outcomes follow strong time trends (seasons, other programmes), a parallel cluster trial."),
+  stepped_wedge = list(title = "Stepped-wedge cluster randomized trial",
+    fallback = .s("If outcomes follow strong time trends (seasons, other programs), a parallel cluster trial."),
     threats = list(
       .threat("Confounding by time", "Adjust for calendar time in the analysis."),
       .threat("Clusters acting before their step", "Tell each cluster its crossover date only shortly before it."),
@@ -255,7 +255,7 @@ design_cards <- list(
       .threat("A margin that is too wide", "Justify the margin from the control's effect in earlier placebo-controlled trials; preserving at least half of it is often required."),
       .threat("A control that would not have beaten placebo here", "Keep population, dose and adherence as in the trials that established the control.")),
     guideline = "consort_ni", measure = "Confidence interval of the difference compared with the margin",
-    workflow = "Eligible people -> randomise: new vs standard -> ITT + per-protocol -> CI vs margin"),
+    workflow = "Eligible people -> randomize: new vs standard -> ITT + per-protocol -> CI vs margin"),
 
   # ---- quasi-experiments ----
   did = list(title = "Controlled before-after study / difference-in-differences",
@@ -299,13 +299,13 @@ design_cards <- list(
     fallback = .s("If individual records can be obtained, an analytical cross-sectional study at the individual level."),
     threats = list(
       .threat("Ecological fallacy", "Keep conclusions at the group level."),
-      .threat("Confounding at the group level", "Standardise rates (e.g. by age); allow for spatial correlation."),
+      .threat("Confounding at the group level", "Standardize rates (e.g. by age); allow for spatial correlation."),
       .threat("Results that depend on how areas are drawn", "Repeat the analysis at another level of aggregation.")),
     guideline = "strobe", measure = "Correlation or regression slope between group rates",
     workflow = "Areas or groups -> exposure rate and outcome rate per group -> group-level regression"),
 
   ecological_trend = list(title = "Ecological time-trend study",
-    fallback = .s("With a known start date for a programme, an interrupted time series; with individual records within areas, a multilevel cohort."),
+    fallback = .s("With a known start date for a program, an interrupted time series; with individual records within areas, a multilevel cohort."),
     threats = list(
       .threat("Ecological fallacy over time", "Keep conclusions at the group level."),
       .threat("The population changes (migration, turnover)", "Use denominators for each year; adjust for demographic change."),
@@ -368,9 +368,9 @@ design_cards <- list(
     workflow = "Cases and controls -> exposure looked back -> odds ratio"),
 
   nested_cc = list(title = "Nested case-control study",
-    fallback = .s("If the measurement is cheap or already done for everyone, analyse the full cohort."),
+    fallback = .s("If the measurement is cheap or already done for everyone, analyze the full cohort."),
     threats = list(
-      .threat("Laboratory batch effects", "Analyse each case with its controls in the same batch, blind to status."),
+      .threat("Laboratory batch effects", "Analyze each case with its controls in the same batch, blind to status."),
       .threat("Controls not matched on time", "Sample controls from those still at risk when each case occurs (risk-set sampling)."),
       .threat("Stored samples degrade", "Match on storage time and freeze-thaw cycles.")),
     guideline = "strobe", measure = "Odds ratio from conditional logistic regression (estimates the rate ratio)",
@@ -385,8 +385,8 @@ design_cards <- list(
     guideline = "strobe", measure = "Odds ratio from the within-person comparison",
     workflow = "Cases with an acute event -> exposure in the hazard window vs control windows -> matched OR"),
 
-  mr = list(title = "Mendelian randomisation",
-    fallback = .s("If no strong genetic instruments exist, a cohort analysed as a target trial emulation (open to confounding)."),
+  mr = list(title = "Mendelian randomization",
+    fallback = .s("If no strong genetic instruments exist, a cohort analyzed as a target trial emulation (open to confounding)."),
     threats = list(
       .threat("Variants that affect the outcome by other routes (pleiotropy)", "Sensitivity analyses (MR-Egger, weighted median, outlier methods)."),
       .threat("Weak instruments", "Bias from weak instruments runs towards the confounded observational estimate and falls as the F-statistic rises; the rule of thumb that F > 10 avoids bias is misleading. Choose instruments in advance, not by the F-statistic in the same data.", "burgess2011"),
@@ -401,7 +401,7 @@ design_cards <- list(
                         "the disease is quicker, but it overestimates accuracy (relative diagnostic odds ratio 3.0)."), "lijmer1999"),
     threats = list(
       .threat("Spectrum bias: participants unlike the patients the test is meant for",
-              "Enrol a consecutive or random series of patients in whom the test would be used in practice.", "lijmer1999"),
+              "Enroll a consecutive or random series of patients in whom the test would be used in practice.", "lijmer1999"),
       .threat("Differential verification: a different reference standard for test-positives and test-negatives",
               "Give every participant the same reference standard; report the flow of participants and the timing of the tests.", c("lijmer1999", "quadas2")),
       .threat("Review bias: the reference standard read with knowledge of the index test",
@@ -476,7 +476,7 @@ design_cards <- list(
     workflow = "Time zero -> exposure as time-varying -> weights for time-varying confounders -> marginal structural model"),
 
   phase2 = list(title = "Single-arm phase II trial (two-stage)",
-    fallback = .s("If no reliable historical response rate is available, a randomised phase II trial with a control arm."),
+    fallback = .s("If no reliable historical response rate is available, a randomized phase II trial with a control arm."),
     threats = list(
       .threat("Too many patients given an inactive treatment",
               "A two-stage design that stops after the first stage when responses are too few (Simon's optimal or minimax design).", "simon1989"),

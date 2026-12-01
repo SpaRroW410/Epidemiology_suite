@@ -2,7 +2,7 @@
 
 crt_content <- list(
   crt = list(
-    title = "Cluster Randomised Trial (Two Arms, Parallel)",
+    title = "Cluster Randomized Trial (Two Arms, Parallel)",
     formula_latex = paste0(
       "$$DE = 1 + \\left((CV^2 + 1)\\,n - 1\\right)\\rho, \\qquad c = \\frac{m_{\\text{individual}} \\times DE}{n}$$",
       "$$\\text{binary: } m_{\\text{individual}} = \\frac{(z_{1-\\alpha/2} + z_{1-\\beta})^2\\,[P_1(1-P_1) + P_2(1-P_2)]}{(P_1 - P_2)^2}, \\quad ",
@@ -10,10 +10,10 @@ crt_content <- list(
       "$$\\text{rate, coefficient of variation } k: \\ c = 1 + \\frac{(z_{1-\\alpha/2} + z_{1-\\beta})^2 \\left[\\frac{r_1 + r_2}{y} + k^2 (r_1^2 + r_2^2)\\right]}{(r_1 - r_2)^2}$$"
     ),
     explanation = paste(
-      "Use this when **whole groups are randomised** -- villages, schools, clinics, wards -- and everyone in a group gets the same arm.",
-      "People in the same cluster resemble each other, so each person adds less information than in an individually randomised trial.",
+      "Use this when **whole groups are randomized** -- villages, schools, clinics, wards -- and everyone in a group gets the same arm.",
+      "People in the same cluster resemble each other, so each person adds less information than in an individually randomized trial.",
       "",
-      "- **ICC route** (continuous or binary): the sample size of an individually randomised trial is multiplied by the **design",
+      "- **ICC route** (continuous or binary): the sample size of an individually randomized trial is multiplied by the **design",
       "  effect** 1 + ((CV^2 + 1) n - 1) ICC, where n is the mean cluster size and CV the coefficient of variation of the cluster sizes",
       "  (0 if all clusters are the same size). The clusters per arm are that number of people divided by n.",
       "- **k route** (Hayes and Bennett): clustering given as the coefficient of variation k of the true cluster means, proportions or",
@@ -31,7 +31,7 @@ crt_content <- list(
     ),
     worked_example = paste(
       "Binary outcome, 30% in the control arm and 20% with the intervention, 20 people per cluster, ICC 0.05, alpha 0.05, power 0.80:",
-      "an individually randomised trial needs 291 per arm; the design effect is 1.95, so 28.3 -> 29 clusters per arm, plus one for few",
+      "an individually randomized trial needs 291 per arm; the design effect is 1.95, so 28.3 -> 29 clusters per arm, plus one for few",
       "clusters = **30 clusters per arm** (600 people per arm). Rate outcome, 10 vs 5 per 1,000 person-years, 1,000 person-years per",
       "cluster, k = 0.25 -> **9 clusters per arm**. Simulations of a t-test on the cluster summaries at these sizes gave power 0.81 (ICC,",
       "binary), 0.80 (ICC, continuous) and 0.86 (k, rate: the Hayes formulas are slightly conservative).",

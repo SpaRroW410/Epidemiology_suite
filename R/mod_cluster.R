@@ -22,7 +22,7 @@ mod_cluster_ui <- function(id) {
       "Calculate",
       br(),
       p(class = "text-muted",
-        "The design effect applies to any cluster design: a survey of villages, schools or wards, a cluster-randomised trial, or a",
+        "The design effect applies to any cluster design: a survey of villages, schools or wards, a cluster-randomized trial, or a",
         "quasi-experimental community trial."),
       radioButtons(
         ns("design"), "Design",

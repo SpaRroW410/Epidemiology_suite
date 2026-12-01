@@ -38,7 +38,7 @@ precision_notes_ui <- function(notes) {
 # "Enrol ..." line under a result; NULL when there is no inflation.
 nonresponse_result_ui <- function(enrolled, required, nonresponse, what = "participants") {
   if (is.null(enrolled) || is.null(nonresponse) || nonresponse <= 0) return(NULL)
-  p(strong(sprintf("To enrol, allowing for %s non-response / loss to follow-up: ", .prec_pct(nonresponse))), enrolled,
+  p(strong(sprintf("To enroll, allowing for %s non-response / loss to follow-up: ", .prec_pct(nonresponse))), enrolled,
     span(class = "text-muted", sprintf(" (%s / (1 - %s), rounded up; %s %s expected to remain)", required,
                                        format(nonresponse, trim = TRUE), required, what)))
 }

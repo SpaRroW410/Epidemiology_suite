@@ -14,7 +14,7 @@ cluster_content <- list(
       "Use this whenever subjects are sampled in **clusters** (villages,",
       "schools, health facilities, households) rather than as a simple",
       "random sample of individuals -- e.g. a two-stage cluster survey. It",
-      "applies to **any cluster design**: a survey, a cluster-randomised",
+      "applies to **any cluster design**: a survey, a cluster-randomized",
       "trial, or a quasi-experimental community trial.",
       "Subjects within the same cluster tend to be more similar to each",
       "other than to subjects in a different cluster, which reduces the",
@@ -83,7 +83,7 @@ cluster_content <- list(
     title = "Cluster Survey Precision (WHO EPI-Style)",
     formula_latex = paste0(
       "$$n_{ssu} = \\frac{z^2 \\, p(1-p) \\, D}{\\epsilon_a^2}, \\quad ",
-      "D = 1 + (b-1)\\rho, \\quad n_{psu} = n_{ssu}/b, \\quad b_{\\text{enrol}} = \\left\\lceil \\frac{b}{1-r} \\right\\rceil$$"
+      "D = 1 + (b-1)\\rho, \\quad n_{psu} = n_{ssu}/b, \\quad b_{\\text{enroll}} = \\left\\lceil \\frac{b}{1-r} \\right\\rceil$$"
     ),
     explanation = paste(
       "Solves the full two-stage (or one-stage) cluster survey design in",
@@ -172,7 +172,7 @@ cluster_content <- list(
       "$$DEFF = \\frac{m\\, s_{\\bar x}^2}{\\sigma^2_{total}}\\;\\left(\\sigma^2_{total} = p(1-p)\\text{ for a proportion}\\right),\\qquad DEFF = \\frac{Var_{design}}{Var_{SRS}}$$"
     ),
     explanation = paste(
-      "Works out the design effect (and the ICC) of a **cluster design** -- a survey of villages, schools or wards, a cluster-randomised trial,",
+      "Works out the design effect (and the ICC) of a **cluster design** -- a survey of villages, schools or wards, a cluster-randomized trial,",
       "or a quasi-experimental community trial -- when you know how much the outcome varies between clusters, for example from a pilot,",
       "a previous survey or a published study. Give **one** of:",
       "",

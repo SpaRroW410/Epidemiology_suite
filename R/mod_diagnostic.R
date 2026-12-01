@@ -308,7 +308,7 @@ mod_diagnostic_server <- function(id) {
           p(strong("Required total sample size: "), v$n,
             sprintf(" (%s binds)", v$binding)),
           p(sprintf("Sensitivity requires n = %d; specificity requires n = %d", v$n_sens, v$n_spec)),
-          p(sprintf("At this prevalence, that's ~%d diseased and ~%d non-diseased subjects",
+          p(sprintf("At this prevalence, that is about %d diseased and about %d non-diseased subjects",
                     v$n_diseased, v$n_healthy)),
           if (input$design == "precision") {
             tagList(

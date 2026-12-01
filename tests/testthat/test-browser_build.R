@@ -6,6 +6,12 @@ test_that("the browser notice appears only in the browser build and names the in
   expect_match(html, "Browser version")
   expect_match(html, "remotes::install_github", fixed = TRUE)
   expect_match(html, "epidemiologysuite::run_app()", fixed = TRUE)
+  # since 1 Dec 2026 a short line (hidden on phones) and a dialog, not a banner (docs/ui_teal_plan.md, phase 2)
+  expect_match(html, "runs locally in the browser", fixed = TRUE)
+  expect_match(html, "d-none d-sm-flex", fixed = TRUE)
+  expect_match(html, 'data-bs-target="#install_dialog"', fixed = TRUE)
+  expect_match(html, 'id="install_dialog"', fixed = TRUE)
+  expect_no_match(html, "alert-info", fixed = TRUE)
 })
 
 test_that("the server notice appears only in the server version and says inputs go to the server", {

@@ -34,7 +34,7 @@ mod_randomization_ui <- function(id) {
       br(),
       p(class = "text-muted",
         "Generate a reproducible allocation list. This tool does not plan the sample size; use the calculators under Plan: Sample Size",
-        "first, and Attrition and Non-response to turn it into the number to enrol."),
+        "first, and Attrition and Non-response to turn it into the number to enroll."),
       radioButtons(
         ns("design"), "Method",
         choices = c("Permuted blocks (balanced after every block)" = "block",

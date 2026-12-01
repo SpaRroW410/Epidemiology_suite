@@ -69,7 +69,7 @@ analyze_meta_content <- list(
     title = "Meta-analysis of differences (mean difference, risk difference)",
     formula_latex = .meta_formula,
     explanation = paste(
-      "Use this to **pool the results of several studies** when each reports a difference (a mean difference, a standardised mean",
+      "Use this to **pool the results of several studies** when each reports a difference (a mean difference, a standardized mean",
       "difference, a risk difference, or any estimate with a roughly normal sampling distribution) with its confidence interval or",
       "standard error. The estimates are pooled as they are; from an interval, SE = (upper - lower) / (2 x 1.96) for a 95% interval.",
       "",

@@ -165,7 +165,7 @@ mod_effect_size_ui <- function(id) {
       # ---- median and IQR
       conditionalPanel(
         condition = design_is("median_iqr"),
-        p(class = "text-muted small", "For a skewed outcome summarised by a median and IQR. Assumes roughly normal data; the rank-based tests are the alternative."),
+        p(class = "text-muted small", "For a skewed outcome summarized by a median and IQR. Assumes roughly normal data; the rank-based tests are the alternative."),
         fluidRow(column(6, num("iqr_median", tagList("Median", info_tip("median_iqr")), 45)), column(6, num("iqr_n", "Sample size (n)", 60, min = 2))),
         fluidRow(column(6, num("iqr_q1", "First quartile (q1)", 38)), column(6, num("iqr_q3", "Third quartile (q3)", 54)))
       ),

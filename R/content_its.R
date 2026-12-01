@@ -3,7 +3,7 @@
 
 .its_citation <- paste(
   "Model: Bernal JL, Cummins S, Gasparrini A. Interrupted time series regression for the evaluation of public health interventions:",
-  "a tutorial. Int J Epidemiol. 2017;46(1):348-355. doi:10.1093/ije/dyw098. Power is calculated from the generalised least squares",
+  "a tutorial. Int J Epidemiol. 2017;46(1):348-355. doi:10.1093/ije/dyw098. Power is calculated from the generalized least squares",
   "variance of the change under first-order autocorrelated errors. Checked against the simulated power in Beard E, Brown J, Shahab L.",
   "Sample size requirements to evaluate policies in addiction research using interrupted time series analysis (ITS): tools and",
   "guidance. Addiction. 2026;121(3):695-712. doi:10.1111/add.70220 (Tables 1 and 3), and against a simulation of fitted models."
@@ -13,7 +13,7 @@
   "- **SD** - the standard deviation of the series around its trend: how far a typical time point lies from the fitted line.",
   "  Take it from the residuals of a line fitted to past data. (If you know the white-noise SD s of an AR(1) model instead, the SD",
   "  here is s / sqrt(1 - rho^2).)",
-  "- **rho** - the correlation between the errors of neighbouring time points (first-order autocorrelation); 0 if time points are",
+  "- **rho** - the correlation between the errors of neighboring time points (first-order autocorrelation); 0 if time points are",
   "  independent. Estimate it from past data; monthly health series are often between 0.2 and 0.6. Higher autocorrelation means",
   "  less information per time point.",
   "- **Time points** - one per period of aggregated data (months, quarters, weeks), before and after the interruption. For a",
@@ -44,7 +44,7 @@ its_content <- list(
     formula_latex = .its_formula,
     explanation = paste(
       "Use this to plan an **interrupted time series**: an outcome measured at many time points before and after a policy,",
-      "programme or event, analysed by segmented regression. This design tests a **change in level**: an immediate, lasting step up",
+      "program or event, analyzed by segmented regression. This design tests a **change in level**: an immediate, lasting step up",
       "or down at the interruption (beta2 in the model).",
       "",
       "- **Change in level** - the step you want to detect, in the units of the outcome (for example 2 admissions per 1000).",
@@ -60,13 +60,13 @@ its_content <- list(
       sep = "\n"
     ),
     citation = .its_citation,
-    backend = "closed-form (generalised least squares variance with AR(1) errors; noncentral t)"
+    backend = "closed-form (generalized least squares variance with AR(1) errors; noncentral t)"
   ),
   slope = list(
     title = "Interrupted time series: change in slope (segmented regression)",
     formula_latex = .its_formula,
     explanation = paste(
-      "Use this to plan an **interrupted time series** analysed by segmented regression when the effect is expected to build up",
+      "Use this to plan an **interrupted time series** analyzed by segmented regression when the effect is expected to build up",
       "gradually. This design tests a **change in slope**: the trend after the interruption differs from the trend before it",
       "(beta3 in the model).",
       "",
@@ -82,6 +82,6 @@ its_content <- list(
       sep = "\n"
     ),
     citation = .its_citation,
-    backend = "closed-form (generalised least squares variance with AR(1) errors; noncentral t)"
+    backend = "closed-form (generalized least squares variance with AR(1) errors; noncentral t)"
   )
 )
