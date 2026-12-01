@@ -137,7 +137,8 @@ export_accordion_ui <- function(ns) {
 #'   bundles a required-k result with a companion achieved-power one) --
 #'   pick whichever one is this module's own headline answer.
 #' @noRd
-render_export_handlers <- function(output, result, content_fn, value_fn = function(res) res$value, card = FALSE, eager = TRUE) {
+render_export_handlers <- function(output, result, content_fn, value_fn = function(res) res$value, card = FALSE, eager = TRUE,
+                                   headline_fn = NULL) {
   build <- function(fn) {
     res <- result()
     req(res$ok)
@@ -156,7 +157,8 @@ render_export_handlers <- function(output, result, content_fn, value_fn = functi
   })
   # the result card of calculator_layout_ui() (docs/ui_teal_plan.md, phase 5), with a headline read from the result
   if (isTRUE(card)) render_result_card(output, result, content_fn,
-                                       headline_fn = function() .generic_headline(result(), value_fn), eager = eager)
+                                       headline_fn = if (is.null(headline_fn)) function() .generic_headline(result(), value_fn) else headline_fn,
+                                       eager = eager)
   output$download_csv <- downloadHandler(
     filename = function() paste0("epidemiologysuite_", slug(), ".csv"),
     content = function(file) writeLines(build(function(v, entry) ss_result_to_csv(v)), file)

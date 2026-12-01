@@ -18,6 +18,7 @@ mod_tsa_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("outcome"), "Outcome type",
         choices = c(
@@ -55,11 +56,8 @@ mod_tsa_ui <- function(id) {
       advanced_options_ui(ns, id = "adv_tsa",
         selectInput(ns("side"), "Test sidedness",
                     choices = c("Two-sided" = "2", "One-sided" = "1"))),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -145,7 +143,7 @@ mod_tsa_server <- function(id) {
     # and multilevel_content (see mod_evpi.R/mod_multilevel.R).
     render_export_handlers(output, result, function() {
       modifyList(tsa_content[[tolower(input$outcome)]], list(citation = tsa_content$shared$citation))
-    })
+    }, card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): calc_tsa_information_size() takes
     # beta (= 1 - power), not power, so the curve calls it through a small

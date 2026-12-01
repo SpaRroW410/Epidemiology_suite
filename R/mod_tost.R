@@ -18,6 +18,7 @@ mod_tost_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -97,11 +98,8 @@ mod_tost_ui <- function(id) {
           numericInput(ns("nsims_sc"), "Simulated studies per step", value = 1e5, min = 1000, max = 1e6, step = 10000),
           numericInput(ns("seed_sc"), "Random seed", value = 123456, step = 1))
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -262,7 +260,7 @@ mod_tost_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() tost_content[[input$design]])
+    render_export_handlers(output, result, function() tost_content[[input$design]], card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): all four designs have a single
     # scalar effect parameter and a power argument.

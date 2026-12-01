@@ -16,6 +16,7 @@ mod_resource_equation_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("mode"), "Mode",
         choices = c(
@@ -34,11 +35,8 @@ mod_resource_equation_ui <- function(id) {
         numericInput(ns("k_groups_check"), "Number of treatment groups", value = 5, min = 2, step = 1),
         numericInput(ns("n_per_group_check"), "Animals per group", value = 10, min = 1, step = 1)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -105,7 +103,7 @@ mod_resource_equation_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() resource_equation_content$size)
+    render_export_handlers(output, result, function() resource_equation_content$size, card = TRUE)
 
     # Precision curves (ROADMAP P1 item 10): a precision-based design has no
     # power, so its two curves are n against the key assumption and n against

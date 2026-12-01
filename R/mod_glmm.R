@@ -22,6 +22,7 @@ mod_glmm_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = FALSE,
       div(
         class = "alert alert-warning",
         strong("This calculator is slower than the others: "),
@@ -77,10 +78,8 @@ mod_glmm_ui <- function(id) {
           numericInput(ns("seed_gc"), "Random seed", value = 12345, step = 1))
       ),
       monte_carlo_calculate_ui(ns),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -201,6 +200,6 @@ mod_glmm_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() glmm_content[[input$design]])
+    render_export_handlers(output, result, function() glmm_content[[input$design]], card = TRUE, eager = FALSE)
   })
 }

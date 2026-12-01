@@ -13,6 +13,7 @@ mod_crt_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = FALSE,
       radioButtons(ns("outcome"), "Outcome", inline = TRUE,
                    choices = c("Continuous" = "continuous", "Binary (yes / no)" = "binary", "Rate (events per person-time)" = "rate"),
                    selected = "binary"),
@@ -46,10 +47,8 @@ mod_crt_ui <- function(id) {
       numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05),
       conditionalPanel(condition = sprintf("input['%s'] != 'rate' && %s", ns("outcome"), is("measure", "icc")),
         checkboxInput(ns("add_one"), "Add one cluster per arm when there are few clusters (under 30 per arm)", value = TRUE)),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -106,6 +105,6 @@ mod_crt_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() crt_content$crt)
+    render_export_handlers(output, result, function() crt_content$crt, card = TRUE)
   })
 }

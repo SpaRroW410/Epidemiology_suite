@@ -21,6 +21,7 @@ mod_group_sequential_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Outcome type / boundary method",
         choices = c(
@@ -92,11 +93,7 @@ mod_group_sequential_ui <- function(id) {
       numericInput(ns("r"), with_tip("Allocation ratio, experimental:control (r)", "allocation_ratio"), value = 1, min = 0.01, step = 0.1),
       numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns),
+      # the interim analysis (conditional power / re-estimation) follows the design's inputs (phase 5: the result card is beside them)
       conditionalPanel(
         condition = design_is("lan_demets_normal"),
         hr(),
@@ -109,6 +106,8 @@ mod_group_sequential_ui <- function(id) {
           h5("Interim result"),
           uiOutput(ns("interim_result"))
         )
+      ),
+      after_result = NULL
       )
     ),
     tabPanel(
@@ -358,7 +357,7 @@ mod_group_sequential_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() group_sequential_content[[input$design]])
+    render_export_handlers(output, result, function() group_sequential_content[[input$design]], card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): all four designs. The three
     # power-family designs measured ~140ms/call (boundary computation), so

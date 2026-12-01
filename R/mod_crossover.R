@@ -14,16 +14,14 @@ mod_crossover_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       numericInput(ns("delta"), "True mean difference to detect (delta)", value = 0.2, step = 0.05),
       numericInput(ns("sigma"), "Within-subject standard deviation (sigma)",
                    value = 0.4, min = 0.0001, step = 0.05),
       numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -70,7 +68,7 @@ mod_crossover_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() crossover_content$crossover_2x2)
+    render_export_handlers(output, result, function() crossover_content$crossover_2x2, card = TRUE)
 
     render_power_curves(output, function() {
       req(input$delta, input$sigma, input$alpha, input$power)

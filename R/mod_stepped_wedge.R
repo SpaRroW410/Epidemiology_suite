@@ -14,6 +14,7 @@ mod_stepped_wedge_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(ns("outcome"), "Outcome", choices = c("Continuous" = "continuous", "Binary (yes / no)" = "binary"),
                    selected = "continuous", inline = TRUE),
       conditionalPanel(condition = is_outcome("continuous"), tagList(
@@ -43,11 +44,8 @@ mod_stepped_wedge_ui <- function(id) {
       numericInput(ns("b_alpha"), "Two-sided alpha", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("b_power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
       )),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -125,7 +123,7 @@ mod_stepped_wedge_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() if (binary()) stepped_wedge_content$binary else stepped_wedge_content$normal)
+    render_export_handlers(output, result, function() if (binary()) stepped_wedge_content$binary else stepped_wedge_content$normal, card = TRUE)
 
     render_power_curves(output, function() {
       if (binary()) {

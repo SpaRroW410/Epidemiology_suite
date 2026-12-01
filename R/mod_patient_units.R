@@ -22,6 +22,7 @@ mod_patient_units_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -72,11 +73,8 @@ mod_patient_units_ui <- function(id) {
       ),
       numericInput(ns("alpha"), "Significance level (two-sided)", value = 0.05, min = 0.0001, max = 0.5, step = 0.01),
       numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -194,7 +192,7 @@ mod_patient_units_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() patient_units_content[[input$design]])
+    render_export_handlers(output, result, function() patient_units_content[[input$design]], card = TRUE)
 
     # Curves (patients solved for only): patients against the correlation, and patients against units per patient -- the second one
     # shows the floor that more units per patient cannot get below.
