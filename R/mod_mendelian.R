@@ -51,10 +51,10 @@ mod_mendelian_ui <- function(id) {
       ),
       numericInput(ns("r2"), "Share of the exposure's variance explained by the genetic instrument (R-squared, 0 to 1; 0.02 = 2%)",
                    value = 0.02, min = 0.0001, max = 0.999, step = 0.005),
-      numericInput(ns("alpha"), "Significance level (two-sided)", value = 0.05, min = 0.0001, max = 0.5, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (two-sided)", 0.05, min = 0.0001, max = 0.5, step = 0.01),
       conditionalPanel(
         condition = solve_is("n"),
-        numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05)
+        pct_input(ns("power"), "Power", 0.8, min = 0.5, max = 0.999, step = 0.05)
       ),
       conditionalPanel(
         condition = both(solve_is("power"), design_is("continuous")),
@@ -76,26 +76,26 @@ mod_mendelian_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     # the calc function and its arguments for the current outcome and "Find" choice (NULL while an input is empty)
     spec <- reactive({
-      req(input$design, input$solve, input$r2, input$alpha)
+      req(input$design, input$solve, input$r2, pct_value(input, "alpha"))
       find_n <- input$solve == "n"
-      if (find_n) req(input$power)
+      if (find_n) req(pct_value(input, "power"))
       if (input$design == "continuous") {
         req(input$beta)
         if (!find_n) req(input$n)
-        list(fn = calc_mr_continuous, args = list(beta = input$beta, r2 = input$r2, alpha = input$alpha, power = input$power,
+        list(fn = calc_mr_continuous, args = list(beta = input$beta, r2 = input$r2, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
                                                   n = if (!find_n) input$n))
       } else {
         req(input$or, input$controls_per_case)
         if (!find_n) req(input$n_cases)
         list(fn = calc_mr_binary, args = list(or = input$or, r2 = input$r2, controls_per_case = input$controls_per_case,
-                                              alpha = input$alpha, power = input$power, n_cases = if (!find_n) input$n_cases))
+                                              alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), n_cases = if (!find_n) input$n_cases))
       }
     })
 
     result <- reactive({
       s <- spec()
       tryCatch(list(ok = TRUE, value = do.call(s$fn, s$args)),
-               error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+               error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

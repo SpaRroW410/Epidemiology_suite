@@ -89,7 +89,7 @@ mod_analyze_std_ui <- function(id) {
         condition = paste0("!(", design_is("smr"), ")"),
         numericInput(ns("multiplier"), "Rates per this many units of person-time (e.g. 1000)", value = 1000, min = 1, step = 1)
       ),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -154,7 +154,7 @@ mod_analyze_std_server <- function(id) {
     }, numeric(1))
 
     result <- reactive({
-      req(input$design, input$conf_level)
+      req(input$design, conf_choice_value(input, "conf_level"))
       tryCatch({
         value <- if (input$design == "direct") {
           req(input$n_strata, input$multiplier)
@@ -165,9 +165,9 @@ mod_analyze_std_server <- function(id) {
           if (isTRUE(input$compare)) {
             eb <- vec("eb", g); tb <- vec("tb", g)
             req(!anyNA(eb), !anyNA(tb))
-            calc_analyze_dsr(ea, ta, sd, eb, tb, multiplier = input$multiplier, conf_level = input$conf_level)
+            calc_analyze_dsr(ea, ta, sd, eb, tb, multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
           } else {
-            calc_analyze_dsr(ea, ta, sd, multiplier = input$multiplier, conf_level = input$conf_level)
+            calc_analyze_dsr(ea, ta, sd, multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
           }
         } else if (input$design == "indirect") {
           req(input$n_strata_ind, input$observed_ind, input$multiplier)
@@ -175,13 +175,13 @@ mod_analyze_std_server <- function(id) {
           if (is.na(g) || g < 2 || g > .std_max_strata) stop("Use between 2 and 12 strata.")
           pt <- vec("ipt", g); rt <- vec("irate", g)
           req(!anyNA(pt), !anyNA(rt))
-          calc_analyze_indirect(pt, rt, input$observed_ind, multiplier = input$multiplier, conf_level = input$conf_level)
+          calc_analyze_indirect(pt, rt, input$observed_ind, multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
         } else {
           req(input$observed, input$expected)
-          calc_analyze_smr(input$observed, input$expected, conf_level = input$conf_level)
+          calc_analyze_smr(input$observed, input$expected, conf_level = conf_choice_value(input, "conf_level"))
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

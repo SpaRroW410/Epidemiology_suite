@@ -48,7 +48,7 @@ mod_analyze_compare_ui <- function(id) {
                  column(3, numericInput(ns("mm2"), NULL, value = 47, step = 0.1)),
                  column(3, numericInput(ns("ms2"), NULL, value = 12, min = 0.0001, step = 0.1)))
       ),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -94,18 +94,18 @@ mod_analyze_compare_ui <- function(id) {
 mod_analyze_compare_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$design, input$conf_level)
+      req(input$design, conf_choice_value(input, "conf_level"))
       tryCatch({
         value <- if (input$design == "proportions") {
           req(input$x1, input$n1, input$x2, input$n2)
-          calc_analyze_compare_proportions(input$x1, input$n1, input$x2, input$n2, conf_level = input$conf_level)
+          calc_analyze_compare_proportions(input$x1, input$n1, input$x2, input$n2, conf_level = conf_choice_value(input, "conf_level"))
         } else {
           req(input$mn1, input$mm1, input$ms1, input$mn2, input$mm2, input$ms2)
           calc_analyze_compare_means(input$mn1, input$mm1, input$ms1, input$mn2, input$mm2, input$ms2,
-                                     conf_level = input$conf_level)
+                                     conf_level = conf_choice_value(input, "conf_level"))
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

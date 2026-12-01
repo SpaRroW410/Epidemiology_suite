@@ -99,7 +99,7 @@ mod_analyze_tests_ui <- function(id) {
                  column(3, strong("Score (e.g. dose)"))),
         trend_rows
       ),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -164,11 +164,11 @@ mod_analyze_tests_server <- function(id) {
     }, numeric(1))
 
     result <- reactive({
-      req(input$design, input$conf_level)
+      req(input$design, conf_choice_value(input, "conf_level"))
       tryCatch({
         value <- if (input$design == "mcnemar") {
           req(input$a, input$b, input$c, input$d)
-          calc_analyze_mcnemar(input$a, input$b, input$c, input$d, conf_level = input$conf_level)
+          calc_analyze_mcnemar(input$a, input$b, input$c, input$d, conf_level = conf_choice_value(input, "conf_level"))
         } else if (input$design == "kappa") {
           req(input$k, input$weights)
           k <- as.integer(input$k)
@@ -179,7 +179,7 @@ mod_analyze_tests_server <- function(id) {
           }
           req(!anyNA(tb))
           w <- if (k == 2) "unweighted" else input$weights
-          calc_analyze_kappa(tb, weights = w, conf_level = input$conf_level)
+          calc_analyze_kappa(tb, weights = w, conf_level = conf_choice_value(input, "conf_level"))
         } else {
           req(input$g)
           g <- as.integer(input$g)
@@ -187,10 +187,10 @@ mod_analyze_tests_server <- function(id) {
           ev <- num_vec("ev", g); tot <- num_vec("tot", g); sc <- num_vec("sc", g)
           req(!anyNA(ev), !anyNA(tot))
           if (anyNA(sc)) sc <- seq_len(g)
-          calc_analyze_trend(ev, tot, sc, conf_level = input$conf_level)
+          calc_analyze_trend(ev, tot, sc, conf_level = conf_choice_value(input, "conf_level"))
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

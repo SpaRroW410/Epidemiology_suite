@@ -5,7 +5,9 @@
 # current code, the same defaults -- now shown as 5 instead of 0.05 -- must give the same numbers (test-percent_parity.R). The
 # defaults are read from each calculator's page as it is rendered, so the comparison does not depend on anything typed here.
 #
-#   Rscript tools/ui-audit/percent_parity.R <package dir> <output csv>
+#   Rscript tools/ui-audit/percent_parity.R <package dir> <output csv> [extended [module,module,...]]
+#
+# "extended" also tries every other choice of every radio group and drop-down, one at a time (slower; a one-off check per batch).
 #
 # Needs xml2 (Suggests). Inputs built by the server (renderUI) are read from the rendered outputs and set in a second pass.
 
@@ -48,6 +50,21 @@
 }
 
 # every finite number of a result, nested lists and data frames included (names joined with ".")
+# every choice of every radio group and single select (extended mode)
+.pp_choices <- function(html, prefix) {
+  doc <- xml2::read_html(paste0("<html><body>", html, "</body></html>"))
+  out <- list()
+  for (n in xml2::xml_find_all(doc, "//input[@type='radio']")) {
+    id <- xml2::xml_attr(n, "name"); if (is.na(id) || !startsWith(id, prefix)) next
+    id <- substring(id, nchar(prefix) + 1); out[[id]] <- unique(c(out[[id]], xml2::xml_attr(n, "value")))
+  }
+  for (n in xml2::xml_find_all(doc, "//select[@id][not(@multiple)]")) {
+    id <- xml2::xml_attr(n, "id"); if (!startsWith(id, prefix)) next
+    out[[substring(id, nchar(prefix) + 1)]] <- xml2::xml_attr(xml2::xml_find_all(n, ".//option"), "value")
+  }
+  out
+}
+
 .pp_numbers <- function(value) {
   if (!is.list(value)) return(NULL)
   x <- rapply(value, function(v) as.numeric(v), classes = c("numeric", "integer"), how = "unlist")
@@ -59,13 +76,14 @@
 }
 
 # One calculator: a data frame (module, design, field, value). Modules without a `result` reactive or a design radio are run once.
-percent_parity_module <- function(m) {
+percent_parity_module <- function(m, extended = FALSE) {
   prefix <- paste0(m$id, "-")
   html <- as.character(htmltools::renderTags(m$ui(m$id))$html)
   defaults <- .pp_inputs(html, prefix)
   doc <- xml2::read_html(paste0("<html><body>", html, "</body></html>"))
   html_outputs <- sub(prefix, "", xml2::xml_attr(xml2::xml_find_all(doc, "//*[contains(@class, 'shiny-html-output')][@id]"), "id"), fixed = TRUE)
   designs <- .pp_designs(html, prefix)
+  choices <- if (extended) .pp_choices(html, prefix) else list()
   if (!length(designs)) designs <- NA_character_
   rows <- list()
   shiny::testServer(m$server, args = list(id = m$id), {
@@ -82,29 +100,38 @@ percent_parity_module <- function(m) {
           if (length(extra)) do.call(session$setInputs, extra)
         }
       }
-      r <- tryCatch(result(), error = function(e) list(ok = FALSE, message = conditionMessage(e)))
-      nums <- if (isTRUE(r$ok)) .pp_numbers(r$value) else NULL
-      if (length(nums)) {
-        rows[[length(rows) + 1]] <<- data.frame(module = m$id, design = d, field = names(nums), value = unname(nums))
-      } else {
-        rows[[length(rows) + 1]] <<- data.frame(module = m$id, design = d, field = "(no result)", value = NA_real_)
+      record <- function(label) {
+        r <- tryCatch(result(), error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+        nums <- if (isTRUE(r$ok)) .pp_numbers(r$value) else NULL
+        rows[[length(rows) + 1]] <<- if (length(nums)) data.frame(module = m$id, design = label, field = names(nums), value = unname(nums))
+          else data.frame(module = m$id, design = label, field = "(no result)", value = NA_real_)
+      }
+      record(d)
+      if (extended) {
+        for (id in setdiff(names(choices), "design")) for (v in setdiff(choices[[id]], defaults[[id]])) {
+          do.call(session$setInputs, stats::setNames(list(v), id))
+          record(paste0(d, " | ", id, " = ", v))
+          do.call(session$setInputs, stats::setNames(list(defaults[[id]]), id))
+        }
       }
     }
   })
   do.call(rbind, rows)
 }
 
-percent_parity_table <- function(modules = module_registry()) {
-  out <- lapply(modules, function(m) tryCatch(percent_parity_module(m), error = function(e)
+percent_parity_table <- function(modules = module_registry(), extended = FALSE) {
+  out <- lapply(modules, function(m) tryCatch(percent_parity_module(m, extended), error = function(e)
     data.frame(module = m$id, design = NA_character_, field = "(module error)", value = NA_real_)))
   do.call(rbind, out)
 }
 
-if (sys.nframe() == 0L && length(commandArgs(TRUE)) == 2) {
+if (sys.nframe() == 0L && length(commandArgs(TRUE)) >= 2) {
   a <- commandArgs(TRUE)
   suppressMessages(pkgload::load_all(a[1], quiet = TRUE, export_all = TRUE))
   suppressMessages(library(shiny))
-  tab <- percent_parity_table()
+  ids <- if (length(a) >= 4) strsplit(a[4], ",")[[1]] else NULL
+  mods <- if (is.null(ids)) module_registry() else Filter(function(m) m$id %in% ids, module_registry())
+  tab <- percent_parity_table(mods, extended = identical(a[3], "extended"))
   utils::write.csv(tab, a[2], row.names = FALSE)
   cat(nrow(tab), "rows,", length(unique(tab$module)), "modules\n")
 }

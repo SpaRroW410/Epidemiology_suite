@@ -34,28 +34,27 @@ mod_tost_ui <- function(id) {
         numericInput(ns("mean_diff"), "Expected difference in means (test - reference)", value = 0.5),
         numericInput(ns("margin"), "Equivalence margin (+/-)", value = 2, min = 0.0001),
         numericInput(ns("sd"), "Common/pooled standard deviation", value = 5, min = 0.0001),
-        numericInput(ns("alpha"), "Significance level, one-sided (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha"), "Significance level, one-sided (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("proportions"),
-        numericInput(ns("p_new"), "p (new-treatment group proportion)", value = 0.50, min = 0, max = 1, step = 0.01),
-        numericInput(ns("p_standard"), "p (standard-treatment group proportion)", value = 0.50, min = 0, max = 1, step = 0.01),
-        numericInput(ns("margin_prop"), "Equivalence margin (+/-, on the proportion scale)", value = 0.20, min = 0.001, max = 0.99, step = 0.01),
-        numericInput(ns("alpha_prop"), "Significance level, one-sided (alpha)", value = 0.10, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_prop"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("p_new"), "p (new-treatment group proportion)", 0.50, min = 0, max = 1, step = 0.01),
+        pct_input(ns("p_standard"), "p (standard-treatment group proportion)", 0.50, min = 0, max = 1, step = 0.01),
+        pct_input(ns("margin_prop"), "Equivalence margin (+/-)", 0.20, min = 0.001, max = 0.99, step = 0.01, points = TRUE),
+        pct_input(ns("alpha_prop"), "Significance level, one-sided (alpha)", 0.10, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_prop"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         numericInput(ns("ratio_prop"), with_tip("Allocation ratio (new : standard)", "allocation_ratio"), value = 1, min = 0.1, step = 0.1)
       ),
       conditionalPanel(
         condition = design_is("bioequivalence"),
-        numericInput(ns("cv_be"), "Intra-subject CV (log scale, e.g. 0.3 for 30%)",
-                     value = 0.3, min = 0.001, step = 0.01),
+        pct_input(ns("cv_be"), "Intra-subject CV (log scale)", 0.3, min = 0.001, max = NA, step = 0.01),
         numericInput(ns("theta0_be"), "Assumed true test/reference ratio (theta0)",
                      value = 0.95, min = 0.001, step = 0.01),
         numericInput(ns("theta1_be"), "Lower bioequivalence limit (theta1)", value = 0.8, min = 0.001, step = 0.01),
         numericInput(ns("theta2_be"), "Upper bioequivalence limit (theta2)", value = 1.25, min = 0.001, step = 0.01),
-        numericInput(ns("alpha_be"), "Significance level, one-sided (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_be"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("alpha_be"), "Significance level, one-sided (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_be"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         selectInput(ns("design_be"), "Crossover design", choices = c(
           "2x2 (classical crossover)" = "2x2",
           "2x2x4 (full replicate)" = "2x2x4",
@@ -64,16 +63,15 @@ mod_tost_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("assurance"),
-        numericInput(ns("cv_as"), "Intra-subject CV estimate (log scale, e.g. 0.3 for 30%)",
-                     value = 0.3, min = 0.001, step = 0.01),
+        pct_input(ns("cv_as"), "Intra-subject CV estimate (log scale)", 0.3, min = 0.001, max = NA, step = 0.01),
         numericInput(ns("prior_n_as"), "Prior/pilot study size (m subjects) that estimated the CV",
                      value = 30, min = 4, step = 1),
         numericInput(ns("theta0_as"), "Assumed true test/reference ratio (theta0)",
                      value = 0.95, min = 0.001, step = 0.01),
         numericInput(ns("theta1_as"), "Lower bioequivalence limit (theta1)", value = 0.8, min = 0.001, step = 0.01),
         numericInput(ns("theta2_as"), "Upper bioequivalence limit (theta2)", value = 1.25, min = 0.001, step = 0.01),
-        numericInput(ns("alpha_as"), "Significance level, one-sided (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_as"), "Desired EXPECTED power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("alpha_as"), "Significance level, one-sided (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_as"), "Desired EXPECTED power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         selectInput(ns("design_as"), "Crossover design (prior study and planned study)", choices = c(
           "2x2 (classical crossover)" = "2x2",
           "2x2x4 (full replicate)" = "2x2x4",
@@ -84,17 +82,17 @@ mod_tost_ui <- function(id) {
         condition = design_is("scaled"),
         radioButtons(ns("method_sc"), "Regulator and method", choices = c("EMA: widened limits (ABEL)" = "abel", "FDA: reference-scaled (RSABE)" = "rsabe"),
                      selected = "abel"),
-        numericInput(ns("cv_sc"), "Intra-subject CV (log scale, e.g. 0.4 for 40%)", value = 0.4, min = 0.001, step = 0.01),
-        numericInput(ns("cvref_sc"), "Intra-subject CV of the reference, if different (leave empty to use the same)", value = NA, min = 0.001, step = 0.01),
+        pct_input(ns("cv_sc"), "Intra-subject CV (log scale)", 0.4, min = 0.001, max = NA, step = 0.01),
+        pct_input(ns("cvref_sc"), "Intra-subject CV of the reference, if different (leave empty to use the same)", NA, min = 0.001, max = NA, step = 0.01),
         numericInput(ns("theta0_sc"), "Assumed true test/reference ratio (theta0)", value = 0.9, min = 0.001, step = 0.01),
-        numericInput(ns("power_sc"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("power_sc"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         selectInput(ns("design_sc"), "Replicate design", choices = c(
           "2x2x4 (four-period full replicate)" = "2x2x4",
           "2x3x3 (partial replicate)" = "2x3x3",
           "2x2x3 (three-period full replicate)" = "2x2x3"
         )),
         advanced_options_ui(ns, id = "adv_sc",
-          numericInput(ns("alpha_sc"), "Significance level, one-sided (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
+          pct_input(ns("alpha_sc"), "Significance level, one-sided (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
           numericInput(ns("nsims_sc"), "Simulated studies per step", value = 1e5, min = 1000, max = 1e6, step = 10000),
           numericInput(ns("seed_sc"), "Random seed", value = 123456, step = 1))
       ),
@@ -167,55 +165,55 @@ mod_tost_server <- function(id) {
       req(input$design)
 
       if (input$design == "means") {
-        req(input$mean_diff, input$margin, input$sd, input$alpha, input$power)
+        req(input$mean_diff, input$margin, input$sd, pct_value(input, "alpha"), pct_value(input, "power"))
         tryCatch(
           list(ok = TRUE, value = calc_tost_means(
             mean_diff = input$mean_diff, margin = input$margin, sd = input$sd,
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "proportions") {
-        req(input$p_new, input$p_standard, input$margin_prop, input$alpha_prop,
-            input$power_prop, input$ratio_prop)
+        req(pct_value(input, "p_new"), pct_value(input, "p_standard"), pct_value(input, "margin_prop"), pct_value(input, "alpha_prop"),
+            pct_value(input, "power_prop"), input$ratio_prop)
         tryCatch(
           list(ok = TRUE, value = calc_tost_proportions(
-            p_new = input$p_new, p_standard = input$p_standard, margin = input$margin_prop,
-            alpha = input$alpha_prop, power = input$power_prop, ratio = input$ratio_prop
+            p_new = pct_value(input, "p_new"), p_standard = pct_value(input, "p_standard"), margin = pct_value(input, "margin_prop"),
+            alpha = pct_value(input, "alpha_prop"), power = pct_value(input, "power_prop"), ratio = input$ratio_prop
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "bioequivalence") {
-        req(input$cv_be, input$theta0_be, input$theta1_be, input$theta2_be,
-            input$alpha_be, input$power_be, input$design_be)
+        req(pct_value(input, "cv_be"), input$theta0_be, input$theta1_be, input$theta2_be,
+            pct_value(input, "alpha_be"), pct_value(input, "power_be"), input$design_be)
         tryCatch(
           list(ok = TRUE, value = calc_tost_bioequivalence(
-            cv = input$cv_be, theta0 = input$theta0_be, theta1 = input$theta1_be,
-            theta2 = input$theta2_be, alpha = input$alpha_be, power = input$power_be,
+            cv = pct_value(input, "cv_be"), theta0 = input$theta0_be, theta1 = input$theta1_be,
+            theta2 = input$theta2_be, alpha = pct_value(input, "alpha_be"), power = pct_value(input, "power_be"),
             design = input$design_be
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "scaled") {
-        req(input$method_sc, input$cv_sc, input$theta0_sc, input$power_sc, input$design_sc, input$alpha_sc, input$nsims_sc, input$seed_sc)
+        req(input$method_sc, pct_value(input, "cv_sc"), input$theta0_sc, pct_value(input, "power_sc"), input$design_sc, pct_value(input, "alpha_sc"), input$nsims_sc, input$seed_sc)
         tryCatch(
           list(ok = TRUE, value = calc_scaled_be(
-            method = input$method_sc, cv = input$cv_sc, cv_ref = if (is.na(input$cvref_sc)) NULL else input$cvref_sc,
-            theta0 = input$theta0_sc, design = input$design_sc, alpha = input$alpha_sc, power = input$power_sc,
+            method = input$method_sc, cv = pct_value(input, "cv_sc"), cv_ref = pct_value(input, "cvref_sc"),
+            theta0 = input$theta0_sc, design = input$design_sc, alpha = pct_value(input, "alpha_sc"), power = pct_value(input, "power_sc"),
             nsims = input$nsims_sc, seed = input$seed_sc
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
-        req(input$cv_as, input$prior_n_as, input$theta0_as, input$theta1_as, input$theta2_as,
-            input$alpha_as, input$power_as, input$design_as)
+        req(pct_value(input, "cv_as"), input$prior_n_as, input$theta0_as, input$theta1_as, input$theta2_as,
+            pct_value(input, "alpha_as"), pct_value(input, "power_as"), input$design_as)
         tryCatch(
           list(ok = TRUE, value = calc_tost_assurance(
-            cv = input$cv_as, prior_n = input$prior_n_as, theta0 = input$theta0_as,
+            cv = pct_value(input, "cv_as"), prior_n = input$prior_n_as, theta0 = input$theta0_as,
             theta1 = input$theta1_as, theta2 = input$theta2_as,
-            alpha = input$alpha_as, power = input$power_as, design = input$design_as
+            alpha = pct_value(input, "alpha_as"), power = pct_value(input, "power_as"), design = input$design_as
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -266,32 +264,32 @@ mod_tost_server <- function(id) {
     # scalar effect parameter and a power argument.
     render_power_curves(output, function() {
       if (input$design == "means") {
-        req(input$mean_diff, input$margin, input$sd, input$alpha, input$power)
+        req(input$mean_diff, input$margin, input$sd, pct_value(input, "alpha"), pct_value(input, "power"))
         list(
           calc_fn = calc_tost_means,
           args = list(mean_diff = input$mean_diff, margin = input$margin, sd = input$sd,
-                       alpha = input$alpha, power = input$power),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "mean_diff", values = curve_range_within(-input$margin, input$margin),
                         label = "mean_diff (test - reference)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "proportions") {
-        req(input$p_new, input$p_standard, input$margin_prop, input$alpha_prop,
-            input$power_prop, input$ratio_prop)
+        req(pct_value(input, "p_new"), pct_value(input, "p_standard"), pct_value(input, "margin_prop"), pct_value(input, "alpha_prop"),
+            pct_value(input, "power_prop"), input$ratio_prop)
         list(
           calc_fn = calc_tost_proportions,
-          args = list(p_new = input$p_new, p_standard = input$p_standard, margin = input$margin_prop,
-                       alpha = input$alpha_prop, power = input$power_prop, ratio = input$ratio_prop),
+          args = list(p_new = pct_value(input, "p_new"), p_standard = pct_value(input, "p_standard"), margin = pct_value(input, "margin_prop"),
+                       alpha = pct_value(input, "alpha_prop"), power = pct_value(input, "power_prop"), ratio = input$ratio_prop),
           effect = list(param = "p_new", values = curve_range_proportion(), label = "p (new-treatment group)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "bioequivalence") {
-        req(input$cv_be, input$theta0_be, input$theta1_be, input$theta2_be,
-            input$alpha_be, input$power_be, input$design_be)
+        req(pct_value(input, "cv_be"), input$theta0_be, input$theta1_be, input$theta2_be,
+            pct_value(input, "alpha_be"), pct_value(input, "power_be"), input$design_be)
         list(
           calc_fn = calc_tost_bioequivalence,
-          args = list(cv = input$cv_be, theta0 = input$theta0_be, theta1 = input$theta1_be,
-                       theta2 = input$theta2_be, alpha = input$alpha_be, power = input$power_be,
+          args = list(cv = pct_value(input, "cv_be"), theta0 = input$theta0_be, theta1 = input$theta1_be,
+                       theta2 = input$theta2_be, alpha = pct_value(input, "alpha_be"), power = pct_value(input, "power_be"),
                        design = input$design_be),
           effect = list(param = "theta0", values = curve_range_within(input$theta1_be, input$theta2_be),
                         label = "theta0 (assumed true test/reference ratio)"),
@@ -300,13 +298,13 @@ mod_tost_server <- function(id) {
       } else if (input$design == "scaled") {
         NULL    # no power curve: every point is a simulation and a search over n
       } else {
-        req(input$cv_as, input$prior_n_as, input$theta0_as, input$theta1_as, input$theta2_as,
-            input$alpha_as, input$power_as, input$design_as)
+        req(pct_value(input, "cv_as"), input$prior_n_as, input$theta0_as, input$theta1_as, input$theta2_as,
+            pct_value(input, "alpha_as"), pct_value(input, "power_as"), input$design_as)
         list(
           calc_fn = calc_tost_assurance,
-          args = list(cv = input$cv_as, prior_n = input$prior_n_as, theta0 = input$theta0_as,
+          args = list(cv = pct_value(input, "cv_as"), prior_n = input$prior_n_as, theta0 = input$theta0_as,
                        theta1 = input$theta1_as, theta2 = input$theta2_as,
-                       alpha = input$alpha_as, power = input$power_as, design = input$design_as),
+                       alpha = pct_value(input, "alpha_as"), power = pct_value(input, "power_as"), design = input$design_as),
           effect = list(param = "theta0", values = curve_range_within(input$theta1_as, input$theta2_as),
                         label = "theta0 (assumed true test/reference ratio)"),
           power = list(param = "power", values = curve_range_power())

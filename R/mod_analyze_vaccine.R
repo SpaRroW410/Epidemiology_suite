@@ -56,7 +56,7 @@ mod_analyze_vaccine_ui <- function(id) {
                  column(4, numericInput(ns("o_c"), NULL, value = 50, min = 0, step = 1)),
                  column(4, numericInput(ns("o_d"), NULL, value = 50, min = 0, step = 1)))
       ),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -102,24 +102,24 @@ mod_analyze_vaccine_ui <- function(id) {
 mod_analyze_vaccine_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$design, input$conf_level)
+      req(input$design, conf_choice_value(input, "conf_level"))
       tryCatch({
         value <- switch(input$design,
           risk = {
             req(input$r_cv, input$r_nv, input$r_cu, input$r_nu)
-            calc_analyze_vaccine_efficacy("risk", input$r_cv, input$r_cu, input$r_nv, input$r_nu, conf_level = input$conf_level)
+            calc_analyze_vaccine_efficacy("risk", input$r_cv, input$r_cu, input$r_nv, input$r_nu, conf_level = conf_choice_value(input, "conf_level"))
           },
           rate = {
             req(input$t_cv, input$t_tv, input$t_cu, input$t_tu)
-            calc_analyze_vaccine_efficacy("rate", input$t_cv, input$t_cu, input$t_tv, input$t_tu, conf_level = input$conf_level)
+            calc_analyze_vaccine_efficacy("rate", input$t_cv, input$t_cu, input$t_tv, input$t_tu, conf_level = conf_choice_value(input, "conf_level"))
           },
           odds = {
             req(input$o_a, input$o_b, input$o_c, input$o_d)
             calc_analyze_vaccine_efficacy("odds", input$o_a, input$o_b, controls_vaccinated = input$o_c,
-                                          controls_unvaccinated = input$o_d, conf_level = input$conf_level)
+                                          controls_unvaccinated = input$o_d, conf_level = conf_choice_value(input, "conf_level"))
           })
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

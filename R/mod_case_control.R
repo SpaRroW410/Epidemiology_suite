@@ -35,8 +35,7 @@ mod_case_control_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("unmatched", "matched"),
-        numericInput(ns("p0"), with_tip("p0 (prevalence of exposure among controls)", "p0_controls"),
-                     value = 0.30, min = 0.001, max = 0.999, step = 0.01)
+        pct_input(ns("p0"), with_tip("p0 (prevalence of exposure among controls)", "p0_controls"), 0.30, min = 0.001, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("unmatched", "matched"),
@@ -45,8 +44,7 @@ mod_case_control_ui <- function(id) {
       ),
       conditionalPanel(
         condition = sprintf("(%s) && input['%s'] == 'p1'", design_is("unmatched", "matched"), ns("effect_as")),
-        numericInput(ns("p1_cases"), "p1 (expected proportion of cases exposed)",
-                     value = 0.46, min = 0.001, max = 0.999, step = 0.01)
+        pct_input(ns("p1_cases"), "p1 (expected proportion of cases exposed)", 0.46, min = 0.001, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = sprintf("((%s) && (%s || input['%s'] == 'or')) || ((%s) && input['%s'] != 'p1')", design_is("nested"),
@@ -98,8 +96,7 @@ mod_case_control_ui <- function(id) {
                      choices = c("Binary exposure" = "binary", "Continuous exposure" = "continuous")),
         conditionalPanel(
           condition = exposure_is("binary"),
-          numericInput(ns("pE"), "Probability of exposure (pE; among controls, or overall)",
-                       value = 0.15, min = 0.001, max = 0.999, step = 0.01)
+          pct_input(ns("pE"), "Probability of exposure (pE; among controls, or overall)", 0.15, min = 0.001, max = 0.999, step = 0.01)
         ),
         conditionalPanel(
           condition = exposure_is("continuous"),
@@ -130,15 +127,13 @@ mod_case_control_ui <- function(id) {
       conditionalPanel(
         condition = design_is("case_cohort"),
         numericInput(ns("n_full"), "Full cohort size (n)", value = 15792, min = 1, step = 1),
-        numericInput(ns("pD"), "Proportion of the cohort expected to fail (pD)",
-                     value = 0.03, min = 0.001, max = 0.999, step = 0.001),
-        numericInput(ns("p1"), "Proportion of the cohort in exposure group 1 (p1)",
-                     value = 0.25, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("pD"), "Proportion of the cohort expected to fail (pD)", 0.03, min = 0.001, max = 0.999, step = 0.001),
+        pct_input(ns("p1"), "Proportion of the cohort in exposure group 1 (p1)", 0.25, min = 0.001, max = 0.999, step = 0.01),
         numericInput(ns("hr"), "Hazard ratio to detect (HR)", value = 1.35, min = 0.01, step = 0.05),
         es_link_ui(ns, "hr")
       ),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
       after_result = NULL
       )
     ),
@@ -197,7 +192,7 @@ mod_case_control_server <- function(id) {
     es_links_server(input, session)
     # the effect as calc_case_control_*() takes it: list(OR = ...) or list(p1 = ...)
     effect_args <- function() {
-      if (identical(input$effect_as, "p1")) { req(input$p1_cases); list(p1 = input$p1_cases) } else { req(input$OR); list(OR = input$OR) }
+      if (identical(input$effect_as, "p1")) { req(pct_value(input, "p1_cases")); list(p1 = pct_value(input, "p1_cases")) } else { req(input$OR); list(OR = input$OR) }
     }
     pairs_table <- reactive({
       req(identical(input$phi_as, "table"))
@@ -206,11 +201,11 @@ mod_case_control_server <- function(id) {
     phi_value <- function() if (identical(input$phi_as, "table")) pairs_table()$phi else { req(input$phi_coef); input$phi_coef }
 
     output$effect_equiv <- renderUI({
-      p0 <- input$p0
+      p0 <- pct_value(input, "p0")
       ok <- function(x) is.numeric(x) && length(x) == 1 && !is.na(x)
       if (!ok(p0) || p0 <= 0 || p0 >= 1) return(NULL)
       txt <- if (identical(input$effect_as, "p1")) {
-        p1 <- input$p1_cases
+        p1 <- pct_value(input, "p1_cases")
         if (!ok(p1) || p1 <= 0 || p1 >= 1) return(NULL)
         sprintf("p1 = %s with p0 = %s is an odds ratio of %s.", format(p1), format(p0), format(round(p1 * (1 - p0) / (p0 * (1 - p1)), 3)))
       } else {
@@ -243,50 +238,50 @@ mod_case_control_server <- function(id) {
     })
 
     result <- reactive({
-      req(input$design, input$alpha, input$power)
+      req(input$design, pct_value(input, "alpha"), pct_value(input, "power"))
 
       tryCatch({
         value <- if (input$design == "unmatched") {
-          req(input$p0, input$ratio, input$alternative)
+          req(pct_value(input, "p0"), input$ratio, input$alternative)
           N <- input$N
           if (is.null(N) || is.na(N)) N <- NULL
           do.call(calc_case_control_unmatched, c(list(
-            p0 = input$p0, power = input$power, ratio = input$ratio,
-            alpha = input$alpha, alternative = input$alternative, N = N
+            p0 = pct_value(input, "p0"), power = pct_value(input, "power"), ratio = input$ratio,
+            alpha = pct_value(input, "alpha"), alternative = input$alternative, N = N
           ), effect_args()))
         } else if (input$design == "matched") {
-          req(input$p0, input$ratio, input$alternative)
+          req(pct_value(input, "p0"), input$ratio, input$alternative)
           N <- input$N
           if (is.null(N) || is.na(N)) N <- NULL
           do.call(calc_case_control_matched, c(list(
-            p0 = input$p0, phi_coef = phi_value(),
-            power = input$power, ratio = input$ratio, alpha = input$alpha,
+            p0 = pct_value(input, "p0"), phi_coef = phi_value(),
+            power = pct_value(input, "power"), ratio = input$ratio, alpha = pct_value(input, "alpha"),
             alternative = input$alternative, N = N
           ), effect_args()))
         } else if (input$design == "nested") {
           req(input$exposure_type, input$nD, input$nH, input$R2)
           if (input$exposure_type == "binary") {
-            req(input$pE, input$OR)
+            req(pct_value(input, "pE"), input$OR)
             calc_case_control_nested_binary(
-              OR = input$OR, pE = input$pE, nD = input$nD, nH = input$nH,
-              R2 = input$R2, alpha = input$alpha, power = input$power
+              OR = input$OR, pE = pct_value(input, "pE"), nD = input$nD, nH = input$nH,
+              R2 = input$R2, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
             )
           } else {
             req(input$sigma)
             do.call(calc_case_control_nested_continuous, c(list(
               sigma = input$sigma, nD = input$nD, nH = input$nH,
-              R2 = input$R2, alpha = input$alpha, power = input$power
+              R2 = input$R2, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
             ), cont_effect_args()))
           }
         } else {
-          req(input$n_full, input$pD, input$p1, input$hr)
+          req(input$n_full, pct_value(input, "pD"), pct_value(input, "p1"), input$hr)
           calc_case_control_case_cohort(
-            n = input$n_full, pD = input$pD, p1 = input$p1, hr = input$hr,
-            alpha = input$alpha, power = input$power
+            n = input$n_full, pD = pct_value(input, "pD"), p1 = pct_value(input, "p1"), hr = input$hr,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -328,44 +323,44 @@ mod_case_control_server <- function(id) {
     # incremental rollout as items 8/9.
     render_power_curves(output, function() {
       if (input$design == "unmatched") {
-        req(input$p0, input$ratio, input$alpha, input$power, input$alternative, isTRUE(result()$ok))
+        req(pct_value(input, "p0"), input$ratio, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative, isTRUE(result()$ok))
         N <- input$N
         if (is.null(N) || is.na(N)) N <- NULL
         list(
           calc_fn = calc_case_control_unmatched,
-          args = list(p0 = input$p0, OR = result()$value$OR, power = input$power, ratio = input$ratio,
-                       alpha = input$alpha, alternative = input$alternative, N = N),
+          args = list(p0 = pct_value(input, "p0"), OR = result()$value$OR, power = pct_value(input, "power"), ratio = input$ratio,
+                       alpha = pct_value(input, "alpha"), alternative = input$alternative, N = N),
           effect = list(param = "OR", values = curve_range_ratio(), label = "Odds ratio (OR)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "matched") {
-        req(input$p0, input$ratio, input$alpha, input$power, input$alternative, isTRUE(result()$ok))
+        req(pct_value(input, "p0"), input$ratio, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative, isTRUE(result()$ok))
         N <- input$N
         if (is.null(N) || is.na(N)) N <- NULL
         list(
           calc_fn = calc_case_control_matched,
-          args = list(p0 = input$p0, OR = result()$value$OR, phi_coef = result()$value$inputs$phi_coef, power = input$power,
-                       ratio = input$ratio, alpha = input$alpha, alternative = input$alternative, N = N),
+          args = list(p0 = pct_value(input, "p0"), OR = result()$value$OR, phi_coef = result()$value$inputs$phi_coef, power = pct_value(input, "power"),
+                       ratio = input$ratio, alpha = pct_value(input, "alpha"), alternative = input$alternative, N = N),
           effect = list(param = "OR", values = curve_range_ratio(), label = "Odds ratio (OR)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "case_cohort") {
-        req(input$n_full, input$pD, input$p1, input$hr, input$alpha, input$power)
+        req(input$n_full, pct_value(input, "pD"), pct_value(input, "p1"), input$hr, pct_value(input, "alpha"), pct_value(input, "power"))
         list(
           calc_fn = calc_case_control_case_cohort,
-          args = list(n = input$n_full, pD = input$pD, p1 = input$p1, hr = input$hr,
-                       alpha = input$alpha, power = input$power),
+          args = list(n = input$n_full, pD = pct_value(input, "pD"), p1 = pct_value(input, "p1"), hr = input$hr,
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "hr", values = curve_range_ratio(), label = "Hazard ratio (HR)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "nested") {
-        req(input$exposure_type, input$nD, input$nH, input$R2, input$alpha, input$power)
+        req(input$exposure_type, input$nD, input$nH, input$R2, pct_value(input, "alpha"), pct_value(input, "power"))
         if (input$exposure_type == "binary") {
-          req(input$pE, input$OR)
+          req(pct_value(input, "pE"), input$OR)
           list(
             calc_fn = calc_case_control_nested_binary,
-            args = list(OR = input$OR, pE = input$pE, nD = input$nD, nH = input$nH,
-                         R2 = input$R2, alpha = input$alpha, power = input$power),
+            args = list(OR = input$OR, pE = pct_value(input, "pE"), nD = input$nD, nH = input$nH,
+                         R2 = input$R2, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
             effect = list(param = "OR", values = curve_range_ratio(), label = "Odds ratio (OR)"),
             power = list(param = "power", values = curve_range_power())
           )
@@ -374,7 +369,7 @@ mod_case_control_server <- function(id) {
           list(
             calc_fn = calc_case_control_nested_continuous,
             args = list(OR_sd = result()$value$OR_sd, sigma = input$sigma, nD = input$nD, nH = input$nH,
-                         R2 = input$R2, alpha = input$alpha, power = input$power),
+                         R2 = input$R2, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
             effect = list(param = "OR_sd", values = curve_range_ratio(), label = "Odds ratio per SD"),
             power = list(param = "power", values = curve_range_power())
           )

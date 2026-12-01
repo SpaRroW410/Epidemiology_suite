@@ -52,7 +52,7 @@ mod_subgroup_interaction_server <- function(id) {
         list(ok = TRUE, value = calc_subgroup_interaction(
           n_main_total = input$n_main_total, effect_ratio = input$effect_ratio
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 

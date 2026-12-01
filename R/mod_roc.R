@@ -31,8 +31,8 @@ mod_roc_ui <- function(id) {
       conditionalPanel(
         condition = design_is("single_auc"),
         numericInput(ns("auc"), "Expected AUC", value = 0.73, min = 0.501, max = 0.999, step = 0.01),
-        numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power"), "Desired power", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power"), "Desired power", 0.95, min = 0.5, max = 0.999, step = 0.01),
         numericInput(ns("kappa"), "Ratio of controls to cases (kappa)", value = 1.7, min = 0.1, step = 0.1)
       ),
       conditionalPanel(
@@ -44,8 +44,8 @@ mod_roc_ui <- function(id) {
         numericInput(ns("rn"), "Correlation between tests in controls (rn)", value = 0.6, min = -0.999, max = 0.999, step = 0.01),
         numericInput(ns("ra"), "Correlation between tests in cases (ra)", value = 0.6, min = -0.999, max = 0.999, step = 0.01),
         numericInput(ns("delta_compare"), "AUC difference to detect (delta)", value = 0.037, step = 0.001),
-        numericInput(ns("alpha_compare"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_compare"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("alpha_compare"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_compare"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         numericInput(ns("kappa_compare"), "Ratio of controls to cases (kappa)", value = 1, min = 0.1, step = 0.1),
         checkboxInput(ns("include_partial_auc"), "Restrict to a partial AUC (false-positive-rate range)", value = FALSE),
         conditionalPanel(
@@ -95,16 +95,16 @@ mod_roc_server <- function(id) {
       req(input$design)
 
       if (input$design == "single_auc") {
-        req(input$auc, input$alpha, input$power, input$kappa)
+        req(input$auc, pct_value(input, "alpha"), pct_value(input, "power"), input$kappa)
         tryCatch(
           list(ok = TRUE, value = calc_roc_auc(
-            auc = input$auc, alpha = input$alpha, power = input$power, kappa = input$kappa
+            auc = input$auc, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), kappa = input$kappa
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$A1, input$B1, input$A2, input$B2, input$rn, input$ra, input$delta_compare,
-            input$alpha_compare, input$power_compare, input$kappa_compare)
+            pct_value(input, "alpha_compare"), pct_value(input, "power_compare"), input$kappa_compare)
         fpr_args <- list(fpr11 = NULL, fpr12 = NULL, fpr21 = NULL, fpr22 = NULL)
         if (isTRUE(input$include_partial_auc)) {
           req(input$fpr11, input$fpr12, input$fpr21, input$fpr22)
@@ -115,10 +115,10 @@ mod_roc_server <- function(id) {
           list(ok = TRUE, value = do.call(calc_compare_two_aucs, c(
             list(A1 = input$A1, B1 = input$B1, A2 = input$A2, B2 = input$B2,
                  rn = input$rn, ra = input$ra, delta = input$delta_compare,
-                 alpha = input$alpha_compare, power = input$power_compare, kappa = input$kappa_compare),
+                 alpha = pct_value(input, "alpha_compare"), power = pct_value(input, "power_compare"), kappa = input$kappa_compare),
             fpr_args
           ))),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -149,16 +149,16 @@ mod_roc_server <- function(id) {
     # no single obvious effect parameter, and is left for a later batch.
     render_power_curves(output, function() {
       if (input$design == "single_auc") {
-        req(input$auc, input$alpha, input$power, input$kappa)
+        req(input$auc, pct_value(input, "alpha"), pct_value(input, "power"), input$kappa)
         list(
           calc_fn = calc_roc_auc,
-          args = list(auc = input$auc, alpha = input$alpha, power = input$power, kappa = input$kappa),
+          args = list(auc = input$auc, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), kappa = input$kappa),
           effect = list(param = "auc", values = curve_range_within(0.5, 1), label = "Expected AUC"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "compare_two") {
         req(input$A1, input$B1, input$A2, input$B2, input$rn, input$ra, input$delta_compare,
-            input$alpha_compare, input$power_compare, input$kappa_compare)
+            pct_value(input, "alpha_compare"), pct_value(input, "power_compare"), input$kappa_compare)
         fpr_args <- list(fpr11 = NULL, fpr12 = NULL, fpr21 = NULL, fpr22 = NULL)
         if (isTRUE(input$include_partial_auc)) {
           req(input$fpr11, input$fpr12, input$fpr21, input$fpr22)
@@ -169,7 +169,7 @@ mod_roc_server <- function(id) {
           calc_fn = calc_compare_two_aucs,
           args = c(list(A1 = input$A1, B1 = input$B1, A2 = input$A2, B2 = input$B2,
                          rn = input$rn, ra = input$ra, delta = input$delta_compare,
-                         alpha = input$alpha_compare, power = input$power_compare,
+                         alpha = pct_value(input, "alpha_compare"), power = pct_value(input, "power_compare"),
                          kappa = input$kappa_compare), fpr_args),
           effect = list(param = "delta", values = curve_range_multiplicative(abs(input$delta_compare)),
                         label = "AUC difference to detect (delta)"),

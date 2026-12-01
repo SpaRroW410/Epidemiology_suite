@@ -31,10 +31,10 @@ mod_exact_tests_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("binomial"),
-        numericInput(ns("p0"), "p0 (reference proportion)", value = 0.10, min = 0, max = 1, step = 0.01),
-        numericInput(ns("p1_bin"), "p1 (expected proportion)", value = 0.30, min = 0, max = 1, step = 0.01),
-        numericInput(ns("alpha_bin"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_bin"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("p0"), "p0 (reference proportion)", 0.10, min = 0, max = 1, step = 0.01),
+        pct_input(ns("p1_bin"), "p1 (expected proportion)", 0.30, min = 0, max = 1, step = 0.01),
+        pct_input(ns("alpha_bin"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_bin"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         advanced_options_ui(ns, id = "adv_bin",
           selectInput(
             ns("alternative_bin"), "Alternative hypothesis",
@@ -43,10 +43,10 @@ mod_exact_tests_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("fisher"),
-        numericInput(ns("p1_fisher"), "p1 (group 1 proportion)", value = 0.15, min = 0, max = 1, step = 0.01),
-        numericInput(ns("p2_fisher"), "p2 (group 2 proportion)", value = 0.60, min = 0, max = 1, step = 0.01),
-        numericInput(ns("alpha_fisher"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_fisher"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("p1_fisher"), "p1 (group 1 proportion)", 0.15, min = 0, max = 1, step = 0.01),
+        pct_input(ns("p2_fisher"), "p2 (group 2 proportion)", 0.60, min = 0, max = 1, step = 0.01),
+        pct_input(ns("alpha_fisher"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_fisher"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         numericInput(ns("ratio_fisher"), with_tip("Allocation ratio (group 2 : group 1)", "allocation_ratio"), value = 2, min = 0.1, step = 0.1),
         advanced_options_ui(ns, id = "adv_fisher",
           selectInput(
@@ -56,10 +56,10 @@ mod_exact_tests_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("boschloo"),
-        numericInput(ns("p1_boschloo"), "p1 (group 1 proportion)", value = 0.30, min = 0, max = 1, step = 0.01),
-        numericInput(ns("p2_boschloo"), "p2 (group 2 proportion)", value = 0.60, min = 0, max = 1, step = 0.01),
-        numericInput(ns("alpha_boschloo"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_boschloo"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("p1_boschloo"), "p1 (group 1 proportion)", 0.30, min = 0, max = 1, step = 0.01),
+        pct_input(ns("p2_boschloo"), "p2 (group 2 proportion)", 0.60, min = 0, max = 1, step = 0.01),
+        pct_input(ns("alpha_boschloo"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_boschloo"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         numericInput(ns("ratio_boschloo"), with_tip("Allocation ratio (group 2 : group 1)", "allocation_ratio"), value = 1, min = 0.1, step = 0.1),
         advanced_options_ui(ns, id = "adv_boschloo",
           selectInput(
@@ -71,8 +71,8 @@ mod_exact_tests_ui <- function(id) {
         condition = design_is("poisson"),
         numericInput(ns("rate0_poisson"), "rate0 (reference/standard rate)", value = 5, min = 0.0001, step = 0.1),
         numericInput(ns("rate1_poisson"), "rate1 (expected/anticipated true rate)", value = 10, min = 0.0001, step = 0.1),
-        numericInput(ns("alpha_poisson"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_poisson"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("alpha_poisson"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_poisson"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         advanced_options_ui(ns, id = "adv_poisson",
           selectInput(
             ns("alternative_poisson"), "Alternative hypothesis",
@@ -81,10 +81,9 @@ mod_exact_tests_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("sign"),
-        numericInput(ns("p_pos_sign"), "Expected proportion of pairs with a positive difference",
-                     value = 0.7, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("alpha_sign"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_sign"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("p_pos_sign"), "Expected proportion of pairs with a positive difference", 0.7, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("alpha_sign"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_sign"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         advanced_options_ui(ns, id = "adv_sign",
           selectInput(
             ns("alternative_sign"), "Alternative hypothesis",
@@ -160,55 +159,55 @@ mod_exact_tests_server <- function(id) {
       req(input$design)
 
       if (input$design == "binomial") {
-        req(input$p0, input$p1_bin, input$alpha_bin, input$power_bin, input$alternative_bin)
+        req(pct_value(input, "p0"), pct_value(input, "p1_bin"), pct_value(input, "alpha_bin"), pct_value(input, "power_bin"), input$alternative_bin)
         tryCatch(
           list(ok = TRUE, value = calc_binomial_exact(
-            p0 = input$p0, p1 = input$p1_bin, alpha = input$alpha_bin,
-            power = input$power_bin, alternative = input$alternative_bin
+            p0 = pct_value(input, "p0"), p1 = pct_value(input, "p1_bin"), alpha = pct_value(input, "alpha_bin"),
+            power = pct_value(input, "power_bin"), alternative = input$alternative_bin
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "fisher") {
-        req(input$p1_fisher, input$p2_fisher, input$alpha_fisher, input$power_fisher,
+        req(pct_value(input, "p1_fisher"), pct_value(input, "p2_fisher"), pct_value(input, "alpha_fisher"), pct_value(input, "power_fisher"),
             input$ratio_fisher, input$alternative_fisher)
         tryCatch(
           list(ok = TRUE, value = calc_fisher_exact(
-            p1 = input$p1_fisher, p2 = input$p2_fisher, alpha = input$alpha_fisher,
-            power = input$power_fisher, ratio = input$ratio_fisher,
+            p1 = pct_value(input, "p1_fisher"), p2 = pct_value(input, "p2_fisher"), alpha = pct_value(input, "alpha_fisher"),
+            power = pct_value(input, "power_fisher"), ratio = input$ratio_fisher,
             alternative = input$alternative_fisher
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "boschloo") {
-        req(input$p1_boschloo, input$p2_boschloo, input$alpha_boschloo, input$power_boschloo,
+        req(pct_value(input, "p1_boschloo"), pct_value(input, "p2_boschloo"), pct_value(input, "alpha_boschloo"), pct_value(input, "power_boschloo"),
             input$ratio_boschloo, input$alternative_boschloo)
         tryCatch(
           list(ok = TRUE, value = calc_boschloo_exact(
-            p1 = input$p1_boschloo, p2 = input$p2_boschloo, alpha = input$alpha_boschloo,
-            power = input$power_boschloo, ratio = input$ratio_boschloo,
+            p1 = pct_value(input, "p1_boschloo"), p2 = pct_value(input, "p2_boschloo"), alpha = pct_value(input, "alpha_boschloo"),
+            power = pct_value(input, "power_boschloo"), ratio = input$ratio_boschloo,
             alternative = input$alternative_boschloo
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "poisson") {
-        req(input$rate0_poisson, input$rate1_poisson, input$alpha_poisson,
-            input$power_poisson, input$alternative_poisson)
+        req(input$rate0_poisson, input$rate1_poisson, pct_value(input, "alpha_poisson"),
+            pct_value(input, "power_poisson"), input$alternative_poisson)
         tryCatch(
           list(ok = TRUE, value = calc_poisson_exact(
             rate0 = input$rate0_poisson, rate1 = input$rate1_poisson,
-            alpha = input$alpha_poisson, power = input$power_poisson,
+            alpha = pct_value(input, "alpha_poisson"), power = pct_value(input, "power_poisson"),
             alternative = input$alternative_poisson
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
-        req(input$p_pos_sign, input$alpha_sign, input$power_sign, input$alternative_sign)
+        req(pct_value(input, "p_pos_sign"), pct_value(input, "alpha_sign"), pct_value(input, "power_sign"), input$alternative_sign)
         tryCatch(
           list(ok = TRUE, value = calc_sign_test(
-            p_pos = input$p_pos_sign, alpha = input$alpha_sign,
-            power = input$power_sign, alternative = input$alternative_sign
+            p_pos = pct_value(input, "p_pos_sign"), alpha = pct_value(input, "alpha_sign"),
+            power = pct_value(input, "power_sign"), alternative = input$alternative_sign
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -254,57 +253,57 @@ mod_exact_tests_server <- function(id) {
       req(input$design)
       axis_power <- function(n) list(param = "power", values = curve_range_power(n = n))
       if (input$design == "binomial") {
-        req(input$p0, input$p1_bin, input$alpha_bin, input$power_bin, input$alternative_bin)
+        req(pct_value(input, "p0"), pct_value(input, "p1_bin"), pct_value(input, "alpha_bin"), pct_value(input, "power_bin"), input$alternative_bin)
         list(
           calc_fn = calc_binomial_exact,
-          args = list(p0 = input$p0, p1 = input$p1_bin, alpha = input$alpha_bin,
-                       power = input$power_bin, alternative = input$alternative_bin),
+          args = list(p0 = pct_value(input, "p0"), p1 = pct_value(input, "p1_bin"), alpha = pct_value(input, "alpha_bin"),
+                       power = pct_value(input, "power_bin"), alternative = input$alternative_bin),
           effect = list(param = "p1", values = curve_range_proportion(n = 10), label = "p1 (expected proportion)"),
           power = axis_power(10),
           gated = list(note = "Each point is an exact-power search (~0.4 s), so these 20 points take about 5-10 seconds.")
         )
       } else if (input$design == "fisher") {
-        req(input$p1_fisher, input$p2_fisher, input$alpha_fisher, input$power_fisher,
+        req(pct_value(input, "p1_fisher"), pct_value(input, "p2_fisher"), pct_value(input, "alpha_fisher"), pct_value(input, "power_fisher"),
             input$ratio_fisher, input$alternative_fisher)
         list(
           calc_fn = calc_fisher_exact,
-          args = list(p1 = input$p1_fisher, p2 = input$p2_fisher, alpha = input$alpha_fisher,
-                       power = input$power_fisher, ratio = input$ratio_fisher,
+          args = list(p1 = pct_value(input, "p1_fisher"), p2 = pct_value(input, "p2_fisher"), alpha = pct_value(input, "alpha_fisher"),
+                       power = pct_value(input, "power_fisher"), ratio = input$ratio_fisher,
                        alternative = input$alternative_fisher),
           effect = list(param = "p2", values = curve_range_proportion(n = 10), label = "p2 (group 2 proportion)"),
           power = axis_power(10),
           gated = list(note = "Each point is an exact-power search (~0.7 s), so these 20 points take about 10-15 seconds.")
         )
       } else if (input$design == "boschloo") {
-        req(input$p1_boschloo, input$p2_boschloo, input$alpha_boschloo, input$power_boschloo,
+        req(pct_value(input, "p1_boschloo"), pct_value(input, "p2_boschloo"), pct_value(input, "alpha_boschloo"), pct_value(input, "power_boschloo"),
             input$ratio_boschloo, input$alternative_boschloo)
         list(
           calc_fn = calc_boschloo_exact,
-          args = list(p1 = input$p1_boschloo, p2 = input$p2_boschloo, alpha = input$alpha_boschloo,
-                       power = input$power_boschloo, ratio = input$ratio_boschloo,
+          args = list(p1 = pct_value(input, "p1_boschloo"), p2 = pct_value(input, "p2_boschloo"), alpha = pct_value(input, "alpha_boschloo"),
+                       power = pct_value(input, "power_boschloo"), ratio = input$ratio_boschloo,
                        alternative = input$alternative_boschloo),
           effect = list(param = "p2", values = curve_range_proportion(n = 8), label = "p2 (group 2 proportion)"),
           power = axis_power(8),
           gated = list(note = "Each point is an unconditional exact-power search (~2 s), so these 16 points take about 40 seconds.")
         )
       } else if (input$design == "poisson") {
-        req(input$rate0_poisson, input$rate1_poisson, input$alpha_poisson,
-            input$power_poisson, input$alternative_poisson)
+        req(input$rate0_poisson, input$rate1_poisson, pct_value(input, "alpha_poisson"),
+            pct_value(input, "power_poisson"), input$alternative_poisson)
         list(
           calc_fn = calc_poisson_exact,
           args = list(rate0 = input$rate0_poisson, rate1 = input$rate1_poisson,
-                       alpha = input$alpha_poisson, power = input$power_poisson,
+                       alpha = pct_value(input, "alpha_poisson"), power = pct_value(input, "power_poisson"),
                        alternative = input$alternative_poisson),
           effect = list(param = "rate1", values = curve_range_multiplicative(input$rate0_poisson, 0.3, 4, n = 20),
                         label = "rate1 (expected true rate)"),
           power = axis_power(20)
         )
       } else {
-        req(input$p_pos_sign, input$alpha_sign, input$power_sign, input$alternative_sign)
+        req(pct_value(input, "p_pos_sign"), pct_value(input, "alpha_sign"), pct_value(input, "power_sign"), input$alternative_sign)
         list(
           calc_fn = calc_sign_test,
-          args = list(p_pos = input$p_pos_sign, alpha = input$alpha_sign,
-                       power = input$power_sign, alternative = input$alternative_sign),
+          args = list(p_pos = pct_value(input, "p_pos_sign"), alpha = pct_value(input, "alpha_sign"),
+                       power = pct_value(input, "power_sign"), alternative = input$alternative_sign),
           effect = list(param = "p_pos", values = curve_range_proportion(n = 10),
                         label = "Proportion of pairs with a positive difference"),
           power = axis_power(10),

@@ -42,7 +42,7 @@ mod_analyze_2x2_ui <- function(id) {
         column(4, numericInput(ns("c"), NULL, value = 5, min = 0, step = 1)),
         column(4, numericInput(ns("d"), NULL, value = 3349, min = 0, step = 1))
       ),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -94,14 +94,14 @@ mod_analyze_2x2_ui <- function(id) {
 mod_analyze_2x2_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$design, input$conf_level)
+      req(input$design, conf_choice_value(input, "conf_level"))
       cells <- list(input$a, input$b, input$c, input$d)
       req(!any(vapply(cells, is.null, logical(1))))
       tryCatch(
         list(ok = TRUE, design = input$design, value = calc_analyze_2x2(
-          input$a, input$b, input$c, input$d, design = input$design, conf_level = input$conf_level
+          input$a, input$b, input$c, input$d, design = input$design, conf_level = conf_choice_value(input, "conf_level")
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 

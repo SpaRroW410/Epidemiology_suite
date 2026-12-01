@@ -38,13 +38,13 @@ mod_multiplicity_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("proportion_1s"),
-        numericInput(ns("p0"), "p0 (reference proportion)", value = 0.5, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p1_prop1s"), "p1 (expected proportion)", value = 0.65, min = 0.001, max = 0.999, step = 0.01)
+        pct_input(ns("p0"), "p0 (reference proportion)", 0.5, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p1_prop1s"), "p1 (expected proportion)", 0.65, min = 0.001, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("proportion_2s"),
-        numericInput(ns("p1"), "p1 (group 1 proportion)", value = 0.5, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p2"), "p2 (group 2 proportion)", value = 0.65, min = 0.001, max = 0.999, step = 0.01)
+        pct_input(ns("p1"), "p1 (group 1 proportion)", 0.5, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p2"), "p2 (group 2 proportion)", 0.65, min = 0.001, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("means_1s"),
@@ -61,10 +61,8 @@ mod_multiplicity_ui <- function(id) {
       conditionalPanel(
         condition = design_is("fdr_means_2s"),
         effect_d_ui(ns, "d_fdr", 1, label = "Cohen's d (effect size for the truly non-null tests)"),
-        numericInput(ns("pi1_fdr"), "pi1 (assumed proportion of the m tests that are truly non-null)",
-                     value = 0.25, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("fdr_level"), "Target false discovery rate (FDR)",
-                     value = 0.05, min = 0.001, max = 0.5, step = 0.01)
+        pct_input(ns("pi1_fdr"), "pi1 (assumed proportion of the m tests that are truly non-null)", 0.25, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("fdr_level"), "Target false discovery rate (FDR)", 0.05, min = 0.001, max = 0.5, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("fdr_microarray"),
@@ -72,15 +70,13 @@ mod_multiplicity_ui <- function(id) {
                      value = 1, step = 0.1),
         numericInput(ns("sigma_fdrma"), "sigma (common within-group standard deviation)",
                      value = 0.5, min = 0.0001, step = 0.1),
-        numericInput(ns("pi0_fdrma"), "pi0 (assumed proportion of genes/tests that are truly NOT differentially expressed)",
-                     value = 0.95, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("fdr_level_fdrma"), "Target false discovery rate (FDR)",
-                     value = 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("pi0_fdrma"), "pi0 (assumed proportion of genes/tests that are truly NOT differentially expressed)", 0.95, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("fdr_level_fdrma"), "Target false discovery rate (FDR)", 0.05, min = 0.001, max = 0.5, step = 0.01),
         numericInput(ns("max_n_fdrma"), "Maximum per-group sample size to search up to",
                      value = 35, min = 3, step = 1),
         selectInput(ns("side_fdrma"), "Alternative",
                     choices = c("Two-sided" = "two-sided", "Upper" = "upper", "Lower" = "lower")),
-        numericInput(ns("power_fdrma"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("power_fdrma"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("dunnett"),
@@ -94,7 +90,7 @@ mod_multiplicity_ui <- function(id) {
       ),
       conditionalPanel(
         condition = paste0("!(", design_is("fdr_means_2s", "fdr_microarray"), ")"),
-        numericInput(ns("alpha"), "Family-wise significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01)
+        pct_input(ns("alpha"), "Family-wise significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01)
       ),
       conditionalPanel(
         condition = paste0("!(", design_is("fdr_means_2s", "fdr_microarray", "dunnett"), ")"),
@@ -114,7 +110,7 @@ mod_multiplicity_ui <- function(id) {
       ),
       conditionalPanel(
         condition = paste0("!(", design_is("fdr_microarray"), ")"),
-        numericInput(ns("power"), "Desired power (average power, for the FDR design; per-comparison power otherwise)", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("power"), "Desired power (average power, for the FDR design; per-comparison power otherwise)", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       after_result = NULL
       )
@@ -175,66 +171,66 @@ mod_multiplicity_server <- function(id) {
     effect_d_server(input, output, "d_fdr")
     effect_d_server(input, output, "d_dunnett")
     result <- reactive({
-      req(input$design, input$m, input$power)
+      req(input$design, input$m, pct_value(input, "power"))
       tryCatch(
         list(ok = TRUE, value = switch(
           input$design,
           proportion_1s = {
-            req(input$p0, input$p1_prop1s, input$method, input$alpha, input$alternative)
+            req(pct_value(input, "p0"), pct_value(input, "p1_prop1s"), input$method, pct_value(input, "alpha"), input$alternative)
             calc_multiplicity_proportion_1s(
-              p0 = input$p0, p1 = input$p1_prop1s, m = input$m, method = input$method,
-              alpha = input$alpha, power = input$power, alternative = input$alternative
+              p0 = pct_value(input, "p0"), p1 = pct_value(input, "p1_prop1s"), m = input$m, method = input$method,
+              alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
             )
           },
           proportion_2s = {
-            req(input$p1, input$p2, input$method, input$alpha, input$alternative)
+            req(pct_value(input, "p1"), pct_value(input, "p2"), input$method, pct_value(input, "alpha"), input$alternative)
             calc_multiplicity_proportion_2s(
-              p1 = input$p1, p2 = input$p2, m = input$m, method = input$method,
-              alpha = input$alpha, power = input$power, alternative = input$alternative
+              p1 = pct_value(input, "p1"), p2 = pct_value(input, "p2"), m = input$m, method = input$method,
+              alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
             )
           },
           means_1s = {
-            req(input$mu0, input$mu1_means1s, input$sd_1s, input$method, input$alpha, input$alternative)
+            req(input$mu0, input$mu1_means1s, input$sd_1s, input$method, pct_value(input, "alpha"), input$alternative)
             calc_multiplicity_means_1s(
               mu0 = input$mu0, mu1 = input$mu1_means1s, sd = input$sd_1s, m = input$m,
-              method = input$method, alpha = input$alpha, power = input$power,
+              method = input$method, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
               alternative = input$alternative
             )
           },
           means_2s = {
-            req(input$mu1_means2s, input$mu2_means2s, input$sd_2s, input$method, input$alpha, input$alternative)
+            req(input$mu1_means2s, input$mu2_means2s, input$sd_2s, input$method, pct_value(input, "alpha"), input$alternative)
             calc_multiplicity_means_2s(
               mu1 = input$mu1_means2s, mu2 = input$mu2_means2s, sd = input$sd_2s, m = input$m,
-              method = input$method, alpha = input$alpha, power = input$power,
+              method = input$method, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
               alternative = input$alternative
             )
           },
           fdr_means_2s = {
-            req(input$pi1_fdr, input$fdr_level)
+            req(pct_value(input, "pi1_fdr"), pct_value(input, "fdr_level"))
             calc_multiplicity_fdr_means(
-              d = effect_d_value(input, "d_fdr"), m = input$m, pi1 = input$pi1_fdr,
-              fdr_level = input$fdr_level, power = input$power
+              d = effect_d_value(input, "d_fdr"), m = input$m, pi1 = pct_value(input, "pi1_fdr"),
+              fdr_level = pct_value(input, "fdr_level"), power = pct_value(input, "power")
             )
           },
           fdr_microarray = {
-            req(input$delta_fdrma, input$sigma_fdrma, input$pi0_fdrma,
-                input$fdr_level_fdrma, input$max_n_fdrma, input$side_fdrma, input$power_fdrma)
+            req(input$delta_fdrma, input$sigma_fdrma, pct_value(input, "pi0_fdrma"),
+                pct_value(input, "fdr_level_fdrma"), input$max_n_fdrma, input$side_fdrma, pct_value(input, "power_fdrma"))
             calc_fdr_microarray_two_sample(
               delta = input$delta_fdrma, sigma = input$sigma_fdrma,
-              fdr_level = input$fdr_level_fdrma, power = input$power_fdrma,
-              pi0 = input$pi0_fdrma, max_n = as.integer(input$max_n_fdrma),
+              fdr_level = pct_value(input, "fdr_level_fdrma"), power = pct_value(input, "power_fdrma"),
+              pi0 = pct_value(input, "pi0_fdrma"), max_n = as.integer(input$max_n_fdrma),
               side = input$side_fdrma
             )
           },
           dunnett = {
-            req(input$k_dunnett, input$alpha)
+            req(input$k_dunnett, pct_value(input, "alpha"))
             calc_multiplicity_dunnett(
               d = effect_d_value(input, "d_dunnett"), k = as.integer(input$k_dunnett),
-              alpha = input$alpha, power = input$power
+              alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
             )
           }
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 
@@ -297,30 +293,30 @@ mod_multiplicity_server <- function(id) {
     # live curve; left for a dedicated follow-up.
     render_power_curves(output, function() {
       if (input$design == "proportion_1s") {
-        req(input$p0, input$p1_prop1s, input$m, input$method, input$alpha, input$power, input$alternative)
+        req(pct_value(input, "p0"), pct_value(input, "p1_prop1s"), input$m, input$method, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_multiplicity_proportion_1s,
-          args = list(p0 = input$p0, p1 = input$p1_prop1s, m = input$m, method = input$method,
-                       alpha = input$alpha, power = input$power, alternative = input$alternative),
+          args = list(p0 = pct_value(input, "p0"), p1 = pct_value(input, "p1_prop1s"), m = input$m, method = input$method,
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "p1", values = curve_range_proportion(), label = "p1 (expected proportion)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "proportion_2s") {
-        req(input$p1, input$p2, input$m, input$method, input$alpha, input$power, input$alternative)
+        req(pct_value(input, "p1"), pct_value(input, "p2"), input$m, input$method, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_multiplicity_proportion_2s,
-          args = list(p1 = input$p1, p2 = input$p2, m = input$m, method = input$method,
-                       alpha = input$alpha, power = input$power, alternative = input$alternative),
+          args = list(p1 = pct_value(input, "p1"), p2 = pct_value(input, "p2"), m = input$m, method = input$method,
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "p2", values = curve_range_proportion(), label = "p2 (group 2 proportion)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "means_1s") {
         req(input$mu0, input$mu1_means1s, input$sd_1s, input$m, input$method,
-            input$alpha, input$power, input$alternative)
+            pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_multiplicity_means_1s,
           args = list(mu0 = input$mu0, mu1 = input$mu1_means1s, sd = input$sd_1s, m = input$m,
-                       method = input$method, alpha = input$alpha, power = input$power,
+                       method = input$method, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
                        alternative = input$alternative),
           effect = list(param = "mu1", values = curve_range_around(input$mu0, 3 * input$sd_1s),
                         label = "mu1 (expected mean)"),
@@ -328,11 +324,11 @@ mod_multiplicity_server <- function(id) {
         )
       } else if (input$design == "means_2s") {
         req(input$mu1_means2s, input$mu2_means2s, input$sd_2s, input$m, input$method,
-            input$alpha, input$power, input$alternative)
+            pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_multiplicity_means_2s,
           args = list(mu1 = input$mu1_means2s, mu2 = input$mu2_means2s, sd = input$sd_2s, m = input$m,
-                       method = input$method, alpha = input$alpha, power = input$power,
+                       method = input$method, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
                        alternative = input$alternative),
           effect = list(param = "mu2", values = curve_range_around(input$mu1_means2s, 3 * input$sd_2s),
                         label = "mu2 (group 2 mean)"),
@@ -340,22 +336,22 @@ mod_multiplicity_server <- function(id) {
         )
       } else if (input$design == "fdr_means_2s") {
         dv <- effect_d_value(input, "d_fdr")
-        req(dv, input$pi1_fdr, input$fdr_level, input$m, input$power)
+        req(dv, pct_value(input, "pi1_fdr"), pct_value(input, "fdr_level"), input$m, pct_value(input, "power"))
         list(
           calc_fn = calc_multiplicity_fdr_means,
-          args = list(d = dv, m = input$m, pi1 = input$pi1_fdr,
-                       fdr_level = input$fdr_level, power = input$power),
+          args = list(d = dv, m = input$m, pi1 = pct_value(input, "pi1_fdr"),
+                       fdr_level = pct_value(input, "fdr_level"), power = pct_value(input, "power")),
           effect = list(param = "d", values = curve_range_multiplicative(dv), label = "Cohen's d"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "fdr_microarray") {
-        req(input$delta_fdrma, input$sigma_fdrma, input$pi0_fdrma, input$fdr_level_fdrma,
-            input$max_n_fdrma, input$side_fdrma, input$power_fdrma)
+        req(input$delta_fdrma, input$sigma_fdrma, pct_value(input, "pi0_fdrma"), pct_value(input, "fdr_level_fdrma"),
+            input$max_n_fdrma, input$side_fdrma, pct_value(input, "power_fdrma"))
         list(
           calc_fn = calc_fdr_microarray_two_sample,
           args = list(delta = input$delta_fdrma, sigma = input$sigma_fdrma,
-                       fdr_level = input$fdr_level_fdrma, power = input$power_fdrma,
-                       pi0 = input$pi0_fdrma, max_n = as.integer(input$max_n_fdrma),
+                       fdr_level = pct_value(input, "fdr_level_fdrma"), power = pct_value(input, "power_fdrma"),
+                       pi0 = pct_value(input, "pi0_fdrma"), max_n = as.integer(input$max_n_fdrma),
                        side = input$side_fdrma),
           effect = list(param = "delta", values = curve_range_multiplicative(abs(input$delta_fdrma)),
                         label = "delta (difference in mean expression)"),
@@ -363,11 +359,11 @@ mod_multiplicity_server <- function(id) {
         )
       } else if (input$design == "dunnett") {
         dv <- effect_d_value(input, "d_dunnett")
-        req(dv, input$k_dunnett, input$alpha, input$power)
+        req(dv, input$k_dunnett, pct_value(input, "alpha"), pct_value(input, "power"))
         list(
           calc_fn = calc_multiplicity_dunnett,
           args = list(d = dv, k = as.integer(input$k_dunnett),
-                       alpha = input$alpha, power = input$power),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "d", values = curve_range_multiplicative(dv, n = 8),
                         label = "Cohen's d"),
           power = list(param = "power", values = curve_range_power(n = 8)),

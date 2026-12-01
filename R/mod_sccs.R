@@ -28,7 +28,7 @@ mod_sccs_ui <- function(id) {
                                "Yes -- age groups with different baseline rates" = "yes")),
       conditionalPanel(
         condition = age_is("no"),
-        numericInput(ns("p_flat"), "Proportion of cases exposed (p)", value = 1, min = 0.001, max = 1, step = 0.01)
+        pct_input(ns("p_flat"), "Proportion of cases exposed (p)", 1, min = 0.001, max = 1, step = 0.01)
       ),
       conditionalPanel(
         condition = age_is("yes"),
@@ -38,8 +38,8 @@ mod_sccs_ui <- function(id) {
         textInput(ns("eage_vec"), "Age-group relative incidences (eage)", value = "1.2, 1.6, 2.0"),
         textInput(ns("agegrp_vec"), "Age-group cut points (agegrp)", value = "457, 548, 639")
       ),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
       after_result = NULL
       )
     ),
@@ -73,25 +73,25 @@ mod_sccs_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
       req(input$eexpo, input$risk, input$astart, input$aend, input$age_effects,
-          input$alpha, input$power)
+          pct_value(input, "alpha"), pct_value(input, "power"))
 
       tryCatch({
         if (input$age_effects == "no") {
-          req(input$p_flat)
+          req(pct_value(input, "p_flat"))
           value <- calc_sccs_samplesize(
             eexpo = input$eexpo, risk = input$risk, astart = input$astart, aend = input$aend,
-            p = input$p_flat, alpha = input$alpha, power = input$power
+            p = pct_value(input, "p_flat"), alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         } else {
           req(input$p_vec, input$eage_vec, input$agegrp_vec)
           value <- calc_sccs_samplesize(
             eexpo = input$eexpo, risk = input$risk, astart = input$astart, aend = input$aend,
-            p = .parse_numeric_vec(input$p_vec), alpha = input$alpha, power = input$power,
+            p = .parse_numeric_vec(input$p_vec), alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             eage = .parse_numeric_vec(input$eage_vec), agegrp = .parse_numeric_vec(input$agegrp_vec)
           )
         }
         list(ok = TRUE, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -112,23 +112,23 @@ mod_sccs_server <- function(id) {
     # branch's p/eage/agegrp are vectors and are left for a later batch.
     render_power_curves(output, function() {
       req(input$eexpo, input$risk, input$astart, input$aend, input$age_effects,
-          input$alpha, input$power)
+          pct_value(input, "alpha"), pct_value(input, "power"))
       if (input$age_effects == "yes") {
         req(input$p_vec, input$eage_vec, input$agegrp_vec)
         return(list(
           calc_fn = calc_sccs_samplesize,
           args = list(eexpo = input$eexpo, risk = input$risk, astart = input$astart, aend = input$aend,
-                       p = .parse_numeric_vec(input$p_vec), alpha = input$alpha, power = input$power,
+                       p = .parse_numeric_vec(input$p_vec), alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
                        eage = .parse_numeric_vec(input$eage_vec), agegrp = .parse_numeric_vec(input$agegrp_vec)),
           effect = list(param = "eexpo", values = curve_range_ratio(), label = "Design relative incidence (eexpo)"),
           power = list(param = "power", values = curve_range_power())
         ))
       }
-      req(input$p_flat)
+      req(pct_value(input, "p_flat"))
       list(
         calc_fn = calc_sccs_samplesize,
         args = list(eexpo = input$eexpo, risk = input$risk, astart = input$astart,
-                     aend = input$aend, p = input$p_flat, alpha = input$alpha, power = input$power),
+                     aend = input$aend, p = pct_value(input, "p_flat"), alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
         effect = list(param = "eexpo", values = curve_range_ratio(), label = "Design relative incidence (eexpo)"),
         power = list(param = "power", values = curve_range_power())
       )

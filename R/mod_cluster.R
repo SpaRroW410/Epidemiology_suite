@@ -226,7 +226,7 @@ mod_cluster_server <- function(id) {
             req(input$icc, input$cluster_size)
             calc_cluster_deff(n_base = input$n_base, icc = input$icc, cluster_size = input$cluster_size)
           }),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "deff_calc") {
         tryCatch({
@@ -240,7 +240,7 @@ mod_cluster_server <- function(id) {
                       else { req(pct_value(input, "dc_p")); calc_cluster_deff_variance(cluster_size = input$dc_m, var_means = input$dc_vmeans, p = pct_value(input, "dc_p"), n_base = nb) } },
             design = { req(input$dc_vdesign, input$dc_vsrs)
                        calc_cluster_deff_variance(var_design = input$dc_vdesign, var_srs = input$dc_vsrs, n_base = nb) }))
-        }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+        }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
       } else if (input$design == "deff_variable") {
         req(input$n_base_var, input$icc_var, input$cluster_size_var, input$cv_var)
         tryCatch(
@@ -248,7 +248,7 @@ mod_cluster_server <- function(id) {
             n_base = input$n_base_var, icc = input$icc_var,
             cluster_size = input$cluster_size_var, cv = input$cv_var
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "survey") {
         req(input$b_survey, pct_value(input, "p_survey"), pct_value(input, "epsilon_survey"), input$error_survey,
@@ -264,7 +264,7 @@ mod_cluster_server <- function(id) {
             rho = input$rho_survey, N_psu = N_psu, conf_level = conf_choice_value(input, "conf_level_survey"),
             nonresponse = .nonresponse_pct(input, "nonresponse_survey")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$cost_psu_pps, input$cost_element_pps, input$delta_pps,
@@ -277,7 +277,7 @@ mod_cluster_server <- function(id) {
             total_budget = if (input$mode_pps == "budget") input$total_budget_pps else NULL,
             target_cv = if (input$mode_pps == "precision") input$target_cv_pps else NULL
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })

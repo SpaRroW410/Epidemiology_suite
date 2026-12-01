@@ -120,7 +120,7 @@ mod_survey_selection_server <- function(id) {
             calc_survey_epi_clusters(u$sizes, input$n_clusters, input$per_cluster, input$seed, u$labels)
           })
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

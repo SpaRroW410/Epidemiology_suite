@@ -18,8 +18,8 @@ mod_manova_ui <- function(id) {
       numericInput(ns("p"), "Number of response variables (p)", value = 3, min = 1, step = 1),
       numericInput(ns("d2"), "Squared Mahalanobis distance (D-squared)",
                    value = 0.25, min = 0.0001, step = 0.01),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
       after_result = NULL
       )
     ),
@@ -46,12 +46,12 @@ mod_manova_ui <- function(id) {
 mod_manova_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$p, input$d2, input$alpha, input$power)
+      req(input$p, input$d2, pct_value(input, "alpha"), pct_value(input, "power"))
       tryCatch(
         list(ok = TRUE, value = calc_manova_hotelling(
-          p = input$p, d2 = input$d2, alpha = input$alpha, power = input$power
+          p = input$p, d2 = input$d2, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 
@@ -72,10 +72,10 @@ mod_manova_server <- function(id) {
     render_export_handlers(output, result, function() manova_content$hotelling, card = TRUE)
 
     render_power_curves(output, function() {
-      req(input$p, input$d2, input$alpha, input$power)
+      req(input$p, input$d2, pct_value(input, "alpha"), pct_value(input, "power"))
       list(
         calc_fn = calc_manova_hotelling,
-        args = list(p = input$p, d2 = input$d2, alpha = input$alpha, power = input$power),
+        args = list(p = input$p, d2 = input$d2, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
         effect = list(param = "d2", values = curve_range_multiplicative(input$d2), label = "D-squared (Mahalanobis distance)"),
         power = list(param = "power", values = curve_range_power())
       )

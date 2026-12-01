@@ -177,7 +177,7 @@ mod_proportion_server <- function(id) {
             conf_level = conf(), N = N, error = precision_error(),
             nonresponse = .nonresponse_pct(input, "nonresponse_precision")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "single") {
         req(pv("p0"), pv("p1_single"), pv("alpha"), pv("power"), input$alternative)
@@ -187,7 +187,7 @@ mod_proportion_server <- function(id) {
             alpha = pv("alpha"), power = pv("power"),
             alternative = input$alternative
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "two_sample") {
         req(pv("p2_two"), pv("alpha"), pv("power"), input$alternative)
@@ -197,7 +197,7 @@ mod_proportion_server <- function(id) {
             alpha = pv("alpha"), power = pv("power"),
             alternative = input$alternative
           ), prop_given_args(input, "two", "p1_two", percent = TRUE)))),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$tau_posthoc, pv("p1_posthoc"), pv("p2_posthoc"), pv("alpha"), pv("power"))
@@ -206,7 +206,7 @@ mod_proportion_server <- function(id) {
             tau = input$tau_posthoc, p1 = pv("p1_posthoc"), p2 = pv("p2_posthoc"),
             alpha = pv("alpha"), power = pv("power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -305,7 +305,7 @@ mod_proportion_server <- function(id) {
                       label = "p (expected proportion)",
                       title = "Required n vs. expected proportion"),
           power = list(param = "d", values = curve_range_multiplicative(precision_value(), 0.25, 2),
-                      label = if (rel) "Relative margin of error (fraction of p)" else "d (desired margin of error)",
+                      label = if (rel) "Relative margin of error" else "d (desired margin of error)",
                       title = if (rel) "Required n vs. relative precision" else "Required n vs. precision (margin of error d)")
         )
       } else {

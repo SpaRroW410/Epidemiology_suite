@@ -5,7 +5,7 @@
 
 precision_type_input <- function(id, label = "Precision expressed as", selected = "absolute",
                                  absolute = "Absolute (+/- d on the scale of the estimate)",
-                                 relative = "Relative (+/- a fraction of the estimate)") {
+                                 relative = "Relative (+/- a percentage of the estimate)") {
   choices <- c("absolute", "relative")
   names(choices) <- c(absolute, relative)
   radioButtons(id, tagList(label, info_tip("absolute_relative")), choices = choices, selected = selected)

@@ -55,7 +55,7 @@ mod_pilot_server <- function(id) {
       req(input$n, conf_choice_value(input, "conf_level"))
       tryCatch(
         list(ok = TRUE, value = calc_pilot_sd_precision(n = input$n, conf_level = conf_choice_value(input, "conf_level"))),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 

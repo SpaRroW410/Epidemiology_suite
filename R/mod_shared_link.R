@@ -113,6 +113,8 @@ es_links_server <- function(input, session) {
       for (n in names(spec$prefill)) {
         v <- input[[spec$prefill[[n]]]]
         if (is.null(v) || length(v) != 1 || (!is.character(v) && is.na(v))) next
+        # a percent field on one side and a fraction on the other (30% -> 0.3): docs/ui_teal_plan.md, phase 6
+        if (is.numeric(v)) v <- v * .pct_factor(module, spec$prefill[[n]], effect_size_meta$id, n)
         id <- paste0(effect_size_meta$id, "-", n)
         if (is.character(v)) updateTextInput(root, id, value = v) else updateNumericInput(root, id, value = v)
       }
@@ -153,7 +155,7 @@ es_link_back_server <- function(input, session, result) {
     val <- .es_link_value(lk$spec, result()); req(val)
     module <- lk$spec$module
     for (n in names(lk$spec$set_calc)) updateRadioButtons(root, paste0(module, "-", n), selected = lk$spec$set_calc[[n]])
-    updateNumericInput(root, paste0(module, "-", lk$spec$input), value = val)
+    updateNumericInput(root, paste0(module, "-", lk$spec$input), value = val * .pct_factor(effect_size_meta$id, "", module, lk$spec$input))
     link(NULL)
     jump_to_module(root, lk$title)
   })

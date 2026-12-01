@@ -274,7 +274,7 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
   dom <- shiny::getDefaultReactiveDomain()
   module_id <- if (is.null(dom)) NULL else sub("-$", "", dom$ns(""))
   axis_scale <- function(spec, axis) {
-    kind <- .percent_kind(module_id, axis$param, spec$args$error)
+    kind <- .percent_kind(module_id, axis$param, spec$args)
     label <- if (!is.null(axis$label)) axis$label else axis$param
     if (is.null(kind)) return(list(f = 1, label = label))
     list(f = 100, label = paste0(label, if (kind == "points") " (percentage points)" else " (%)"))

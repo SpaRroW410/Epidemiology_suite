@@ -166,7 +166,7 @@ mod_agreement_server <- function(id) {
             props = props, conf_width = input$conf_width_kappa,
             conf_level = conf_choice_value(input, "conf_level_kappa")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "icc") {
         req(input$rho, input$k_icc, input$conf_width_icc, conf_choice_value(input, "conf_level_icc"))
@@ -175,7 +175,7 @@ mod_agreement_server <- function(id) {
             rho = input$rho, k = input$k_icc,
             conf_width = input$conf_width_icc, conf_level = conf_choice_value(input, "conf_level_icc")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "cronbach") {
         req(input$k_cronbach, input$calpha, input$conf_width_cronbach, conf_choice_value(input, "conf_level_cronbach"))
@@ -184,7 +184,7 @@ mod_agreement_server <- function(id) {
             k = input$k_cronbach, calpha = input$calpha,
             conf_width = input$conf_width_cronbach, conf_level = conf_choice_value(input, "conf_level_cronbach")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "bland_altman") {
         req(input$conf_width_ba, conf_choice_value(input, "conf_level_ba"))
@@ -192,7 +192,7 @@ mod_agreement_server <- function(id) {
           list(ok = TRUE, value = calc_agreement_bland_altman(
             conf_width = input$conf_width_ba, conf_level = conf_choice_value(input, "conf_level_ba")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$rho_c, input$rho_ccc, input$u_ccc, input$conf_width_ccc, conf_choice_value(input, "conf_level_ccc"))
@@ -201,7 +201,7 @@ mod_agreement_server <- function(id) {
             rho_c = input$rho_c, rho = input$rho_ccc, u = input$u_ccc,
             conf_width = input$conf_width_ccc, conf_level = conf_choice_value(input, "conf_level_ccc")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })

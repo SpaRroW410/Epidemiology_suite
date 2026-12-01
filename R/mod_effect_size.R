@@ -43,6 +43,8 @@ mod_effect_size_ui <- function(id) {
   is_ <- function(input, ...) paste(sprintf("input['%s'] == '%s'", ns(input), c(...)), collapse = " || ")
   design_is <- function(...) is_("design", ...)
   num <- function(id, label, value, ...) numericInput(ns(id), label, value = value, ...)
+  # proportions and probabilities, in percent (docs/ui_teal_plan.md, phase 6)
+  pnum <- function(id, label, value, ...) pct_input(ns(id), label, value, ...)
 
   tabsetPanel(
     tabPanel(
@@ -111,7 +113,7 @@ mod_effect_size_ui <- function(id) {
       # ---- proportions
       conditionalPanel(
         condition = design_is("proportions"),
-        num("p0", tagList("Proportion in the reference group (p0)", info_tip("p0_controls")), 0.05, min = 0.0001, max = 0.9999, step = 0.01),
+        pnum("p0", tagList("Proportion in the reference group (p0)", info_tip("p0_controls")), 0.05, min = 0.0001, max = 0.9999, step = 0.01),
         p(class = "text-muted small mb-1", "Cohort or trial: the unexposed or control group. Case-control: the controls exposed."),
         div(class = "alert alert-info py-1 small", "Fill in ONE of the following; the others are calculated."),
         radioButtons(ns("prop_given"), NULL,
@@ -119,9 +121,9 @@ mod_effect_size_ui <- function(id) {
                                         tagList("Risk (prevalence) ratio", info_tip("risk_ratio")), tagList("Risk difference", info_tip("risk_difference"))),
                      choiceValues = c("OR", "p1", "RR", "RD")),
         conditionalPanel(condition = is_("prop_given", "OR"), num("prop_OR", "Odds ratio", 2, min = 0.0001, step = 0.1)),
-        conditionalPanel(condition = is_("prop_given", "p1"), num("prop_p1", "p1", 0.0952, min = 0.0001, max = 0.9999, step = 0.01)),
+        conditionalPanel(condition = is_("prop_given", "p1"), pnum("prop_p1", "p1", 0.0952, min = 0.0001, max = 0.9999, step = 0.01)),
         conditionalPanel(condition = is_("prop_given", "RR"), num("prop_RR", "Risk ratio", 1.9, min = 0.0001, step = 0.1)),
-        conditionalPanel(condition = is_("prop_given", "RD"), num("prop_RD", "Risk difference (p1 - p0)", 0.045, step = 0.005))
+        conditionalPanel(condition = is_("prop_given", "RD"), pnum("prop_RD", "Risk difference (p1 - p0)", 0.045, min = -1, max = 1, step = 0.005, points = TRUE))
       ),
       # ---- chi-square
       conditionalPanel(
@@ -133,8 +135,8 @@ mod_effect_size_ui <- function(id) {
         conditionalPanel(condition = is_("w_from", "chisq"),
           fluidRow(column(6, num("w_chisq", "Chi-square statistic", 8.5, min = 0)), column(6, num("w_n", "Total N", 120, min = 1)))),
         conditionalPanel(condition = is_("w_from", "probs"),
-          textInput(ns("w_p0"), "Proportions under the null (sum to 1)", "0.25, 0.25, 0.25, 0.25"),
-          textInput(ns("w_p1"), "Proportions under the alternative (sum to 1)", "0.40, 0.20, 0.20, 0.20"))
+          textInput(ns("w_p0"), tagList("Proportions under the null", " ", .pct_unit(), " (sum to 100)"), "25, 25, 25, 25"),
+          textInput(ns("w_p1"), tagList("Proportions under the alternative", " ", .pct_unit(), " (sum to 100)"), "40, 20, 20, 20"))
       ),
       # ---- hazard ratio
       conditionalPanel(
@@ -145,9 +147,9 @@ mod_effect_size_ui <- function(id) {
         conditionalPanel(condition = is_("hr_from", "median"),
           fluidRow(column(6, num("hr_me", "Median, experimental arm", 18, min = 0)), column(6, num("hr_mc", "Median, control arm", 12, min = 0)))),
         conditionalPanel(condition = is_("hr_from", "surv"),
-          fluidRow(column(6, num("hr_se", "Survival, experimental", 0.6293, min = 0.0001, max = 0.9999, step = 0.01)), column(6, num("hr_sc", "Survival, control", 0.511, min = 0.0001, max = 0.9999, step = 0.01)))),
+          fluidRow(column(6, pnum("hr_se", "Survival, experimental", 0.6293, min = 0.0001, max = 0.9999, step = 0.01)), column(6, pnum("hr_sc", "Survival, control", 0.511, min = 0.0001, max = 0.9999, step = 0.01)))),
         conditionalPanel(condition = is_("hr_from", "p"),
-          fluidRow(column(6, num("hr_pe", "Event probability, experimental", 0.3707, min = 0.0001, max = 0.9999, step = 0.01)), column(6, num("hr_pc", "Event probability, control", 0.489, min = 0.0001, max = 0.9999, step = 0.01))))
+          fluidRow(column(6, pnum("hr_pe", "Event probability, experimental", 0.3707, min = 0.0001, max = 0.9999, step = 0.01)), column(6, pnum("hr_pc", "Event probability, control", 0.489, min = 0.0001, max = 0.9999, step = 0.01))))
       ),
       # ---- conversions
       conditionalPanel(
@@ -243,24 +245,24 @@ mod_effect_size_server <- function(id) {
               d = calc_es_f(d = input$f_d))
           },
           proportions = {
-            req(input$p0, input$prop_given)
+            req(pct_value(input, "p0"), input$prop_given)
             switch(input$prop_given,
-              OR = calc_es_proportions(input$p0, OR = input$prop_OR), p1 = calc_es_proportions(input$p0, p1 = input$prop_p1),
-              RR = calc_es_proportions(input$p0, RR = input$prop_RR), RD = calc_es_proportions(input$p0, RD = input$prop_RD))
+              OR = calc_es_proportions(pct_value(input, "p0"), OR = input$prop_OR), p1 = calc_es_proportions(pct_value(input, "p0"), p1 = pct_value(input, "prop_p1")),
+              RR = calc_es_proportions(pct_value(input, "p0"), RR = input$prop_RR), RD = calc_es_proportions(pct_value(input, "p0"), RD = pct_value(input, "prop_RD")))
           },
           chisq_w = {
             req(input$w_from)
             switch(input$w_from,
               table = calc_es_chisq_w(table = .es_parse_table(input$w_table)),
               chisq = calc_es_chisq_w(chisq = input$w_chisq, n = input$w_n),
-              probs = calc_es_chisq_w(p0 = .es_parse_numbers(input$w_p0, "null proportions"), p1 = .es_parse_numbers(input$w_p1, "alternative proportions")))
+              probs = calc_es_chisq_w(p0 = .es_pct_list(input$w_p0, "null proportions"), p1 = .es_pct_list(input$w_p1, "alternative proportions")))
           },
           hazard_ratio = {
             req(input$hr_from)
             switch(input$hr_from,
               median = calc_es_hazard_ratio(median_e = input$hr_me, median_c = input$hr_mc),
-              surv = calc_es_hazard_ratio(surv_e = input$hr_se, surv_c = input$hr_sc),
-              p = calc_es_hazard_ratio(pe = input$hr_pe, pc = input$hr_pc))
+              surv = calc_es_hazard_ratio(surv_e = pct_value(input, "hr_se"), surv_c = pct_value(input, "hr_sc")),
+              p = calc_es_hazard_ratio(pe = pct_value(input, "hr_pe"), pc = pct_value(input, "hr_pc")))
           },
           correlation = {
             req(input$cv_from)
@@ -279,7 +281,7 @@ mod_effect_size_server <- function(id) {
             calc_matched_pairs_phi(input$mp_both, input$mp_case, input$mp_control, input$mp_neither)
           })
         list(ok = TRUE, design = d, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -360,4 +362,14 @@ mod_effect_size_server <- function(id) {
       .es_line("Odds ratio of exposure", .es_f3(v$OR), "odds_ratio"),
       .es_line("Matched-pairs odds ratio (b / c)", if (is.finite(v$OR_matched)) .es_f3(v$OR_matched) else "not finite (no control-only pairs)"))
   )
+}
+
+# A typed list of percentages ("25, 25, 25, 25") as fractions. A list that sums to 1 was typed as fractions: ask for percentages
+# instead of guessing (docs/ui_teal_plan.md, phase 6).
+.es_pct_list <- function(x, what) {
+  v <- .es_parse_numbers(x, what)
+  if (length(v) && all(v >= 0) && abs(sum(v) - 1) < 1e-6)
+    validate(need(FALSE, sprintf("The %s are in percent and should sum to 100; these sum to 1. Enter them as percentages, for example %s.",
+                                 what, paste(format(100 * v, trim = TRUE), collapse = ", "))))
+  v / 100
 }

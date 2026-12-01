@@ -19,7 +19,7 @@
 #' @noRd
 pct_input <- function(id, label, value, min = 0, max = 1, step = 0.01, hint = NULL, tip = NULL, points = FALSE) {
   r <- function(x) if (is.null(x) || is.na(x)) x else round(100 * x, 10)
-  div(class = "pct-input",
+  div(class = "pct-input", `data-pct-for` = id,
     numericInput(id, label_hint(tagList(label, " ", .pct_unit(points)), hint, tip),
                  value = r(value), min = r(min), max = r(max), step = r(step)),
     div(class = "pct-guard small py-1 px-2 mb-2", id = paste0(id, "_guard"), role = "alert", style = "display: none;",
@@ -81,6 +81,28 @@ margin_choice_value <- function(input, id, other_id) {
 # Format a fraction as a percentage for the screen, the Studies entry and the protocol paragraph (the CSV and JSON keep the fraction).
 .pct_fmt <- function(x, digits = 4) paste0(format(signif(100 * x, digits), trim = TRUE, scientific = FALSE), "%")
 
+# The percent fields of a calculator's page (ids inside the module, e.g. "pE"), read once from the rendered page. Used where a
+# number moves between two calculators (mod_shared_link.R): a percent field and a fraction field differ by a factor of 100.
+.pct_fields_cache <- new.env(parent = emptyenv())
+.pct_fields <- function(module_id) {
+  if (is.null(module_id) || !nzchar(module_id)) return(character())
+  hit <- .pct_fields_cache[[module_id]]
+  if (!is.null(hit)) return(hit)
+  m <- Filter(function(x) identical(x$id, module_id), module_registry())
+  ids <- character()
+  if (length(m)) {
+    html <- as.character(htmltools::renderTags(m[[1]]$ui(module_id))$html)
+    hits <- regmatches(html, gregexpr('data-pct-for="[^"]+"', html))[[1]]
+    ids <- sub(paste0("^", module_id, "-"), "", sub('^data-pct-for="([^"]+)"$', "\\1", hits))
+  }
+  assign(module_id, ids, envir = .pct_fields_cache)
+  ids
+}
+# The factor that turns a value of field `from_id` of module `from` into the units of field `to_id` of module `to`.
+.pct_factor <- function(from, from_id, to, to_id) {
+  (if (to_id %in% .pct_fields(to)) 100 else 1) / (if (from_id %in% .pct_fields(from)) 100 else 1)
+}
+
 # Script and styles, added once to the page (run_app.R): the "Did you mean ...%?" guard and the segmented controls.
 pct_assets <- function() {
   tagList(
@@ -128,6 +150,8 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
 #   pct     proportions, probabilities, alpha, power, confidence levels, non-response: "30%"
 #   points  differences and margins of proportions: "5 percentage points"
 #   switch  margins that are absolute (percentage points) or relative (percent of the estimate) as the calculation's `error` says
+#   when    arguments in percent for one setting only: list(arg = list(kind, field, value)), e.g. TSA's effect `mc` is a risk
+#           difference (percentage points) when outcome = "RD" and a ratio or a mean difference otherwise
 .percent_input_specs <- list(
   proportion = list(pct = c("p", "conf_level", "nonresponse", "p0", "p1", "p2", "alpha", "power"), switch = "d"),
   means = list(pct = c("alpha", "power", "conf_level", "nonresponse", "fi")),
@@ -143,18 +167,71 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   diagnostic = list(pct = c("alpha", "power", "conf_level", "nonresponse", "p1", "p2", "prevalence", "sens", "sens0", "sens1",
                             "spec", "spec0", "spec1"),
                     points = c("prec_ppv", "prec_npv"), switch = c("prec_sens", "prec_spec")),
-  agreement = list(pct = c("conf_level", "props"))
+  agreement = list(pct = c("conf_level", "props")),
+  crt = list(pct = c("alpha", "power", "p1", "p2")),
+  simon = list(pct = c("alpha", "beta", "pa", "pu")),
+  tost = list(pct = c("alpha", "power", "p_new", "p_standard", "cv", "cv_ref"), points = "margin"),
+  noninferiority = list(pct = c("alpha", "power", "p_new", "p_standard", "p1", "pt", "pc", "d"), points = "margin"),
+  crossover = list(pct = c("alpha", "power")),
+  group_sequential = list(pct = c("alpha", "power", "pC", "pE", "target_power")),
+  glmm = list(pct = c("alpha", "power", "baseline_prob")),
+  tsa = list(pct = c("alpha", "power", "pC", "p1"), when = list(mc = list(kind = "points", field = "outcome", value = "RD"))),
+  stepped_wedge = list(pct = c("alpha", "power", "p0", "p1")),
+  patient_units = list(pct = c("alpha", "power", "p1", "p2")),
+  multiplicity = list(pct = c("alpha", "power", "fdr_level", "p0", "p1", "p2", "pi0", "pi1")),
+  exact_tests = list(pct = c("alpha", "power", "p0", "p1", "p2", "p_pos")),
+  bayesian = list(pct = c("alpha", "power", "p1", "p2")),
+  case_control = list(pct = c("alpha", "power", "p0", "p1", "pD", "pE")),
+  cohort = list(pct = c("alpha", "power", "p0")),
+  sccs = list(pct = c("alpha", "power", "p")),
+  mendelian = list(pct = c("alpha", "power")),
+  its = list(pct = c("alpha", "power")),
+  did = list(pct = c("alpha", "power")),
+  logrank = list(pct = c("alpha", "power", "allocation1", "mc", "p", "pC", "pE", "psi", "gVec", "pVec")),
+  competing_risks = list(pct = c("alpha", "power", "a1", "attrition")),
+  rmst = list(pct = c("alpha", "power", "allocation1")),
+  correlation = list(pct = c("alpha", "power")),
+  chisq = list(pct = c("alpha", "power", "p10", "p01", "p0", "p1", "probs", "a", "b", "pi")),
+  regression = list(pct = c("alpha", "power")),
+  anova_general = list(pct = c("alpha", "power")),
+  logistic = list(pct = c("alpha", "power", "p1", "p2", "prop_x1", "fraction", "p")),
+  rm_anova = list(pct = c("alpha", "power")),
+  nonparametric = list(pct = c("alpha", "power")),
+  manova = list(pct = c("alpha", "power")),
+  longitudinal = list(pct = c("alpha", "power", "allocation1")),
+  multilevel = list(pct = c("alpha", "power")),
+  meta_power = list(pct = c("alpha", "power", "i2")),
+  roc = list(pct = c("alpha", "power")),
+  prediction = list(pct = c("prevalence", "sensitivity", "specificity", "threshold")),
+  efa_cfa = list(pct = c("alpha", "power")),
+  epidemic_model = list(pct = c("efficacy", "coverage", "final_attack", "immune_share")),
+  effect_size = list(pct = c("p0", "p1", "surv_e", "surv_c", "pe", "pc"), points = "RD"),
+  attrition = list(pct = c("losses", "dropout", "dropin")),
+  # the Analyze tools: the confidence level
+  analyze_2x2 = list(pct = "conf_level"),
+  analyze_ci = list(pct = "conf_level"),
+  analyze_compare = list(pct = "conf_level"),
+  analyze_dx = list(pct = "conf_level"),
+  analyze_mh = list(pct = "conf_level"),
+  analyze_outbreak = list(pct = "conf_level"),
+  analyze_rates = list(pct = "conf_level"),
+  analyze_std = list(pct = "conf_level"),
+  analyze_tests = list(pct = "conf_level"),
+  analyze_vaccine = list(pct = "conf_level"),
+  analyze_meta = list(pct = c("conf_level", "ci_level"))
 )
 .pct_units_note <- "Proportions, margins, confidence levels, non-response, alpha and power are given here as fractions (0.05 = 5%)."
 
-# How one argument of a calculator is shown: "pct", "points" or NULL (not a percent input). `error` is the calculation's
-# absolute/relative switch, for the "switch" arguments.
-.percent_kind <- function(module_id, arg, error = NULL) {
+# How one argument of a calculator is shown: "pct", "points" or NULL (not a percent input). `inputs` are the calculation's other
+# inputs (its absolute/relative `error` for the "switch" arguments, the setting named by a "when" entry).
+.percent_kind <- function(module_id, arg, inputs = NULL) {
   sp <- .percent_input_specs[[if (is.null(module_id)) "" else module_id]]
   if (is.null(sp) || is.null(arg)) return(NULL)
   if (arg %in% sp$pct) return("pct")
   if (arg %in% sp$points) return("points")
-  if (arg %in% sp$switch) return(if (identical(error, "relative")) "pct" else "points")
+  if (arg %in% sp$switch) return(if (identical(inputs$error, "relative")) "pct" else "points")
+  w <- sp$when[[arg]]
+  if (!is.null(w) && identical(as.character(inputs[[w$field]]), w$value)) return(w$kind)
   NULL
 }
 
@@ -167,10 +244,14 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   if (!is.list(inputs)) return(list())
   out <- list()
   for (a in names(inputs)) {
-    kind <- .percent_kind(module_id, a, inputs$error)
+    kind <- .percent_kind(module_id, a, inputs)
     x <- inputs[[a]]
     if (is.null(kind) || !is.numeric(x) || !length(x) || anyNA(x)) next
     out[[a]] <- paste(vapply(x, if (kind == "points") .pct_points_fmt else .pct_fmt, ""), collapse = ", ")
   }
   out
 }
+
+# A calc_*() error shown on a page whose proportions are typed in percent: "must sum to 1" also says "(100%)". Only that phrase is
+# touched (proportions are the only inputs that sum to 1); the calc_*() messages themselves are unchanged.
+.ui_message <- function(msg) gsub("sum to 1(?![0-9]|\\.[0-9])", "sum to 1 (100%)", msg, perl = TRUE)

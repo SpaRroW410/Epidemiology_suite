@@ -37,14 +37,14 @@ mod_crt_ui <- function(id) {
         numericInput(ns("sd1"), "Within-cluster SD, control arm", value = 3, min = 0.0001, step = 0.1),
         numericInput(ns("sd2"), "Within-cluster SD, intervention arm", value = 3, min = 0.0001, step = 0.1)),
       conditionalPanel(condition = is("outcome", "binary"),
-        numericInput(ns("p1"), "Proportion with the outcome, control arm", value = 0.3, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p2"), "Proportion with the outcome, intervention arm", value = 0.2, min = 0.001, max = 0.999, step = 0.01)),
+        pct_input(ns("p1"), "Proportion with the outcome, control arm", 0.3, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p2"), "Proportion with the outcome, intervention arm", 0.2, min = 0.001, max = 0.999, step = 0.01)),
       conditionalPanel(condition = is("outcome", "rate"),
         numericInput(ns("r1"), "Rate, control arm (events per person-time unit)", value = 0.01, min = 0.000001, step = 0.001),
         numericInput(ns("r2"), "Rate, intervention arm", value = 0.005, min = 0.000001, step = 0.001),
         numericInput(ns("person_time"), "Person-time per cluster (same unit as the rates)", value = 1000, min = 0.001, step = 100)),
-      numericInput(ns("alpha"), "Significance level (two-sided)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05),
+      pct_input(ns("alpha"), "Significance level (two-sided)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Power", 0.8, min = 0.5, max = 0.999, step = 0.05),
       conditionalPanel(condition = sprintf("input['%s'] != 'rate' && %s", ns("outcome"), is("measure", "icc")),
         checkboxInput(ns("add_one"), "Add one cluster per arm when there are few clusters (under 30 per arm)", value = TRUE)),
       after_result = NULL
@@ -73,9 +73,9 @@ mod_crt_ui <- function(id) {
 mod_crt_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$outcome, input$alpha, input$power)
+      req(input$outcome, pct_value(input, "alpha"), pct_value(input, "power"))
       measure <- if (input$outcome == "rate") "k" else { req(input$measure); input$measure }
-      a <- list(outcome = input$outcome, measure = measure, alpha = input$alpha, power = input$power)
+      a <- list(outcome = input$outcome, measure = measure, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"))
       if (input$outcome != "rate") a$cluster_size <- input$cluster_size
       if (measure == "icc") { a$icc <- input$icc; a$cv_size <- input$cv_size; a$add_one <- if (isTRUE(input$add_one)) NULL else FALSE }
       else a$k <- input$k
@@ -83,9 +83,9 @@ mod_crt_server <- function(id) {
         if (measure == "icc") { a$delta <- input$delta; a$sd <- input$sd }
         else { a$mu1 <- input$mu1; a$mu2 <- input$mu2; a$sd1 <- input$sd1; a$sd2 <- input$sd2 }
       }
-      if (input$outcome == "binary") { a$p1 <- input$p1; a$p2 <- input$p2 }
+      if (input$outcome == "binary") { a$p1 <- pct_value(input, "p1"); a$p2 <- pct_value(input, "p2") }
       if (input$outcome == "rate") { a$r1 <- input$r1; a$r2 <- input$r2; a$person_time <- input$person_time }
-      tryCatch(list(ok = TRUE, value = do.call(calc_crt, a)), error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      tryCatch(list(ok = TRUE, value = do.call(calc_crt, a)), error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

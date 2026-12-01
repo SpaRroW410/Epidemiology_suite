@@ -214,7 +214,7 @@ mod_means_ui <- function(id) {
                      value = 0.22, min = 0.0001, step = 0.01),
         p(class = "text-muted",
           "For each group: mu = expected mean, c = contrast coefficient (must",
-          "sum to 0 across groups), f = share of the total sample (must sum to 1)."),
+          "sum to 0 across groups), f = share of the total sample, in percent (must sum to 100)."),
         uiOutput(ns("contrast_ui"))
       ),
       conditionalPanel(
@@ -412,7 +412,7 @@ mod_means_server <- function(id) {
             conf_level = conf_choice_value(input, "conf_level_precision"), N = N,
             nonresponse = .nonresponse_pct(input, "nonresponse_precision")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         ))
       }
 
@@ -430,7 +430,7 @@ mod_means_server <- function(id) {
             group_means = group_means, sd = input$sd_anova,
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         ))
       }
 
@@ -450,7 +450,7 @@ mod_means_server <- function(id) {
             ci = as.numeric(unlist(c_vals)), fi = as.numeric(unlist(f_vals)),
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         ))
       }
 
@@ -461,7 +461,7 @@ mod_means_server <- function(id) {
             tau = input$tau_posthoc, sigma = input$sigma_posthoc,
             margin = input$margin_posthoc, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         ))
       }
 
@@ -475,7 +475,7 @@ mod_means_server <- function(id) {
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "two_sample") {
         tryCatch(
@@ -483,7 +483,7 @@ mod_means_server <- function(id) {
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )))),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "two_sample_unequal_n") {
         req(input$n1_unequal)
@@ -492,7 +492,7 @@ mod_means_server <- function(id) {
             n1 = input$n1_unequal, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )))),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "welch") {
         req(input$ratio_welch)
@@ -501,7 +501,7 @@ mod_means_server <- function(id) {
             ratio = input$ratio_welch, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )))),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$mean_diff)
@@ -511,7 +511,7 @@ mod_means_server <- function(id) {
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )))),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })

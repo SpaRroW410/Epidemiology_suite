@@ -34,10 +34,8 @@ mod_bayesian_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("assurance_or"),
-        numericInput(ns("p1"), "Anticipated response probability, group 1 (p1)",
-                     value = 0.3, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p2"), "Anticipated response probability, group 2 (p2)",
-                     value = 0.3, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p1"), "Anticipated response probability, group 1 (p1)", 0.3, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p2"), "Anticipated response probability, group 2 (p2)", 0.3, min = 0.001, max = 0.999, step = 0.01),
         radioButtons(
           ns("prior_type"), "Prior on the log odds ratio",
           choices = c("Normal (mean, SD)" = "normal", "Uniform (lower, upper)" = "uniform")
@@ -54,8 +52,8 @@ mod_bayesian_ui <- function(id) {
         ),
         numericInput(ns("delta_w"), "Minimally worthwhile log odds ratio (delta_w)", value = 0, step = 0.1),
         numericInput(ns("n_ratio"), with_tip("Allocation ratio n2/n1", "allocation_ratio"), value = 1, min = 0.01, step = 0.1),
-        numericInput(ns("alpha_or"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_or"), "Target assurance", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha_or"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_or"), "Target assurance", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("bfda"),
@@ -65,10 +63,8 @@ mod_bayesian_ui <- function(id) {
         advanced_options_ui(ns, id = "adv_bfda", title = "Simulation settings",
           numericInput(ns("nsim_bfda"), "Monte Carlo replicates per candidate n (nsim)",
                        value = 100, min = 50, max = 1000, step = 50)),
-        numericInput(ns("alpha_bfda"), "Significance level (alpha, for the classical warm-start n only)",
-                     value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_bfda"), "Target probability BF10 exceeds the threshold",
-                     value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("alpha_bfda"), "Significance level (alpha, for the classical warm-start n only)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_bfda"), "Target probability BF10 exceeds the threshold", 0.8, min = 0.5, max = 0.999, step = 0.01),
         monte_carlo_calculate_ui(ns, "may take up to 10-15 seconds. Set the inputs above, then click Calculate.")
       ),
       after_result = NULL
@@ -123,41 +119,41 @@ mod_bayesian_server <- function(id) {
 
       compute <- function() {
       if (input$design == "assurance_or") {
-        req(input$p1, input$p2, input$prior_type, input$delta_w, input$n_ratio,
-            input$alpha_or, input$power_or)
+        req(pct_value(input, "p1"), pct_value(input, "p2"), input$prior_type, input$delta_w, input$n_ratio,
+            pct_value(input, "alpha_or"), pct_value(input, "power_or"))
 
         if (input$prior_type == "normal") {
           req(input$prior_mean, input$prior_sd)
           tryCatch(
             list(ok = TRUE, design = "assurance_or", value = calc_bayesian_assurance_or(
-              p1 = input$p1, p2 = input$p2, prior_type = "normal",
+              p1 = pct_value(input, "p1"), p2 = pct_value(input, "p2"), prior_type = "normal",
               prior_mean = input$prior_mean, prior_sd = input$prior_sd,
               delta_w = input$delta_w, n_ratio = input$n_ratio,
-              alpha = input$alpha_or, power = input$power_or
+              alpha = pct_value(input, "alpha_or"), power = pct_value(input, "power_or")
             )),
-            error = function(e) list(ok = FALSE, message = conditionMessage(e))
+            error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
           )
         } else {
           req(input$prior_lower, input$prior_upper)
           tryCatch(
             list(ok = TRUE, design = "assurance_or", value = calc_bayesian_assurance_or(
-              p1 = input$p1, p2 = input$p2, prior_type = "uniform",
+              p1 = pct_value(input, "p1"), p2 = pct_value(input, "p2"), prior_type = "uniform",
               prior_lower = input$prior_lower, prior_upper = input$prior_upper,
               delta_w = input$delta_w, n_ratio = input$n_ratio,
-              alpha = input$alpha_or, power = input$power_or
+              alpha = pct_value(input, "alpha_or"), power = pct_value(input, "power_or")
             )),
-            error = function(e) list(ok = FALSE, message = conditionMessage(e))
+            error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
           )
         }
       } else {
         req(input$effect_size_bfda, input$bf_threshold, input$nsim_bfda,
-            input$alpha_bfda, input$power_bfda)
+            pct_value(input, "alpha_bfda"), pct_value(input, "power_bfda"))
         tryCatch(
           list(ok = TRUE, design = "bfda", value = bg$calc("calc_bfda_ttest",
             effect_size = input$effect_size_bfda, bf_threshold = input$bf_threshold,
-            alpha = input$alpha_bfda, power = input$power_bfda, nsim = input$nsim_bfda
+            alpha = pct_value(input, "alpha_bfda"), power = pct_value(input, "power_bfda"), nsim = input$nsim_bfda
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
       }
@@ -199,8 +195,8 @@ mod_bayesian_server <- function(id) {
     # ~5 ms, so it runs live.)
     render_power_curves(output, function() {
       if (input$design != "assurance_or") return(NULL)
-      req(input$p1, input$p2, input$prior_type, input$delta_w, input$n_ratio,
-          input$alpha_or, input$power_or)
+      req(pct_value(input, "p1"), pct_value(input, "p2"), input$prior_type, input$delta_w, input$n_ratio,
+          pct_value(input, "alpha_or"), pct_value(input, "power_or"))
       prior_args <- if (input$prior_type == "normal") {
         req(input$prior_mean, input$prior_sd)
         list(prior_type = "normal", prior_mean = input$prior_mean, prior_sd = input$prior_sd)
@@ -210,8 +206,8 @@ mod_bayesian_server <- function(id) {
       }
       list(
         calc_fn = calc_bayesian_assurance_or,
-        args = c(list(p1 = input$p1, p2 = input$p2, delta_w = input$delta_w, n_ratio = input$n_ratio,
-                       alpha = input$alpha_or, power = input$power_or), prior_args),
+        args = c(list(p1 = pct_value(input, "p1"), p2 = pct_value(input, "p2"), delta_w = input$delta_w, n_ratio = input$n_ratio,
+                       alpha = pct_value(input, "alpha_or"), power = pct_value(input, "power_or")), prior_args),
         effect = list(param = "p2", values = curve_range_proportion(), label = "p2 (group 2 response probability)"),
         power = list(param = "power", values = curve_range_power())
       )

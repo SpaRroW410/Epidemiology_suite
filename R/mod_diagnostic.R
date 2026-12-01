@@ -219,7 +219,7 @@ mod_diagnostic_server <- function(id) {
             conf_level = conf_choice_value(input, "conf_level"), error = dx_error(),
             nonresponse = .nonresponse_pct(input, "nonresponse_precision")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "vs_reference") {
         req(pct_value(input, "sens0"), pct_value(input, "sens1"), pct_value(input, "spec0"), pct_value(input, "spec1"),
@@ -231,7 +231,7 @@ mod_diagnostic_server <- function(id) {
             prevalence = pct_value(input, "prevalence_ref"),
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "two_indep") {
         req(pct_value(input, "p1_indep"), pct_value(input, "p2_indep"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
@@ -240,7 +240,7 @@ mod_diagnostic_server <- function(id) {
             p1 = pct_value(input, "p1_indep"), p2 = pct_value(input, "p2_indep"),
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "two_paired") {
         req(pct_value(input, "p1_paired"), pct_value(input, "p2_paired"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
@@ -249,7 +249,7 @@ mod_diagnostic_server <- function(id) {
             p1 = pct_value(input, "p1_paired"), p2 = pct_value(input, "p2_paired"),
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "ppv_npv") {
         req(pct_value(input, "sens_ppv"), pct_value(input, "spec_ppv"), pct_value(input, "prevalence_ppv"),
@@ -259,7 +259,7 @@ mod_diagnostic_server <- function(id) {
             sens = pct_value(input, "sens_ppv"), spec = pct_value(input, "spec_ppv"), prevalence = pct_value(input, "prevalence_ppv"),
             prec_ppv = pct_value(input, "prec_ppv"), prec_npv = pct_value(input, "prec_npv"), conf_level = conf_choice_value(input, "conf_level_ppv")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "likelihood_ratio") {
         req(pct_value(input, "sens_lr"), pct_value(input, "spec_lr"), pct_value(input, "prevalence_lr"), input$lr_type,
@@ -269,7 +269,7 @@ mod_diagnostic_server <- function(id) {
             sens = pct_value(input, "sens_lr"), spec = pct_value(input, "spec_lr"), prevalence = pct_value(input, "prevalence_lr"),
             type = input$lr_type, conf_width = input$conf_width_lr, conf_level = conf_choice_value(input, "conf_level_lr")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(pct_value(input, "sens_dor"), pct_value(input, "spec_dor"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
@@ -278,7 +278,7 @@ mod_diagnostic_server <- function(id) {
             sens = pct_value(input, "sens_dor"), spec = pct_value(input, "spec_dor"),
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })

@@ -77,7 +77,7 @@ test_that("effect inputs: case-control p1 and phi from a pairs table, log-rank H
   skip_if_no_ui()
   app <- ui_driver()
   ui_open_module(app, "Case-Control")
-  app$set_inputs(`case_control-effect_as` = "p1", `case_control-p1_cases` = 0.4615385)
+  app$set_inputs(`case_control-effect_as` = "p1", `case_control-p1_cases` = 46.15385)
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "case_control-result"), "Total sample size: 282")    # the same as OR = 2 with p0 = 0.3
   expect_match(ui_output_text(app, "case_control-effect_equiv"), "odds ratio of 2")
@@ -158,7 +158,7 @@ test_that("OpenEpi-style inputs: means (difference, variances), cohort (odds rat
 
   # cohort: the odds ratio instead of the exposed group's risk (OpenEpi: 5% unexposed, OR 2 -> 9.52%, RR 1.90, RD 4.52)
   ui_open_module(app, "Cohort / RR")
-  app$set_inputs(`cohort-p0` = 0.05, wait_ = FALSE)
+  app$set_inputs(`cohort-p0` = 5, wait_ = FALSE)
   ui_choose_radio(app, "cohort-cohort_given", "OR")
   app$set_inputs(`cohort-cohort_OR` = 2, wait_ = FALSE)
   app$wait_for_idle(800, timeout = 60000)
@@ -270,7 +270,7 @@ test_that("matched case-control with a measured exposure: the search opens it pr
   expect_equal(app$get_value(input = "case_control-exposure_type"), "continuous")
   # Lachin (2008) sec. 4.1: cases 2.77 above their 2 controls on a biomarker with SD 8.41, 85% power -> 125 cases
   app$set_inputs(`case_control-mean_cases` = 27.77, `case_control-mean_controls` = 25, `case_control-sigma` = 8.41,
-                 `case_control-nD` = 1, `case_control-nH` = 2, `case_control-power` = 0.85)
+                 `case_control-nD` = 1, `case_control-nH` = 2, `case_control-power` = 85)
   app$wait_for_idle(800, timeout = 60000)
   st <- ui_output_text(app, "case_control-result")
   expect_match(st, "Matched sets required: 125")

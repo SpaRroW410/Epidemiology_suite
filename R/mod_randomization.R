@@ -126,7 +126,7 @@ mod_randomization_server <- function(id) {
         } else NULL
         value <- calc_randomization_list(input$n, arms, ratio, method, sizes, strata, seed = input$seed)
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

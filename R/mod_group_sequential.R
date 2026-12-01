@@ -40,10 +40,8 @@ mod_group_sequential_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("binary"),
-        numericInput(ns("pC_binary"), "pC (control-arm event/response probability)",
-                     value = 0.30, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("pE_binary"), "pE (experimental-arm event/response probability)",
-                     value = 0.50, min = 0.001, max = 0.999, step = 0.01)
+        pct_input(ns("pC_binary"), "pC (control-arm event/response probability)", 0.30, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("pE_binary"), "pE (experimental-arm event/response probability)", 0.50, min = 0.001, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("survival"),
@@ -69,8 +67,8 @@ mod_group_sequential_ui <- function(id) {
           numericInput(ns("delta_k"), "Assumed difference in means (delta)", value = 0.5),
           numericInput(ns("sd_k"), "Common standard deviation (SD)", value = 1, min = 0.0001)),
         conditionalPanel(condition = sprintf("input['%s'] == 'binary'", ns("outcome_k")),
-          numericInput(ns("pC_k"), "pC (control-arm probability)", value = 0.30, min = 0.001, max = 0.999, step = 0.01),
-          numericInput(ns("pE_k"), "pE (experimental-arm probability)", value = 0.45, min = 0.001, max = 0.999, step = 0.01)),
+          pct_input(ns("pC_k"), "pC (control-arm probability)", 0.30, min = 0.001, max = 0.999, step = 0.01),
+          pct_input(ns("pE_k"), "pE (experimental-arm probability)", 0.45, min = 0.001, max = 0.999, step = 0.01)),
         conditionalPanel(condition = sprintf("input['%s'] == 'survival'", ns("outcome_k")),
           numericInput(ns("hr_k"), "Assumed hazard ratio (experimental vs. control)", value = 0.7, min = 0.001, step = 0.01)),
         textInput(ns("timing_k"), "Interim analyses (information fractions, separated by commas; the final one is at 1)",
@@ -91,8 +89,8 @@ mod_group_sequential_ui <- function(id) {
                       choices = c("Two-sided" = "two.sided", "One-sided" = "one.sided")))
       ),
       numericInput(ns("r"), with_tip("Allocation ratio, experimental:control (r)", "allocation_ratio"), value = 1, min = 0.01, step = 0.1),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
       # the interim analysis (conditional power / re-estimation) follows the design's inputs (phase 5: the result card is beside them)
       conditionalPanel(
         condition = design_is("lan_demets_normal"),
@@ -101,7 +99,7 @@ mod_group_sequential_ui <- function(id) {
         conditionalPanel(
           condition = sprintf("input['%s']", ns("has_interim")),
           numericInput(ns("z1_interim"), "Observed interim Z-statistic", value = 1.5, step = 0.1),
-          numericInput(ns("target_cp"), "Target conditional power for re-estimation", value = 0.9, min = 0.5, max = 0.999, step = 0.01),
+          pct_input(ns("target_cp"), "Target conditional power for re-estimation", 0.9, min = 0.5, max = 0.999, step = 0.01),
           numericInput(ns("maxinc"), "Maximum fold-increase in sample size allowed", value = 3, min = 1.1, step = 0.5),
           h5("Interim result"),
           uiOutput(ns("interim_result"))
@@ -184,7 +182,7 @@ mod_group_sequential_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     es_links_server(input, session)
     result <- reactive({
-      req(input$design, input$r, input$alpha, input$power)
+      req(input$design, input$r, pct_value(input, "alpha"), pct_value(input, "power"))
 
       if (input$design == "lan_demets_k") {
         req(input$outcome_k, input$timing_k, input$spending_k)
@@ -193,10 +191,10 @@ mod_group_sequential_server <- function(id) {
         return(tryCatch(
           list(ok = TRUE, value = calc_lan_demets_k(
             outcome = input$outcome_k, timing = tm, spending = input$spending_k,
-            delta = input$delta_k, sd = input$sd_k, pC = input$pC_k, pE = input$pE_k, haz_ratio = input$hr_k,
-            r = input$r, alpha = input$alpha, power = input$power
+            delta = input$delta_k, sd = input$sd_k, pC = pct_value(input, "pC_k"), pE = pct_value(input, "pE_k"), haz_ratio = input$hr_k,
+            r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         ))
       }
       if (input$design == "lan_demets_normal") {
@@ -204,10 +202,10 @@ mod_group_sequential_server <- function(id) {
         return(tryCatch(
           list(ok = TRUE, value = calc_lan_demets_normal(
             delta = input$delta_ld, sd = input$sd_ld, timing = input$timing_ld,
-            r = input$r, alpha = input$alpha, power = input$power,
+            r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             spending = input$spending_ld
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         ))
       }
 
@@ -219,33 +217,33 @@ mod_group_sequential_server <- function(id) {
         tryCatch(
           list(ok = TRUE, value = calc_group_sequential_normal(
             delta = input$delta_normal, sd = input$sd_normal, n_looks = n_looks,
-            r = input$r, alpha = input$alpha, power = input$power,
+            r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative, boundary_shape = input$boundary_shape,
             futility = input$futility
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "binary") {
-        req(input$pC_binary, input$pE_binary)
+        req(pct_value(input, "pC_binary"), pct_value(input, "pE_binary"))
         tryCatch(
           list(ok = TRUE, value = calc_group_sequential_binary(
-            pC = input$pC_binary, pE = input$pE_binary, n_looks = n_looks,
-            r = input$r, alpha = input$alpha, power = input$power,
+            pC = pct_value(input, "pC_binary"), pE = pct_value(input, "pE_binary"), n_looks = n_looks,
+            r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative, boundary_shape = input$boundary_shape,
             futility = input$futility
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$hr_survival)
         tryCatch(
           list(ok = TRUE, value = calc_group_sequential_survival(
             haz_ratio = input$hr_survival, n_looks = n_looks,
-            r = input$r, alpha = input$alpha, power = input$power,
+            r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative, boundary_shape = input$boundary_shape,
             futility = input$futility
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -320,16 +318,16 @@ mod_group_sequential_server <- function(id) {
       req(input$design == "lan_demets_normal", isTRUE(input$has_interim))
       res <- result()
       req(res$ok)
-      req(input$z1_interim, input$target_cp, input$maxinc)
+      req(input$z1_interim, pct_value(input, "target_cp"), input$maxinc)
 
       v <- res$value
       tryCatch(
         list(ok = TRUE, value = calc_ssr_normal(
           z1 = input$z1_interim, timing = v$inputs$timing, n_max = v$n_total,
-          boundary_final = v$boundary_final, target_power = input$target_cp,
+          boundary_final = v$boundary_final, target_power = pct_value(input, "target_cp"),
           maxinc = input$maxinc
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 
@@ -364,14 +362,14 @@ mod_group_sequential_server <- function(id) {
     # they use a 12-point grid (~1.7s per curve) instead of 40; the
     # Lan-DeMets 2-look design is fast (~14ms/call) and keeps the full grid.
     render_power_curves(output, function() {
-      req(input$design, input$r, input$alpha, input$power)
+      req(input$design, input$r, pct_value(input, "alpha"), pct_value(input, "power"))
       if (input$design == "lan_demets_k") return(NULL)    # no curve: each point is a full boundary search over several looks
       if (input$design == "lan_demets_normal") {
         req(input$delta_ld, input$sd_ld, input$timing_ld, input$spending_ld)
         return(list(
           calc_fn = calc_lan_demets_normal,
           args = list(delta = input$delta_ld, sd = input$sd_ld, timing = input$timing_ld,
-                       r = input$r, alpha = input$alpha, power = input$power,
+                       r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
                        spending = input$spending_ld),
           effect = list(param = "delta", values = curve_range_multiplicative(abs(input$delta_ld)),
                         label = "delta (difference in means)"),
@@ -387,7 +385,7 @@ mod_group_sequential_server <- function(id) {
         list(
           calc_fn = calc_group_sequential_normal,
           args = list(delta = input$delta_normal, sd = input$sd_normal, n_looks = n_looks,
-                       r = input$r, alpha = input$alpha, power = input$power,
+                       r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
                        alternative = input$alternative, boundary_shape = input$boundary_shape,
                        futility = input$futility),
           effect = list(param = "delta", values = curve_range_around(0, 3 * abs(input$delta_normal), n = 12),
@@ -395,11 +393,11 @@ mod_group_sequential_server <- function(id) {
           power = power_axis
         )
       } else if (input$design == "binary") {
-        req(input$pC_binary, input$pE_binary)
+        req(pct_value(input, "pC_binary"), pct_value(input, "pE_binary"))
         list(
           calc_fn = calc_group_sequential_binary,
-          args = list(pC = input$pC_binary, pE = input$pE_binary, n_looks = n_looks,
-                       r = input$r, alpha = input$alpha, power = input$power,
+          args = list(pC = pct_value(input, "pC_binary"), pE = pct_value(input, "pE_binary"), n_looks = n_looks,
+                       r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
                        alternative = input$alternative, boundary_shape = input$boundary_shape,
                        futility = input$futility),
           effect = list(param = "pE", values = curve_range_proportion(n = 12),
@@ -411,7 +409,7 @@ mod_group_sequential_server <- function(id) {
         list(
           calc_fn = calc_group_sequential_survival,
           args = list(haz_ratio = input$hr_survival, n_looks = n_looks,
-                       r = input$r, alpha = input$alpha, power = input$power,
+                       r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
                        alternative = input$alternative, boundary_shape = input$boundary_shape,
                        futility = input$futility),
           effect = list(param = "haz_ratio", values = curve_range_ratio(n = 12), label = "Hazard ratio"),

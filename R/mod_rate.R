@@ -207,7 +207,7 @@ mod_rate_server <- function(id) {
                  nonresponse = .nonresponse_pct(input, "nonresponse_rate")),
             rate_precision_args()
           ))),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "comparison") {
         req(input$rate_ref, comp_ratio(), pct_value(input, "prop_exposed"),
@@ -218,7 +218,7 @@ mod_rate_server <- function(id) {
             prop_exposed = pct_value(input, "prop_exposed"), alpha = pct_value(input, "alpha_comp"),
             power = pct_value(input, "power_comp"), alternative = input$alternative_comp
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "poisson_regression") {
         req(input$beta0_pr, input$beta1_pr, input$mu_x1_pr, input$sigma2_x1_pr,
@@ -229,7 +229,7 @@ mod_rate_server <- function(id) {
             sigma2_x1 = input$sigma2_x1_pr, mu_T = input$mu_T_pr, phi = input$phi_pr,
             alpha = pct_value(input, "alpha_pr"), power = pct_value(input, "power_pr")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$mu0_nb, nb_ratio(), input$theta_nb, input$duration_nb, input$ratio_nb,
@@ -241,7 +241,7 @@ mod_rate_server <- function(id) {
             alpha = pct_value(input, "alpha_nb"), power = pct_value(input, "power_nb"),
             alternative = input$alternative_nb, approach = as.numeric(input$approach_nb)
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })

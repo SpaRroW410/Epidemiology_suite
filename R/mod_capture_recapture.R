@@ -56,7 +56,7 @@ mod_capture_recapture_server <- function(id) {
         list(ok = TRUE, value = calc_capture_recapture_n2(
           N = input$N, n1 = input$n1, precision = pct_value(input, "precision"), conf_level = conf_choice_value(input, "conf_level")
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 

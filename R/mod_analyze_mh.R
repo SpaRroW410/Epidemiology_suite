@@ -51,7 +51,7 @@ mod_analyze_mh_ui <- function(id) {
         column(2, strong("d: unexposed, outcome -"))
       ),
       rows,
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -100,7 +100,7 @@ mod_analyze_mh_server <- function(id) {
     })
 
     result <- reactive({
-      req(input$design, input$conf_level, input$n_strata)
+      req(input$design, conf_choice_value(input, "conf_level"), input$n_strata)
       tryCatch({
         k <- as.integer(input$n_strata)
         if (is.na(k) || k < 2 || k > .mh_max_strata) stop("Give between 2 and 8 strata.")
@@ -110,8 +110,8 @@ mod_analyze_mh_server <- function(id) {
         tb <- cbind(a = cell("a"), b = cell("b"), c = cell("c"), d = cell("d"))
         req(!anyNA(tb))
         list(ok = TRUE, design = input$design, value = calc_analyze_mantel_haenszel(
-          tb, design = input$design, conf_level = input$conf_level))
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+          tb, design = input$design, conf_level = conf_choice_value(input, "conf_level")))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

@@ -51,7 +51,7 @@ mod_lqas_server <- function(id) {
           p_upper = pct_value(input, "p_upper"), p_lower = pct_value(input, "p_lower"),
           alpha = pct_value(input, "alpha"), beta = pct_value(input, "beta")
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 

@@ -110,7 +110,7 @@ mod_rule_of_three_server <- function(id) {
           list(ok = TRUE, value = calc_rule_of_three_bound(
             n = input$n, conf_level = conf_choice_value(input, "conf_level_bound")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "n_required") {
         req(pct_value(input, "p"), pct_value(input, "conf_level_n"))
@@ -118,7 +118,7 @@ mod_rule_of_three_server <- function(id) {
           list(ok = TRUE, value = calc_rule_of_three_n(
             p = pct_value(input, "p"), conf_level = pct_value(input, "conf_level_n")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$N_detect, pct_value(input, "prev_detect"), input$n_tests_detect,
@@ -138,7 +138,7 @@ mod_rule_of_three_server <- function(id) {
             N = input$N_detect, prev = pct_value(input, "prev_detect"), se = se, sp = sp,
             interpretation = interpretation, conf_level = conf_choice_value(input, "conf_level_detect")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })

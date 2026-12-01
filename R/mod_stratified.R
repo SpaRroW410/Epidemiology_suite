@@ -75,7 +75,7 @@ mod_stratified_server <- function(id) {
           Nh = as.numeric(unlist(Nh_vals)), Sh = as.numeric(unlist(Sh_vals)),
           e = input$e, conf_level = conf_choice_value(input, "conf_level"), type = input$type
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 

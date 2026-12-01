@@ -63,7 +63,7 @@ mod_analyze_outbreak_ui <- function(id) {
         numericInput(ns("cfr_cases"), "Cases", value = 80, min = 1, step = 1),
         numericInput(ns("recovered"), "Recovered (optional, for the ratio among resolved cases)", value = 34, min = 0, step = 1)
       ),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -93,8 +93,8 @@ mod_analyze_outbreak_ui <- function(id) {
 mod_analyze_outbreak_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$design, input$conf_level)
-      cl <- input$conf_level
+      req(input$design, conf_choice_value(input, "conf_level"))
+      cl <- conf_choice_value(input, "conf_level")
       tryCatch({
         if (is.na(cl) || cl <= 0.5 || cl >= 1) stop("The confidence level must be between 0.5 and 1.")
         value <- switch(input$design,
@@ -115,7 +115,7 @@ mod_analyze_outbreak_server <- function(id) {
             calc_analyze_case_fatality(input$deaths, input$cfr_cases, if (is.null(input$recovered) || is.na(input$recovered)) NULL else input$recovered, cl)
           })
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

@@ -45,14 +45,14 @@ mod_its_ui <- function(id) {
         condition = solve_is("n"),
         numericInput(ns("pre_fraction"), "Share of the time points before the interruption (0.5 = midpoint)", value = 0.5,
                      min = 0.05, max = 0.95, step = 0.05),
-        numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05)
+        pct_input(ns("power"), "Power", 0.8, min = 0.5, max = 0.999, step = 0.05)
       ),
       conditionalPanel(
         condition = solve_is("power"),
         numericInput(ns("n_pre"), "Time points before the interruption", value = 24, min = 3, step = 1),
         numericInput(ns("n_post"), "Time points after the interruption", value = 24, min = 3, step = 1)
       ),
-      numericInput(ns("alpha"), "Significance level (two-sided)", value = 0.05, min = 0.0001, max = 0.5, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (two-sided)", 0.05, min = 0.0001, max = 0.5, step = 0.01),
       checkboxInput(ns("baseline_trend"), "Baseline trend in the model (the series may rise or fall before the interruption)", value = TRUE),
       checkboxInput(ns("both_changes"), "Level and slope change estimated together (the usual segmented regression)", value = TRUE),
       after_result = NULL
@@ -66,13 +66,13 @@ mod_its_ui <- function(id) {
 mod_its_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     spec <- reactive({
-      req(input$design, input$solve, input$effect, input$sd, input$alpha)
+      req(input$design, input$solve, input$effect, input$sd, pct_value(input, "alpha"))
       req(!is.null(input$rho), !is.na(input$rho))
-      common <- list(effect = input$effect, effect_type = input$design, sd = input$sd, rho = input$rho, alpha = input$alpha,
+      common <- list(effect = input$effect, effect_type = input$design, sd = input$sd, rho = input$rho, alpha = pct_value(input, "alpha"),
                      baseline_trend = isTRUE(input$baseline_trend), both_changes = isTRUE(input$both_changes))
       if (input$solve == "n") {
-        req(input$power, input$pre_fraction)
-        list(fn = calc_its_n, args = c(common, list(power = input$power, pre_fraction = input$pre_fraction)))
+        req(pct_value(input, "power"), input$pre_fraction)
+        list(fn = calc_its_n, args = c(common, list(power = pct_value(input, "power"), pre_fraction = input$pre_fraction)))
       } else {
         req(input$n_pre, input$n_post)
         list(fn = calc_its_power, args = c(list(n_pre = input$n_pre, n_post = input$n_post), common))
@@ -82,7 +82,7 @@ mod_its_server <- function(id) {
     result <- reactive({
       s <- spec()
       tryCatch(list(ok = TRUE, value = do.call(s$fn, s$args)),
-               error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+               error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

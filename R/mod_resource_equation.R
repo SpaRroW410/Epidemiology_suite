@@ -68,7 +68,7 @@ mod_resource_equation_server <- function(id) {
           list(ok = TRUE, value = calc_resource_equation_size(
             k_groups = input$k_groups_size, e_target = input$e_target
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$k_groups_check, input$n_per_group_check)
@@ -76,7 +76,7 @@ mod_resource_equation_server <- function(id) {
           list(ok = TRUE, value = calc_resource_equation_check(
             k_groups = input$k_groups_check, n_per_group = input$n_per_group_check
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })

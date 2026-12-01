@@ -115,8 +115,10 @@ test_that("the CSV and JSON keep the exact fraction and carry a units note; the 
 test_that("Studies and protocol display: percent, percentage points, and margins that follow the absolute/relative switch", {
   expect_equal(.percent_kind("diagnostic", "sens"), "pct")
   expect_equal(.percent_kind("diagnostic", "prec_ppv"), "points")
-  expect_equal(.percent_kind("diagnostic", "prec_sens", "absolute"), "points")
-  expect_equal(.percent_kind("diagnostic", "prec_sens", "relative"), "pct")
+  expect_equal(.percent_kind("diagnostic", "prec_sens", list(error = "absolute")), "points")
+  expect_equal(.percent_kind("diagnostic", "prec_sens", list(error = "relative")), "pct")
+  expect_equal(.percent_kind("tsa", "mc", list(outcome = "RD")), "points")
+  expect_null(.percent_kind("tsa", "mc", list(outcome = "RR")))
   expect_null(.percent_kind("cluster", "icc"))   # a coefficient: stays a decimal
   expect_equal(.percent_display("diagnostic", list(sens = 0.9, prec_sens = 0.05, error = "absolute", icc = 0.1)),
                list(sens = "90%", prec_sens = "5 percentage points"))

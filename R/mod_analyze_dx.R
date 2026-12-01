@@ -81,7 +81,7 @@ mod_analyze_dx_ui <- function(id) {
         numericInput(ns("prevalence_combined"), "Disease prevalence where the tests will be used (%)",
                      value = 10, min = 0.01, max = 99.99, step = 1)
       ),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -134,7 +134,7 @@ mod_analyze_dx_ui <- function(id) {
 mod_analyze_dx_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$design, input$conf_level)
+      req(input$design, conf_choice_value(input, "conf_level"))
       tryCatch({
         value <- if (input$design == "single") {
           req(input$tp, input$fp, input$fn, input$tn)
@@ -144,7 +144,7 @@ mod_analyze_dx_server <- function(id) {
             prev <- input$prevalence_single / 100
           }
           calc_analyze_dx_single(input$tp, input$fp, input$fn, input$tn,
-                                 conf_level = input$conf_level, ci_method = input$ci_method, prevalence = prev)
+                                 conf_level = conf_choice_value(input, "conf_level"), ci_method = input$ci_method, prevalence = prev)
         } else {
           req(input$n_tests, input$prevalence_combined)
           k <- as.integer(input$n_tests)
@@ -156,10 +156,10 @@ mod_analyze_dx_server <- function(id) {
           have_n <- !anyNA(nd) && !anyNA(nn)
           calc_analyze_dx_combined(se / 100, sp / 100, input$prevalence_combined / 100,
                                    n_diseased = if (have_n) nd else NULL, n_nondiseased = if (have_n) nn else NULL,
-                                   conf_level = input$conf_level)
+                                   conf_level = conf_choice_value(input, "conf_level"))
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

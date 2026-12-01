@@ -78,7 +78,7 @@ mod_analyze_rates_ui <- function(id) {
       ),
       numericInput(ns("multiplier"), "Report rates per this many units of person-time (e.g. 1000 person-years)",
                    value = 1000, min = 1, step = 1),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -143,11 +143,11 @@ mod_analyze_rates_ui <- function(id) {
 mod_analyze_rates_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$design, input$conf_level, input$multiplier)
+      req(input$design, conf_choice_value(input, "conf_level"), input$multiplier)
       tryCatch({
         value <- if (input$design == "single") {
           req(input$events, input$pt)
-          calc_analyze_rate_single(input$events, input$pt, multiplier = input$multiplier, conf_level = input$conf_level)
+          calc_analyze_rate_single(input$events, input$pt, multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
         } else if (input$design == "stratified") {
           req(input$n_strata)
           k <- as.integer(input$n_strata)
@@ -157,14 +157,14 @@ mod_analyze_rates_server <- function(id) {
           }, numeric(1))
           tb <- cbind(d1 = cell("sd1_"), t1 = cell("st1_"), d0 = cell("sd0_"), t0 = cell("st0_"))
           req(!anyNA(tb))
-          calc_analyze_rate_stratified(tb, multiplier = input$multiplier, conf_level = input$conf_level)
+          calc_analyze_rate_stratified(tb, multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
         } else {
           req(input$d1, input$t1, input$d0, input$t0)
           calc_analyze_rate_ratio(input$d1, input$t1, input$d0, input$t0,
-                                  multiplier = input$multiplier, conf_level = input$conf_level)
+                                  multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
