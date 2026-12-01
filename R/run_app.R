@@ -101,7 +101,7 @@ epidemiologysuite_app <- function(lazy = getOption("epidemiologysuite.lazy", TRU
         "primary-bg-subtle-dark" = .theme_tokens[["dark_tint"]], "primary-border-subtle-dark" = .theme_tokens[["dark_border"]],
         "table-active-bg-factor" = 1, "table-active-bg" = .theme_tokens[["tint"]]
       ),
-      header = tagList(browser_notice_ui(), server_notice_ui(), studies_assets(), tags$style(HTML(.workbench_css)), tags$style(HTML(calc_layout_css)), accessibility_script(), phone_shell_assets(), sidebar_filter_assets(), sidebar_personal_assets(),
+      header = tagList(browser_notice_ui(), server_notice_ui(), studies_assets(), tags$style(HTML(.workbench_css)), tags$style(HTML(.calculator_layout_css)), accessibility_script(), phone_shell_assets(), sidebar_filter_assets(), sidebar_personal_assets(),
                        if (length(pending_titles)) lazy_sidebar_assets(pending_titles, show_progress = .background_load_enabled()))
     ),
     list(home_panel),   # task-first Home since 1 Dec 2026 (docs/ui_teal_plan.md, phase 3); its old "Find a calculator" section is the Help page

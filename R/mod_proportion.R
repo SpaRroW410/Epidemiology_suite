@@ -25,7 +25,7 @@ mod_proportion_ui <- function(id) {
       "Calculate",
       br(),
       # the shared calculator layout (docs/ui_teal_plan.md, phase 5): inputs left, the result card right
-      calc_layout_ui(ns,
+      calculator_layout_ui(ns,
       radioButtons(
         ns("design"), "Design",
         choices = c(

@@ -85,7 +85,7 @@ export_controls_ui <- function(ns) {
   tagList(study_add_ui(ns), export_accordion_ui(ns))
 }
 
-# The folded export panel on its own (the result card of calc_layout_ui() places "Add to study" elsewhere).
+# The folded export panel on its own (the result card of calculator_layout_ui() places "Add to study" elsewhere).
 export_accordion_ui <- function(ns) {
   tagList(bslib::accordion(
     id = ns("export_acc"), open = FALSE, class = "mt-3",
@@ -382,10 +382,10 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
 # stays in view: a teal strip with the headline ("Required sample size" and the number), the arithmetic, one formal sentence, "Copy
 # protocol text" and "Add to study", the method and its reference, then the folded Export and the power / sensitivity curves. On a
 # phone the card follows the inputs and a bar above the bottom navigation shows the headline with "Details". A module switches by
-# wrapping its inputs in calc_layout_ui() (instead of the Result heading, export_controls_ui() and power_curves_ui()) and calling
+# wrapping its inputs in calculator_layout_ui() (instead of the Result heading, export_controls_ui() and power_curves_ui()) and calling
 # render_result_card() next to render_export_handlers(). Ids are unchanged: the result is still output "result".
 
-calc_layout_ui <- function(ns, ...) {
+calculator_layout_ui <- function(ns, ...) {
   tagList(
     div(class = "calc-layout row g-4",
       div(class = "col-lg-7 calc-inputs", ...),
@@ -422,7 +422,7 @@ label_hint <- function(label, hint = NULL, tip = NULL) {
   tagList(span(class = "calc-label", label, tip), if (!is.null(hint)) span(class = "calc-hint", hint))
 }
 
-#' Wire the result card of calc_layout_ui()
+#' Wire the result card of calculator_layout_ui()
 #' @param headline_fn function() returning list(label, value, sub) for the teal strip (NULL: no headline yet)
 #' @param statement_fn function() returning one formal sentence stating the result (NULL: none)
 #' @noRd
@@ -454,7 +454,7 @@ render_result_card <- function(output, result, content_fn, headline_fn, statemen
   invisible(NULL)
 }
 
-calc_layout_css <- "
+.calculator_layout_css <- "
 .calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) {
   display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(7rem, 1fr); column-gap: 1rem; align-items: center; width: 100% !important; }
 .calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) > label { margin-bottom: 0; }

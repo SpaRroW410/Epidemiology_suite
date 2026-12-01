@@ -41,7 +41,7 @@ test_that("precision calculators: relative precision, the hard stop, the 20% war
   skip_if_no_ui()
   app <- ui_driver()
   ui_open_module(app, "Proportions")
-  expect_match(ui_output_text(app, "proportion-result"), "Required sample size \\(to analyze\\): 385")
+  expect_match(ui_output_text(app, "proportion-result"), "Sample for analysis: 385")   # the result card, phase 5
   expect_match(ui_output_text(app, "proportion-precision_equiv"), "relative \\+/- 10% of p")
   app$set_inputs(`proportion-p_precision` = 0.03)
   app$wait_for_idle(800, timeout = 60000)
@@ -51,7 +51,7 @@ test_that("precision calculators: relative precision, the hard stop, the 20% war
   app$wait_for_idle(800, timeout = 60000)
   st <- ui_output_text(app, "proportion-result")
   expect_match(st, ": 1537")
-  expect_match(st, "non-response / loss to follow-up: 1708")
+  expect_match(st, "rounded up to 1708 to enroll")
   app$set_inputs(`proportion-eps_precision` = 0.3)
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "proportion-result"), "above 20%")
