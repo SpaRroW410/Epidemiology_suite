@@ -76,6 +76,7 @@ accessibility_script <- function() {
     });
     // keep a short result in view while the inputs above it are edited (a tall result is left in the page flow)
     document.querySelectorAll('[id$=\"-result\"].shiny-html-output').forEach(function (el) {
+      if (el.closest('.calc-result-card')) { el.classList.remove('pin-result'); return; }   // the result card stays in view itself
       var short = el.offsetHeight > 0 && el.offsetHeight <= window.innerHeight * 0.3;
       el.classList.toggle('pin-result', short);
     });

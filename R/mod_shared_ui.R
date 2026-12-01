@@ -82,7 +82,12 @@ advanced_options_ui <- function(ns, ..., condition = NULL, title = "Advanced opt
 export_controls_ui <- function(ns) {
   # "Add this result to [Study v] Add" (Studies, R/mod_studies.R), then the export panel,
   # folded by default: most visits only want the number, and a closed panel is not rendered until it is opened
-  tagList(study_add_ui(ns), bslib::accordion(
+  tagList(study_add_ui(ns), export_accordion_ui(ns))
+}
+
+# The folded export panel on its own (the result card of calc_layout_ui() places "Add to study" elsewhere).
+export_accordion_ui <- function(ns) {
+  tagList(bslib::accordion(
     id = ns("export_acc"), open = FALSE, class = "mt-3",
     bslib::accordion_panel(
       "Export this result: protocol paragraph, CSV, JSON, citation", value = "export",
@@ -370,3 +375,109 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
     .draw_curve(pts_power(), spec, "power")
   }, alt = function() { spec <- curve_spec(); req(spec); .curve_alt(pts_power(), spec, "power") })
 }
+
+
+# ---- The shared calculator layout (docs/ui_teal_plan.md, phase 5) ------------------------------------------------------------
+# Desktop: the inputs on the left (each row a label with its hint, and the control beside it) and a result card on the right that
+# stays in view: a teal strip with the headline ("Required sample size" and the number), the arithmetic, one formal sentence, "Copy
+# protocol text" and "Add to study", the method and its reference, then the folded Export and the power / sensitivity curves. On a
+# phone the card follows the inputs and a bar above the bottom navigation shows the headline with "Details". A module switches by
+# wrapping its inputs in calc_layout_ui() (instead of the Result heading, export_controls_ui() and power_curves_ui()) and calling
+# render_result_card() next to render_export_handlers(). Ids are unchanged: the result is still output "result".
+
+calc_layout_ui <- function(ns, ...) {
+  tagList(
+    div(class = "calc-layout row g-4",
+      div(class = "col-lg-7 calc-inputs", ...),
+      div(class = "col-lg-5 calc-result-col", result_card_ui(ns))),
+    # the phone's result bar (shown under 576 px, above the bottom navigation)
+    div(class = "calc-result-bar", role = "status", `aria-live` = "polite",
+        uiOutput(ns("headline_bar"), inline = TRUE),
+        tags$a(href = paste0("#", ns("result_card")), class = "btn btn-sm btn-light calc-result-bar-details", "Details")))
+}
+
+result_card_ui <- function(ns) {
+  div(class = "calc-result-card card", id = ns("result_card"),
+    div(class = "calc-result-head", uiOutput(ns("headline"))),
+    div(class = "card-body",
+      uiOutput(ns("result")),
+      uiOutput(ns("statement")),
+      div(class = "calc-result-actions d-flex flex-wrap gap-2 align-items-center mt-2",
+        tags$button(type = "button", class = "btn btn-sm btn-primary",
+          # the paragraph is rendered (kept up to date even while the Export panel is folded) in output justification_text
+          onclick = sprintf(paste0(
+            "var t = document.getElementById('%s'); if (!t || !navigator.clipboard) return;",
+            "navigator.clipboard.writeText(t.textContent).then(function (b) { return function () {",
+            "  var o = b.innerText; b.innerText = 'Copied'; setTimeout(function () { b.innerText = o; }, 1500); }; }(this));"),
+            ns("justification_text")),
+          "Copy protocol text"),
+        study_add_ui(ns)),
+      uiOutput(ns("method_line")),
+      export_accordion_ui(ns),
+      power_curves_ui(ns)))
+}
+
+# A label with its hint below it (the inputs' rows of the shared layout).
+label_hint <- function(label, hint = NULL, tip = NULL) {
+  tagList(span(class = "calc-label", label, tip), if (!is.null(hint)) span(class = "calc-hint", hint))
+}
+
+#' Wire the result card of calc_layout_ui()
+#' @param headline_fn function() returning list(label, value, sub) for the teal strip (NULL: no headline yet)
+#' @param statement_fn function() returning one formal sentence stating the result (NULL: none)
+#' @noRd
+render_result_card <- function(output, result, content_fn, headline_fn, statement_fn = NULL) {
+  safe <- function(fn) tryCatch(fn(), error = function(e) NULL, shiny.silent.error = function(e) NULL)
+  head_ui <- function(compact = FALSE) {
+    h <- safe(headline_fn)
+    if (is.null(h)) return(span(class = "calc-headline-label", "Result"))
+    if (compact) return(tagList(span(class = "calc-bar-label", paste0(h$label, ": ")), span(class = "calc-bar-value", h$value)))
+    tagList(div(class = "calc-headline-label", h$label), div(class = "calc-headline-value", h$value),
+            if (!is.null(h$sub)) div(class = "calc-headline-sub", h$sub))
+  }
+  output$headline <- renderUI(head_ui())
+  output$headline_bar <- renderUI(head_ui(compact = TRUE))
+  output$statement <- renderUI({
+    if (is.null(statement_fn)) return(NULL)
+    s <- safe(statement_fn)
+    if (is.null(s)) NULL else p(class = "calc-statement", s)
+  })
+  output$method_line <- renderUI({
+    entry <- safe(content_fn)
+    if (is.null(entry)) return(NULL)
+    p(class = "calc-method small text-muted mt-3 mb-2",
+      strong("Method: "), paste0(entry$title, ". "), strong("Reference: "), entry$citation,
+      " The formula and a worked example are on the Formula / Help tab.")
+  })
+  # "Copy protocol text" reads this output, so it is kept up to date while the Export panel is folded
+  outputOptions(output, "justification_text", suspendWhenHidden = FALSE)
+  invisible(NULL)
+}
+
+calc_layout_css <- "
+.calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(7rem, 1fr); column-gap: 1rem; align-items: center; width: 100% !important; }
+.calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) > label { margin-bottom: 0; }
+.calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) > :not(label) { grid-column: 2; }
+.calc-label { display: block; }
+.calc-hint { display: block; font-size: .8rem; color: var(--bs-secondary-color); font-weight: normal; }
+.calc-result-card { position: sticky; top: 4.5rem; border-color: var(--app-border); }
+.calc-result-head { background: var(--bs-primary); color: #fff; padding: .8rem 1rem; border-radius: calc(.375rem - 1px) calc(.375rem - 1px) 0 0; }
+html[data-bs-theme='dark'] .calc-result-head { background: var(--app-navbar); }
+.calc-headline-label { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; opacity: .9; }
+.calc-headline-value { font-size: 2.4rem; font-weight: 700; line-height: 1.1; }
+.calc-headline-sub { font-size: .9rem; opacity: .95; }
+.calc-statement { border-left: 3px solid var(--bs-primary); padding-left: .7rem; margin-top: .6rem; }
+.calc-result-card .study-add { margin-top: 0 !important; }
+.calc-result-bar { display: none; }
+@media (max-width: 575.98px) {
+  .calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) { grid-template-columns: 1fr; row-gap: .25rem; }
+  .calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) > :not(label) { grid-column: 1; }
+  .calc-result-card { position: static; }
+  .calc-result-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; position: fixed; left: 0; right: 0;
+    bottom: 3.3rem; z-index: 1030; background: var(--bs-primary); color: #fff; padding: .45rem .9rem; font-size: .95rem; }
+  html[data-bs-theme='dark'] .calc-result-bar { background: var(--app-navbar); }
+  .calc-bar-value { font-weight: 700; font-size: 1.15rem; }
+  .tab-pane:has(.calc-result-bar) { padding-bottom: 3rem; }
+}
+"

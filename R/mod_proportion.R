@@ -24,6 +24,8 @@ mod_proportion_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      # the shared calculator layout (docs/ui_teal_plan.md, phase 5): inputs left, the result card right
+      calc_layout_ui(ns,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -36,22 +38,22 @@ mod_proportion_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("precision"),
-        numericInput(ns("p_precision"), "p (expected proportion; use 0.5 if unknown and the precision is absolute)",
+        numericInput(ns("p_precision"), label_hint("Expected proportion, p", "Use 0.5 if unknown and the precision is absolute"),
                      value = 0.5, min = 0, max = 1, step = 0.01),
         precision_type_input(ns("error_precision"),
                              absolute = "Absolute (+/- d on the 0-1 scale of p)",
                              relative = "Relative (+/- a fraction of p)"),
         conditionalPanel(
           condition = sprintf("input['%s'] != 'relative'", ns("error_precision")),
-          numericInput(ns("d_precision"), "d (absolute margin of error, e.g. 0.05 = +/- 5 percentage points)",
+          numericInput(ns("d_precision"), label_hint("Absolute margin of error, d", "For example 0.05 = +/- 5 percentage points"),
                        value = 0.05, min = 0.001, max = 0.5, step = 0.01)
         ),
         conditionalPanel(
           condition = sprintf("input['%s'] == 'relative'", ns("error_precision")),
-          numericInput(ns("eps_precision"), "Relative margin of error (fraction of p, e.g. 0.10 = +/- 10% of p)",
+          numericInput(ns("eps_precision"), label_hint("Relative margin of error", "A fraction of p, for example 0.10 = +/- 10% of p"),
                        value = 0.10, min = 0.001, max = 0.99, step = 0.01)
         ),
-        numericInput(ns("conf_level"), "Confidence level",
+        numericInput(ns("conf_level"), label_hint("Confidence level", "For example 0.95"),
                      value = 0.95, min = 0.5, max = 0.999, step = 0.01),
         nonresponse_input(ns("nonresponse_precision")),
         uiOutput(ns("precision_equiv")),
@@ -59,35 +61,35 @@ mod_proportion_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("single"),
-        numericInput(ns("p0"), "p0 (reference proportion)", value = 0.20, min = 0, max = 1, step = 0.01),
-        numericInput(ns("p1_single"), "p1 (expected proportion)", value = 0.30, min = 0, max = 1, step = 0.01)
+        numericInput(ns("p0"), label_hint("Reference proportion, p0", "The known or published value"), value = 0.20, min = 0, max = 1, step = 0.01),
+        numericInput(ns("p1_single"), label_hint("Expected proportion, p1", "The value expected in the study population"), value = 0.30, min = 0, max = 1, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("two_sample"),
-        numericInput(ns("p2_two"), "p2 (group 2 / reference proportion)", value = 0.25, min = 0, max = 1, step = 0.01),
+        numericInput(ns("p2_two"), label_hint("Proportion in group 2, p2", "The reference or control group"), value = 0.25, min = 0, max = 1, step = 0.01),
         p(class = "text-muted small mb-1", "Fill in ONE of the following for group 1; the others are calculated."),
         prop_given_ui(ns, "two", "p1_two", "p1 (group 1 proportion)", 0.10, ref_label = "group 2", min = 0)
       ),
       conditionalPanel(
         condition = design_is("posthoc_pairwise"),
-        numericInput(ns("tau_posthoc"), "Number of pairwise comparisons planned (tau)",
+        numericInput(ns("tau_posthoc"), label_hint("Pairwise comparisons planned, tau", "The alpha is divided among them"),
                      value = 3, min = 1, step = 1),
-        numericInput(ns("p1_posthoc"), "p1 (this pair's first group proportion)",
+        numericInput(ns("p1_posthoc"), label_hint("Proportion in the first group of this pair, p1"),
                      value = 0.2, min = 0, max = 1, step = 0.01),
-        numericInput(ns("p2_posthoc"), "p2 (this pair's second group proportion)",
+        numericInput(ns("p2_posthoc"), label_hint("Proportion in the second group of this pair, p2"),
                      value = 0.4, min = 0, max = 1, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("single", "two_sample", "posthoc_pairwise"),
-        numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        numericInput(ns("alpha"), label_hint("Significance level, alpha", "For example 0.05"), value = 0.05, min = 0.001, max = 0.5, step = 0.01),
+        numericInput(ns("power"), label_hint("Power", "For example 0.80"), value = 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       advanced_options_ui(
         ns, condition = design_is("precision", "single", "two_sample"),
         conditionalPanel(
           condition = design_is("precision"),
           numericInput(ns("N_precision"),
-                       "Population size N (optional; leave blank for a large/community population)",
+                       label_hint("Population size, N", "Optional; leave blank for a large or community population"),
                        value = NA, min = 1)
         ),
         conditionalPanel(
@@ -98,11 +100,7 @@ mod_proportion_ui <- function(id) {
           )
         )
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -221,13 +219,17 @@ mod_proportion_server <- function(id) {
 
       v <- res$value
       if (input$design == "precision") {
+        nr <- v$inputs$nonresponse
         tagList(
-          p(strong("Required sample size (to analyze): "), v$n),
+          p(strong("Sample for analysis: "), v$n),
           if (!is.null(v$N)) {
             p(sprintf("(before finite population correction: %d, for population N = %s)",
                       v$n_unadjusted, v$N))
           },
-          nonresponse_result_ui(v$n_enrolled, v$n, v$inputs$nonresponse),
+          # the non-response adjustment written out (docs/ui_teal_plan.md, phase 5)
+          if (!is.null(nr) && nr > 0) p(strong(sprintf("Allowing for %s non-response: ", .prec_pct(nr))),
+            sprintf("%d \u00f7 %.2f = %s, rounded up to %d to enroll.", v$n, 1 - nr,
+                    format(round(v$n / (1 - nr), 1), nsmall = 1), v$n_enrolled)),
           p(sprintf("Precision (%s): +/- %s on the 0-1 scale = +/- %s of p. Z = %.4f", v$inputs$error,
                     .prec_fmt(v$d_absolute), .prec_pct(v$epsilon_relative), v$z)),
           precision_notes_ui(v$precision_notes)
@@ -251,6 +253,9 @@ mod_proportion_server <- function(id) {
     })
 
     render_export_handlers(output, result, function() proportion_content[[input$design]])
+    render_result_card(output, result, function() proportion_content[[input$design]],
+      headline_fn = function() .proportion_headline(result(), input$design),
+      statement_fn = function() .proportion_statement(result(), input$design))
 
     # Power curves (ROADMAP P1 item 10): wired for the two designs with a
     # single scalar effect parameter and a power argument to vary.
@@ -308,4 +313,47 @@ mod_proportion_server <- function(id) {
       }
     })
   })
+}
+
+
+# The result card's headline and sentence (docs/ui_teal_plan.md, phase 5).
+.proportion_headline <- function(res, design) {
+  if (!isTRUE(res$ok)) return(NULL)
+  v <- res$value
+  switch(design,
+    precision = {
+      nr <- v$inputs$nonresponse
+      if (!is.null(nr) && nr > 0) list(label = "Required sample size", value = v$n_enrolled,
+                                       sub = sprintf("%d for analysis, enrolled for %s non-response", v$n, .prec_pct(nr)))
+      else list(label = "Required sample size", value = v$n, sub = "for analysis")
+    },
+    single = list(label = "Required sample size", value = v$n),
+    two_sample = list(label = "Required sample size", value = v$n_total, sub = sprintf("%d per group", v$n_per_group)),
+    posthoc_pairwise = list(label = "Required sample size per group", value = v$n_per_group, sub = "for this pair"),
+    NULL)
+}
+
+.proportion_statement <- function(res, design) {
+  if (!isTRUE(res$ok)) return(NULL)
+  v <- res$value; i <- v$inputs
+  pct <- function(x) paste0(format(round(100 * x, 2), trim = TRUE), "%")
+  side <- function(a) if (identical(a, "two.sided")) "two-sided" else "one-sided"
+  switch(design,
+    precision = {
+      nr <- i$nonresponse
+      n <- if (!is.null(nr) && nr > 0) v$n_enrolled else v$n
+      prec <- if (identical(i$error, "relative")) sprintf("a relative precision of \u00b1%s of the proportion", pct(v$epsilon_relative))
+              else sprintf("an absolute precision of \u00b1%s percentage points", format(round(100 * v$d_absolute, 2), trim = TRUE))
+      sprintf("A sample of %d participants is required to estimate a proportion of %s with %s at %s confidence%s%s.",
+              n, pct(i$p), prec, pct(i$conf_level),
+              if (!is.null(v$N)) sprintf(" in a population of %s", format(v$N, big.mark = ",", trim = TRUE)) else "",
+              if (!is.null(nr) && nr > 0) sprintf(", allowing for %s non-response", .prec_pct(nr)) else "")
+    },
+    single = sprintf("A sample of %d participants gives %s power to detect a proportion of %s against a reference value of %s (%s test, alpha = %s).",
+                     v$n, pct(i$power), pct(i$p1), pct(i$p0), side(i$alternative), format(i$alpha, trim = TRUE)),
+    two_sample = sprintf("A total of %d participants (%d per group) gives %s power to detect proportions of %s and %s (%s test, alpha = %s).",
+                         v$n_total, v$n_per_group, pct(i$power), pct(i$p1), pct(i$p2), side(i$alternative), format(i$alpha, trim = TRUE)),
+    posthoc_pairwise = sprintf("%d participants per group give %s power to detect proportions of %s and %s in this pair, with alpha %s divided among %d comparisons.",
+                               v$n_per_group, pct(i$power), pct(i$p1), pct(i$p2), format(i$alpha, trim = TRUE), i$tau),
+    NULL)
 }
