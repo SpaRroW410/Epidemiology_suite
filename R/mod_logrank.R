@@ -22,6 +22,7 @@ mod_logrank_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -123,11 +124,8 @@ mod_logrank_ui <- function(id) {
         numericInput(ns("power_wlr"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
         monte_carlo_calculate_ui(ns)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -361,7 +359,7 @@ mod_logrank_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() logrank_content[[input$design]])
+    render_export_handlers(output, result, function() logrank_content[[input$design]], card = TRUE, eager = FALSE)
 
     # Power curves (ROADMAP P1 item 10): wired for logrank, cox_binary and
     # cox_continuous. "logrank" uses a 20-point grid -- powerSurvEpi's

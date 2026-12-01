@@ -13,6 +13,7 @@ mod_competing_risks_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       numericInput(ns("lambda_11"), "Cause-1 cause-specific hazard, group 1 (lambda_11)",
                    value = 0.3, min = 0.0001, step = 0.01),
       numericInput(ns("hr_1"), "Cause-1 cause-specific hazard ratio (hr_1)", value = 1.44, min = 0.001, step = 0.01),
@@ -25,11 +26,8 @@ mod_competing_risks_ui <- function(id) {
       numericInput(ns("a1"), "Allocation proportion to group 1", value = 0.5, min = 0.001, max = 0.999, step = 0.01),
       numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -84,7 +82,13 @@ mod_competing_risks_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() competing_risks_content$joint)
+    render_export_handlers(output, result, function() competing_risks_content$joint, card = TRUE, headline_fn = function() {
+      res <- result()
+      if (!isTRUE(res$ok)) return(NULL)
+      v <- res$value
+      list(label = "Required number of patients (chi-square joint test)", value = v$chi2_n,
+           sub = sprintf("%d cause-1 events. Maximum test: %d patients; Bonferroni: %d.", v$chi2_events, v$max_n, v$bonferroni_n))
+    })
 
     render_power_curves(output, function() {
       req(input$lambda_11, input$hr_1, input$hr_all, input$rr, input$accrual,

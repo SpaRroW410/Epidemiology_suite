@@ -27,6 +27,7 @@ mod_mendelian_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Outcome",
         choices = c("A measurement (continuous outcome, e.g. blood pressure)" = "continuous",
@@ -63,11 +64,8 @@ mod_mendelian_ui <- function(id) {
         condition = both(solve_is("power"), design_is("binary")),
         numericInput(ns("n_cases"), "Cases available (controls = cases x controls per case)", value = 5000, min = 3, step = 100)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel("Formula / Help", br(), help_block("continuous"), hr(), help_block("binary")),
     tabPanel("Reference", br(), ref_block("continuous"), hr(), ref_block("binary"), verification_ui("mendelian"))
@@ -117,7 +115,7 @@ mod_mendelian_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() mendelian_content[[input$design]])
+    render_export_handlers(output, result, function() mendelian_content[[input$design]], card = TRUE)
 
     # Curves (sample size solved for only): sample size against the instrument's R-squared, the input the source says to vary,
     # and against power.

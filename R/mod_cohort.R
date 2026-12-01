@@ -15,6 +15,7 @@ mod_cohort_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       numericInput(ns("p0"), "p0 (incidence risk in unexposed group)",
                    value = 0.15, min = 0.001, max = 0.999, step = 0.01),
       p(class = "text-muted small mb-1", "Fill in ONE of the following for the exposed group; the others are calculated."),
@@ -31,11 +32,8 @@ mod_cohort_ui <- function(id) {
         numericInput(ns("N"), "Eligible population size N (optional; leave blank if effectively unlimited)",
                      value = NA, min = 1)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -90,7 +88,7 @@ mod_cohort_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() cohort_content$cohort)
+    render_export_handlers(output, result, function() cohort_content$cohort, card = TRUE)
 
     render_power_curves(output, function() {
       p1 <- prop_given_p1(input, "cohort", "p1", input$p0)

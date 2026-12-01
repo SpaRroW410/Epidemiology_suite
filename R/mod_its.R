@@ -25,6 +25,7 @@ mod_its_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Change to detect at the interruption",
         choices = c("A change in level: an immediate, lasting step" = "level",
@@ -54,11 +55,8 @@ mod_its_ui <- function(id) {
       numericInput(ns("alpha"), "Significance level (two-sided)", value = 0.05, min = 0.0001, max = 0.5, step = 0.01),
       checkboxInput(ns("baseline_trend"), "Baseline trend in the model (the series may rise or fall before the interruption)", value = TRUE),
       checkboxInput(ns("both_changes"), "Level and slope change estimated together (the usual segmented regression)", value = TRUE),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel("Formula / Help", br(), help_block("level"), hr(), help_block("slope")),
     tabPanel("Reference", br(), ref_block("level"), hr(), ref_block("slope"), verification_ui("its"))
@@ -103,7 +101,13 @@ mod_its_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() its_content[[input$design]])
+    render_export_handlers(output, result, function() its_content[[input$design]], card = TRUE, headline_fn = function() {
+      h <- .generic_headline(result())
+      v <- tryCatch(result()$value, error = function(e) NULL)
+      if (is.null(h) || is.null(v$n_pre)) return(h)
+      # the number of time points of the series, split before and after the interruption
+      list(label = "Required number of time points", value = h$value, sub = sprintf("%d before and %d after the interruption", v$n_pre, v$n_post))
+    })
 
     # Curves (time points solved for only): time points against the autocorrelation, and against power.
     render_power_curves(output, function() {

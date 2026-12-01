@@ -13,6 +13,7 @@ mod_did_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("solve"), "Find",
         choices = c("Units needed (for a chosen power)" = "n", "Power (for the units you have)" = "power"),
@@ -29,11 +30,8 @@ mod_did_ui <- function(id) {
         numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05)),
       conditionalPanel(condition = solve_is("power"),
         numericInput(ns("n_intervention"), "Intervention units available", value = 30, min = 2, step = 1)),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -86,7 +84,7 @@ mod_did_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() did_content$did)
+    render_export_handlers(output, result, function() did_content$did, card = TRUE)
 
     # Curves (units solved for only): units against the within-unit correlation, and against power.
     render_power_curves(output, function() {

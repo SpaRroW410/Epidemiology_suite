@@ -13,6 +13,7 @@ mod_rmst_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = FALSE,
       numericInput(ns("ac_period"), "Accrual period (time of last enrollment)", value = 35, min = 0.001, step = 1),
       numericInput(ns("tot_time"), "Total study time (time of final analysis)", value = 510, min = 0.001, step = 1),
       numericInput(ns("tau"), "RMST truncation time (tau)", value = 500, min = 0.001, step = 1),
@@ -25,10 +26,8 @@ mod_rmst_ui <- function(id) {
       numericInput(ns("alpha"), "Significance level (alpha, two-sided)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
       monte_carlo_calculate_ui(ns),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -92,6 +91,6 @@ mod_rmst_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() rmst_content$comparison)
+    render_export_handlers(output, result, function() rmst_content$comparison, card = TRUE, eager = FALSE)
   })
 }
