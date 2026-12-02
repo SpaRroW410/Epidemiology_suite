@@ -272,6 +272,8 @@ the absolute / relative switch kept). No default value of any calculator is unde
   reference table (2240 numbers, 64 calculators) had missed chi-square, log-rank, nonparametric, Bayesian, GLMM and RMST, whose
   result is computed in the background and was not found by the tool; the tool now reads it, the table was rebuilt from 8fc4281,
   and these six match too.
+- Accessibility (2 Dec 2026): axe-core (`tools/ui-audit/a11y.R`) on the 63 converted calculators, desktop and phone width,
+  light and dark: no violations.
 
 ### Phase 7: Source of the anticipated value (UI-25)
 
