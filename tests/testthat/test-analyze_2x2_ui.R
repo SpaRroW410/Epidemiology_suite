@@ -139,3 +139,14 @@ test_that("Rates: the principal measure first; rates, ratios, percentages and p 
   expect_match(st, "0.607 (2 df), p = 0.738", fixed = TRUE)
   expect_false(grepl("[0-9]\\.[0-9]{4}", paste(one, two, st)))         # nothing to 4 decimals any more
 })
+
+test_that("Standardisation / SMR: the SMR or the standardized rate first; ratios, rates and p by the display rules", {
+  smr <- analyze_text("analyze_std", list(design = "smr"))
+  expect_match(smr, "SMR (exact interval): 1.12 (95% CI 0.847 to 1.44).", fixed = TRUE)
+  expect_match(smr, "Observed 58, expected 52.0.", fixed = TRUE)
+  expect_match(smr, "Exact Poisson test: p = ", fixed = TRUE)
+  expect_false(grepl("p = p", smr, fixed = TRUE))
+  d <- analyze_text("analyze_std", list(design = "direct"))
+  expect_match(d, "Directly standardized rate per 1,000: 265 (95% CI 187 to 369).", fixed = TRUE)
+  expect_false(grepl("[0-9]\\.[0-9]{4}", paste(smr, d)))
+})
