@@ -82,7 +82,12 @@ advanced_options_ui <- function(ns, ..., condition = NULL, title = "Advanced opt
 export_controls_ui <- function(ns) {
   # "Add this result to [Study v] Add" (Studies, R/mod_studies.R), then the export panel,
   # folded by default: most visits only want the number, and a closed panel is not rendered until it is opened
-  tagList(study_add_ui(ns), bslib::accordion(
+  tagList(study_add_ui(ns), export_accordion_ui(ns))
+}
+
+# The folded export panel on its own (the result card of calculator_layout_ui() places "Add to study" elsewhere).
+export_accordion_ui <- function(ns) {
+  tagList(bslib::accordion(
     id = ns("export_acc"), open = FALSE, class = "mt-3",
     bslib::accordion_panel(
       "Export this result: protocol paragraph, CSV, JSON, citation", value = "export",
@@ -132,7 +137,10 @@ export_controls_ui <- function(ns) {
 #'   bundles a required-k result with a companion achieved-power one) --
 #'   pick whichever one is this module's own headline answer.
 #' @noRd
-render_export_handlers <- function(output, result, content_fn, value_fn = function(res) res$value) {
+render_export_handlers <- function(output, result, content_fn, value_fn = function(res) res$value, card = FALSE, eager = TRUE,
+                                   headline_fn = NULL, source_fn = NULL) {
+  # the "Source of estimate" field (source_estimate_input(), phase 7), if the calculator has one: "" when it has none or it is empty
+  src <- function() if (is.function(source_fn)) .source_text(tryCatch(source_fn(), error = function(e) NULL)) else ""
   build <- function(fn) {
     res <- result()
     req(res$ok)
@@ -144,18 +152,36 @@ render_export_handlers <- function(output, result, content_fn, value_fn = functi
   # proportions.csv") instead of a generic name every design would collide on.
   slug <- function() .citation_key(content_fn()$title)
   # Studies: "Add to study" and the recent calculations (R/mod_studies.R)
-  study_capture_server(result, content_fn, value_fn)
+  study_capture_server(result, content_fn, value_fn, source_fn = src)
 
+  # the calculator's id, for the inputs it shows in percent (R/mod_shared_percent.R)
+  module_id <- tryCatch(sub("-$", "", shiny::getDefaultReactiveDomain()$ns("")), error = function(e) "")
+  pct <- !is.null(.percent_input_specs[[if (length(module_id) && nzchar(module_id)) module_id else ""]])
   output$justification_text <- renderText({
-    build(function(v, entry) format_justification(entry$title, v, entry$citation, entry$backend))
+    build(function(v, entry) format_justification(entry$title, v, entry$citation, entry$backend,
+                                                   display = .percent_display(module_id, v$inputs), source = src(),
+                                                   result_display = .percent_result_display(module_id, v)))
   })
+  # the result card of calculator_layout_ui() (docs/ui_teal_plan.md, phase 5), with a headline read from the result
+  if (isTRUE(card)) render_result_card(output, result, content_fn,
+                                       headline_fn = if (is.null(headline_fn)) function() .generic_headline(result(), value_fn) else headline_fn,
+                                       eager = eager)
   output$download_csv <- downloadHandler(
     filename = function() paste0("epidemiologysuite_", slug(), ".csv"),
-    content = function(file) writeLines(build(function(v, entry) ss_result_to_csv(v)), file)
+    content = function(file) writeLines(build(function(v, entry) {
+      x <- ss_result_to_csv(v)
+      # the CSV keeps the exact fractions; a calculator that shows percent says so in a note column
+      if (pct) { l <- strsplit(x, "\n", fixed = TRUE)[[1]]; l[1] <- paste0(l[1], ",\"units_note\""); l[-1] <- paste0(l[-1], ",\"", .pct_units_note, "\""); x <- paste(l, collapse = "\n") }
+      x
+    }), file)
   )
   output$download_json <- downloadHandler(
     filename = function() paste0("epidemiologysuite_", slug(), ".json"),
-    content = function(file) writeLines(build(function(v, entry) ss_result_to_json(v)), file)
+    content = function(file) writeLines(build(function(v, entry) {
+      x <- ss_result_to_json(v)
+      if (pct) x <- sub("\\}$", paste0(",\"units_note\":\"", .pct_units_note, "\"}"), x)
+      x
+    }), file)
   )
   output$download_bibtex <- downloadHandler(
     filename = function() paste0("epidemiologysuite_", slug(), ".bib"),
@@ -247,6 +273,15 @@ power_curves_ui <- function(ns) {
 
 render_power_curves <- function(output, curve_spec, input = NULL) {
   gated_store <- reactiveVal(NULL)
+  # an axis whose argument the calculator takes in percent is drawn in percent (docs/ui_teal_plan.md, phase 6)
+  dom <- shiny::getDefaultReactiveDomain()
+  module_id <- if (is.null(dom)) NULL else sub("-$", "", dom$ns(""))
+  axis_scale <- function(spec, axis) {
+    kind <- .percent_kind(module_id, axis$param, spec$args)
+    label <- if (!is.null(axis$label)) axis$label else axis$param
+    if (is.null(kind)) return(list(f = 1, label = label))
+    list(f = 100, label = paste0(label, if (kind == "points") " (percentage points)" else " (%)"))
+  }
 
   is_gated <- function(spec) !is.null(spec) && !is.null(spec$gated)
   store_matches <- function(store, spec) {
@@ -305,10 +340,10 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
            cex = 0.9, col = pal$muted)
       return(invisible())
     }
-    label <- if (!is.null(axis$label)) axis$label else axis$param
+    sc <- axis_scale(spec, axis); label <- sc$label
     main <- if (!is.null(axis$title)) axis$title else
       if (which == "power") "Required n vs. power" else "Required n vs. effect size"
-    plot(pts$x, pts$y, type = "l", lwd = 2, xlab = label, ylab = "Required n", main = main)
+    plot(sc$f * pts$x, pts$y, type = "l", lwd = 2, xlab = label, ylab = "Required n", main = main)
     skipped <- attr(pts, "timeouts")
     if (!is.null(skipped) && skipped > 0) {
       mtext(sprintf("%d point(s) left out: too slow to compute (typically where the effect is close to zero)", skipped),
@@ -319,7 +354,7 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
     if (!is.null(current)) {
       fname <- .ss_curve_n_field(current)
       if (!is.null(fname)) {
-        points(spec$args[[axis$param]], current[[fname]], pch = 19, col = pal$accent)
+        points(sc$f * spec$args[[axis$param]], current[[fname]], pch = 19, col = pal$accent)
       }
     }
   }
@@ -342,7 +377,7 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
   # text description of a curve for people who cannot see it (the plot's alt text): axes, ranges, the trend, and the current setting
   .curve_alt <- function(pts, spec, which) {
     axis <- spec[[which]]
-    label <- if (!is.null(axis$label)) axis$label else axis$param
+    sc <- axis_scale(spec, axis); label <- sc$label
     main <- if (!is.null(axis$title)) axis$title else
       if (which == "power") "Required n vs. power" else "Required n vs. effect size"
     if (is.null(pts) || nrow(pts) == 0) return(sprintf("%s. No valid points for the current inputs, so no curve is drawn.", main))
@@ -350,13 +385,13 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
     d <- diff(pts$y)
     trend <- if (all(d <= 1e-9)) "The required n falls as the horizontal value increases."
       else if (all(d >= -1e-9)) "The required n rises as the horizontal value increases."
-      else sprintf("The required n is lowest at %s = %s and highest at %s = %s.", label, fmt(pts$x[which.min(pts$y)]), label, fmt(pts$x[which.max(pts$y)]))
+      else sprintf("The required n is lowest at %s = %s and highest at %s = %s.", label, fmt(sc$f * pts$x[which.min(pts$y)]), label, fmt(sc$f * pts$x[which.max(pts$y)]))
     cur <- if (is_gated(spec)) NULL else tryCatch(do.call(spec$calc_fn, spec$args), error = function(e) NULL)
     fname <- if (is.null(cur)) NULL else .ss_curve_n_field(cur)
     now <- if (!is.null(fname)) sprintf(" At the current setting, %s = %s, the required n is %s (marked with a red dot).",
-                                         label, fmt(spec$args[[axis$param]]), fmt(cur[[fname]])) else ""
+                                         label, fmt(sc$f * spec$args[[axis$param]]), fmt(cur[[fname]])) else ""
     sprintf("Line chart: %s. Horizontal axis: %s, from %s to %s. Vertical axis: required n, from %s to %s. %s%s",
-            main, label, fmt(min(pts$x)), fmt(max(pts$x)), fmt(min(pts$y)), fmt(max(pts$y)), trend, now)
+            main, label, fmt(sc$f * min(pts$x)), fmt(sc$f * max(pts$x)), fmt(min(pts$y)), fmt(max(pts$y)), trend, now)
   }
 
   output$curve_effect <- renderPlot({
@@ -370,3 +405,168 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
     .draw_curve(pts_power(), spec, "power")
   }, alt = function() { spec <- curve_spec(); req(spec); .curve_alt(pts_power(), spec, "power") })
 }
+
+
+# ---- The shared calculator layout (docs/ui_teal_plan.md, phase 5) ------------------------------------------------------------
+# Desktop: the inputs on the left (each row a label with its hint, and the control beside it) and a result card on the right that
+# stays in view: a teal strip with the headline ("Required sample size" and the number), the arithmetic, one formal sentence, "Copy
+# protocol text" and "Add to study", the method and its reference, then the folded Export and the power / sensitivity curves. On a
+# phone the card follows the inputs and a bar above the bottom navigation shows the headline with "Details". A module switches by
+# wrapping its inputs in calculator_layout_ui() (instead of the Result heading, export_controls_ui() and power_curves_ui()) and calling
+# render_result_card() next to render_export_handlers(). Ids are unchanged: the result is still output "result".
+
+calculator_layout_ui <- function(ns, ..., curves = TRUE, after_result = NULL, below_method = NULL) {
+  tagList(
+    div(class = "calc-layout row g-4",
+      div(class = "col-lg-7 calc-inputs", ...),
+      div(class = "col-lg-5 calc-result-col", result_card_ui(ns, curves = curves, after_result = after_result, below_method = below_method))),
+    # the phone's result bar (shown under 576 px, above the bottom navigation)
+    div(class = "calc-result-bar", role = "status", `aria-live` = "polite",
+        uiOutput(ns("headline_bar"), inline = TRUE),
+        tags$a(href = paste0("#", ns("result_card")), class = "btn btn-sm btn-light calc-result-bar-details", "Details")))
+}
+
+# `below_method`: more of the result under the method and reference, above Export (the sensitivity table of Proportions, phase 8)
+result_card_ui <- function(ns, curves = TRUE, after_result = NULL, below_method = NULL) {
+  div(class = "calc-result-card card", id = ns("result_card"),
+    div(class = "calc-result-head", uiOutput(ns("headline"))),
+    div(class = "card-body",
+      uiOutput(ns("result")),
+      after_result,
+      uiOutput(ns("statement")),
+      div(class = "calc-result-actions d-flex flex-wrap gap-2 align-items-center mt-2",
+        tags$button(type = "button", class = "btn btn-sm btn-primary",
+          # the paragraph is rendered (kept up to date even while the Export panel is folded) in output justification_text
+          # when the paragraph has not been drawn yet (a simulation calculator keeps it folded until asked), open the Export panel
+          # and copy once it is there
+          onclick = sprintf(paste0(
+            "var b = this, id = '%s', acc = '%s', n = 0; if (!navigator.clipboard) return;",
+            "function done() { var o = b.innerText; b.innerText = 'Copied'; setTimeout(function () { b.innerText = o; }, 1500); }",
+            "function go() { var t = document.getElementById(id), x = t ? t.textContent.trim() : '';",
+            "  if (x) { navigator.clipboard.writeText(x).then(done); return; }",
+            "  if (n === 0) { var h = document.querySelector('#' + acc + ' .accordion-button.collapsed'); if (h) h.click(); }",
+            "  if (++n < 30) setTimeout(go, 150); }",
+            "go();"),
+            ns("justification_text"), ns("export_acc")),
+          "Copy protocol text"),
+        study_add_ui(ns)),
+      uiOutput(ns("method_line")),
+      below_method,
+      export_accordion_ui(ns),
+      if (isTRUE(curves)) power_curves_ui(ns)))
+}
+
+# The optional "Source of estimate" field under an anticipated value (docs/ui_teal_plan.md, phase 7): where the value comes from (a
+# study, a survey, a pilot). It goes into the protocol text, the Studies entry and the Word file; left empty, they read as before.
+source_estimate_input <- function(id, value = "") {
+  textInput(id, label_hint("Source of estimate (included in protocol text)",
+                           "Optional: the study, survey or pilot the anticipated value comes from"),
+            value = value, placeholder = "For example: the national health survey of 2022")
+}
+
+# A label with its hint below it (the inputs' rows of the shared layout).
+label_hint <- function(label, hint = NULL, tip = NULL) {
+  tagList(span(class = "calc-label", label, tip), if (!is.null(hint)) span(class = "calc-hint", hint))
+}
+
+#' Wire the result card of calculator_layout_ui()
+#' @param headline_fn function() returning list(label, value, sub) for the teal strip (NULL: no headline yet)
+#' @param statement_fn function() returning one formal sentence stating the result (NULL: none)
+#' @noRd
+render_result_card <- function(output, result, content_fn, headline_fn, statement_fn = NULL, eager = TRUE) {
+  safe <- function(fn) tryCatch(fn(), error = function(e) NULL, shiny.silent.error = function(e) NULL)
+  head_ui <- function(compact = FALSE) {
+    h <- safe(headline_fn)
+    if (is.null(h)) return(span(class = "calc-headline-label", "Result"))
+    if (compact) return(tagList(span(class = "calc-bar-label", paste0(h$label, ": ")), span(class = "calc-bar-value", h$value)))
+    tagList(div(class = "calc-headline-label", h$label), div(class = "calc-headline-value", h$value),
+            if (!is.null(h$sub)) div(class = "calc-headline-sub", h$sub))
+  }
+  output$headline <- renderUI(head_ui())
+  output$headline_bar <- renderUI(head_ui(compact = TRUE))
+  output$statement <- renderUI({
+    if (is.null(statement_fn)) return(NULL)
+    s <- safe(statement_fn)
+    if (is.null(s)) NULL else p(class = "calc-statement", s)
+  })
+  output$method_line <- renderUI({
+    entry <- safe(content_fn)
+    if (is.null(entry)) return(NULL)
+    p(class = "calc-method small text-muted mt-3 mb-2",
+      strong("Method: "), paste0(entry$title, ". "), strong("Reference: "), entry$citation,
+      " The formula and a worked example are on the Formula / Help tab.")
+  })
+  # "Copy protocol text" reads this output, so it is kept up to date while the Export panel is folded
+  # (not for the simulation calculators, eager = FALSE: their result is computed only when asked)
+  if (isTRUE(eager)) outputOptions(output, "justification_text", suspendWhenHidden = FALSE)
+  invisible(NULL)
+}
+
+# A headline for the result card read from the result itself: the total sample size if there is one (with the size per group under
+# it), else the first sample-size, number-of-studies or power field, else the first number; the number to enroll when it differs.
+.headline_label <- function(nm) {
+  lab <- c(n = "Required sample size", N = "Required sample size", n_total = "Required sample size", n_per_group = "Required sample size per group",
+           n2 = "Second sample size, n2", nclusters = "Clusters per step", n_patients_per_arm = "Patients per arm",
+           n_interaction_total = "Required sample size for the interaction test", n_effective = "Sample size with the design effect",
+           n_exact = "Required sample size (exact)", exact_bound = "Upper bound (exact)", evpi_per_patient = "EVPI per patient",
+           e = "Error degrees of freedom, E",
+           n_per_arm = "Required sample size per arm", n_enrolled = "Required sample size", n_per_sequence = "Required per sequence",
+           k = "Required number of studies", clusters_per_arm = "Clusters per arm", n_events = "Required number of events",
+           events = "Required number of events", power = "Power", achieved_power = "Power")
+  if (!is.na(lab[nm])) return(unname(lab[nm]))
+  x <- gsub("_", " ", nm)
+  paste0(toupper(substring(x, 1, 1)), substring(x, 2))
+}
+.generic_headline <- function(res, value_fn = function(r) r$value) {
+  if (!isTRUE(res$ok)) return(NULL)
+  v <- tryCatch(value_fn(res), error = function(e) NULL)
+  if (!is.list(v)) return(NULL)
+  nms <- setdiff(names(v), "inputs")
+  num <- nms[vapply(nms, function(n) is.numeric(v[[n]]) && length(v[[n]]) == 1 && is.finite(v[[n]]), logical(1))]
+  if (!length(num)) return(NULL)
+  # a check of a design that is already chosen (the resource equation) reports E and its verdict, not a sample size
+  if (all(c("e", "verdict") %in% names(v))) return(list(label = .headline_label("e"), value = .ss_result_fmt_value(v$e), sub = v$verdict))
+  pref <- c("n_enrolled", "n_total", "n", "n2", "N", "nclusters", "clusters_per_arm", "n_patients_per_arm", "n_per_group", "n_per_arm",
+            "n_interaction_total", "n_effective", "n_exact", "n_events", "events", "k", "exact_bound", "evpi_per_patient")
+  inputs_like <- c("n_items", "n1", "n_pre", "n_post", "n_unadjusted")   # copies of inputs or parts, never the answer
+  num <- setdiff(num, inputs_like)
+  if (!length(num)) return(NULL)
+  pick <- c(intersect(pref, num), Filter(.ss_result_is_headline, num), num)[[1]]
+  per <- intersect(c("n_per_group", "n_per_arm", "clusters_per_arm"), num)
+  sub <- NULL
+  if (identical(pick, "n_enrolled") && "n" %in% num && v$n_enrolled != v$n) sub <- sprintf("%s for analysis, enrolled for non-response", .ss_result_fmt_value(v$n))
+  else if (identical(pick, "n_enrolled")) pick <- if ("n_total" %in% num) "n_total" else if ("n" %in% num) "n" else pick
+  if (is.null(sub) && pick %in% c("n_total", "n") && length(per) && per[[1]] != pick) sub <- sprintf("%s %s", .ss_result_fmt_value(v[[per[[1]]]]),
+    switch(per[[1]], n_per_group = "per group", n_per_arm = "per arm", clusters_per_arm = "clusters per arm"))
+  list(label = .headline_label(pick), value = .ss_result_fmt_value(v[[pick]]), sub = sub)
+}
+
+.calculator_layout_css <- "
+.calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(7rem, 1fr); column-gap: 1rem; align-items: center; width: 100% !important; }
+.calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) > label { margin-bottom: 0; }
+.calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) > :not(label) { grid-column: 2; }
+.calc-label { display: block; }
+.calc-hint { display: block; font-size: .8rem; color: var(--bs-secondary-color); font-weight: normal; }
+.calc-result-card { position: sticky; top: 4.5rem; border-color: var(--app-border); }
+/* a card taller than the window scrolls inside itself, so Export and the curves at its foot can always be reached (phase 12) */
+@media (min-width: 576px) { .calc-result-card { max-height: calc(100vh - 5.5rem); overflow-y: auto; } }
+.calc-result-head { background: var(--bs-primary); color: #fff; padding: .8rem 1rem; border-radius: calc(.375rem - 1px) calc(.375rem - 1px) 0 0; }
+html[data-bs-theme='dark'] .calc-result-head { background: var(--app-navbar); }
+.calc-headline-label { font-size: .9rem; opacity: .9; }
+.calc-headline-value { font-size: 2.4rem; font-weight: 700; line-height: 1.1; }
+.calc-headline-sub { font-size: .9rem; opacity: .95; }
+.calc-statement { border-left: 3px solid var(--bs-primary); padding-left: .7rem; margin-top: .6rem; }
+.calc-result-card .study-add { margin-top: 0 !important; }
+.calc-result-bar { display: none; }
+@media (max-width: 575.98px) {
+  .calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) { grid-template-columns: 1fr; row-gap: .25rem; }
+  .calc-inputs .shiny-input-container:not(.shiny-input-radiogroup):not(.shiny-input-checkboxgroup) > :not(label) { grid-column: 1; }
+  .calc-result-card { position: static; }
+  .calc-result-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; position: fixed; left: 0; right: 0;
+    bottom: 3.3rem; z-index: 1030; background: var(--bs-primary); color: #fff; padding: .45rem .9rem; font-size: .95rem; }
+  html[data-bs-theme='dark'] .calc-result-bar { background: var(--app-navbar); }
+  .calc-bar-value { font-weight: 700; font-size: 1.15rem; }
+  .tab-pane:has(.calc-result-bar) { padding-bottom: 3rem; }
+}
+"

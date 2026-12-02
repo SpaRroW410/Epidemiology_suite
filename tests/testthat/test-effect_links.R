@@ -127,3 +127,22 @@ test_that("a preset given as a function follows the calculator's route", {
   expect_equal(.es_set_value(f, list(f_kw_as = "f")), "means")
   expect_equal(.es_set_value("x", list()), "x")
 })
+
+test_that("a number carried between a percent field and a fraction field is scaled by 100 (docs/ui_teal_plan.md, phase 6)", {
+  # each prefill entry: the factor that turns the calculator's field into the converter's. The proportions sent (logrank pE and
+  # pC, case-control p0, the GLMM baseline probability) are in percent on both pages, so every factor is 1 (none listed here).
+  expected <- list()
+  for (s in .es_link_specs) for (to in names(s$prefill)) {
+    key <- paste0(s$module, ":", to)
+    want <- if (!is.null(expected[[key]])) expected[[key]] else 1
+    expect_equal(.pct_factor(s$module, s$prefill[[to]], effect_size_meta$id, to), want, info = key)
+  }
+  # "Use this value" back: every linked calculator input is a ratio, an effect size or an SD, never a percent
+  for (s in .es_link_specs) expect_equal(.pct_factor(effect_size_meta$id, "", s$module, s$input), 1, info = paste(s$module, s$input))
+  expect_true(all(c("pE", "pC", "alpha_logrank", "power_logrank") %in% .pct_fields("logrank")))
+  expect_true(all(c("p0", "hr_pe", "hr_pc", "prop_RD") %in% .pct_fields("effect_size")))
+  # a percent field into a fraction field, and back (no such link today; the factor is what would be applied)
+  expect_equal(.pct_factor("logrank", "pE", "means", "sd_two"), 0.01)
+  expect_equal(.pct_factor("means", "sd_two", "logrank", "pE"), 100)
+  expect_false("hr_logrank" %in% .pct_fields("logrank"))
+})

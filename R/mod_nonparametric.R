@@ -17,6 +17,7 @@ mod_nonparametric_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -117,13 +118,10 @@ mod_nonparametric_ui <- function(id) {
         condition = paste(design_is("ks"), design_is("runs"), design_is("animal_rank"), sep = " || "),
         monte_carlo_calculate_ui(ns)
       ),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -245,53 +243,53 @@ mod_nonparametric_server <- function(id) {
       if (is_slow) input$calculate
 
       compute <- function() {
-      req(input$alpha, input$power)
+      req(pct_value(input, "alpha"), pct_value(input, "power"))
 
       tryCatch({
         value <- if (input$design == "rank_sum") {
           req(input$k_rs, input$p1_rs, input$p2_rs, input$p3_rs)
           calc_wilcoxon_rank_sum(
             k = input$k_rs, p1 = input$p1_rs, p2 = input$p2_rs, p3 = input$p3_rs,
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         } else if (input$design == "signed_rank") {
           req(input$p2_sr, input$p3_sr, input$p4_sr)
           calc_wilcoxon_signed_rank(
             p2 = input$p2_sr, p3 = input$p3_sr, p4 = input$p4_sr,
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         } else if (input$design == "kendall") {
           req(input$p1_k, input$p2_k)
           calc_kendall_tau(
-            p1 = input$p1_k, p2 = input$p2_k, alpha = input$alpha, power = input$power
+            p1 = input$p1_k, p2 = input$p2_k, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         } else if (input$design == "kruskal_wallis") {
           req(input$k_kw)
           calc_kruskal_wallis(
             k = as.integer(input$k_kw), f = effect_f_value(input, "f_kw"),
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         } else if (input$design == "jonckheere") {
           req(input$p1_jt, input$p2_jt)
           calc_jonckheere_terpstra(
-            p1 = input$p1_jt, p2 = input$p2_jt, alpha = input$alpha, power = input$power
+            p1 = input$p1_jt, p2 = input$p2_jt, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         } else if (input$design == "friedman") {
           req(input$k_fr, input$nscor_fr)
           calc_friedman(
             k = as.integer(input$k_fr), f = effect_f_value(input, "f_fr"), nscor = input$nscor_fr,
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         } else if (input$design == "ks") {
           req(input$effect_size_ks, input$nsim_ks)
           bg$calc("calc_ks_two_sample",
-            effect_size = input$effect_size_ks, alpha = input$alpha, power = input$power,
+            effect_size = input$effect_size_ks, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             nsim = input$nsim_ks
           )
         } else if (input$design == "runs") {
           req(input$effect_size_runs, input$nsim_runs)
           bg$calc("calc_wald_wolfowitz_runs",
-            effect_size = input$effect_size_runs, alpha = input$alpha, power = input$power,
+            effect_size = input$effect_size_runs, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             nsim = input$nsim_runs
           )
         } else {
@@ -303,13 +301,13 @@ mod_nonparametric_server <- function(id) {
           }
           bg$calc("calc_animal_rank_test",
             k = as.integer(input$k_animal), odds_ratio = odds_ratio,
-            alpha = input$alpha, power = input$power,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             statistic = input$statistic_animal, alternative = input$alternative_animal,
             nrep = input$nrep_animal
           )
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
       }
 
       if (is_slow) isolate(compute()) else compute()
@@ -359,7 +357,7 @@ mod_nonparametric_server <- function(id) {
       key <- input$design
       remap <- c("rank_sum" = "wilcoxon_rank_sum", "signed_rank" = "wilcoxon_signed_rank", "kendall" = "kendall_tau", "jonckheere" = "jonckheere_terpstra", "ks" = "ks_two_sample", "runs" = "wald_wolfowitz", "animal_rank" = "animal_rank_test")
       nonparametric_content[[if (key %in% names(remap)) remap[[key]] else key]]
-    })
+    }, card = TRUE, eager = FALSE)
 
     # Power curves (ROADMAP P1 item 10): wired for kruskal_wallis and
     # friedman, whose effect is one scalar (Cohen's f). Not wired:
@@ -369,20 +367,20 @@ mod_nonparametric_server <- function(id) {
     render_power_curves(output, function() {
       if (input$design == "kruskal_wallis") {
         fv <- effect_f_value(input, "f_kw")
-        req(input$k_kw, fv, input$alpha, input$power)
+        req(input$k_kw, fv, pct_value(input, "alpha"), pct_value(input, "power"))
         list(
           calc_fn = calc_kruskal_wallis,
-          args = list(k = as.integer(input$k_kw), f = fv, alpha = input$alpha, power = input$power),
+          args = list(k = as.integer(input$k_kw), f = fv, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "f", values = curve_range_multiplicative(fv), label = "Cohen's f"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "friedman") {
         fv <- effect_f_value(input, "f_fr")
-        req(input$k_fr, fv, input$nscor_fr, input$alpha, input$power)
+        req(input$k_fr, fv, input$nscor_fr, pct_value(input, "alpha"), pct_value(input, "power"))
         list(
           calc_fn = calc_friedman,
           args = list(k = as.integer(input$k_fr), f = fv, nscor = input$nscor_fr,
-                       alpha = input$alpha, power = input$power),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "f", values = curve_range_multiplicative(fv), label = "Cohen's f"),
           power = list(param = "power", values = curve_range_power())
         )

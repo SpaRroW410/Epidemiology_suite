@@ -51,7 +51,7 @@ mod_analyze_mh_ui <- function(id) {
         column(2, strong("d: unexposed, outcome -"))
       ),
       rows,
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -90,6 +90,7 @@ mod_analyze_mh_ui <- function(id) {
   sprintf("%s (%s to %s)", g(est), g(lo), g(hi))
 }
 .fmt_p <- function(p) if (is.na(p)) "n/a" else if (p < 0.0001) "< 0.0001" else formatC(p, digits = 3, format = "fg")
+.mh_too_few <- "n/a (too few strata with all four cells non-zero)"
 .fmt_stat <- function(x, df, p) if (is.na(x)) "n/a (too few strata with all four cells non-zero)" else sprintf("%.3f (%d df), p = %s", x, df, .fmt_p(p))
 
 mod_analyze_mh_server <- function(id) {
@@ -100,7 +101,7 @@ mod_analyze_mh_server <- function(id) {
     })
 
     result <- reactive({
-      req(input$design, input$conf_level, input$n_strata)
+      req(input$design, conf_choice_value(input, "conf_level"), input$n_strata)
       tryCatch({
         k <- as.integer(input$n_strata)
         if (is.na(k) || k < 2 || k > .mh_max_strata) stop("Give between 2 and 8 strata.")
@@ -110,8 +111,8 @@ mod_analyze_mh_server <- function(id) {
         tb <- cbind(a = cell("a"), b = cell("b"), c = cell("c"), d = cell("d"))
         req(!anyNA(tb))
         list(ok = TRUE, design = input$design, value = calc_analyze_mantel_haenszel(
-          tb, design = input$design, conf_level = input$conf_level))
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+          tb, design = input$design, conf_level = conf_choice_value(input, "conf_level")))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -123,28 +124,35 @@ mod_analyze_mh_server <- function(id) {
       lvl <- sprintf("%.0f%%", 100 * v$inputs$conf_level)
       cohort <- v$design == "cohort"
 
-      est_rows <- list(tags$tr(tags$td("Odds ratio"),
-        tags$td(.fmt_ci3(v$crude_odds_ratio, v$crude_odds_ratio_lower, v$crude_odds_ratio_upper)),
-        tags$td(.fmt_ci3(v$mh_odds_ratio, v$mh_odds_ratio_lower, v$mh_odds_ratio_upper)),
-        tags$td(if (is.na(v$odds_ratio_change_percent)) "n/a" else sprintf("%+.1f%%", v$odds_ratio_change_percent))))
-      if (cohort) {
-        est_rows <- c(est_rows, list(
+      # display rules of docs/ui_teal_plan.md, phase 11: the principal measure first (the risk ratio for cohort data, the odds ratio
+      # for case-control data), ratios to 3 significant figures below 10 and 2 from 10 up, risk differences per 1,000, p to 3 decimals
+      chg_fmt <- function(x) if (is.na(x)) "n/a" else sprintf("%+.1f%%", x)
+      or_row <- tags$tr(tags$td("Odds ratio"),
+        tags$td(.est_ci_fmt(v$crude_odds_ratio, v$crude_odds_ratio_lower, v$crude_odds_ratio_upper)),
+        tags$td(.est_ci_fmt(v$mh_odds_ratio, v$mh_odds_ratio_lower, v$mh_odds_ratio_upper)),
+        tags$td(chg_fmt(v$odds_ratio_change_percent)))
+      est_rows <- if (cohort) list(
           tags$tr(tags$td("Risk ratio"),
-            tags$td(.fmt_ci3(v$crude_risk_ratio, v$crude_risk_ratio_lower, v$crude_risk_ratio_upper)),
-            tags$td(.fmt_ci3(v$mh_risk_ratio, v$mh_risk_ratio_lower, v$mh_risk_ratio_upper)),
-            tags$td(if (is.na(v$risk_ratio_change_percent)) "n/a" else sprintf("%+.1f%%", v$risk_ratio_change_percent))),
-          tags$tr(tags$td("Risk difference"),
-            tags$td(.fmt_ci3(v$crude_risk_difference, v$crude_risk_difference_lower, v$crude_risk_difference_upper)),
-            tags$td(.fmt_ci3(v$mh_risk_difference, v$mh_risk_difference_lower, v$mh_risk_difference_upper)),
-            tags$td("-"))))
-      }
+            tags$td(.est_ci_fmt(v$crude_risk_ratio, v$crude_risk_ratio_lower, v$crude_risk_ratio_upper)),
+            tags$td(.est_ci_fmt(v$mh_risk_ratio, v$mh_risk_ratio_lower, v$mh_risk_ratio_upper)),
+            tags$td(chg_fmt(v$risk_ratio_change_percent))),
+          or_row,
+          tags$tr(tags$td("Risk difference per 1,000"),
+            tags$td(.est_ci_fmt(v$crude_risk_difference, v$crude_risk_difference_lower, v$crude_risk_difference_upper, .per1000_fmt)),
+            tags$td(.est_ci_fmt(v$mh_risk_difference, v$mh_risk_difference_lower, v$mh_risk_difference_upper, .per1000_fmt)),
+            tags$td("-")))
+        else list(or_row)
+      principal <- if (cohort) list(label = "Mantel-Haenszel adjusted risk ratio", est = v$mh_risk_ratio, lo = v$mh_risk_ratio_lower,
+                                     hi = v$mh_risk_ratio_upper, crude = v$crude_risk_ratio)
+                   else list(label = "Mantel-Haenszel adjusted odds ratio", est = v$mh_odds_ratio, lo = v$mh_odds_ratio_lower,
+                             hi = v$mh_odds_ratio_upper, crude = v$crude_odds_ratio)
 
       st <- analyze_mh_strata_table(v, labels())
       strata_rows <- lapply(seq_len(nrow(st)), function(i) {
         r <- st[i, ]
         tags$tr(tags$td(r$stratum), tags$td(sprintf("%d / %d / %d / %d", r$a, r$b, r$c, r$d)),
-                tags$td(.fmt_ci3(r$odds_ratio, r$odds_ratio_lower, r$odds_ratio_upper)),
-                if (cohort) tags$td(.fmt_ci3(r$risk_ratio, r$risk_ratio_lower, r$risk_ratio_upper)))
+                if (cohort) tags$td(.est_ci_fmt(r$risk_ratio, r$risk_ratio_lower, r$risk_ratio_upper)),
+                tags$td(.est_ci_fmt(r$odds_ratio, r$odds_ratio_lower, r$odds_ratio_upper)))
       })
 
       notes <- character()
@@ -161,7 +169,11 @@ mod_analyze_mh_server <- function(id) {
       }
 
       tagList(
-        p(sprintf("%d strata, total N = %d.", v$n_strata, v$n_total)),
+        p(class = "mb-1", strong(paste0(principal$label, ": ")),
+          paste0(if (is.na(principal$est)) "not estimable" else .ratio_fmt(principal$est),
+                 { ci <- .ci_fmt(principal$lo, principal$hi); if (is.na(ci)) "" else sprintf(" (%s CI %s)", lvl, ci) },
+                 sprintf("; crude %s.", if (is.na(principal$crude)) "not estimable" else .ratio_fmt(principal$crude)))),
+        p(sprintf("%d strata, total N = %s.", v$n_strata, format(v$n_total, big.mark = ","))),
         tags$table(
           class = "table table-sm",
           tags$thead(tags$tr(tags$th("Measure"), tags$th(paste0("Crude (collapsed), ", lvl, " CI")),
@@ -171,18 +183,18 @@ mod_analyze_mh_server <- function(id) {
         h6("Stratum-specific estimates"),
         tags$table(
           class = "table table-sm",
-          tags$thead(tags$tr(tags$th("Stratum"), tags$th("a / b / c / d"), tags$th("Odds ratio (Woolf CI)"),
-                             if (cohort) tags$th("Risk ratio (Katz CI)"))),
+          tags$thead(tags$tr(tags$th("Stratum"), tags$th("a / b / c / d"), if (cohort) tags$th("Risk ratio (Katz CI)"),
+                             tags$th("Odds ratio (Woolf CI)"))),
           tags$tbody(strata_rows)
         ),
         h6("Tests"),
         tags$ul(
-          tags$li(sprintf("Cochran-Mantel-Haenszel chi-square (1 df): %.3f, p = %s; with continuity correction %.3f, p = %s",
-                          v$cmh_chisq, .fmt_p(v$cmh_p), v$cmh_chisq_corrected, .fmt_p(v$cmh_p_corrected))),
-          tags$li("Homogeneity of the odds ratios -- Woolf: ", .fmt_stat(v$woolf_or_chisq, v$woolf_or_df, v$woolf_or_p)),
-          tags$li("Breslow-Day: ", .fmt_stat(v$breslow_day_chisq, v$breslow_day_df, v$breslow_day_p)),
-          tags$li("Breslow-Day with Tarone's correction: ", .fmt_stat(v$tarone_chisq, v$breslow_day_df, v$tarone_p)),
-          if (cohort) tags$li("Homogeneity of the risk ratios -- Woolf type: ", .fmt_stat(v$woolf_rr_chisq, v$woolf_rr_df, v$woolf_rr_p))
+          tags$li(sprintf("Cochran-Mantel-Haenszel chi-square: %s; with continuity correction %s",
+                          .stat_fmt(v$cmh_chisq, 1, v$cmh_p), .stat_fmt(v$cmh_chisq_corrected, 1, v$cmh_p_corrected))),
+          tags$li("Homogeneity of the odds ratios -- Woolf: ", .stat_fmt(v$woolf_or_chisq, v$woolf_or_df, v$woolf_or_p, .mh_too_few)),
+          tags$li("Breslow-Day: ", .stat_fmt(v$breslow_day_chisq, v$breslow_day_df, v$breslow_day_p, .mh_too_few)),
+          tags$li("Breslow-Day with Tarone's correction: ", .stat_fmt(v$tarone_chisq, v$breslow_day_df, v$tarone_p, .mh_too_few)),
+          if (cohort) tags$li("Homogeneity of the risk ratios -- Woolf type: ", .stat_fmt(v$woolf_rr_chisq, v$woolf_rr_df, v$woolf_rr_p, .mh_too_few))
         ),
         lapply(notes, function(n) div(class = "text-warning", n))
       )

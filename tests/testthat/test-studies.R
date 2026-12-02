@@ -11,7 +11,8 @@ test_that("an entry carries the result as shown: inputs, headline, formula, cita
   expect_equal(e$module, "proportion")
   expect_equal(e$results$n, "323")
   expect_true("n" %in% unlist(e$headline))
-  expect_equal(e$inputs$d, "0.05")
+  expect_equal(e$inputs$d, "5 percentage points")   # shown in percent since phase 6; the result keeps 0.05
+  expect_equal(e$inputs$p, "30%")
   expect_true(nzchar(e$formula_latex))
   expect_equal(e$citation, proportion_content[["precision"]]$citation)
   expect_match(e$justification, "this app's calculation gives")
@@ -34,7 +35,7 @@ test_that("repeated use of one design is one table: the inputs that changed as c
   g <- list(prop_entry(0.05, "e1"), prop_entry(0.04, "e2"), prop_entry(0.03, "e3"))
   tb <- study_table(g)
   expect_equal(names(tb$table)[1:2], c("#", "d"))
-  expect_equal(tb$table$d, c("0.05", "0.04", "0.03"))
+  expect_equal(tb$table$d, c("5 percentage points", "4 percentage points", "3 percentage points"))   # percent since phase 6
   expect_true("n" %in% names(tb$table))
   expect_equal(tb$table$n[1], "323")
   expect_true(all(c("p", "conf_level") %in% names(tb$constant)))

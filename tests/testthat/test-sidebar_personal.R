@@ -39,8 +39,23 @@ test_that("the page has the star buttons, the short lists and the favourite word
   html <- htmltools::renderTags(attr(epidemiologysuite_app(lazy = TRUE), "ui_tags"))
   page <- paste(html$head, html$html)
   expect_match(page, "es_personal_v1", fixed = TRUE)
-  expect_match(page, "Add to favourites: ", fixed = TRUE)
+  expect_match(page, "Add to favorites: ", fixed = TRUE)
   expect_match(page, "'Recent'", fixed = TRUE)
   expect_match(page, "'favourite', 'favourites', 'favorite'", fixed = TRUE)
   expect_match(page, "\\u2b50", fixed = TRUE)
+})
+
+test_that("favourites saved under a calculator's old (British-spelled) title are read as its new title, not dropped", {
+  path <- tempfile(fileext = ".txt")
+  writeLines(c("fav\tMendelian Randomisation", "fav\tMeans", "recent\tCluster Randomised Trial"), path)
+  got <- .personal_read(path)
+  expect_true("Mendelian Randomization" %in% got$fav)
+  expect_true("Means" %in% got$fav)
+  expect_true("Cluster Randomized Trial" %in% got$recent)
+  titles <- vapply(module_registry(), `[[`, character(1), "title")
+  expect_true(all(.personal_renamed_titles %in% titles))   # each new title exists
+  expect_false(any(names(.personal_renamed_titles) %in% titles))
+  # the same mapping reaches the page's script, for the lists kept in the browser
+  js <- as.character(sidebar_personal_assets())
+  expect_match(js, "'Mendelian Randomisation': 'Mendelian Randomization'", fixed = TRUE)
 })

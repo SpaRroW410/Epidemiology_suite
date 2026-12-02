@@ -25,7 +25,8 @@ test_that("results added to a study show as a table for one design, can be undon
   expect_equal(app$get_js("document.getElementById('proportion-study_target').options.length"), 3)
   ui_study_add(app, "proportion", "s1")
   expect_match(app$get_js("document.getElementById('study_toast').innerText"), "Added to Study 1: Proportions")
-  app$set_inputs(`proportion-d_precision` = 0.04, wait_ = FALSE)
+  ui_choose_radio(app, "proportion-d_choice", "other")   # the margin is a segmented control in percentage points (phase 6)
+  app$set_inputs(`proportion-d_precision` = 4, wait_ = FALSE)
   app$wait_for_idle(800, timeout = 60000)
   ui_study_add(app, "proportion", "s1")
   ui_open_module(app, "Means")
@@ -123,7 +124,8 @@ test_that("the guide's design choice, notes, moves and readable names reach the 
   # the shared app may come from another test file with the relative margin of error chosen; the rows below vary d
   ui_choose_radio(app, "proportion-error_precision", "absolute")
   app$wait_for_idle(800, timeout = 60000)
-  for (d in c(0.05, 0.04)) {
+  ui_choose_radio(app, "proportion-d_choice", "other")
+  for (d in c(5, 4)) {
     app$set_inputs(`proportion-d_precision` = d, wait_ = FALSE); app$wait_for_idle(800, timeout = 60000)
     ui_study_add(app, "proportion", sid)
   }
@@ -149,10 +151,10 @@ test_that("the guide's design choice, notes, moves and readable names reach the 
   app$wait_for_idle(800, timeout = 60000)
   expect_equal(sections(), c("Means", "Proportions"))
   rows <- function() unlist(app$get_js("Array.from(document.querySelectorAll('#studies_view table tbody tr')).map(function (r) { return r.children[1].innerText.trim(); })"))
-  expect_equal(rows(), c("0.05", "0.04"))
+  expect_equal(rows(), c("5 percentage points", "4 percentage points"))
   app$run_js("Array.from(document.querySelectorAll('#studies_view table button')).filter(function (b) { return b.innerText === 'Up'; })[0].click();")
   app$wait_for_idle(800, timeout = 60000)
-  expect_equal(rows(), c("0.04", "0.05"))
+  expect_equal(rows(), c("4 percentage points", "5 percentage points"))
   # and the Word file is made with all of it
   app$run_js("window.esStudiesLastFile = null; document.getElementById('studies_download').click();")
   app$wait_for_js("!!window.esStudiesLastFile", timeout = 60000)

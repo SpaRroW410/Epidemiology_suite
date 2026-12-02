@@ -12,12 +12,12 @@ attrition_content <- list(
   stages = list(
     title = "Inflating the sample size for attrition and non-response",
     formula_latex = paste0(
-      "$$n_{\\text{enrol}}=\\left\\lceil \\frac{n_{\\text{required}}}{\\prod_i (1-d_i)}\\right\\rceil\\quad\\text{(not } n_{\\text{required}}(1+d)\\text{)}$$"
+      "$$n_{\\text{enroll}}=\\left\\lceil \\frac{n_{\\text{required}}}{\\prod_i (1-d_i)}\\right\\rceil\\quad\\text{(not } n_{\\text{required}}(1+d)\\text{)}$$"
     ),
     explanation = paste(
       "Enter the number you need to **analyze** (from any sample-size calculator) and the fraction you expect to lose at each",
       "stage -- for example non-response or refusal, loss to follow-up, and unusable data. If a fraction $d$ is lost, only",
-      "$1-d$ of those enrolled remain, so you must enrol $n/(1-d)$, which is **more** than $n(1+d)$: with 20% loss, 100",
+      "$1-d$ of those enrolled remain, so you must enroll $n/(1-d)$, which is **more** than $n(1+d)$: with 20% loss, 100",
       "analyzable participants need **125** enrolled, not 120. Independent stages multiply their retentions. The table shows how many",
       "are expected to remain after each stage.",
       "",
@@ -27,7 +27,7 @@ attrition_content <- list(
     ),
     worked_example = paste(
       "200 analyzable participants needed; 10% non-response, 15% loss to follow-up and 20% unusable data: retention 0.9 x 0.85 x 0.8 =",
-      "0.612, so enrol 200 / 0.612 = 326.8, i.e. **327**; adding the losses instead (200 x 1.45) would give 290.",
+      "0.612, so enroll 200 / 0.612 = 326.8, i.e. **327**; adding the losses instead (200 x 1.45) would give 290.",
       sep = "\n"
     ),
     citation = .attrition_citation_loss,
@@ -45,7 +45,7 @@ attrition_content <- list(
       "no sample size can repair; plan to limit and examine it.",
       sep = "\n"
     ),
-    worked_example = "100 analyzable per arm; 10% loss in arm 1 and 30% in arm 2: enrol 112 and 143 (total 255); using the average 20% loss for both would give 250 in total.",
+    worked_example = "100 analyzable per arm; 10% loss in arm 1 and 30% in arm 2: enroll 112 and 143 (total 255); using the average 20% loss for both would give 250 in total.",
     citation = .attrition_citation_loss,
     backend = "closed form per arm; verified by recomputing the expected analyzable numbers"
   ),
@@ -65,7 +65,7 @@ attrition_content <- list(
       "problems (selection) that no sample size fixes.",
       sep = "\n"
     ),
-    worked_example = "100 per arm needed with full compliance; 10% drop-out and 5% drop-in: dilution 0.85, enrol 100 / 0.85^2 = 138.4, i.e. **139** per arm (a simple 1/(1 - 0.15) inflation would give 118).",
+    worked_example = "100 per arm needed with full compliance; 10% drop-out and 5% drop-in: dilution 0.85, enroll 100 / 0.85^2 = 138.4, i.e. **139** per arm (a simple 1/(1 - 0.15) inflation would give 118).",
     citation = paste(
       "Derived here from n proportional to 1/(difference)^2 and verified by simulation (unit tests). Associated reference, existence",
       "confirmed by web search but equations not read: Lachin JM. Introduction to sample size determination and power analysis for",

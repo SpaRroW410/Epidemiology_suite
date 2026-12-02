@@ -92,7 +92,7 @@ mod_analyze_surveillance_server <- function(id) {
                                   reset = isTRUE(input$cusum_reset))
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

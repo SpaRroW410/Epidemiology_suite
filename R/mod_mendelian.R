@@ -4,7 +4,7 @@
 
 mendelian_meta <- list(
   id = "mendelian",
-  nav_title = "Mendelian Randomisation"
+  nav_title = "Mendelian Randomization"
 )
 
 mod_mendelian_ui <- function(id) {
@@ -27,6 +27,7 @@ mod_mendelian_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Outcome",
         choices = c("A measurement (continuous outcome, e.g. blood pressure)" = "continuous",
@@ -50,10 +51,10 @@ mod_mendelian_ui <- function(id) {
       ),
       numericInput(ns("r2"), "Share of the exposure's variance explained by the genetic instrument (R-squared, 0 to 1; 0.02 = 2%)",
                    value = 0.02, min = 0.0001, max = 0.999, step = 0.005),
-      numericInput(ns("alpha"), "Significance level (two-sided)", value = 0.05, min = 0.0001, max = 0.5, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (two-sided)", 0.05, min = 0.0001, max = 0.5, step = 0.01),
       conditionalPanel(
         condition = solve_is("n"),
-        numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05)
+        pct_input(ns("power"), "Power", 0.8, min = 0.5, max = 0.999, step = 0.05)
       ),
       conditionalPanel(
         condition = both(solve_is("power"), design_is("continuous")),
@@ -63,11 +64,8 @@ mod_mendelian_ui <- function(id) {
         condition = both(solve_is("power"), design_is("binary")),
         numericInput(ns("n_cases"), "Cases available (controls = cases x controls per case)", value = 5000, min = 3, step = 100)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel("Formula / Help", br(), help_block("continuous"), hr(), help_block("binary")),
     tabPanel("Reference", br(), ref_block("continuous"), hr(), ref_block("binary"), verification_ui("mendelian"))
@@ -78,26 +76,26 @@ mod_mendelian_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     # the calc function and its arguments for the current outcome and "Find" choice (NULL while an input is empty)
     spec <- reactive({
-      req(input$design, input$solve, input$r2, input$alpha)
+      req(input$design, input$solve, input$r2, pct_value(input, "alpha"))
       find_n <- input$solve == "n"
-      if (find_n) req(input$power)
+      if (find_n) req(pct_value(input, "power"))
       if (input$design == "continuous") {
         req(input$beta)
         if (!find_n) req(input$n)
-        list(fn = calc_mr_continuous, args = list(beta = input$beta, r2 = input$r2, alpha = input$alpha, power = input$power,
+        list(fn = calc_mr_continuous, args = list(beta = input$beta, r2 = input$r2, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
                                                   n = if (!find_n) input$n))
       } else {
         req(input$or, input$controls_per_case)
         if (!find_n) req(input$n_cases)
         list(fn = calc_mr_binary, args = list(or = input$or, r2 = input$r2, controls_per_case = input$controls_per_case,
-                                              alpha = input$alpha, power = input$power, n_cases = if (!find_n) input$n_cases))
+                                              alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), n_cases = if (!find_n) input$n_cases))
       }
     })
 
     result <- reactive({
       s <- spec()
       tryCatch(list(ok = TRUE, value = do.call(s$fn, s$args)),
-               error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+               error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -117,7 +115,7 @@ mod_mendelian_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() mendelian_content[[input$design]])
+    render_export_handlers(output, result, function() mendelian_content[[input$design]], card = TRUE)
 
     # Curves (sample size solved for only): sample size against the instrument's R-squared, the input the source says to vary,
     # and against power.

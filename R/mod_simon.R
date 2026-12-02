@@ -14,16 +14,14 @@ mod_simon_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
-      numericInput(ns("pu"), "pu (unacceptable response rate)", value = 0.2, min = 0.001, max = 0.999, step = 0.01),
-      numericInput(ns("pa"), "pa (desirable response rate)", value = 0.4, min = 0.001, max = 0.999, step = 0.01),
-      numericInput(ns("alpha"), "Target type I error (alpha)", value = 0.1, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("beta"), "Target type II error (beta)", value = 0.1, min = 0.001, max = 0.5, step = 0.01),
+      calculator_layout_ui(ns, curves = TRUE,
+      pct_input(ns("pu"), "pu (unacceptable response rate)", 0.2, min = 0.001, max = 0.999, step = 0.01),
+      pct_input(ns("pa"), "pa (desirable response rate)", 0.4, min = 0.001, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Target type I error (alpha)", 0.1, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("beta"), "Target type II error (beta)", 0.1, min = 0.001, max = 0.5, step = 0.01),
       numericInput(ns("nmax"), "Maximum total sample size to search", value = 100, min = 10, max = 1000, step = 10),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -48,13 +46,13 @@ mod_simon_ui <- function(id) {
 mod_simon_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$pu, input$pa, input$alpha, input$beta, input$nmax)
+      req(pct_value(input, "pu"), pct_value(input, "pa"), pct_value(input, "alpha"), pct_value(input, "beta"), input$nmax)
       tryCatch(
         list(ok = TRUE, value = calc_simon(
-          pu = input$pu, pa = input$pa, alpha = input$alpha, beta = input$beta,
+          pu = pct_value(input, "pu"), pa = pct_value(input, "pa"), alpha = pct_value(input, "alpha"), beta = pct_value(input, "beta"),
           nmax = input$nmax
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 
@@ -79,7 +77,13 @@ mod_simon_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() simon_content$ph2simon)
+    render_export_handlers(output, result, function() simon_content$ph2simon, card = TRUE, headline_fn = function() {
+      res <- result()
+      if (!isTRUE(res$ok)) return(NULL)
+      m <- res$value$minimax; o <- res$value$optimal
+      list(label = "Maximum sample size (minimax design)", value = m$n,
+           sub = sprintf("Stage 1: %d patients, stop if %d or fewer respond. Optimal design: %d in all.", m$n1, m$r1, o$n))
+    })
 
     # Power curves (ROADMAP P1 item 10): Simon's design takes a type II
     # error beta (power = 1 - beta) and returns nested minimax/optimal
@@ -95,12 +99,12 @@ mod_simon_server <- function(id) {
       ))
     }
     render_power_curves(output, function() {
-      req(input$pu, input$pa, input$alpha, input$beta, input$nmax)
+      req(pct_value(input, "pu"), pct_value(input, "pa"), pct_value(input, "alpha"), pct_value(input, "beta"), input$nmax)
       list(
         calc_fn = simon_by_power,
-        args = list(pu = input$pu, pa = input$pa, alpha = input$alpha,
-                     power = 1 - input$beta, nmax = input$nmax),
-        effect = list(param = "pa", values = curve_range_within(input$pu, 1, n = 20),
+        args = list(pu = pct_value(input, "pu"), pa = pct_value(input, "pa"), alpha = pct_value(input, "alpha"),
+                     power = 1 - pct_value(input, "beta"), nmax = input$nmax),
+        effect = list(param = "pa", values = curve_range_within(pct_value(input, "pu"), 1, n = 20),
                       label = "pa (desirable response rate) -- minimax design's maximum n"),
         power = list(param = "power", values = curve_range_power(n = 20))
       )

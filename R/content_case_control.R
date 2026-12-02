@@ -143,7 +143,7 @@ case_control_content <- list(
     ),
     explanation = paste(
       "Matched sets -- each case with one or more controls matched to it (age, sex, place, or the time at risk in a nested",
-      "case-control study) -- are analysed with conditional logistic regression. This design gives the number of sets for the",
+      "case-control study) -- are analyzed with conditional logistic regression. This design gives the number of sets for the",
       "score test of the exposure (Lachin 2008). It applies to a nested case-control study and to any individually matched",
       "case-control study, with one control per case or several.",
       "",
@@ -163,7 +163,7 @@ case_control_content <- list(
       "",
       "**Two or more cases per set:** the information per set used here is nD x nH / (nD + nH), the null variance of the",
       "cases' total. Lachin's paper writes nD x [1 - 1 / C(nD + nH, nD)] (eq. 22-23, 35), which is the same for one case per",
-      "set but larger for two or more; simulated data analysed with conditional logistic regression (1500 data sets per",
+      "set but larger for two or more; simulated data analyzed with conditional logistic regression (1500 data sets per",
       "design) reach the planned 80% power with the factor used here and 51-66% with the paper's. powerSurvEpi's",
       "powerConLogistic.bin() uses the factor used here; its powerConLogistic.con() uses the paper's.",
       sep = "\n"

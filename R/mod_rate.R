@@ -18,6 +18,7 @@ mod_rate_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -32,24 +33,23 @@ mod_rate_ui <- function(id) {
         numericInput(ns("rate"), "Expected rate (events per unit person-time)", value = 2.5, min = 0.0001),
         precision_type_input(ns("error_rate"),
                              absolute = "Absolute (the full width of the interval, in the units of the rate)",
-                             relative = "Relative (+/- a fraction of the rate)"),
+                             relative = "Relative (+/- a percentage of the rate)"),
         conditionalPanel(
           condition = sprintf("input['%s'] != 'relative'", ns("error_rate")),
           numericInput(ns("conf_width"), "Desired confidence interval width (same units as rate)", value = 2.243, min = 0.0001)
         ),
         conditionalPanel(
           condition = sprintf("input['%s'] == 'relative'", ns("error_rate")),
-          numericInput(ns("epsilon_rate"), "Relative margin of error (fraction of the rate, e.g. 0.20 = +/- 20%)",
-                       value = 0.20, min = 0.001, max = 0.99, step = 0.01)
+          pct_input(ns("epsilon_rate"), "Relative margin of error, as a percentage of the rate (for example 20 = +/- 20%)", 0.20, min = 0.001, max = 0.99, step = 0.01)
         ),
-        numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+        conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
         selectInput(ns("method"), "Method",
                     choices = c("Score (general-purpose default)" = "score",
                                 "Exact (recommended if < 5 events expected)" = "exact",
                                 "Variance-stabilizing" = "vs",
                                 "Wald" = "wald")),
         nonresponse_input(ns("nonresponse_rate"),
-                          "Expected loss of person-time to follow-up (fraction; 0 = none, 0.1 = 10%)"),
+                          "Expected loss of person-time to follow-up"),
         uiOutput(ns("precision_equiv")),
         precision_guidance_ui("rate")
       ),
@@ -67,9 +67,9 @@ mod_rate_ui <- function(id) {
           numericInput(ns("rate_exp"), "Exposed group rate (same units)", value = 2.501, min = 0.0001)
         ),
         uiOutput(ns("ratio_equiv_comp")),
-        numericInput(ns("prop_exposed"), "Proportion of the sample in the exposed group", value = 0.53, min = 0.01, max = 0.99, step = 0.01),
-        numericInput(ns("alpha_comp"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_comp"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("prop_exposed"), "Proportion of the sample in the exposed group", 0.53, min = 0.01, max = 0.99, step = 0.01),
+        pct_input(ns("alpha_comp"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_comp"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         advanced_options_ui(ns, id = "adv_comp",
           selectInput(
             ns("alternative_comp"), "Alternative hypothesis",
@@ -84,8 +84,8 @@ mod_rate_ui <- function(id) {
         numericInput(ns("sigma2_x1_pr"), "Predictor variance (sigma2.x1)", value = 1, min = 0.0001, step = 0.1),
         numericInput(ns("mu_T_pr"), "Mean exposure/follow-up time (mu.T)", value = 1, min = 0.0001, step = 0.1),
         numericInput(ns("phi_pr"), "Over-dispersion (phi = var(y)/mean(y); 1 = none)", value = 1, min = 1, step = 0.1),
-        numericInput(ns("alpha_pr"), "Significance level, two-sided (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_pr"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha_pr"), "Significance level, two-sided (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_pr"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("negative_binomial"),
@@ -110,14 +110,11 @@ mod_rate_ui <- function(id) {
         advanced_options_ui(ns, id = "adv_nb",
           selectInput(ns("alternative_nb"), "Alternative hypothesis",
                       choices = c("Two-sided" = "two.sided", "One-sided" = "one.sided"))),
-        numericInput(ns("alpha_nb"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_nb"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha_nb"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_nb"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -188,63 +185,63 @@ mod_rate_server <- function(id) {
     output$ratio_equiv_nb <- renderUI(ratio_line(nb_ratio(), input$rr_nb, input$mu0_nb, "treatment"))
 
     rate_relative <- reactive(identical(input$error_rate, "relative"))
-    rate_precision <- reactive(if (rate_relative()) input$epsilon_rate else input$conf_width)
+    rate_precision <- reactive(if (rate_relative()) pct_value(input, "epsilon_rate") else input$conf_width)
     # conf_width (absolute) or epsilon (relative), as calc_rate_precision() takes them
     rate_precision_args <- function() {
-      if (rate_relative()) list(conf_width = NULL, epsilon = input$epsilon_rate) else list(conf_width = input$conf_width, epsilon = NULL)
+      if (rate_relative()) list(conf_width = NULL, epsilon = pct_value(input, "epsilon_rate")) else list(conf_width = input$conf_width, epsilon = NULL)
     }
     output$precision_equiv <- renderUI({
       precision_equivalents_ui(precision_equivalents_text(input$rate, rate_precision(),
                                                           if (rate_relative()) "relative" else "absolute",
-                                                          input$conf_level, "rate"))
+                                                          conf_choice_value(input, "conf_level"), "rate"))
     })
 
     result <- reactive({
       req(input$design)
 
       if (input$design == "precision") {
-        req(input$rate, rate_precision(), input$conf_level, input$method)
+        req(input$rate, rate_precision(), conf_choice_value(input, "conf_level"), input$method)
         tryCatch(
           list(ok = TRUE, value = do.call(calc_rate_precision, c(
-            list(rate = input$rate, conf_level = input$conf_level, method = input$method,
-                 nonresponse = .nonresponse_value(input$nonresponse_rate)),
+            list(rate = input$rate, conf_level = conf_choice_value(input, "conf_level"), method = input$method,
+                 nonresponse = .nonresponse_pct(input, "nonresponse_rate")),
             rate_precision_args()
           ))),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "comparison") {
-        req(input$rate_ref, comp_ratio(), input$prop_exposed,
-            input$alpha_comp, input$power_comp, input$alternative_comp)
+        req(input$rate_ref, comp_ratio(), pct_value(input, "prop_exposed"),
+            pct_value(input, "alpha_comp"), pct_value(input, "power_comp"), input$alternative_comp)
         tryCatch(
           list(ok = TRUE, value = calc_rate_comparison(
             rate_ref = input$rate_ref, rate_ratio = comp_ratio(),
-            prop_exposed = input$prop_exposed, alpha = input$alpha_comp,
-            power = input$power_comp, alternative = input$alternative_comp
+            prop_exposed = pct_value(input, "prop_exposed"), alpha = pct_value(input, "alpha_comp"),
+            power = pct_value(input, "power_comp"), alternative = input$alternative_comp
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "poisson_regression") {
         req(input$beta0_pr, input$beta1_pr, input$mu_x1_pr, input$sigma2_x1_pr,
-            input$mu_T_pr, input$phi_pr, input$alpha_pr, input$power_pr)
+            input$mu_T_pr, input$phi_pr, pct_value(input, "alpha_pr"), pct_value(input, "power_pr"))
         tryCatch(
           list(ok = TRUE, value = calc_poisson_regression_continuous(
             beta0 = input$beta0_pr, beta1 = input$beta1_pr, mu_x1 = input$mu_x1_pr,
             sigma2_x1 = input$sigma2_x1_pr, mu_T = input$mu_T_pr, phi = input$phi_pr,
-            alpha = input$alpha_pr, power = input$power_pr
+            alpha = pct_value(input, "alpha_pr"), power = pct_value(input, "power_pr")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$mu0_nb, nb_ratio(), input$theta_nb, input$duration_nb, input$ratio_nb,
-            input$approach_nb, input$alternative_nb, input$alpha_nb, input$power_nb)
+            input$approach_nb, input$alternative_nb, pct_value(input, "alpha_nb"), pct_value(input, "power_nb"))
         tryCatch(
           list(ok = TRUE, value = calc_negative_binomial_rates(
             mu0 = input$mu0_nb, RR = nb_ratio(), theta = input$theta_nb,
             duration = input$duration_nb, ssize_ratio = input$ratio_nb,
-            alpha = input$alpha_nb, power = input$power_nb,
+            alpha = pct_value(input, "alpha_nb"), power = pct_value(input, "power_nb"),
             alternative = input$alternative_nb, approach = as.numeric(input$approach_nb)
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -287,59 +284,59 @@ mod_rate_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() rate_content[[input$design]])
+    render_export_handlers(output, result, function() rate_content[[input$design]], card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): wired for the three designs with
     # a power argument. "precision" has none (it isn't a hypothesis test).
     render_power_curves(output, function() {
       if (input$design == "comparison") {
-        req(input$rate_ref, comp_ratio(), input$prop_exposed,
-            input$alpha_comp, input$power_comp, input$alternative_comp)
+        req(input$rate_ref, comp_ratio(), pct_value(input, "prop_exposed"),
+            pct_value(input, "alpha_comp"), pct_value(input, "power_comp"), input$alternative_comp)
         list(
           calc_fn = calc_rate_comparison,
           args = list(rate_ref = input$rate_ref, rate_ratio = comp_ratio(),
-                       prop_exposed = input$prop_exposed, alpha = input$alpha_comp,
-                       power = input$power_comp, alternative = input$alternative_comp),
+                       prop_exposed = pct_value(input, "prop_exposed"), alpha = pct_value(input, "alpha_comp"),
+                       power = pct_value(input, "power_comp"), alternative = input$alternative_comp),
           effect = list(param = "rate_ratio", values = curve_range_ratio(), label = "Rate ratio (exposed / reference)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "poisson_regression") {
         req(input$beta0_pr, input$beta1_pr, input$mu_x1_pr, input$sigma2_x1_pr,
-            input$mu_T_pr, input$phi_pr, input$alpha_pr, input$power_pr)
+            input$mu_T_pr, input$phi_pr, pct_value(input, "alpha_pr"), pct_value(input, "power_pr"))
         list(
           calc_fn = calc_poisson_regression_continuous,
           args = list(beta0 = input$beta0_pr, beta1 = input$beta1_pr, mu_x1 = input$mu_x1_pr,
                        sigma2_x1 = input$sigma2_x1_pr, mu_T = input$mu_T_pr, phi = input$phi_pr,
-                       alpha = input$alpha_pr, power = input$power_pr),
+                       alpha = pct_value(input, "alpha_pr"), power = pct_value(input, "power_pr")),
           effect = list(param = "beta1", values = curve_range_around(0, 3 * abs(input$beta1_pr)),
                         label = "beta1 (log rate ratio per unit increase)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "negative_binomial") {
         req(input$mu0_nb, nb_ratio(), input$theta_nb, input$duration_nb, input$ratio_nb,
-            input$approach_nb, input$alternative_nb, input$alpha_nb, input$power_nb)
+            input$approach_nb, input$alternative_nb, pct_value(input, "alpha_nb"), pct_value(input, "power_nb"))
         list(
           calc_fn = calc_negative_binomial_rates,
           args = list(mu0 = input$mu0_nb, RR = nb_ratio(), theta = input$theta_nb,
                        duration = input$duration_nb, ssize_ratio = input$ratio_nb,
-                       alpha = input$alpha_nb, power = input$power_nb,
+                       alpha = pct_value(input, "alpha_nb"), power = pct_value(input, "power_nb"),
                        alternative = input$alternative_nb, approach = as.numeric(input$approach_nb)),
           effect = list(param = "RR", values = curve_range_ratio(), label = "Rate ratio (treatment / control)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "precision") {
-        req(input$rate, rate_precision(), input$conf_level, input$method)
+        req(input$rate, rate_precision(), conf_choice_value(input, "conf_level"), input$method)
         rel <- rate_relative()
         list(
           calc_fn = calc_rate_precision,
-          args = c(list(rate = input$rate, conf_level = input$conf_level, method = input$method),
-                   if (rel) list(epsilon = input$epsilon_rate) else list(conf_width = input$conf_width)),
+          args = c(list(rate = input$rate, conf_level = conf_choice_value(input, "conf_level"), method = input$method),
+                   if (rel) list(epsilon = pct_value(input, "epsilon_rate")) else list(conf_width = input$conf_width)),
           effect = list(param = "rate", values = curve_range_multiplicative(input$rate),
                       label = "Expected rate",
                       title = "Required events vs. expected rate"),
           power = if (rel) {
-            list(param = "epsilon", values = curve_range_multiplicative(input$epsilon_rate, 0.3, 3),
-                 label = "Relative margin of error (fraction of the rate)",
+            list(param = "epsilon", values = curve_range_multiplicative(pct_value(input, "epsilon_rate"), 0.3, 3),
+                 label = "Relative margin of error",
                  title = "Required events vs. relative precision")
           } else {
             list(param = "conf_width", values = curve_range_multiplicative(input$conf_width, 0.3, 3),

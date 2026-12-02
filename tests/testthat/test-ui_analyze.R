@@ -109,22 +109,23 @@ test_that("Standardization and SMR: the published direct example, a two-group co
   ui_open_module(app, "Standardization and SMR")
   dr <- ui_output_text(app, "analyze_std-result")
   expect_match(dr, "Directly standardized rate")
-  expect_match(dr, "264\\.7")                           # Thrusfield (2007) / epiR: 0.2647 per dog-year, per 1000
+  expect_match(dr, "\\b265\\b")                         # Thrusfield (2007) / epiR: 0.2647 per dog-year = 264.7 per 1000, shown to 3
+                                                        # significant figures since phase 11 (full precision: test-calc_analyze_standardization.R)
   app$set_inputs(`analyze_std-compare` = TRUE)
   app$wait_for_idle(800, timeout = 60000)
   two <- ui_output_text(app, "analyze_std-result")
   expect_match(two, "Group B")
-  expect_match(two, "259\\.9")                          # Glasgow 0.2599 per dog-year
+  expect_match(two, "\\b260\\b")                        # Glasgow 0.2599 per dog-year = 259.9 per 1000, to 3 significant figures
   expect_match(two, "Ratio")
   app$set_inputs(`analyze_std-design` = "indirect")
   app$wait_for_idle(800, timeout = 60000)
   ind <- ui_output_text(app, "analyze_std-result")
   expect_match(ind, "expected 52")                        # 550 x 0.025 + 450 x 0.085, as in epi.indirectadj()
-  expect_match(ind, "1\\.115")
+  expect_match(ind, "1\\.12\\b")                         # SMR 1.115, to 3 significant figures
   app$set_inputs(`analyze_std-design` = "smr")
   app$wait_for_idle(800, timeout = 60000)
   smr <- ui_output_text(app, "analyze_std-result")
-  expect_match(smr, "0\\.8470")                                          # exact lower limit, = poisson.test(58, 52)
+  expect_match(smr, "0\\.847\\b")                                       # exact lower limit 0.8470, = poisson.test(58, 52), to 3 figures
   expect_match(smr, "Rothman-Greenland")                                   # the side-by-side comparison of interval methods
   expect_match(smr, "Vandenbroucke")
   expect_match(smr, "Byar approximation")
@@ -168,7 +169,7 @@ test_that("Vaccine Efficacy: the three data types show their intervals side by s
   app <- ui_driver()
   ui_open_module(app, "Vaccine Efficacy")
   rk <- ui_output_text(app, "analyze_vaccine-result")
-  expect_match(rk, "Vaccine efficacy = 95\\.0%")
+  expect_match(rk, "Vaccine efficacy: 95\\.0%")
   expect_match(rk, "Koopman score")
   expect_match(rk, "90\\.0% to 97\\.5%")
   app$set_inputs(`analyze_vaccine-design` = "rate")
@@ -176,7 +177,7 @@ test_that("Vaccine Efficacy: the three data types show their intervals side by s
   expect_match(ui_output_text(app, "analyze_vaccine-result"), "89\\.4% to 97\\.8%")
   app$set_inputs(`analyze_vaccine-design` = "odds")
   app$wait_for_idle(800, timeout = 60000)
-  expect_match(ui_output_text(app, "analyze_vaccine-result"), "Vaccine efficacy = 75\\.0%")
+  expect_match(ui_output_text(app, "analyze_vaccine-result"), "Vaccine efficacy: 75\\.0%")
   expect_equal(ui_output_errors(app), 0)
 })
 
@@ -189,11 +190,11 @@ test_that("Outbreak Measures: attack rate, the food-specific table, and case fat
   app$set_inputs(`analyze_outbreak-design` = "exposure")
   app$wait_for_idle(800, timeout = 60000)
   r <- ui_output_text(app, "analyze_outbreak-result")
-  expect_match(r, "Salad"); expect_match(r, "Highest risk ratio: Salad \\(6\\.00\\)")
+  expect_match(r, "Salad"); expect_match(r, "Highest risk ratio: Salad, 6\\.00")
   app$set_inputs(`analyze_outbreak-design` = "cfr")
   app$wait_for_idle(800, timeout = 60000)
   r <- ui_output_text(app, "analyze_outbreak-result")
-  expect_match(r, "Case fatality 7\\.5% \\(6 deaths among 80 cases\\)")
+  expect_match(r, "Case fatality 7\\.50% \\(6 deaths among 80 cases\\)")
   expect_match(r, "15\\.0%")
   expect_equal(ui_output_errors(app), 0)
 })

@@ -1,4 +1,74 @@
-# epidemiologysuite (development version)
+# epidemiologysuite 1.1.0
+
+## UI redesign started (1 Dec 2026)
+
+* The owner's interface plan (teal scheme, formal wording, clinician-first layout) is recorded in `docs/ui_teal_plan.md`, 13 phases on
+  branch `ui-teal` (checklist UI-18 to UI-30). Phase 0 done: the test suite passes before any change, and reference screenshots
+  of Home, the guide, Proportions and the 2x2 analysis (desktop and phone) are in `docs/ui_teal_screens/before/`.
+* Phase 1, teal colours: the primary colour is teal (`#0e5a6a`) instead of blue, with a light teal tint for selected rows and
+  highlighted cells; the top bar is solid teal with white text; information boxes are a muted indigo so they are not mistaken for
+  buttons; dark mode uses a lighter teal. Layout and font unchanged (the serif font stays, owner's choice). Every new colour pair
+  passes WCAG AA; the axe scan is clean in light and dark mode.
+* Phase 2, shell and wording: in the browser version the banner with the R install code is now one line ("Browser version: runs
+  locally in the browser") with an "R package" link that opens the install instructions in a dialog; it is not shown on phones.
+  Home, the guide and the result text use formal wording (no contractions or casual phrases) and American spelling throughout
+  (randomized, analyzed, program, ...; citations keep their published spelling). "Cluster Randomised Trial" and "Mendelian
+  Randomisation" are now "Cluster Randomized Trial" and "Mendelian Randomization"; favourites saved under the old names are kept.
+* Phase 3, Home: Home is now "Select a task": one search field, four task tiles (study planning, analysis of existing data,
+  outbreak and surveillance, field survey methods) with four examples each, a panel that starts the study design guide, a "Saved
+  work" panel (your studies, favorite and recent calculators; the most used calculators until there is something saved) and a row
+  with the counts, the DOI and the R package. The guide, Browse all calculators, the glossary, Formulas & LaTeX and "Three
+  versions" are in a new Help menu in the top bar (on a phone, a tab of the bottom bar). Nothing was removed.
+* Phase 4, the study design guide: it starts with the type of task (plan a study, analyze existing counts, study logistics, browse
+  by test, a review, mixed methods, a case report); planning a study leads to the design questions. Each answer is a card with an
+  example and the design it leads to; the answers so far are listed above the question with "Edit" on each; a side panel shows
+  where the study sits in the classification of clinical research (Grimes & Schulz 2002), folded under the question on a phone.
+  The free-text description still fills in the answers, and every design is still reachable.
+* Phase 5, calculator layout: the sample-size calculators show their inputs on the left and a result card on the right that stays
+  in view: a teal header with the required sample size, the result, "Copy protocol text", "Add to study", the method and its
+  reference, and the folded Export and curves. On a phone the result is a bar above the bottom navigation with "Details".
+  Proportions also writes out the non-response adjustment (385 / 0.90 = 428) and states the result in one sentence. 52
+  calculators use it; the converters, lists, guidance pages and the Analyze tools keep their layout for now.
+* Phase 6, percentages: proportions, prevalences, risks, sensitivities and specificities, non-response, alpha, power and the
+  confidence level are now typed in percent (50, not 0.5) in every calculator, and each such field says so in bold ("in percent
+  (%)", or "in percentage points" for margins and differences). The confidence level is a 90 / 95 / 99 % / Other choice, and the
+  margin of a proportion a +/-3 / 5 / 10 / Other choice. A value under 1 typed into a percent field (0.05) is not computed: the
+  field asks "Did you mean 5%?" and offers both readings. Studies, the protocol text, the Word file and the curves show
+  percentages; CSV and JSON keep the exact fractions and say so. Coefficients (ICC, correlations, R-squared, kappa, AUC) stay
+  decimals. Results are unchanged: a test runs every calculator on its defaults and compares 2506 numbers with those before; every other choice of
+  every drop-down and radio group was compared once as well (13439 numbers).
+* Phase 7, source of the anticipated value: Proportions has an optional field "Source of estimate (included in protocol text)"
+  under the expected proportion of each design. What is typed there is added to the protocol paragraph as one sentence ("Source of
+  the anticipated value: ...") before the reference, shown under the inputs of the Studies entry, and written into the Word file (a
+  column when the results of one table come from different sources). Left empty, all three read exactly as before.
+* Results in percent: where a result is a proportion (precision, a risk, a sensitivity, coverage, power and so on) the Studies entry,
+  the Word file and the protocol paragraph show it in percent, or in percentage points for differences and margins, as the inputs
+  are. p-values, ratios and coefficients stay decimals; CSV and JSON keep the fractions.
+* Phase 8, sensitivity table: Proportions (precision design) shows the required sample size for 20 / 30 / 50% against +/-3 / 5 /
+  10 percentage points (or +/-5 / 10 / 20% of p) at the chosen confidence level, with the user's own values in place of the
+  nearest ones and the current calculation highlighted. Highlighted table cells are now readable in dark mode.
+* Phase 9, 2x2 table analysis: the counts are entered in a real 2x2 table with totals and risks per 1,000 shown as they are typed;
+  the study design is a three-way switch; the result card leads with the measure that fits the design (risk ratio, prevalence
+  ratio or odds ratio) and its interval, drawn as a line with a mark at 1, and states the result in one sentence that can use the
+  names of the exposure and the outcome. For case-control data the risk ratio, the risk difference and the number needed are
+  stated as not estimable. Notes on the data (a zero cell, few events, small expected counts) come first; the impact measures
+  have their own card; the full table of measures is kept under "Show". Ratios are shown to 3 significant figures below 10 and 2
+  from 10 up, p to 3 decimals; exports keep full precision.
+* Phase 10, phones: on a 360 px screen the 2x2 table keeps its two-by-two grid and shows four-digit counts in full (they were cut
+  to two digits), with the result bar at the bottom; tested in the browser.
+* Phase 11, the other Analyze tools: Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic test evaluation, Vaccine efficacy
+  and Outbreak measures now open with their principal measure and its interval in one line, and use the rounding of the 2x2 page
+  (ratios to 3 significant figures below 10 and 2 from 10 up; rates, percentages and statistics to 3; p to 3 decimals, "p <
+  0.001" below). Some values were shown to 4 or more figures before, and two p-values with dozens of decimals.
+* Phase 12, release checks: the whole test suite (slow lane included) passes; every calculator gives the same default results as
+  1.0.0 and keeps every input and output; axe finds no accessibility violation on any page; the browser build boots without
+  errors. Fixed on the way: a result card taller than the window now scrolls inside itself, so Export and the curves can always be
+  reached, and at 200% text no table makes the page scroll sideways. Version 1.1.0; the citations use the Zenodo concept DOI.
+  The full comparison of old and new is in `docs/ui_teal_comparison.md`.
+* Recent calculations: they are now recorded only for calculators the user has changed. Before, a calculator page added while
+  the app loaded the others looked like a change, so within a minute of opening the app the list held about 20 calculators the
+  user had not touched, and every calculator, the simulations included, computed its defaults while the app was loading, which
+  made the first minute slow (a change of the expected proportion took up to 30 s to show).
 
 ## Verification on every calculator (1 Dec 2026)
 

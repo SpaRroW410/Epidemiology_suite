@@ -3,7 +3,7 @@
 
 crt_meta <- list(
   id = "crt",
-  nav_title = "Cluster Randomised Trial"
+  nav_title = "Cluster Randomized Trial"
 )
 
 mod_crt_ui <- function(id) {
@@ -13,6 +13,7 @@ mod_crt_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = FALSE,
       radioButtons(ns("outcome"), "Outcome", inline = TRUE,
                    choices = c("Continuous" = "continuous", "Binary (yes / no)" = "binary", "Rate (events per person-time)" = "rate"),
                    selected = "binary"),
@@ -36,20 +37,18 @@ mod_crt_ui <- function(id) {
         numericInput(ns("sd1"), "Within-cluster SD, control arm", value = 3, min = 0.0001, step = 0.1),
         numericInput(ns("sd2"), "Within-cluster SD, intervention arm", value = 3, min = 0.0001, step = 0.1)),
       conditionalPanel(condition = is("outcome", "binary"),
-        numericInput(ns("p1"), "Proportion with the outcome, control arm", value = 0.3, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p2"), "Proportion with the outcome, intervention arm", value = 0.2, min = 0.001, max = 0.999, step = 0.01)),
+        pct_input(ns("p1"), "Proportion with the outcome, control arm", 0.3, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p2"), "Proportion with the outcome, intervention arm", 0.2, min = 0.001, max = 0.999, step = 0.01)),
       conditionalPanel(condition = is("outcome", "rate"),
         numericInput(ns("r1"), "Rate, control arm (events per person-time unit)", value = 0.01, min = 0.000001, step = 0.001),
         numericInput(ns("r2"), "Rate, intervention arm", value = 0.005, min = 0.000001, step = 0.001),
         numericInput(ns("person_time"), "Person-time per cluster (same unit as the rates)", value = 1000, min = 0.001, step = 100)),
-      numericInput(ns("alpha"), "Significance level (two-sided)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05),
+      pct_input(ns("alpha"), "Significance level (two-sided)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Power", 0.8, min = 0.5, max = 0.999, step = 0.05),
       conditionalPanel(condition = sprintf("input['%s'] != 'rate' && %s", ns("outcome"), is("measure", "icc")),
         checkboxInput(ns("add_one"), "Add one cluster per arm when there are few clusters (under 30 per arm)", value = TRUE)),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -74,9 +73,9 @@ mod_crt_ui <- function(id) {
 mod_crt_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$outcome, input$alpha, input$power)
+      req(input$outcome, pct_value(input, "alpha"), pct_value(input, "power"))
       measure <- if (input$outcome == "rate") "k" else { req(input$measure); input$measure }
-      a <- list(outcome = input$outcome, measure = measure, alpha = input$alpha, power = input$power)
+      a <- list(outcome = input$outcome, measure = measure, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"))
       if (input$outcome != "rate") a$cluster_size <- input$cluster_size
       if (measure == "icc") { a$icc <- input$icc; a$cv_size <- input$cv_size; a$add_one <- if (isTRUE(input$add_one)) NULL else FALSE }
       else a$k <- input$k
@@ -84,9 +83,9 @@ mod_crt_server <- function(id) {
         if (measure == "icc") { a$delta <- input$delta; a$sd <- input$sd }
         else { a$mu1 <- input$mu1; a$mu2 <- input$mu2; a$sd1 <- input$sd1; a$sd2 <- input$sd2 }
       }
-      if (input$outcome == "binary") { a$p1 <- input$p1; a$p2 <- input$p2 }
+      if (input$outcome == "binary") { a$p1 <- pct_value(input, "p1"); a$p2 <- pct_value(input, "p2") }
       if (input$outcome == "rate") { a$r1 <- input$r1; a$r2 <- input$r2; a$person_time <- input$person_time }
-      tryCatch(list(ok = TRUE, value = do.call(calc_crt, a)), error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      tryCatch(list(ok = TRUE, value = do.call(calc_crt, a)), error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -99,13 +98,13 @@ mod_crt_server <- function(id) {
                                                   format(v$people_total), format(v$inputs$cluster_size))),
         if (!is.null(v$person_time_per_arm)) p(sprintf("Person-time per arm: %s.", format(v$person_time_per_arm))),
         if (!is.null(v$design_effect)) p(class = "text-muted", sprintf(
-          "Design effect %.3f: an individually randomised trial would need %s per arm.", v$design_effect, format(v$individual_per_arm))),
+          "Design effect %.3f: an individually randomized trial would need %s per arm.", v$design_effect, format(v$individual_per_arm))),
         p(class = "text-muted small", if (isTRUE(v$inputs$add_one)) "Includes one extra cluster per arm for the small number of clusters."
                                       else "No extra cluster added."),
-        if (v$clusters_per_arm < 4) p(class = "text-warning small", "Very few clusters: a cluster randomised trial with fewer than about 4 clusters per arm cannot give a reliable answer; consider more, smaller clusters.")
+        if (v$clusters_per_arm < 4) p(class = "text-warning small", "Very few clusters: a cluster randomized trial with fewer than about 4 clusters per arm cannot give a reliable answer; consider more, smaller clusters.")
       )
     })
 
-    render_export_handlers(output, result, function() crt_content$crt)
+    render_export_handlers(output, result, function() crt_content$crt, card = TRUE)
   })
 }

@@ -14,17 +14,13 @@ mod_lqas_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
-      numericInput(ns("p_upper"), "Upper threshold (acceptable/high-performing proportion)",
-                   value = 0.80, min = 0.001, max = 0.999, step = 0.01),
-      numericInput(ns("p_lower"), "Lower threshold (unacceptable/low-performing proportion)",
-                   value = 0.50, min = 0.001, max = 0.999, step = 0.01),
-      numericInput(ns("alpha"), "Producer's risk (alpha)", value = 0.10, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("beta"), "Consumer's risk (beta)", value = 0.10, min = 0.001, max = 0.5, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      calculator_layout_ui(ns, curves = TRUE,
+      pct_input(ns("p_upper"), "Upper threshold (acceptable/high-performing proportion)", 0.80, min = 0.001, max = 0.999, step = 0.01),
+      pct_input(ns("p_lower"), "Lower threshold (unacceptable/low-performing proportion)", 0.50, min = 0.001, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Producer's risk (alpha)", 0.10, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("beta"), "Consumer's risk (beta)", 0.10, min = 0.001, max = 0.5, step = 0.01),
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -49,13 +45,13 @@ mod_lqas_ui <- function(id) {
 mod_lqas_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$p_upper, input$p_lower, input$alpha, input$beta)
+      req(pct_value(input, "p_upper"), pct_value(input, "p_lower"), pct_value(input, "alpha"), pct_value(input, "beta"))
       tryCatch(
         list(ok = TRUE, value = calc_lqas(
-          p_upper = input$p_upper, p_lower = input$p_lower,
-          alpha = input$alpha, beta = input$beta
+          p_upper = pct_value(input, "p_upper"), p_lower = pct_value(input, "p_lower"),
+          alpha = pct_value(input, "alpha"), beta = pct_value(input, "beta")
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 
@@ -74,7 +70,7 @@ mod_lqas_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() lqas_content$standard)
+    render_export_handlers(output, result, function() lqas_content$standard, card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): LQAS has no power input, but its
     # consumer's risk beta is the type II error -- the chance a bad lot
@@ -84,12 +80,12 @@ mod_lqas_server <- function(id) {
       calc_lqas(p_upper = p_upper, p_lower = p_lower, alpha = alpha, beta = 1 - power)
     }
     render_power_curves(output, function() {
-      req(input$p_upper, input$p_lower, input$alpha, input$beta)
+      req(pct_value(input, "p_upper"), pct_value(input, "p_lower"), pct_value(input, "alpha"), pct_value(input, "beta"))
       list(
         calc_fn = lqas_by_power,
-        args = list(p_upper = input$p_upper, p_lower = input$p_lower, alpha = input$alpha,
-                     power = 1 - input$beta),
-        effect = list(param = "p_lower", values = curve_range_within(0, input$p_upper),
+        args = list(p_upper = pct_value(input, "p_upper"), p_lower = pct_value(input, "p_lower"), alpha = pct_value(input, "alpha"),
+                     power = 1 - pct_value(input, "beta")),
+        effect = list(param = "p_lower", values = curve_range_within(0, pct_value(input, "p_upper")),
                       label = "p_lower (unacceptable proportion)"),
         power = list(param = "power", values = curve_range_power())
       )

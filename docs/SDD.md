@@ -450,6 +450,7 @@ What is open is [`PENDING.md`](PENDING.md) (generated from [`CHECKLIST.md`](CHEC
 | 8 -- dependency reduction | Reimplement where safe, test against the original | Done: runtime is `clinfun`, `mvtnorm`, `lme4`, `survival` (two upstream bugs and one published-formula error found on the way) |
 | 9 -- devices and interface | Browser build, phone / server version, phone layout, task-first Home, search, accessibility, dark mode, Studies | Done; real-phone checks open (owner) |
 | 10 -- package | Exported functions with help pages, `ss_find()`, addin, vignettes, Cite tab | Done; r-universe and CRAN open (owner) |
+| 11 -- interface redesign | Teal scheme, formal wording, task-first Home, one-question guide, two-column calculators, percent inputs, a real 2x2 table (`docs/ui_teal_plan.md`) | Planned 1 Dec 2026: CHECKLIST UI-18 to UI-30, next |
 
 ---
 
@@ -508,6 +509,7 @@ Owner decisions, recorded 28 September 2026 unless dated (moved here from the ar
 | F2 | Find: the owner's 37-design tree and the guide | **Merged into the guide**: its first question stays, the new branches go inside it | Every end point leads to a calculator or names its open item (FIND-16) |
 | F3 | Find: the design cards (fallback, threats, reporting guideline, effect measure, workflow) | **The drafted text, edited**; a claim is cited where a source is found, otherwise marked with a warning sign whose hover says it is a suggestion with no confirmed source | FIND-21, SRC-06 |
 | F4 | Find: search terms and codes | **Checkable sources only**: MeSH checked against NLM and published validated design filters; no Emtree / CINAHL / PsycINFO terms, no clinical codes for now | FIND-22, FIND-23; codes optional (FIND-24) |
+| U1 | Interface redesign (1 Dec 2026) | **The owner's plan in `docs/ui_teal_plan.md`**: teal scheme, formal register, clinician-first layout, 13 phases on branch `ui-teal`, one commit per phase; no `calc_*` or API change, no id renamed, no feature deleted, no web fonts | CHECKLIST UI-18 to UI-30; open owner questions listed in the plan |
 
 ## 18. How the project documents are kept
 

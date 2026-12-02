@@ -22,6 +22,7 @@ mod_logrank_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -35,10 +36,8 @@ mod_logrank_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("logrank"),
-        numericInput(ns("pE"), "pE (cumulative event probability, experimental group)",
-                     value = 0.3707, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("pC"), "pC (cumulative event probability, control group)",
-                     value = 0.4890, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("pE"), "pE (cumulative event probability, experimental group)", 0.3707, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("pC"), "pC (cumulative event probability, control group)", 0.4890, min = 0.001, max = 0.999, step = 0.01),
         radioButtons(ns("hr_as_logrank"), tagList("Hazard ratio", info_tip("hazard_ratio")),
                      choices = c("Enter it" = "value", "Calculate from pE and pC (proportional hazards)" = "implied",
                                  "Calculate from median survival (exponential survival)" = "medians")),
@@ -54,20 +53,18 @@ mod_logrank_ui <- function(id) {
         ),
         uiOutput(ns("hr_implied_logrank")),
         numericInput(ns("ratio"), "Experimental:control allocation ratio", value = 1, min = 0.1, step = 0.5),
-        numericInput(ns("alpha_logrank"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_logrank"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha_logrank"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_logrank"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("cox_binary"),
         numericInput(ns("theta_b"), "Postulated hazard ratio (theta)", value = 2, min = 0.01, step = 0.1),
-        numericInput(ns("p_b"), "Proportion with covariate of interest = 1 (p)",
-                     value = 0.39, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("psi_b"), "Overall event probability (psi)",
-                     value = 0.505, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p_b"), "Proportion with covariate of interest = 1 (p)", 0.39, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("psi_b"), "Overall event probability (psi)", 0.505, min = 0.001, max = 0.999, step = 0.01),
         numericInput(ns("rho2_b"), "Squared correlation with adjustment covariate (rho-squared)",
                      value = 0.132^2, min = 0, max = 0.999, step = 0.01),
-        numericInput(ns("alpha_b"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_b"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha_b"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_b"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("cox_continuous"),
@@ -75,12 +72,11 @@ mod_logrank_ui <- function(id) {
                      value = exp(1), min = 0.01, step = 0.1),
         numericInput(ns("sigma2_c"), "Variance of the covariate of interest (sigma-squared)",
                      value = 0.3126^2, min = 0.0001, step = 0.01),
-        numericInput(ns("psi_c"), "Overall event probability (psi)",
-                     value = 0.738, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("psi_c"), "Overall event probability (psi)", 0.738, min = 0.001, max = 0.999, step = 0.01),
         numericInput(ns("rho2_c"), "Squared multiple correlation with other covariates (rho-squared)",
                      value = 0.1837, min = 0, max = 0.999, step = 0.01),
-        numericInput(ns("alpha_c"), "Significance level (alpha)", value = 0.1, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_c"), "Desired power", value = 0.806, min = 0.5, max = 0.999, step = 0.001)
+        pct_input(ns("alpha_c"), "Significance level (alpha)", 0.1, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_c"), "Desired power", 0.806, min = 0.5, max = 0.999, step = 0.001)
       ),
       conditionalPanel(
         condition = design_is("stratified"),
@@ -89,21 +85,20 @@ mod_logrank_ui <- function(id) {
         es_link_ui(ns, "hr_strat"),
         selectInput(ns("m_strata"), "Number of strata", choices = 2:6, selected = 2),
         uiOutput(ns("strata_ui")),
-        numericInput(ns("alpha_strat"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_strat"), "Desired power", value = 0.9, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha_strat"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_strat"), "Desired power", 0.9, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("noncompliance"),
         numericInput(ns("tref_nc"), "Reference time (tref)", value = 5, min = 0.01, step = 0.5),
-        numericInput(ns("mc_nc"), "Control-arm event probability by tref (mc)",
-                     value = 0.18, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("mc_nc"), "Control-arm event probability by tref (mc)", 0.18, min = 0.001, max = 0.999, step = 0.01),
         numericInput(ns("r_nc"), "Postulated percent reduction in mc (%)", value = 15, min = 0.1, max = 99, step = 1),
         numericInput(ns("accrual_nc"), "Accrual period length", value = 1.5, min = 0.01, step = 0.1),
         numericInput(ns("tmin_nc"), "Minimum follow-up time", value = 5, min = 0.01, step = 0.5),
         numericInput(ns("noncomp_c_nc"), "Control-arm drop-in (%)", value = 15, min = 0, max = 99, step = 1),
         numericInput(ns("noncomp_i_nc"), "Intervention-arm non-adherence (%)", value = 25, min = 0, max = 99, step = 1),
-        numericInput(ns("alpha_nc"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_nc"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha_nc"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_nc"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("weighted_logrank"),
@@ -118,16 +113,13 @@ mod_logrank_ui <- function(id) {
         numericInput(ns("tot_time_wlr"), "Total study time (final analysis)", value = 30, min = 0.01, step = 1),
         numericInput(ns("rho_wlr"), "Fleming-Harrington weight (rho); 0 = log-rank, 1 = Gehan-Wilcoxon-type",
                      value = 0, min = 0, step = 0.5),
-        numericInput(ns("allocation1_wlr"), "Allocation proportion to treatment arm", value = 0.5, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("alpha_wlr"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_wlr"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+        pct_input(ns("allocation1_wlr"), "Allocation proportion to treatment arm", 0.5, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("alpha_wlr"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_wlr"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         monte_carlo_calculate_ui(ns)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -210,7 +202,7 @@ mod_logrank_server <- function(id) {
       else { req(input$hr_logrank); input$hr_logrank }
     }
     output$hr_implied_logrank <- renderUI({
-      pE <- input$pE; pC <- input$pC
+      pE <- pct_value(input, "pE"); pC <- pct_value(input, "pC")
       ok <- function(x) is.numeric(x) && length(x) == 1 && !is.na(x) && x > 0 && x < 1
       if (!ok(pE) || !ok(pC)) return(NULL)
       div(class = "text-muted small mb-2", sprintf(
@@ -226,10 +218,10 @@ mod_logrank_server <- function(id) {
       m <- as.integer(input$m_strata)
       tagList(lapply(seq_len(m), function(i) {
         fluidRow(
-          column(4, numericInput(session$ns(paste0("g_", i)), sprintf("Stratum %d: share of total n", i),
-                                  value = round(1 / m, 3), min = 0.001, max = 0.999, step = 0.01)),
-          column(4, numericInput(session$ns(paste0("p_", i)), sprintf("Stratum %d: proportion treated", i),
-                                  value = 0.5, min = 0.001, max = 0.999, step = 0.01)),
+          column(4, pct_input(session$ns(paste0("g_", i)), sprintf("Stratum %d: share of total n", i),
+                               round(1 / m, 3), min = 0.001, max = 0.999, step = 0.01)),
+          column(4, pct_input(session$ns(paste0("p_", i)), sprintf("Stratum %d: proportion treated", i),
+                               0.5, min = 0.001, max = 0.999, step = 0.01)),
           column(4, numericInput(session$ns(paste0("lambda0_", i)), sprintf("Stratum %d: baseline hazard", i),
                                   value = 1, min = 0.0001, step = 0.1))
         )
@@ -248,37 +240,37 @@ mod_logrank_server <- function(id) {
 
       compute <- function() {
       if (input$design == "logrank") {
-        req(input$pE, input$pC, input$ratio, input$alpha_logrank, input$power_logrank)
+        req(pct_value(input, "pE"), pct_value(input, "pC"), input$ratio, pct_value(input, "alpha_logrank"), pct_value(input, "power_logrank"))
         tryCatch(
           list(ok = TRUE, value = calc_logrank(
-            pE = input$pE, pC = input$pC, hr = logrank_hr(), ratio = input$ratio,
-            alpha = input$alpha_logrank, power = input$power_logrank
+            pE = pct_value(input, "pE"), pC = pct_value(input, "pC"), hr = logrank_hr(), ratio = input$ratio,
+            alpha = pct_value(input, "alpha_logrank"), power = pct_value(input, "power_logrank")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "cox_binary") {
-        req(input$power_b, input$theta_b, input$p_b, input$psi_b, input$rho2_b, input$alpha_b)
+        req(pct_value(input, "power_b"), input$theta_b, pct_value(input, "p_b"), pct_value(input, "psi_b"), input$rho2_b, pct_value(input, "alpha_b"))
         tryCatch(
           list(ok = TRUE, value = calc_cox_binary(
-            power = input$power_b, theta = input$theta_b, p = input$p_b,
-            psi = input$psi_b, rho2 = input$rho2_b, alpha = input$alpha_b
+            power = pct_value(input, "power_b"), theta = input$theta_b, p = pct_value(input, "p_b"),
+            psi = pct_value(input, "psi_b"), rho2 = input$rho2_b, alpha = pct_value(input, "alpha_b")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "cox_continuous") {
-        req(input$power_c, input$theta_c, input$sigma2_c, input$psi_c, input$rho2_c, input$alpha_c)
+        req(pct_value(input, "power_c"), input$theta_c, input$sigma2_c, pct_value(input, "psi_c"), input$rho2_c, pct_value(input, "alpha_c"))
         tryCatch(
           list(ok = TRUE, value = calc_cox_continuous(
-            power = input$power_c, theta = input$theta_c, sigma2 = input$sigma2_c,
-            psi = input$psi_c, rho2 = input$rho2_c, alpha = input$alpha_c
+            power = pct_value(input, "power_c"), theta = input$theta_c, sigma2 = input$sigma2_c,
+            psi = pct_value(input, "psi_c"), rho2 = input$rho2_c, alpha = pct_value(input, "alpha_c")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "stratified") {
-        req(input$m_strata, input$timeUnit, input$hr_strat, input$alpha_strat, input$power_strat)
+        req(input$m_strata, input$timeUnit, input$hr_strat, pct_value(input, "alpha_strat"), pct_value(input, "power_strat"))
         m <- as.integer(input$m_strata)
-        g_vals <- lapply(seq_len(m), function(i) input[[paste0("g_", i)]])
-        p_vals <- lapply(seq_len(m), function(i) input[[paste0("p_", i)]])
+        g_vals <- lapply(seq_len(m), function(i) pct_value(input, paste0("g_", i)))
+        p_vals <- lapply(seq_len(m), function(i) pct_value(input, paste0("p_", i)))
         lambda0_vals <- lapply(seq_len(m), function(i) input[[paste0("lambda0_", i)]])
         req(!any(vapply(g_vals, is.null, logical(1))),
             !any(vapply(p_vals, is.null, logical(1))),
@@ -286,37 +278,37 @@ mod_logrank_server <- function(id) {
 
         tryCatch(
           list(ok = TRUE, value = calc_survival_stratified(
-            power = input$power_strat, timeUnit = input$timeUnit,
+            power = pct_value(input, "power_strat"), timeUnit = input$timeUnit,
             gVec = as.numeric(unlist(g_vals)), pVec = as.numeric(unlist(p_vals)),
             hr = input$hr_strat, lambda0Vec = as.numeric(unlist(lambda0_vals)),
-            alpha = input$alpha_strat
+            alpha = pct_value(input, "alpha_strat")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "noncompliance") {
-        req(input$tref_nc, input$mc_nc, input$r_nc, input$accrual_nc, input$tmin_nc,
-            input$noncomp_c_nc, input$noncomp_i_nc, input$alpha_nc, input$power_nc)
+        req(input$tref_nc, pct_value(input, "mc_nc"), input$r_nc, input$accrual_nc, input$tmin_nc,
+            input$noncomp_c_nc, input$noncomp_i_nc, pct_value(input, "alpha_nc"), pct_value(input, "power_nc"))
         tryCatch(
           list(ok = TRUE, value = calc_survival_noncompliance(
-            tref = input$tref_nc, mc = input$mc_nc, pct_reduction = input$r_nc,
+            tref = input$tref_nc, mc = pct_value(input, "mc_nc"), pct_reduction = input$r_nc,
             accrual = input$accrual_nc, tmin = input$tmin_nc,
             noncomp_c = input$noncomp_c_nc, noncomp_i = input$noncomp_i_nc,
-            alpha = input$alpha_nc, power = input$power_nc
+            alpha = pct_value(input, "alpha_nc"), power = pct_value(input, "power_nc")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "weighted_logrank") {
         req(input$hazard0_wlr, input$hr_wlr, input$change_time_wlr, input$effect_timing_wlr,
-            input$accrual_wlr, input$tot_time_wlr, input$rho_wlr, input$allocation1_wlr,
-            input$alpha_wlr, input$power_wlr)
+            input$accrual_wlr, input$tot_time_wlr, input$rho_wlr, pct_value(input, "allocation1_wlr"),
+            pct_value(input, "alpha_wlr"), pct_value(input, "power_wlr"))
         tryCatch(
           list(ok = TRUE, value = bg$calc("calc_weighted_logrank",
             hazard0 = input$hazard0_wlr, hr = input$hr_wlr, change_time = input$change_time_wlr,
             effect_timing = input$effect_timing_wlr, accrual = input$accrual_wlr,
-            tot_time = input$tot_time_wlr, rho = input$rho_wlr, allocation1 = input$allocation1_wlr,
-            alpha = input$alpha_wlr, power = input$power_wlr
+            tot_time = input$tot_time_wlr, rho = input$rho_wlr, allocation1 = pct_value(input, "allocation1_wlr"),
+            alpha = pct_value(input, "alpha_wlr"), power = pct_value(input, "power_wlr")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
       }
@@ -361,7 +353,7 @@ mod_logrank_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() logrank_content[[input$design]])
+    render_export_handlers(output, result, function() logrank_content[[input$design]], card = TRUE, eager = FALSE)
 
     # Power curves (ROADMAP P1 item 10): wired for logrank, cox_binary and
     # cox_continuous. "logrank" uses a 20-point grid -- powerSurvEpi's
@@ -371,58 +363,58 @@ mod_logrank_server <- function(id) {
     # "weighted_logrank" (Monte Carlo).
     render_power_curves(output, function() {
       if (input$design == "logrank") {
-        req(input$pE, input$pC, input$ratio, input$alpha_logrank, input$power_logrank)
+        req(pct_value(input, "pE"), pct_value(input, "pC"), input$ratio, pct_value(input, "alpha_logrank"), pct_value(input, "power_logrank"))
         list(
           calc_fn = calc_logrank,
-          args = list(pE = input$pE, pC = input$pC, hr = logrank_hr(), ratio = input$ratio,
-                       alpha = input$alpha_logrank, power = input$power_logrank),
+          args = list(pE = pct_value(input, "pE"), pC = pct_value(input, "pC"), hr = logrank_hr(), ratio = input$ratio,
+                       alpha = pct_value(input, "alpha_logrank"), power = pct_value(input, "power_logrank")),
           effect = list(param = "hr", values = curve_range_ratio(n = 20), label = "Hazard ratio (HR)"),
           power = list(param = "power", values = curve_range_power(n = 20))
         )
       } else if (input$design == "cox_binary") {
-        req(input$power_b, input$theta_b, input$p_b, input$psi_b, input$rho2_b, input$alpha_b)
+        req(pct_value(input, "power_b"), input$theta_b, pct_value(input, "p_b"), pct_value(input, "psi_b"), input$rho2_b, pct_value(input, "alpha_b"))
         list(
           calc_fn = calc_cox_binary,
-          args = list(power = input$power_b, theta = input$theta_b, p = input$p_b,
-                       psi = input$psi_b, rho2 = input$rho2_b, alpha = input$alpha_b),
+          args = list(power = pct_value(input, "power_b"), theta = input$theta_b, p = pct_value(input, "p_b"),
+                       psi = pct_value(input, "psi_b"), rho2 = input$rho2_b, alpha = pct_value(input, "alpha_b")),
           effect = list(param = "theta", values = curve_range_ratio(), label = "Hazard ratio (theta)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "cox_continuous") {
-        req(input$power_c, input$theta_c, input$sigma2_c, input$psi_c, input$rho2_c, input$alpha_c)
+        req(pct_value(input, "power_c"), input$theta_c, input$sigma2_c, pct_value(input, "psi_c"), input$rho2_c, pct_value(input, "alpha_c"))
         list(
           calc_fn = calc_cox_continuous,
-          args = list(power = input$power_c, theta = input$theta_c, sigma2 = input$sigma2_c,
-                       psi = input$psi_c, rho2 = input$rho2_c, alpha = input$alpha_c),
+          args = list(power = pct_value(input, "power_c"), theta = input$theta_c, sigma2 = input$sigma2_c,
+                       psi = pct_value(input, "psi_c"), rho2 = input$rho2_c, alpha = pct_value(input, "alpha_c")),
           effect = list(param = "theta", values = curve_range_ratio(), label = "Hazard ratio per unit (theta)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "stratified") {
-        req(input$m_strata, input$timeUnit, input$hr_strat, input$alpha_strat, input$power_strat)
+        req(input$m_strata, input$timeUnit, input$hr_strat, pct_value(input, "alpha_strat"), pct_value(input, "power_strat"))
         m <- as.integer(input$m_strata)
-        g_vals <- lapply(seq_len(m), function(i) input[[paste0("g_", i)]])
-        p_vals <- lapply(seq_len(m), function(i) input[[paste0("p_", i)]])
+        g_vals <- lapply(seq_len(m), function(i) pct_value(input, paste0("g_", i)))
+        p_vals <- lapply(seq_len(m), function(i) pct_value(input, paste0("p_", i)))
         lambda0_vals <- lapply(seq_len(m), function(i) input[[paste0("lambda0_", i)]])
         req(!any(vapply(g_vals, is.null, logical(1))), !any(vapply(p_vals, is.null, logical(1))),
             !any(vapply(lambda0_vals, is.null, logical(1))))
         list(
           calc_fn = calc_survival_stratified,
-          args = list(power = input$power_strat, timeUnit = input$timeUnit,
+          args = list(power = pct_value(input, "power_strat"), timeUnit = input$timeUnit,
                        gVec = as.numeric(unlist(g_vals)), pVec = as.numeric(unlist(p_vals)),
                        hr = input$hr_strat, lambda0Vec = as.numeric(unlist(lambda0_vals)),
-                       alpha = input$alpha_strat),
+                       alpha = pct_value(input, "alpha_strat")),
           effect = list(param = "hr", values = curve_range_ratio(n = 20), label = "Hazard ratio (HR)"),
           power = list(param = "power", values = curve_range_power(n = 20))
         )
       } else if (input$design == "noncompliance") {
-        req(input$tref_nc, input$mc_nc, input$r_nc, input$accrual_nc, input$tmin_nc,
-            input$noncomp_c_nc, input$noncomp_i_nc, input$alpha_nc, input$power_nc)
+        req(input$tref_nc, pct_value(input, "mc_nc"), input$r_nc, input$accrual_nc, input$tmin_nc,
+            input$noncomp_c_nc, input$noncomp_i_nc, pct_value(input, "alpha_nc"), pct_value(input, "power_nc"))
         list(
           calc_fn = calc_survival_noncompliance,
-          args = list(tref = input$tref_nc, mc = input$mc_nc, pct_reduction = input$r_nc,
+          args = list(tref = input$tref_nc, mc = pct_value(input, "mc_nc"), pct_reduction = input$r_nc,
                        accrual = input$accrual_nc, tmin = input$tmin_nc,
                        noncomp_c = input$noncomp_c_nc, noncomp_i = input$noncomp_i_nc,
-                       alpha = input$alpha_nc, power = input$power_nc),
+                       alpha = pct_value(input, "alpha_nc"), power = pct_value(input, "power_nc")),
           effect = list(param = "pct_reduction", values = curve_range_within(0, 100),
                         label = "Percent reduction in the event rate"),
           power = list(param = "power", values = curve_range_power())

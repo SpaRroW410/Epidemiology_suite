@@ -1,10 +1,9 @@
-# Home: the one start page (docs/ui_remap_plan.md, step 6, 28 Nov 2026). Three doors at the top -- I have a question (the guide),
-# I know the test or name (the search box), I want to browse -- then quick links and task cards, then the "Find a calculator"
-# section (find_panel_ui()): the guided wizard (design_wizard.R), the dual-taxonomy browser (home_finder.R), the glossary and a
-# formula/LaTeX explainer + live sandbox (this file). Until 28 Nov 2026 that section was a top tab of its own. Composes
-# home_finder.R's and design_wizard.R's UI-fragment/server functions rather
-# than rewriting them (both already expose exactly that shape); this file
-# just supplies the Welcome block, the wrapping navset, and the new sandbox.
+# Home: the one start page. Since 1 Dec 2026 (docs/ui_teal_plan.md, phase 3) it is task-first: "Select a task" with one search
+# field, four task tiles (study planning, analysis of existing data, outbreak and surveillance, field survey methods), a panel
+# that starts the study design guide, a "Saved work" panel (studies, favorite and recent calculators; the most used calculators
+# when there is nothing yet) and a row of chips (counts, DOI, R package). The guide, Browse, the glossary, the formula notes and
+# the three versions moved to the Help menu (R/home_help.R). Earlier: three doors and a "Find a calculator" section (28 Nov
+# 2026, docs/ui_remap_plan.md, step 6). The LaTeX sandbox of the Help page is defined here (home_sandbox_ui()).
 #
 # Same non-idiomatic pattern as home_finder.R/design_wizard.R: plain
 # UI-building + server logic, not a Shiny module, since the pieces it
@@ -50,104 +49,124 @@ nav_search_ui <- function() {
   )
 }
 
+# The four task tiles of Home (docs/ui_teal_plan.md, phase 3): the button id each "open" link keeps from the old task cards, the title,
+# one line of description, four examples (catalog keys, opened on that design) and the link text.
+.home_tiles <- list(
+  list(id = "home_go_plan", title = "Study planning",
+       text = "Sample size and power for surveys, trials and observational studies.",
+       examples = c(proportion_single_precision = "Prevalence survey (single proportion)", means_two_indep = "Two independent means",
+                    case_control_unmatched = "Unmatched case-control study", crt_icc = "Cluster randomized trial"),
+       link = function() sprintf("All %d planning calculators", .home_workbench_count("plan"))),
+  list(id = "home_go_analyze", title = "Analysis of existing data",
+       text = "Estimates and tests from counts already collected: 2x2 tables, rates, SMR and more.",
+       examples = c(analyze_2x2_cohort = "2x2 table: risk ratio and odds ratio", analyze_mh_cohort = "Mantel-Haenszel stratified analysis",
+                    analyze_dx_single = "Diagnostic test evaluation", analyze_vaccine_risk = "Vaccine efficacy"),
+       link = function() sprintf("All %d analysis tools", .home_workbench_count("analyze"))),
+  list(id = "home_go_outbreak", title = "Outbreak and surveillance",
+       text = "Measures for an outbreak investigation, aberration detection and epidemic models.",
+       examples = c(analyze_outbreak_attack = "Attack rates", analyze_surveillance_ears = "Aberration detection (EARS, CUSUM)",
+                    epi_model_sim = "SIR / SEIR epidemic model", epi_model_herd = "Herd immunity threshold"),
+       link = function() "Open outbreak measures"),
+  list(id = "home_go_survey", title = "Field survey methods",
+       text = "Selection of clusters and units, randomization lists, non-response and survey weights.",
+       examples = c(survey_select_epi = "WHO EPI 30 x 7 cluster survey", survey_select_pps = "PPS and systematic sampling",
+                    plan_randomization_block = "Randomization list", survey_weights_classes = "Non-response and weights"),
+       link = function() "Open survey sample selection")
+)
+.home_example_keys <- function() unlist(lapply(.home_tiles, function(t) names(t$examples)))
+
 home_panel_ui <- function() {
-  task_card <- function(id, title, text) {
-    bslib::card(
-      class = "home-task-card", fill = FALSE,
-      bslib::card_body(fill = FALSE,
-        h5(class = "mb-1", title),
-        p(class = "text-muted small flex-grow-1", text),
-        actionButton(id, "Open", class = "btn-outline-primary btn-sm align-self-start")
-      )
-    )
+  n_designs <- length(Filter(function(e) isTRUE(e$built), calculator_catalog))
+  doi <- tryCatch(suite_citation_info()$doi, error = function(e) NA_character_)
+  tile <- function(t) {
+    div(class = "home-tile card h-100",
+      div(class = "card-body d-flex flex-column",
+        h5(class = "home-tile-title", t$title),
+        p(class = "text-muted small", t$text),
+        tags$ul(class = "home-tile-examples list-unstyled small mb-3",
+          lapply(names(t$examples), function(k) tags$li(actionLink(paste0("home_ex_", k), t$examples[[k]])))),
+        actionLink(t$id, t$link(), class = "home-tile-link mt-auto fw-semibold")))
   }
   tagList(
     tags$style(HTML("
-.home-hero { text-align: center; padding: 1.2rem 0 .4rem; }
-.home-hero .selectize-control { max-width: 46rem; margin: 0 auto; text-align: left; }
-.home-hero .selectize-input { border-radius: 2rem; padding: .7rem 1.2rem; font-size: 1.05rem; border: 2px solid var(--bs-primary); }
+.home-head { text-align: center; padding: 1.4rem 0 .6rem; }
+.home-head h2 { margin-bottom: .2rem; }
+.home-head .selectize-control { max-width: 46rem; margin: .8rem auto .3rem; text-align: left; }
+.home-head .selectize-input { border-radius: 2rem; padding: .7rem 1.2rem; font-size: 1.05rem; border: 2px solid var(--bs-primary); }
+.home-tile { border-top: 4px solid var(--bs-primary) !important; }
+.home-tile-title { margin-bottom: .3rem; }
+.home-tile-examples li { padding: .12rem 0; }
+.home-panel { height: 100%; }
+.home-saved-list a { display: inline-block; margin: .1rem .5rem .1rem 0; }
+.home-saved-head { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); margin-top: .4rem; }
 .home-quick .btn { margin: .15rem; border-radius: 2rem; }
-.home-task-card { height: 100%; }
-.home-task-card .card-body { flex: 1 1 auto !important; display: flex; flex-direction: column; justify-content: flex-start !important; }
-.home-door { height: 100%; }
-.home-door .card-body { display: flex; flex-direction: column; }
-.home-door.home-hero { text-align: left; padding: 0; }
-.home-door.home-hero .selectize-input { font-size: 1rem; padding: .55rem 1rem; }
+.home-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: 1.6rem 0 .8rem; }
+.home-chip { font-size: .78rem; padding: .2rem .7rem; border-radius: 1rem; border: 1px solid var(--app-border); background: var(--app-tint); color: var(--bs-body-color); }
+.home-chip a { color: inherit; }
 ")),
-    div(class = "home-hero",
-      h2("What do you want to do?"),
-      p(class = "text-muted", "Sample size, power and analysis tools for community medicine, epidemiology and clinical research.")
+    div(class = "home-head",
+      h2("Select a task"),
+      p(class = "text-muted mb-0", "Sample size, power and analysis tools for community medicine, epidemiology and clinical research."),
+      selectizeInput(
+        "home_search",
+        label = tags$span(class = "visually-hidden", "Search all calculators"),
+        choices = NULL, width = "100%",
+        options = list(
+          placeholder = "Search calculators, e.g. two means, kappa",
+          valueField = "key", labelField = "label", searchField = c("label", "answers", "module"),
+          maxOptions = 12, openOnFocus = FALSE
+        )
+      ),
+      p(class = "small mb-0", actionLink("home_go_browse", "Browse all calculators"))
     ),
-    # the three ways in, side by side (stacked on a phone)
-    bslib::layout_column_wrap(
-      width = "16rem", heights_equal = "row", fill = FALSE, fillable = FALSE, class = "home-doors",
-      bslib::card(class = "home-door", fill = FALSE, bslib::card_body(fill = FALSE,
-        h5(class = "mb-1", "I have a question"),
-        p(class = "text-muted small", "Answer a few questions, or describe your study in a sentence: the guide suggests the design and the calculator."),
-        actionButton("home_go_wizard", "Start the guide", class = "btn-primary align-self-start"))),
-      bslib::card(class = "home-door home-hero", fill = FALSE, bslib::card_body(fill = FALSE,
-        h5(class = "mb-1", "I know the test or name"),
-        selectizeInput(
-          "home_search",
-          label = tags$span(class = "visually-hidden", "Search all calculators"),
-          choices = NULL, width = "100%",
-          options = list(
-            placeholder = "Search the calculators",
-            valueField = "key", labelField = "label", searchField = c("label", "answers", "module"),
-            maxOptions = 12, openOnFocus = FALSE
-          )
-        ),
-        p(class = "text-muted small mt-1 mb-0", "Try: two means, kappa, stepped wedge, eyes per patient"))),
-      bslib::card(class = "home-door", fill = FALSE, bslib::card_body(fill = FALSE,
-        h5(class = "mb-1", "I want to browse"),
-        p(class = "text-muted small", "Every calculator, grouped by study design or by statistical test, with what each one answers."),
-        actionButton("home_go_browse", "Browse all calculators", class = "btn-outline-primary align-self-start")))
+    do.call(bslib::layout_column_wrap, c(list(width = "15rem", heights_equal = "row", fill = FALSE, fillable = FALSE, class = "home-tiles mt-3"),
+                                         lapply(.home_tiles, tile))),
+    bslib::layout_column_wrap(width = "20rem", heights_equal = "row", fill = FALSE, fillable = FALSE, class = "mt-3",
+      div(class = "card home-panel", div(class = "card-body",
+        h5("Study design selection guide"),
+        p(class = "text-muted small",
+          "A short series of questions on how the participants are selected and what is compared identifies the study design ",
+          "and the corresponding calculator. A description of the study in one or two sentences may be entered instead."),
+        actionButton("home_go_wizard", "Begin", class = "btn-primary"))),
+      div(class = "card home-panel", div(class = "card-body",
+        h5("Saved work"),
+        # filled in the browser from the studies of this tab and the favorite and recent calculators (see the script below);
+        # when there is nothing yet, the most used calculators are shown instead, so a first visit still has shortcuts
+        div(id = "home_saved", class = "home-saved-list"),
+        div(id = "home_saved_default", class = "home-quick",
+          p(class = "text-muted small mb-1", "No saved work yet. Most used calculators:"),
+          lapply(.home_quick_ids, function(id) actionButton(paste0("home_quick_", id), .home_module_title(id), class = "btn-outline-secondary btn-sm")))))
     ),
-    div(class = "home-quick text-center mt-2",
-      span(class = "text-muted small me-1", "Most used:"),
-      lapply(.home_quick_ids, function(id) actionButton(paste0("home_quick_", id), .home_module_title(id), class = "btn-outline-secondary btn-sm"))),
-    br(),
-    bslib::layout_column_wrap(
-      width = "14rem", heights_equal = "row", fill = FALSE, fillable = FALSE,
-      task_card("home_go_plan", "Plan a study",
-                sprintf("Sample size and power: %d calculators, each with its formula, its reference and a paragraph for your protocol.", .home_workbench_count("plan"))),
-      task_card("home_go_analyze", "Analyze counts I have",
-                sprintf("%d tools: 2x2 tables, rates, Mantel-Haenszel, diagnostic accuracy, vaccine efficacy, standardization, outbreaks.", .home_workbench_count("analyze"))),
-      task_card("home_go_outbreak", "Outbreak and surveillance",
-                "Attack rates, aberration detection (EARS, CUSUM) and SIR / SEIR teaching models."),
-      task_card("home_go_survey", "Survey and field work",
-                "Sample selection (random, systematic, PPS, WHO EPI 30 x 7), survey weights, randomization lists, attrition.")
-    ),
-    # the guide, Browse, the glossary and the formulas: the doors above open their tab here and scroll to it
-    div(id = "home_find", class = "mt-4",
-      h4("Find a calculator"),
-      find_panel_ui()),
-    versions_details_ui(),
-    # scrolls the page to the top when a Home button opens another tab (the new tab would otherwise open part-way down), and to the
-    # "Find a calculator" section when a door opens one of its tabs
+    div(class = "home-chips",
+      span(class = "home-chip", sprintf("%d calculators, %d designs", length(module_registry()), n_designs)),
+      if (!is.na(doi)) span(class = "home-chip", "DOI ", tags$a(href = paste0("https://doi.org/", doi), target = "_blank", rel = "noopener", doi)),
+      span(class = "home-chip", actionLink("home_go_rpackage", "R package"))),
     tags$script(HTML(paste(
       "if (window.Shiny && Shiny.addCustomMessageHandler) {",
       "  Shiny.addCustomMessageHandler('home_scroll_top', function (msg) { window.scrollTo(0, 0); });",
-      # the tab's content (e.g. the Browse list) is drawn after the tab is shown, so the page may not be long enough at first: try again
-      "  Shiny.addCustomMessageHandler('home_scroll_find', function (msg) { [120, 700, 1600].forEach(function (ms) { setTimeout(function () {",
-      "    var e = document.getElementById('home_find'); if (e && Math.abs(e.getBoundingClientRect().top) > 30) e.scrollIntoView({ block: 'start' }); }, ms); }); });",
-      "}")))
+      "}",
+      # Saved work: read-only views of the studies kept in this tab (R/mod_studies.R) and the favorite / recent calculators (R/sidebar_personal.R)
+      "(function () {",
+      "  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }",
+      "  function render() {",
+      "    var box = document.getElementById('home_saved'), dflt = document.getElementById('home_saved_default'); if (!box || !dflt) return;",
+      "    box.innerHTML = ''; var any = false, studies = [];",
+      "    try { var s = JSON.parse(sessionStorage.getItem('es_studies_v1')); if (s && s.studies) studies = s.studies.filter(function (x) { return x.entries && x.entries.length; }); } catch (e) {}",
+      "    if (studies.length) { any = true; box.appendChild(el('div', 'home-saved-head', 'Studies'));",
+      "      studies.forEach(function (x) { var a = el('a', null, x.name + ' (' + x.entries.length + (x.entries.length === 1 ? ' result)' : ' results)')); a.href = '#';",
+      "        a.addEventListener('click', function (ev) { ev.preventDefault(); var t = document.querySelector('nav.navbar a[data-value=\"Studies\"]'); if (t) t.click(); }); box.appendChild(a); }); }",
+      "    var p = window.esPersonal && window.esPersonal.lists ? window.esPersonal.lists() : { fav: [], recent: [] };",
+      "    [['Favorite calculators', p.fav], ['Recent calculators', p.recent]].forEach(function (g) {",
+      "      if (!g[1] || !g[1].length) return; any = true; box.appendChild(el('div', 'home-saved-head', g[0]));",
+      "      g[1].forEach(function (t) { var a = el('a', null, t); a.href = '#'; a.addEventListener('click', function (ev) { ev.preventDefault(); window.esPersonal.open(t); }); box.appendChild(a); }); });",
+      "    box.style.display = any ? '' : 'none'; dflt.style.display = any ? 'none' : '';",
+      "  }",
+      "  document.addEventListener('DOMContentLoaded', render);",
+      "  document.addEventListener('es-personal-changed', render);",
+      "  document.addEventListener('shown.bs.tab', function (ev) { if (ev.target && ev.target.getAttribute('data-value') === 'Home') render(); });",
+      "  if (window.jQuery) jQuery(document).on('shiny:connected', render);",
+      "})();")))
   )
-}
-
-# "Find a calculator" section of Home: the guided questions, the list of every calculator (by study design or by test) and the formula
-# sandbox. They used to sit in a folded section at the bottom of Home, where "Start the guide" opened them below the visible part
-# of the page, so the button seemed to do nothing; a tab of their own opens at the top.
-find_panel_ui <- function() {
-  # not a fill item: bslib's default makes the card as tall as the window and scrolls its content inside it, which left a small
-  # scroll window (and a cramped question box); here the card grows with its content and the page scrolls
-  bslib::remove_all_fill(navset_card_tab(
-    id = "home_helper",
-    nav_panel("Guided questions", br(), design_wizard_body()),
-    nav_panel("Browse all calculators", br(), home_finder_body()),
-    nav_panel("Glossary", br(), glossary_ui()),
-    nav_panel("Formulas & LaTeX", br(), home_sandbox_ui())
-  ))
 }
 
 home_server <- function(input, output, session) {
@@ -177,13 +196,19 @@ home_server <- function(input, output, session) {
   observeEvent(input$home_go_analyze, nav_select("main_nav", "Analyze", session = session), ignoreInit = TRUE)
   observeEvent(input$home_go_outbreak, jump_to_module(session, .home_module_title("analyze_outbreak")), ignoreInit = TRUE)
   observeEvent(input$home_go_survey, jump_to_module(session, .home_module_title("survey_selection")), ignoreInit = TRUE)
-  open_find <- function(tab) {
-    nav_select("main_nav", "Home", session = session)
-    nav_select("home_helper", tab, session = session)
-    session$sendCustomMessage("home_scroll_find", list())
-  }
-  observeEvent(input$home_go_wizard, open_find("Guided questions"), ignoreInit = TRUE)
-  observeEvent(input$home_go_browse, open_find("Browse all calculators"), ignoreInit = TRUE)
+  # the examples on the task tiles open their calculator on that design
+  for (k in .home_example_keys()) local({
+    k <- k
+    observeEvent(input[[paste0("home_ex_", k)]], catalog_open(session, catalog_entry(k)), ignoreInit = TRUE)
+  })
+  # the guide and the list of every calculator are on the Help page since phase 3 (R/home_help.R)
+  observeEvent(input$home_go_wizard, open_help(session, "Guided questions"), ignoreInit = TRUE)
+  observeEvent(input$home_go_browse, open_help(session, "Browse all calculators"), ignoreInit = TRUE)
+  # "R package": the install command is on the Cite page (and, in the browser version, in the dialog of the line under the navbar)
+  observeEvent(input$home_go_rpackage, {
+    nav_select("main_nav", "Cite", session = session)
+    session$sendCustomMessage("home_scroll_top", list())
+  }, ignoreInit = TRUE)
 
   latex_input <- debounce(reactive(input$home_latex_sandbox), 400)
 
@@ -208,14 +233,14 @@ home_sandbox_ui <- function() {
     shiny::markdown(paste(
       "Every formula in this app is typeset with MathJax using standard",
       "LaTeX, wrapped in `$$...$$` for display-mode equations (e.g.",
-      "`$$n = ...$$`). A multi-line formula is just several `$$...$$` blocks",
+      "`$$n = ...$$`). A multi-line formula is several `$$...$$` blocks",
       "one after another. Because R itself treats a single backslash as an",
-      "escape character, every LaTeX backslash has to be doubled when it's",
+      "escape character, every LaTeX backslash has to be doubled when it is",
       "written inside an R string -- `\\frac` becomes `\\\\frac`,",
       "`\\alpha` becomes `\\\\alpha`, and so on.",
       "",
-      "Try it yourself below -- type LaTeX (without the `$$`) and see it",
-      "rendered live."
+      "To test an expression, type LaTeX below (without the `$$`); it is",
+      "rendered as it is typed."
     )),
     textAreaInput(
       "home_latex_sandbox", NULL,

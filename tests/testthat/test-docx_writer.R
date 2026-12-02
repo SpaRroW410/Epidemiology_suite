@@ -69,12 +69,12 @@ test_that("a study's Word file has the study name, a table for repeated use, the
   expect_match(h1[1], "^1\\. Proportions: ")
   expect_true("2 calculations" %in% txt)
   cells <- txt[s$content_type == "table cell"]
-  expect_true(all(c("Margin of error (absolute) (d)", "0.03", "0.02", "Sample size (n)") %in% cells))   # readable names, short name kept
+  expect_true(all(c("Margin of error (absolute) (d)", "3 percentage points", "2 percentage points", "Sample size (n)") %in% cells))   # readable names, short name kept; margins in percentage points (UI phase 6)
   expect_true(any(grepl("\\frac", txt, fixed = TRUE)))                       # the LaTeX of the formula
   expect_true(any(grepl("^Plain text: ", txt)))
   expect_true(any(grepl("^Source: .*\\[1\\]$", txt)))
   expect_true(any(grepl("^3\\. Maheshwari M\\. Epidemiological suite", txt)))  # two design references, then the suite
-  expect_true(any(grepl("doi:10.5281/zenodo.23794230", txt, fixed = TRUE)))
+  expect_true(any(grepl("doi:10.5281/zenodo.23793832", txt, fixed = TRUE)))
 })
 
 test_that("an empty study still makes a file, and the file name is safe", {

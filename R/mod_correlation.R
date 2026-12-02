@@ -17,6 +17,7 @@ mod_correlation_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -75,8 +76,8 @@ mod_correlation_ui <- function(id) {
         condition = design_is("spearman"),
         numericInput(ns("r_spearman"), "Expected Spearman correlation (r)", value = 0.3, min = -0.99, max = 0.99, step = 0.01)
       ),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
       advanced_options_ui(
         ns,
         selectInput(
@@ -84,11 +85,8 @@ mod_correlation_ui <- function(id) {
           choices = c("Two-sided" = "two.sided", "Less" = "less", "Greater" = "greater")
         )
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -184,63 +182,63 @@ mod_correlation_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     es_links_server(input, session)
     result <- reactive({
-      req(input$design, input$alpha, input$power, input$alternative)
+      req(input$design, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
 
       tryCatch({
         value <- if (input$design == "single") {
           req(input$r)
           calc_correlation(
-            r = input$r, alpha = input$alpha, power = input$power,
+            r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )
         } else if (input$design == "two_independent") {
           req(input$r1, input$r2)
           calc_correlation_two_independent(
-            r1 = input$r1, r2 = input$r2, alpha = input$alpha, power = input$power,
+            r1 = input$r1, r2 = input$r2, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )
         } else if (input$design == "two_dependent") {
           req(input$r_yx1, input$r_yx2, input$r_x1x2)
           calc_correlation_two_dependent(
             r_yx1 = input$r_yx1, r_yx2 = input$r_yx2, r_x1x2 = input$r_x1x2,
-            alpha = input$alpha, power = input$power,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )
         } else if (input$design == "two_nonoverlap") {
           req(input$r_jk, input$r_hm, input$r_jh, input$r_jm, input$r_kh, input$r_km)
           calc_correlation_two_nonoverlap(
             r_jk = input$r_jk, r_hm = input$r_hm, r_jh = input$r_jh, r_jm = input$r_jm, r_kh = input$r_kh, r_km = input$r_km,
-            alpha = input$alpha, power = input$power, alternative = input$alternative
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
           )
         } else if (input$design == "point_biserial") {
           req(input$r_pb)
           calc_correlation_point_biserial(
-            r = input$r_pb, alpha = input$alpha, power = input$power,
+            r = input$r_pb, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )
         } else if (input$design == "regression_slope") {
           req(input$slope_reg, input$sdx_reg, input$sdy_reg)
           calc_regression_slope(
             slope = input$slope_reg, sd_x = input$sdx_reg, sd_y = input$sdy_reg,
-            alpha = input$alpha, power = input$power,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )
         } else if (input$design == "partial") {
           req(input$r_partial, input$k_partial)
           calc_correlation_partial(
             r = input$r_partial, k = input$k_partial,
-            alpha = input$alpha, power = input$power,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )
         } else {
           req(input$r_spearman)
           calc_correlation_spearman(
-            r = input$r_spearman, alpha = input$alpha, power = input$power,
+            r = input$r_spearman, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -293,7 +291,7 @@ mod_correlation_server <- function(id) {
       key <- input$design
       remap <- c("single" = "pearson")
       correlation_content[[if (key %in% names(remap)) remap[[key]] else key]]
-    })
+    }, card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): wired for the six designs with one
     # scalar correlation-like (or slope) effect. "two_dependent" needs
@@ -301,57 +299,57 @@ mod_correlation_server <- function(id) {
     # batch, same incremental rollout as items 8/9.
     render_power_curves(output, function() {
       if (input$design == "single") {
-        req(input$r, input$alpha, input$power, input$alternative)
+        req(input$r, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_correlation,
-          args = list(r = input$r, alpha = input$alpha, power = input$power, alternative = input$alternative),
+          args = list(r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "r", values = curve_range_correlation(), label = "r (expected correlation)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "two_independent") {
-        req(input$r1, input$r2, input$alpha, input$power, input$alternative)
+        req(input$r1, input$r2, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_correlation_two_independent,
-          args = list(r1 = input$r1, r2 = input$r2, alpha = input$alpha, power = input$power, alternative = input$alternative),
+          args = list(r1 = input$r1, r2 = input$r2, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "r2", values = curve_range_correlation(), label = "r2 (group 2 correlation)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "point_biserial") {
-        req(input$r_pb, input$alpha, input$power, input$alternative)
+        req(input$r_pb, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_correlation_point_biserial,
-          args = list(r = input$r_pb, alpha = input$alpha, power = input$power, alternative = input$alternative),
+          args = list(r = input$r_pb, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "r", values = curve_range_correlation(), label = "r (point-biserial correlation)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "regression_slope") {
-        req(input$slope_reg, input$sdx_reg, input$sdy_reg, input$alpha, input$power, input$alternative)
+        req(input$slope_reg, input$sdx_reg, input$sdy_reg, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_regression_slope,
           args = list(slope = input$slope_reg, sd_x = input$sdx_reg, sd_y = input$sdy_reg,
-                       alpha = input$alpha, power = input$power, alternative = input$alternative),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "slope", values = curve_range_around(0, 3 * abs(input$slope_reg)), label = "Regression slope"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "partial") {
-        req(input$r_partial, input$k_partial, input$alpha, input$power, input$alternative)
+        req(input$r_partial, input$k_partial, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_correlation_partial,
-          args = list(r = input$r_partial, k = input$k_partial, alpha = input$alpha,
-                       power = input$power, alternative = input$alternative),
+          args = list(r = input$r_partial, k = input$k_partial, alpha = pct_value(input, "alpha"),
+                       power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "r", values = curve_range_correlation(), label = "r (partial correlation)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "spearman") {
-        req(input$r_spearman, input$alpha, input$power, input$alternative)
+        req(input$r_spearman, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_correlation_spearman,
-          args = list(r = input$r_spearman, alpha = input$alpha, power = input$power, alternative = input$alternative),
+          args = list(r = input$r_spearman, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "r", values = curve_range_correlation(), label = "r (Spearman correlation)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "two_dependent") {
-        req(input$r_yx1, input$r_yx2, input$r_x1x2, input$alpha, input$power, input$alternative)
+        req(input$r_yx1, input$r_yx2, input$r_x1x2, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         # r_yx2 is only free inside the range that keeps the 3x3 correlation
         # matrix positive definite, given the other two correlations.
         half <- sqrt((1 - input$r_yx1^2) * (1 - input$r_x1x2^2))
@@ -359,17 +357,17 @@ mod_correlation_server <- function(id) {
         list(
           calc_fn = calc_correlation_two_dependent,
           args = list(r_yx1 = input$r_yx1, r_yx2 = input$r_yx2, r_x1x2 = input$r_x1x2,
-                       alpha = input$alpha, power = input$power, alternative = input$alternative),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "r_yx2", values = curve_range_within(mid - half, mid + half),
                         label = "r_yx2 (within the range a valid correlation matrix allows)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "two_nonoverlap") {
-        req(input$r_jk, input$r_hm, input$r_jh, input$r_jm, input$r_kh, input$r_km, input$alpha, input$power, input$alternative)
+        req(input$r_jk, input$r_hm, input$r_jh, input$r_jm, input$r_kh, input$r_km, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_correlation_two_nonoverlap,
           args = list(r_jk = input$r_jk, r_hm = input$r_hm, r_jh = input$r_jh, r_jm = input$r_jm, r_kh = input$r_kh, r_km = input$r_km,
-                       alpha = input$alpha, power = input$power, alternative = input$alternative),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "r_hm", values = curve_range_correlation(), label = "r_hm (values that make an invalid matrix are skipped)"),
           power = list(param = "power", values = curve_range_power())
         )

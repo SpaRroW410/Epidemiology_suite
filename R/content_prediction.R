@@ -149,7 +149,7 @@ prediction_content <- list(
     title = "External Validation of an Existing Prediction Model -- Binary Outcome",
     formula_latex = paste0(
       "$$n \\text{ = largest of up to 4 criteria (Riley et al. 2021): O/E ratio, ",
-      "calibration slope, C-statistic, standardised net benefit}$$"
+      "calibration slope, C-statistic, standardized net benefit}$$"
     ),
     explanation = paste(
       "Use this when *externally validating* an already-developed",
@@ -172,7 +172,7 @@ prediction_content <- list(
       "  width (acceptable precision) for each.",
       "- **Sensitivity / specificity / threshold** (optional) - if all",
       "  three are supplied, a fourth criterion (precision of the",
-      "  standardised net benefit at that risk threshold) is also",
+      "  standardized net benefit at that risk threshold) is also",
       "  computed and can drive the final n.",
       "",
       "Note: this implementation supports the two most common ways of",

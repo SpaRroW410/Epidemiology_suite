@@ -17,6 +17,7 @@ mod_multilevel_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -37,13 +38,10 @@ mod_multilevel_ui <- function(id) {
       numericInput(ns("delta"), "Expected difference between arms by end of study (delta)", value = -0.9, step = 0.1),
       numericInput(ns("sigma_error"), "Residual (single-occasion) SD (sigma_error)", value = 10, min = 0.0001, step = 1),
       hr(),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -73,25 +71,25 @@ mod_multilevel_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
       req(input$design, input$n1, input$T_end, input$var_ratio, input$delta,
-          input$sigma_error, input$alpha, input$power)
+          input$sigma_error, pct_value(input, "alpha"), pct_value(input, "power"))
 
       tryCatch({
         value <- if (input$design == "two_level") {
           calc_multilevel_two_level(
             n1 = input$n1, T_end = input$T_end, var_ratio = input$var_ratio,
             delta = input$delta, sigma_error = input$sigma_error,
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         } else {
           req(input$n2, input$icc_slope)
           calc_multilevel_three_level(
             n1 = input$n1, n2 = input$n2, T_end = input$T_end, var_ratio = input$var_ratio,
             icc_slope = input$icc_slope, delta = input$delta, sigma_error = input$sigma_error,
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -123,11 +121,11 @@ mod_multilevel_server <- function(id) {
     # the same shape).
     render_export_handlers(output, result, function() {
       modifyList(multilevel_content[[input$design]], list(citation = multilevel_content$shared$citation))
-    })
+    }, card = TRUE)
 
     render_power_curves(output, function() {
       req(input$design, input$n1, input$T_end, input$var_ratio, input$delta,
-          input$sigma_error, input$alpha, input$power)
+          input$sigma_error, pct_value(input, "alpha"), pct_value(input, "power"))
       effect <- list(param = "delta", values = curve_range_around(0, 3 * abs(input$delta)),
                      label = "delta (difference between arms by end of study)")
       if (input$design == "two_level") {
@@ -135,7 +133,7 @@ mod_multilevel_server <- function(id) {
           calc_fn = calc_multilevel_two_level,
           args = list(n1 = input$n1, T_end = input$T_end, var_ratio = input$var_ratio,
                        delta = input$delta, sigma_error = input$sigma_error,
-                       alpha = input$alpha, power = input$power),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = effect,
           power = list(param = "power", values = curve_range_power())
         )
@@ -145,7 +143,7 @@ mod_multilevel_server <- function(id) {
           calc_fn = calc_multilevel_three_level,
           args = list(n1 = input$n1, n2 = input$n2, T_end = input$T_end, var_ratio = input$var_ratio,
                        icc_slope = input$icc_slope, delta = input$delta, sigma_error = input$sigma_error,
-                       alpha = input$alpha, power = input$power),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = effect,
           power = list(param = "power", values = curve_range_power())
         )

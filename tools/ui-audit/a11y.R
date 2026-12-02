@@ -41,8 +41,8 @@ audit <- function(width, label) {
     list(id = "guide_choices", title = NULL, go = function() {
       app$set_inputs(design_wizard_freetext = "determinants of smoking in youth of a city"); app$click("design_wizard_parse") }),
     list(id = "guide_last_step", title = NULL, go = function() app$click("design_wizard_rq_survey")),
-    list(id = "find_browse", title = NULL, go = function() app$run_js("document.querySelector('#home_helper a[data-value=\"Browse all calculators\"]').click()")),
-    list(id = "find_glossary", title = NULL, go = function() app$run_js("document.querySelector('#home_helper a[data-value=\"Glossary\"]').click()")),
+    list(id = "find_browse", title = NULL, go = function() app$run_js("document.querySelector('a[data-help-tab=\"Browse all calculators\"]').click()")),
+    list(id = "find_glossary", title = NULL, go = function() app$run_js("document.querySelector('a[data-help-tab=\"Glossary\"]').click()")),
     list(id = "studies", title = NULL, go = function() {
       ui_open_module(app, "Proportions"); app$run_js("document.getElementById('proportion-study_target').nextElementSibling.click();")
       app$wait_for_idle(800, timeout = 60000); ui_select_tab(app, "main_nav", "Studies") }),
@@ -53,7 +53,10 @@ audit <- function(width, label) {
   for (m in c(list(list(id = "home", title = "Home")), module_registry(), extra_pages)) {
     if (!is.null(only) && m$id != "home" && !(m$id %in% only) && !(extras && is.function(m$go))) next
     err <- tryCatch({
-      if (is.function(m$go)) { ui_select_tab(app, "main_nav", "Home"); app$wait_for_idle(300, timeout = 60000); if (startsWith(m$id, "guide_") || startsWith(m$id, "find_")) ui_select_tab(app, "main_nav", "Find a calculator"); m$go(); app$wait_for_idle(800, timeout = 60000) }
+      if (is.function(m$go)) { ui_select_tab(app, "main_nav", "Home"); app$wait_for_idle(300, timeout = 60000)
+        # the guide is on the Help page since 1 Dec 2026 (docs/ui_teal_plan.md, phase 3): open it there before its later steps
+        if (m$id %in% c("guide_choices", "guide_last_step")) { app$run_js("document.querySelector('a[data-help-tab=\"Guided questions\"]').click()"); app$wait_for_idle(800, timeout = 60000) }
+        m$go(); app$wait_for_idle(800, timeout = 60000) }
       else if (m$id == "home") { ui_select_tab(app, "main_nav", "Home"); app$wait_for_idle(500, timeout = 60000) } else ui_open_module(app, m$title)
       NULL
     }, error = function(e) conditionMessage(e))

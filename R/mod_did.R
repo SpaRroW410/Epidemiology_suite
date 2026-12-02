@@ -13,6 +13,7 @@ mod_did_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("solve"), "Find",
         choices = c("Units needed (for a chosen power)" = "n", "Power (for the units you have)" = "power"),
@@ -24,16 +25,13 @@ mod_did_ui <- function(id) {
       numericInput(ns("n_pre"), "Time points before the intervention starts (b)", value = 1, min = 1, step = 1),
       numericInput(ns("n_post"), "Time points after it starts (k)", value = 3, min = 1, step = 1),
       numericInput(ns("ratio"), "Comparison units per intervention unit", value = 1, min = 0.1, step = 0.5),
-      numericInput(ns("alpha"), "Significance level (two-sided)", value = 0.05, min = 0.0001, max = 0.5, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (two-sided)", 0.05, min = 0.0001, max = 0.5, step = 0.01),
       conditionalPanel(condition = solve_is("n"),
-        numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05)),
+        pct_input(ns("power"), "Power", 0.8, min = 0.5, max = 0.999, step = 0.05)),
       conditionalPanel(condition = solve_is("power"),
         numericInput(ns("n_intervention"), "Intervention units available", value = 30, min = 2, step = 1)),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -58,17 +56,17 @@ mod_did_ui <- function(id) {
 mod_did_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     args <- reactive({
-      req(input$solve, input$delta, input$sd, input$n_pre, input$n_post, input$ratio, input$alpha)
+      req(input$solve, input$delta, input$sd, input$n_pre, input$n_post, input$ratio, pct_value(input, "alpha"))
       req(!is.null(input$rho), !is.na(input$rho))
       a <- list(delta = input$delta, sd = input$sd, rho = input$rho, n_pre = input$n_pre, n_post = input$n_post, ratio = input$ratio,
-                alpha = input$alpha)
-      if (input$solve == "n") { req(input$power); a$power <- input$power } else { req(input$n_intervention); a$n_intervention <- input$n_intervention }
+                alpha = pct_value(input, "alpha"))
+      if (input$solve == "n") { req(pct_value(input, "power")); a$power <- pct_value(input, "power") } else { req(input$n_intervention); a$n_intervention <- input$n_intervention }
       a
     })
 
     result <- reactive({
       a <- args()
-      tryCatch(list(ok = TRUE, value = do.call(calc_did, a)), error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      tryCatch(list(ok = TRUE, value = do.call(calc_did, a)), error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -86,7 +84,7 @@ mod_did_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() did_content$did)
+    render_export_handlers(output, result, function() did_content$did, card = TRUE)
 
     # Curves (units solved for only): units against the within-unit correlation, and against power.
     render_power_curves(output, function() {

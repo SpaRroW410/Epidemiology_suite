@@ -36,7 +36,7 @@ mod_analyze_ci_ui <- function(id) {
         numericInput(ns("mean"), "Sample mean", value = 10, step = 0.1),
         numericInput(ns("sd"), "Sample standard deviation", value = 2, min = 0.0001, step = 0.1)
       ),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -75,17 +75,17 @@ mod_analyze_ci_ui <- function(id) {
 mod_analyze_ci_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$design, input$conf_level)
+      req(input$design, conf_choice_value(input, "conf_level"))
       tryCatch({
         value <- if (input$design == "proportion") {
           req(input$x, input$n_prop)
-          calc_analyze_ci_proportion(input$x, input$n_prop, conf_level = input$conf_level)
+          calc_analyze_ci_proportion(input$x, input$n_prop, conf_level = conf_choice_value(input, "conf_level"))
         } else {
           req(input$n_mean, input$mean, input$sd)
-          calc_analyze_ci_mean(input$n_mean, input$mean, input$sd, conf_level = input$conf_level)
+          calc_analyze_ci_mean(input$n_mean, input$mean, input$sd, conf_level = conf_choice_value(input, "conf_level"))
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

@@ -25,6 +25,7 @@ mod_its_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Change to detect at the interruption",
         choices = c("A change in level: an immediate, lasting step" = "level",
@@ -38,27 +39,24 @@ mod_its_ui <- function(id) {
       ),
       numericInput(ns("effect"), "Change to detect (units of the outcome; for a slope, units per time point)", value = 2, step = 0.1),
       numericInput(ns("sd"), "SD of the series around its trend", value = 1.5, min = 0.0001, step = 0.1),
-      numericInput(ns("rho"), "Autocorrelation between neighbouring time points (rho; 0 if independent)", value = 0.3,
+      numericInput(ns("rho"), "Autocorrelation between neighboring time points (rho; 0 if independent)", value = 0.3,
                    min = -0.99, max = 0.99, step = 0.05),
       conditionalPanel(
         condition = solve_is("n"),
         numericInput(ns("pre_fraction"), "Share of the time points before the interruption (0.5 = midpoint)", value = 0.5,
                      min = 0.05, max = 0.95, step = 0.05),
-        numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05)
+        pct_input(ns("power"), "Power", 0.8, min = 0.5, max = 0.999, step = 0.05)
       ),
       conditionalPanel(
         condition = solve_is("power"),
         numericInput(ns("n_pre"), "Time points before the interruption", value = 24, min = 3, step = 1),
         numericInput(ns("n_post"), "Time points after the interruption", value = 24, min = 3, step = 1)
       ),
-      numericInput(ns("alpha"), "Significance level (two-sided)", value = 0.05, min = 0.0001, max = 0.5, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (two-sided)", 0.05, min = 0.0001, max = 0.5, step = 0.01),
       checkboxInput(ns("baseline_trend"), "Baseline trend in the model (the series may rise or fall before the interruption)", value = TRUE),
       checkboxInput(ns("both_changes"), "Level and slope change estimated together (the usual segmented regression)", value = TRUE),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel("Formula / Help", br(), help_block("level"), hr(), help_block("slope")),
     tabPanel("Reference", br(), ref_block("level"), hr(), ref_block("slope"), verification_ui("its"))
@@ -68,13 +66,13 @@ mod_its_ui <- function(id) {
 mod_its_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     spec <- reactive({
-      req(input$design, input$solve, input$effect, input$sd, input$alpha)
+      req(input$design, input$solve, input$effect, input$sd, pct_value(input, "alpha"))
       req(!is.null(input$rho), !is.na(input$rho))
-      common <- list(effect = input$effect, effect_type = input$design, sd = input$sd, rho = input$rho, alpha = input$alpha,
+      common <- list(effect = input$effect, effect_type = input$design, sd = input$sd, rho = input$rho, alpha = pct_value(input, "alpha"),
                      baseline_trend = isTRUE(input$baseline_trend), both_changes = isTRUE(input$both_changes))
       if (input$solve == "n") {
-        req(input$power, input$pre_fraction)
-        list(fn = calc_its_n, args = c(common, list(power = input$power, pre_fraction = input$pre_fraction)))
+        req(pct_value(input, "power"), input$pre_fraction)
+        list(fn = calc_its_n, args = c(common, list(power = pct_value(input, "power"), pre_fraction = input$pre_fraction)))
       } else {
         req(input$n_pre, input$n_post)
         list(fn = calc_its_power, args = c(list(n_pre = input$n_pre, n_post = input$n_post), common))
@@ -84,7 +82,7 @@ mod_its_server <- function(id) {
     result <- reactive({
       s <- spec()
       tryCatch(list(ok = TRUE, value = do.call(s$fn, s$args)),
-               error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+               error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -103,7 +101,13 @@ mod_its_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() its_content[[input$design]])
+    render_export_handlers(output, result, function() its_content[[input$design]], card = TRUE, headline_fn = function() {
+      h <- .generic_headline(result())
+      v <- tryCatch(result()$value, error = function(e) NULL)
+      if (is.null(h) || is.null(v$n_pre)) return(h)
+      # the number of time points of the series, split before and after the interruption
+      list(label = "Required number of time points", value = h$value, sub = sprintf("%d before and %d after the interruption", v$n_pre, v$n_post))
+    })
 
     # Curves (time points solved for only): time points against the autocorrelation, and against power.
     render_power_curves(output, function() {

@@ -74,7 +74,7 @@ ecological_content <- list(
       "amount of additional group-level sample size fixes this; it is a",
       "structural limitation of the design, not a precision problem.",
       "",
-      "Greenland & Robins (1994) catalogue the specific bias mechanisms",
+      "Greenland & Robins (1994) catalog the specific bias mechanisms",
       "(specification bias, effect-measure modification within groups,",
       "confounding by group) and the conditions under which ecological",
       "estimates can still be interpreted cautiously -- most importantly,",

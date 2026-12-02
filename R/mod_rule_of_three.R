@@ -20,6 +20,7 @@ mod_rule_of_three_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -31,35 +32,32 @@ mod_rule_of_three_ui <- function(id) {
       conditionalPanel(
         condition = design_is("bound"),
         numericInput(ns("n"), "Subjects observed (with zero events seen)", value = 30, min = 1, step = 1),
-        numericInput(ns("conf_level_bound"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        conf_choice_input(ns, "conf_level_bound", label = "Confidence level", value = 0.95)
       ),
       conditionalPanel(
         condition = design_is("n_required"),
-        numericInput(ns("p"), "Assumed true event rate", value = 0.01, min = 0.0001, max = 0.9999, step = 0.001),
-        numericInput(ns("conf_level_n"), "Desired probability of observing >= 1 event", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("p"), "Assumed true event rate", 0.01, min = 0.0001, max = 0.9999, step = 0.001),
+        pct_input(ns("conf_level_n"), "Desired probability of observing >= 1 event", 0.95, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("detect_imperfect"),
         numericInput(ns("N_detect"), "Total population size (N)", value = 1000, min = 1, step = 1),
-        numericInput(ns("prev_detect"), "Assumed prevalence, if present", value = 0.05, min = 0.0001, max = 0.9999, step = 0.001),
+        pct_input(ns("prev_detect"), "Assumed prevalence, if present", 0.05, min = 0.0001, max = 0.9999, step = 0.001),
         selectInput(ns("n_tests_detect"), "Number of tests", choices = c("One" = "1", "Two" = "2")),
-        numericInput(ns("se1_detect"), "Test 1 sensitivity (Se)", value = 0.90, min = 0.0001, max = 1, step = 0.01),
-        numericInput(ns("sp1_detect"), "Test 1 specificity (Sp)", value = 1.00, min = 0.0001, max = 1, step = 0.01),
+        pct_input(ns("se1_detect"), "Test 1 sensitivity (Se)", 0.90, min = 0.0001, max = 1, step = 0.01),
+        pct_input(ns("sp1_detect"), "Test 1 specificity (Sp)", 1.00, min = 0.0001, max = 1, step = 0.01),
         conditionalPanel(
           condition = sprintf("input['%s'] == '2'", ns("n_tests_detect")),
-          numericInput(ns("se2_detect"), "Test 2 sensitivity (Se)", value = 0.95, min = 0.0001, max = 1, step = 0.01),
-          numericInput(ns("sp2_detect"), "Test 2 specificity (Sp)", value = 0.85, min = 0.0001, max = 1, step = 0.01),
+          pct_input(ns("se2_detect"), "Test 2 sensitivity (Se)", 0.95, min = 0.0001, max = 1, step = 0.01),
+          pct_input(ns("sp2_detect"), "Test 2 specificity (Sp)", 0.85, min = 0.0001, max = 1, step = 0.01),
           selectInput(ns("interpretation_detect"), "Interpretation",
                       choices = c("Series (both must be positive)" = "series",
                                   "Parallel (either positive suffices)" = "parallel"))
         ),
-        numericInput(ns("conf_level_detect"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        conf_choice_input(ns, "conf_level_detect", label = "Confidence level", value = 0.95)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -107,40 +105,40 @@ mod_rule_of_three_server <- function(id) {
       req(input$design)
 
       if (input$design == "bound") {
-        req(input$n, input$conf_level_bound)
+        req(input$n, conf_choice_value(input, "conf_level_bound"))
         tryCatch(
           list(ok = TRUE, value = calc_rule_of_three_bound(
-            n = input$n, conf_level = input$conf_level_bound
+            n = input$n, conf_level = conf_choice_value(input, "conf_level_bound")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "n_required") {
-        req(input$p, input$conf_level_n)
+        req(pct_value(input, "p"), pct_value(input, "conf_level_n"))
         tryCatch(
           list(ok = TRUE, value = calc_rule_of_three_n(
-            p = input$p, conf_level = input$conf_level_n
+            p = pct_value(input, "p"), conf_level = pct_value(input, "conf_level_n")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
-        req(input$N_detect, input$prev_detect, input$n_tests_detect,
-            input$se1_detect, input$sp1_detect, input$conf_level_detect)
+        req(input$N_detect, pct_value(input, "prev_detect"), input$n_tests_detect,
+            pct_value(input, "se1_detect"), pct_value(input, "sp1_detect"), conf_choice_value(input, "conf_level_detect"))
         if (input$n_tests_detect == "1") {
-          se <- input$se1_detect
-          sp <- input$sp1_detect
+          se <- pct_value(input, "se1_detect")
+          sp <- pct_value(input, "sp1_detect")
           interpretation <- "series"
         } else {
-          req(input$se2_detect, input$sp2_detect, input$interpretation_detect)
-          se <- c(input$se1_detect, input$se2_detect)
-          sp <- c(input$sp1_detect, input$sp2_detect)
+          req(pct_value(input, "se2_detect"), pct_value(input, "sp2_detect"), input$interpretation_detect)
+          se <- c(pct_value(input, "se1_detect"), pct_value(input, "se2_detect"))
+          sp <- c(pct_value(input, "sp1_detect"), pct_value(input, "sp2_detect"))
           interpretation <- input$interpretation_detect
         }
         tryCatch(
           list(ok = TRUE, value = calc_detect_event_imperfect_test(
-            N = input$N_detect, prev = input$prev_detect, se = se, sp = sp,
-            interpretation = interpretation, conf_level = input$conf_level_detect
+            N = input$N_detect, prev = pct_value(input, "prev_detect"), se = se, sp = sp,
+            interpretation = interpretation, conf_level = conf_choice_value(input, "conf_level_detect")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -171,7 +169,7 @@ mod_rule_of_three_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() rule_of_three_content[[input$design]])
+    render_export_handlers(output, result, function() rule_of_three_content[[input$design]], card = TRUE)
 
     # Precision curves (ROADMAP P1 item 10): a precision-based design has no
     # power, so its two curves are n against the key assumption and n against
@@ -179,11 +177,11 @@ mod_rule_of_three_server <- function(id) {
     render_power_curves(output, function() {
       req(input$design)
       if (input$design == "n_required") {
-        req(input$p, input$conf_level_n)
+        req(pct_value(input, "p"), pct_value(input, "conf_level_n"))
         list(
           calc_fn = calc_rule_of_three_n,
-          args = list(p = input$p, conf_level = input$conf_level_n),
-          effect = list(param = "p", values = curve_range_multiplicative(input$p, 0.2, 3),
+          args = list(p = pct_value(input, "p"), conf_level = pct_value(input, "conf_level_n")),
+          effect = list(param = "p", values = curve_range_multiplicative(pct_value(input, "p"), 0.2, 3),
                       label = "Assumed event probability (p)",
                       title = "Required n vs. event probability"),
           power = list(param = "conf_level", values = curve_range_within(0.8, 0.99),
@@ -191,23 +189,23 @@ mod_rule_of_three_server <- function(id) {
                       title = "Required n vs. confidence level")
         )
       } else if (input$design == "detect_imperfect") {
-        req(input$N_detect, input$prev_detect, input$n_tests_detect,
-            input$se1_detect, input$sp1_detect, input$conf_level_detect)
+        req(input$N_detect, pct_value(input, "prev_detect"), input$n_tests_detect,
+            pct_value(input, "se1_detect"), pct_value(input, "sp1_detect"), conf_choice_value(input, "conf_level_detect"))
         if (input$n_tests_detect == "1") {
-          se <- input$se1_detect
-          sp <- input$sp1_detect
+          se <- pct_value(input, "se1_detect")
+          sp <- pct_value(input, "sp1_detect")
           interpretation <- "series"
         } else {
-          req(input$se2_detect, input$sp2_detect, input$interpretation_detect)
-          se <- c(input$se1_detect, input$se2_detect)
-          sp <- c(input$sp1_detect, input$sp2_detect)
+          req(pct_value(input, "se2_detect"), pct_value(input, "sp2_detect"), input$interpretation_detect)
+          se <- c(pct_value(input, "se1_detect"), pct_value(input, "se2_detect"))
+          sp <- c(pct_value(input, "sp1_detect"), pct_value(input, "sp2_detect"))
           interpretation <- input$interpretation_detect
         }
         list(
           calc_fn = calc_detect_event_imperfect_test,
-          args = list(N = input$N_detect, prev = input$prev_detect, se = se, sp = sp,
-                       interpretation = interpretation, conf_level = input$conf_level_detect),
-          effect = list(param = "prev", values = curve_range_multiplicative(input$prev_detect, 0.2, 3),
+          args = list(N = input$N_detect, prev = pct_value(input, "prev_detect"), se = se, sp = sp,
+                       interpretation = interpretation, conf_level = conf_choice_value(input, "conf_level_detect")),
+          effect = list(param = "prev", values = curve_range_multiplicative(pct_value(input, "prev_detect"), 0.2, 3),
                       label = "Assumed prevalence, if present",
                       title = "Required n vs. prevalence"),
           power = list(param = "conf_level", values = curve_range_within(0.8, 0.99),

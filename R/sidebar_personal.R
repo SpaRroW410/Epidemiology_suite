@@ -18,13 +18,18 @@
 }
 .personal_file <- function() file.path(tools::R_user_dir("epidemiologysuite", "data"), "favourites.txt")
 
+# Calculator titles that changed (American spelling, 1 Dec 2026; docs/ui_teal_plan.md, phase 2). Favourites and recent items are
+# kept by title, so a saved old title is read as the new one (in the browser's list and in the file) instead of being dropped.
+.personal_renamed_titles <- c("Cluster Randomised Trial" = "Cluster Randomized Trial", "Mendelian Randomisation" = "Mendelian Randomization")
+.personal_rename <- function(x) { x <- as.character(x); hit <- x %in% names(.personal_renamed_titles); x[hit] <- unname(.personal_renamed_titles[x[hit]]); x }
+
 # File format: one calculator title per line, after "fav<TAB>" or "recent<TAB>". Base R only; unknown titles are dropped on reading.
 .personal_read <- function(path = .personal_file(), titles = vapply(module_registry(), `[[`, character(1), "title")) {
   out <- list(fav = character(), recent = character())
   if (!file.exists(path)) return(out)
   ln <- tryCatch(readLines(path, warn = FALSE, encoding = "UTF-8"), error = function(e) character())
   for (kind in c("fav", "recent")) {
-    v <- sub(paste0("^", kind, "\t"), "", ln[startsWith(ln, paste0(kind, "\t"))])
+    v <- .personal_rename(sub(paste0("^", kind, "\t"), "", ln[startsWith(ln, paste0(kind, "\t"))]))
     out[[kind]] <- unique(v[v %in% titles])
   }
   out$recent <- utils::head(out$recent, .personal_max_recent)
@@ -69,7 +74,9 @@ ul.nav-stacked > li > a { padding-right: 1.6rem !important; }
 (function () {
   var KEY = 'es_personal_v1', MAXR = %d, MAXF = %d;
   var STAR_ON = '\\u2605', STAR_OFF = '\\u2606';
-  function load() { try { var s = JSON.parse(window.localStorage.getItem(KEY) || '{}'); return { fav: s.fav || [], recent: s.recent || [] }; }
+  var RENAMED = %s;
+  function renamed(v) { return (v || []).map(function (t) { return RENAMED[t] || t; }).filter(function (t, i, a) { return a.indexOf(t) === i; }); }
+  function load() { try { var s = JSON.parse(window.localStorage.getItem(KEY) || '{}'); return { fav: renamed(s.fav), recent: renamed(s.recent) }; }
                     catch (e) { return { fav: [], recent: [] }; } }
   var state = load();
   function save(report) {
@@ -77,7 +84,8 @@ ul.nav-stacked > li > a { padding-right: 1.6rem !important; }
     if (report && window.Shiny && Shiny.setInputValue) Shiny.setInputValue('es_personal', { fav: state.fav, recent: state.recent }, { priority: 'event' });
     render();
   }
-  window.esPersonal = { isFav: function (t) { return state.fav.indexOf(t) >= 0; } };
+  window.esPersonal = { isFav: function (t) { return state.fav.indexOf(t) >= 0; }, open: function (t) { open(t); },
+                        lists: function () { return { fav: state.fav.slice(), recent: state.recent.slice() }; } };
   function links() { return Array.prototype.slice.call(document.querySelectorAll('ul.nav-stacked a[data-value]')); }
   function linkFor(t) { return links().filter(function (a) { return a.getAttribute('data-value') === t; })[0]; }
   function open(t) {
@@ -91,21 +99,22 @@ ul.nav-stacked > li > a { padding-right: 1.6rem !important; }
     var h = document.createElement('div'); h.className = 'sp-head'; h.textContent = title; d.appendChild(h);
     items.forEach(function (t) {
       if (!linkFor(t)) return;
-      var l = document.createElement('a'); l.href = '#'; l.textContent = (title === 'Favourites' ? STAR_ON + ' ' : '') + t;
+      var l = document.createElement('a'); l.href = '#'; l.textContent = (title === 'Favorites' ? STAR_ON + ' ' : '') + t;
       l.addEventListener('click', function (e) { e.preventDefault(); open(t); });
       d.appendChild(l);
     });
     return d;
   }
   function render() {
+    try { document.dispatchEvent(new CustomEvent('es-personal-changed')); } catch (e) {}   // Home's Saved work panel listens
     document.querySelectorAll('ul.nav-stacked').forEach(function (ul) {
       var box = ul.parentNode.querySelector('.sidebar-personal');
-      if (!box) { box = document.createElement('div'); box.className = 'sidebar-personal'; box.setAttribute('aria-label', 'Favourite and recent calculators');
+      if (!box) { box = document.createElement('div'); box.className = 'sidebar-personal'; box.setAttribute('aria-label', 'Favorite and recent calculators');
                   box.setAttribute('role', 'navigation');
                   // before the phone drop-down if it is there: the phone script expects its drop-down right before the list
                   ul.parentNode.insertBefore(box, ul.parentNode.querySelector('.phone-picker') || ul); }
       box.innerHTML = '';
-      var f = list('Favourites', state.fav), r = list('Recent', state.recent);
+      var f = list('Favorites', state.fav), r = list('Recent', state.recent);
       if (f) box.appendChild(f); if (r) box.appendChild(r);
     });
     links().forEach(function (a) {
@@ -124,8 +133,8 @@ ul.nav-stacked > li > a { padding-right: 1.6rem !important; }
       var on = state.fav.indexOf(t) >= 0;
       b.textContent = on ? STAR_ON : STAR_OFF;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.setAttribute('aria-label', (on ? 'Remove from favourites: ' : 'Add to favourites: ') + t);
-      b.title = on ? 'Remove from favourites' : 'Add to favourites';
+      b.setAttribute('aria-label', (on ? 'Remove from favorites: ' : 'Add to favorites: ') + t);
+      b.title = on ? 'Remove from favorites' : 'Add to favorites';
     });
   }
   // a calculator opened from its sidebar (or by any jump) goes to the top of Recent
@@ -145,6 +154,7 @@ ul.nav-stacked > li > a { padding-right: 1.6rem !important; }
   document.addEventListener('shiny:connected', render);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
 })();
-", .personal_max_recent, .personal_max_fav)))
+", .personal_max_recent, .personal_max_fav,
+  paste0("{", paste(sprintf("'%s': '%s'", names(.personal_renamed_titles), .personal_renamed_titles), collapse = ", "), "}"))))
   )
 }

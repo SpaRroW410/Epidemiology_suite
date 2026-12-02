@@ -78,7 +78,7 @@ mod_analyze_rates_ui <- function(id) {
       ),
       numericInput(ns("multiplier"), "Report rates per this many units of person-time (e.g. 1000 person-years)",
                    value = 1000, min = 1, step = 1),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -124,30 +124,38 @@ mod_analyze_rates_ui <- function(id) {
   )
 }
 
-.fmt_num <- function(x, digits = 4) {
+# Display rules (docs/ui_teal_plan.md, phase 11; R/display_format.R): rates and differences to 3 significant figures, ratios to 3
+# below 10 and 2 from 10 up, percentages to 3, p to 3 decimals; an exact limit can be infinite.
+.fmt_num <- function(x, digits = 3) {
   if (is.na(x)) return("n/a")
   if (is.infinite(x)) return(if (x > 0) "infinity" else "-infinity")
-  formatC(x, digits = digits, format = "fg", flag = "#")
+  .sig_fmt(x, digits)
 }
-.fmt_ci_pair <- function(est, lo, hi, digits = 4) {
-  if (is.na(lo) && is.na(hi)) return(.fmt_num(est, digits))
-  sprintf("%s (%s to %s)", .fmt_num(est, digits), .fmt_num(lo, digits), .fmt_num(hi, digits))
+.fmt_rr <- function(x) if (is.na(x)) "n/a" else if (is.infinite(x)) "infinity" else .ratio_fmt(x)
+.fmt_ci_pair <- function(est, lo, hi, f = .fmt_num) {
+  if (is.na(lo) && is.na(hi)) return(f(est))
+  sprintf("%s (%s to %s)", f(est), f(lo), f(hi))
 }
 .fmt_pct_pair <- function(est, lo, hi) {
-  p <- function(x) if (is.na(x)) "n/a" else sprintf("%.1f%%", 100 * x)
+  p <- function(x) if (is.na(x)) "n/a" else .pct3_fmt(x)
   if (is.na(est)) return("n/a")
   if (is.na(lo) && is.na(hi)) return(p(est))
   sprintf("%s (%s to %s)", p(est), p(lo), p(hi))
+}
+# The principal measure in one line, before the tables: "Rate ratio (exact): 2.05 (95% CI 1.10 to 3.81)."
+.rate_principal <- function(label, est, lo, hi, lvl, f = .fmt_rr) {
+  ci <- if (is.na(lo) && is.na(hi)) "" else sprintf(" (%s CI %s to %s)", lvl, f(lo), f(hi))
+  p(class = "mb-1", strong(paste0(label, ": ")), paste0(f(est), ci, "."))
 }
 
 mod_analyze_rates_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$design, input$conf_level, input$multiplier)
+      req(input$design, conf_choice_value(input, "conf_level"), input$multiplier)
       tryCatch({
         value <- if (input$design == "single") {
           req(input$events, input$pt)
-          calc_analyze_rate_single(input$events, input$pt, multiplier = input$multiplier, conf_level = input$conf_level)
+          calc_analyze_rate_single(input$events, input$pt, multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
         } else if (input$design == "stratified") {
           req(input$n_strata)
           k <- as.integer(input$n_strata)
@@ -157,14 +165,14 @@ mod_analyze_rates_server <- function(id) {
           }, numeric(1))
           tb <- cbind(d1 = cell("sd1_"), t1 = cell("st1_"), d0 = cell("sd0_"), t0 = cell("st0_"))
           req(!anyNA(tb))
-          calc_analyze_rate_stratified(tb, multiplier = input$multiplier, conf_level = input$conf_level)
+          calc_analyze_rate_stratified(tb, multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
         } else {
           req(input$d1, input$t1, input$d0, input$t0)
           calc_analyze_rate_ratio(input$d1, input$t1, input$d0, input$t0,
-                                  multiplier = input$multiplier, conf_level = input$conf_level)
+                                  multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -179,8 +187,8 @@ mod_analyze_rates_server <- function(id) {
       if (res$design == "single") {
         tb <- analyze_rate_single_table(v)
         tagList(
-          p(sprintf("%d events in %s person-time: rate = %s per %s.", v$events, format(v$person_time, big.mark = ",", scientific = FALSE),
-                    .fmt_num(v$rate), per)),
+          .rate_principal(paste0("Rate per ", per, " (exact)"), v$rate, tb$lower[1], tb$upper[1], lvl, .fmt_num),
+          p(sprintf("%s events in %s person-time.", format(v$events, big.mark = ","), format(v$person_time, big.mark = ",", scientific = FALSE))),
           tags$table(
             class = "table table-sm",
             tags$thead(tags$tr(tags$th("Method"), tags$th(paste0(lvl, " CI, lower (per ", per, ")")), tags$th("upper"))),
@@ -199,10 +207,10 @@ mod_analyze_rates_server <- function(id) {
           r <- st[i, ]
           tags$tr(tags$td(r$stratum),
                   tags$td(sprintf("%s / %s  vs  %s / %s", fmt_n(r$d1), fmt_n(r$t1), fmt_n(r$d0), fmt_n(r$t0))),
-                  tags$td(.fmt_ci_pair(r$rate_ratio, r$rate_ratio_lower, r$rate_ratio_upper, 3)))
+                  tags$td(.fmt_ci_pair(r$rate_ratio, r$rate_ratio_lower, r$rate_ratio_upper, .fmt_rr)))
         })
         stat <- function(x, df, p) if (is.na(x)) "n/a (needs at least 2 strata with events in both groups)" else
-          sprintf("%s (%d df), p = %s", .fmt_num(x, 4), df, .fmt_num(p, 3))
+          sprintf("%s (%d df), %s", .fmt_num(x, 3), df, .p_fmt(p))
         notes <- character()
         hom_p <- c(v$woolf_p, v$breslow_day_type_p)
         if (any(!is.na(hom_p) & hom_p < 0.05)) {
@@ -215,6 +223,7 @@ mod_analyze_rates_server <- function(id) {
           notes <- c(notes, "The Mantel-Haenszel rate ratio is not estimable here: one group has no events in any stratum.")
         }
         tagList(
+          .rate_principal("Mantel-Haenszel adjusted rate ratio", v$mh_rate_ratio, v$mh_rate_ratio_lower, v$mh_rate_ratio_upper, lvl),
           p(sprintf("%d strata, %s events in %s person-time in total.", k, fmt_n(v$events_total), fmt_n(v$person_time_total))),
           tags$table(
             class = "table table-sm",
@@ -222,11 +231,11 @@ mod_analyze_rates_server <- function(id) {
                                tags$th(paste0("Mantel-Haenszel adjusted, ", lvl, " CI")))),
             tags$tbody(
               tags$tr(tags$td("Rate ratio"),
-                      tags$td(.fmt_ci_pair(v$crude_rate_ratio, v$crude_rate_ratio_lower, v$crude_rate_ratio_upper, 3), " (exact)"),
-                      tags$td(.fmt_ci_pair(v$mh_rate_ratio, v$mh_rate_ratio_lower, v$mh_rate_ratio_upper, 3), " (Wald, log)")),
+                      tags$td(.fmt_ci_pair(v$crude_rate_ratio, v$crude_rate_ratio_lower, v$crude_rate_ratio_upper, .fmt_rr), " (exact)"),
+                      tags$td(.fmt_ci_pair(v$mh_rate_ratio, v$mh_rate_ratio_lower, v$mh_rate_ratio_upper, .fmt_rr), " (Wald, log)")),
               tags$tr(tags$td(paste0("Rate difference (per ", per, ")")),
-                      tags$td(.fmt_ci_pair(v$crude_rate_difference, v$crude_rate_difference_lower, v$crude_rate_difference_upper, 3)),
-                      tags$td(.fmt_ci_pair(v$mh_rate_difference, v$mh_rate_difference_lower, v$mh_rate_difference_upper, 3)))
+                      tags$td(.fmt_ci_pair(v$crude_rate_difference, v$crude_rate_difference_lower, v$crude_rate_difference_upper)),
+                      tags$td(.fmt_ci_pair(v$mh_rate_difference, v$mh_rate_difference_lower, v$mh_rate_difference_upper)))
             )
           ),
           h6("Stratum-specific rate ratios (exact conditional CI)"),
@@ -237,8 +246,8 @@ mod_analyze_rates_server <- function(id) {
           ),
           h6("Tests"),
           tags$ul(
-            tags$li(sprintf("Mantel-Haenszel-type score test of a common rate ratio of 1 (1 df): chi-square = %s, p = %s",
-                            .fmt_num(v$cmh_chisq, 4), .fmt_num(v$cmh_p, 3))),
+            tags$li(sprintf("Mantel-Haenszel-type score test of a common rate ratio of 1 (1 df): chi-square = %s, %s",
+                            .fmt_num(v$cmh_chisq, 3), .p_fmt(v$cmh_p))),
             tags$li("Homogeneity of the rate ratios -- Woolf type: ", stat(v$woolf_chisq, v$woolf_df, v$woolf_p)),
             tags$li("Breslow-Day type (derived for this tool, not from a published source): ",
                     stat(v$breslow_day_type_chisq, v$breslow_day_type_df, v$breslow_day_type_p))
@@ -252,7 +261,8 @@ mod_analyze_rates_server <- function(id) {
         }
         notes <- c(notes, "The population attributable fraction assumes the study's exposed share of person-time represents the population; a negative value means the exposure is protective.")
         tagList(
-          p(sprintf("%d events in %s person-time in total.", v$events_total, format(v$person_time_total, big.mark = ",", scientific = FALSE))),
+          .rate_principal("Rate ratio (exact)", v$rate_ratio, v$rate_ratio_exact_lower, v$rate_ratio_exact_upper, lvl),
+          p(sprintf("%s events in %s person-time in total.", format(v$events_total, big.mark = ","), format(v$person_time_total, big.mark = ",", scientific = FALSE))),
           tags$table(
             class = "table table-sm",
             tags$thead(tags$tr(tags$th("Group"), tags$th(paste0("Rate per ", per, " (exact ", lvl, " CI)")))),
@@ -265,10 +275,10 @@ mod_analyze_rates_server <- function(id) {
             class = "table table-sm",
             tags$thead(tags$tr(tags$th("Measure"), tags$th(paste0("Estimate (", lvl, " CI)")))),
             tags$tbody(
-              tags$tr(tags$td("Rate ratio -- exact"), tags$td(.fmt_ci_pair(v$rate_ratio, v$rate_ratio_exact_lower, v$rate_ratio_exact_upper, 3))),
-              tags$tr(tags$td("Rate ratio -- mid-P exact"), tags$td(.fmt_ci_pair(v$rate_ratio, v$rate_ratio_mid_p_lower, v$rate_ratio_mid_p_upper, 3))),
-              tags$tr(tags$td("Rate ratio -- Wald (log)"), tags$td(.fmt_ci_pair(v$rate_ratio, v$rate_ratio_wald_lower, v$rate_ratio_wald_upper, 3))),
-              tags$tr(tags$td(paste0("Rate difference (per ", per, ")")), tags$td(.fmt_ci_pair(v$rate_difference, v$rate_difference_lower, v$rate_difference_upper, 3))),
+              tags$tr(tags$td("Rate ratio -- exact"), tags$td(.fmt_ci_pair(v$rate_ratio, v$rate_ratio_exact_lower, v$rate_ratio_exact_upper, .fmt_rr))),
+              tags$tr(tags$td("Rate ratio -- mid-P exact"), tags$td(.fmt_ci_pair(v$rate_ratio, v$rate_ratio_mid_p_lower, v$rate_ratio_mid_p_upper, .fmt_rr))),
+              tags$tr(tags$td("Rate ratio -- Wald (log)"), tags$td(.fmt_ci_pair(v$rate_ratio, v$rate_ratio_wald_lower, v$rate_ratio_wald_upper, .fmt_rr))),
+              tags$tr(tags$td(paste0("Rate difference (per ", per, ")")), tags$td(.fmt_ci_pair(v$rate_difference, v$rate_difference_lower, v$rate_difference_upper))),
               tags$tr(tags$td("Attributable fraction among the exposed"),
                       tags$td(.fmt_pct_pair(v$attributable_fraction_exposed, v$attributable_fraction_exposed_lower, v$attributable_fraction_exposed_upper))),
               tags$tr(tags$td("Population attributable fraction"),
@@ -277,8 +287,8 @@ mod_analyze_rates_server <- function(id) {
           ),
           h6("Tests of no difference in rates"),
           tags$ul(
-            tags$li(sprintf("Exact conditional test: p = %s;  mid-P: p = %s", .fmt_num(v$exact_test_p, 3), .fmt_num(v$mid_p_test_p, 3))),
-            tags$li(sprintf("Score chi-square (1 df) = %s, p = %s", .fmt_num(v$score_chisq, 4), .fmt_num(v$score_test_p, 3)))
+            tags$li(sprintf("Exact conditional test: %s; mid-P: %s", .p_fmt(v$exact_test_p), .p_fmt(v$mid_p_test_p))),
+            tags$li(sprintf("Score chi-square (1 df) = %s, %s", .fmt_num(v$score_chisq, 3), .p_fmt(v$score_test_p)))
           ),
           lapply(notes, function(n) div(class = "text-muted", n))
         )

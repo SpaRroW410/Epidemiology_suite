@@ -18,6 +18,7 @@ mod_tsa_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("outcome"), "Outcome type",
         choices = c(
@@ -30,17 +31,14 @@ mod_tsa_ui <- function(id) {
       ),
       conditionalPanel(
         condition = paste0(design_is("RR"), " || ", design_is("OR")),
-        numericInput(ns("pC_ratio"), "pC (control-arm event probability)",
-                     value = 0.12, min = 0.0001, max = 0.9999, step = 0.01),
+        pct_input(ns("pC_ratio"), "pC (control-arm event probability)", 0.12, min = 0.0001, max = 0.9999, step = 0.01),
         numericInput(ns("mc_ratio"), "Anticipated ratio (RR or OR)", value = 0.8, min = 0.0001, step = 0.05)
       ),
       conditionalPanel(
         condition = design_is("RD"),
-        numericInput(ns("pC_rd"), "pC (control-arm event probability)",
-                     value = 0.30, min = 0.0001, max = 0.9999, step = 0.01),
-        numericInput(ns("p1_rd"), "p1 (intervention-arm event probability)",
-                     value = 0.25, min = 0.0001, max = 0.9999, step = 0.01),
-        numericInput(ns("mc_rd"), "Anticipated risk difference (mc)", value = 0.05, step = 0.01)
+        pct_input(ns("pC_rd"), "pC (control-arm event probability)", 0.30, min = 0.0001, max = 0.9999, step = 0.01),
+        pct_input(ns("p1_rd"), "p1 (intervention-arm event probability)", 0.25, min = 0.0001, max = 0.9999, step = 0.01),
+        pct_input(ns("mc_rd"), "Anticipated risk difference (mc)", 0.05, min = -1, max = 1, step = 0.01, points = TRUE)
       ),
       conditionalPanel(
         condition = design_is("MD"),
@@ -48,18 +46,15 @@ mod_tsa_ui <- function(id) {
         numericInput(ns("sd_md"), "Standard deviation of the effect (sd_mc)", value = 1, min = 0.0001, step = 0.1)
       ),
       hr(),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.9, min = 0.5, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.9, min = 0.5, max = 0.999, step = 0.01),
       numericInput(ns("heterogeneity"), "Anticipated heterogeneity between trials, % (diversity D-squared, or I-squared; 0 = none)",
                    value = 0, min = 0, max = 99, step = 5),
       advanced_options_ui(ns, id = "adv_tsa",
         selectInput(ns("side"), "Test sidedness",
                     choices = c("Two-sided" = "2", "One-sided" = "1"))),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -94,33 +89,33 @@ mod_tsa_ui <- function(id) {
 mod_tsa_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$outcome, input$alpha, input$power, input$side)
+      req(input$outcome, pct_value(input, "alpha"), pct_value(input, "power"), input$side)
       side <- as.integer(input$side)
-      beta <- 1 - input$power
+      beta <- 1 - pct_value(input, "power")
       het <- if (is.null(input$heterogeneity) || is.na(input$heterogeneity)) 0 else input$heterogeneity / 100
 
       tryCatch({
         value <- if (input$outcome %in% c("RR", "OR")) {
-          req(input$pC_ratio, input$mc_ratio)
+          req(pct_value(input, "pC_ratio"), input$mc_ratio)
           calc_tsa_information_size(
-            outcome = input$outcome, mc = input$mc_ratio, pC = input$pC_ratio,
-            alpha = input$alpha, beta = beta, side = side, heterogeneity = het
+            outcome = input$outcome, mc = input$mc_ratio, pC = pct_value(input, "pC_ratio"),
+            alpha = pct_value(input, "alpha"), beta = beta, side = side, heterogeneity = het
           )
         } else if (input$outcome == "RD") {
-          req(input$pC_rd, input$p1_rd, input$mc_rd)
+          req(pct_value(input, "pC_rd"), pct_value(input, "p1_rd"), pct_value(input, "mc_rd"))
           calc_tsa_information_size(
-            outcome = "RD", mc = input$mc_rd, pC = input$pC_rd, p1 = input$p1_rd,
-            alpha = input$alpha, beta = beta, side = side, heterogeneity = het
+            outcome = "RD", mc = pct_value(input, "mc_rd"), pC = pct_value(input, "pC_rd"), p1 = pct_value(input, "p1_rd"),
+            alpha = pct_value(input, "alpha"), beta = beta, side = side, heterogeneity = het
           )
         } else {
           req(input$mc_md, input$sd_md)
           calc_tsa_information_size(
             outcome = "MD", mc = input$mc_md, sd_mc = input$sd_md,
-            alpha = input$alpha, beta = beta, side = side, heterogeneity = het
+            alpha = pct_value(input, "alpha"), beta = beta, side = side, heterogeneity = het
           )
         }
         list(ok = TRUE, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -145,7 +140,7 @@ mod_tsa_server <- function(id) {
     # and multilevel_content (see mod_evpi.R/mod_multilevel.R).
     render_export_handlers(output, result, function() {
       modifyList(tsa_content[[tolower(input$outcome)]], list(citation = tsa_content$shared$citation))
-    })
+    }, card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): calc_tsa_information_size() takes
     # beta (= 1 - power), not power, so the curve calls it through a small
@@ -156,24 +151,24 @@ mod_tsa_server <- function(id) {
                                 alpha = alpha, beta = 1 - power, side = side)
     }
     render_power_curves(output, function() {
-      req(input$outcome, input$alpha, input$power, input$side)
+      req(input$outcome, pct_value(input, "alpha"), pct_value(input, "power"), input$side)
       side <- as.integer(input$side)
       if (input$outcome %in% c("RR", "OR")) {
-        req(input$pC_ratio, input$mc_ratio)
+        req(pct_value(input, "pC_ratio"), input$mc_ratio)
         list(
           calc_fn = tsa_by_power,
-          args = list(outcome = input$outcome, mc = input$mc_ratio, pC = input$pC_ratio,
-                       alpha = input$alpha, power = input$power, side = side),
+          args = list(outcome = input$outcome, mc = input$mc_ratio, pC = pct_value(input, "pC_ratio"),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), side = side),
           effect = list(param = "mc", values = curve_range_ratio(), label = paste("Anticipated", input$outcome)),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$outcome == "RD") {
-        req(input$pC_rd, input$p1_rd, input$mc_rd)
+        req(pct_value(input, "pC_rd"), pct_value(input, "p1_rd"), pct_value(input, "mc_rd"))
         list(
           calc_fn = tsa_by_power,
-          args = list(outcome = "RD", mc = input$mc_rd, pC = input$pC_rd, p1 = input$p1_rd,
-                       alpha = input$alpha, power = input$power, side = side),
-          effect = list(param = "mc", values = curve_range_around(0, 3 * abs(input$mc_rd)),
+          args = list(outcome = "RD", mc = pct_value(input, "mc_rd"), pC = pct_value(input, "pC_rd"), p1 = pct_value(input, "p1_rd"),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), side = side),
+          effect = list(param = "mc", values = curve_range_around(0, 3 * abs(pct_value(input, "mc_rd"))),
                         label = "Anticipated risk difference (mc)"),
           power = list(param = "power", values = curve_range_power())
         )
@@ -182,7 +177,7 @@ mod_tsa_server <- function(id) {
         list(
           calc_fn = tsa_by_power,
           args = list(outcome = "MD", mc = input$mc_md, sd_mc = input$sd_md,
-                       alpha = input$alpha, power = input$power, side = side),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), side = side),
           effect = list(param = "mc", values = curve_range_around(0, 3 * input$sd_md),
                         label = "Anticipated mean difference (mc)"),
           power = list(param = "power", values = curve_range_power())

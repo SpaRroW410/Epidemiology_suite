@@ -21,9 +21,9 @@ mod_pilot_ui <- function(id) {
           strong("Rule of thumb: "), "12 subjects per arm (Julious 2005). ",
           "There is no sample-size formula for pilot studies -- use the tool ",
           "below to see how precisely a given pilot size will estimate the ",
-          "variance you'll use to plan your main trial."),
+          "variance that will be used to plan the main trial."),
       numericInput(ns("n"), "Pilot sample size per arm", value = 12, min = 2, step = 1),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -52,10 +52,10 @@ mod_pilot_ui <- function(id) {
 mod_pilot_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$n, input$conf_level)
+      req(input$n, conf_choice_value(input, "conf_level"))
       tryCatch(
-        list(ok = TRUE, value = calc_pilot_sd_precision(n = input$n, conf_level = input$conf_level)),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        list(ok = TRUE, value = calc_pilot_sd_precision(n = input$n, conf_level = conf_choice_value(input, "conf_level"))),
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 
@@ -68,7 +68,7 @@ mod_pilot_server <- function(id) {
       v <- res$value
       tagList(
         p(sprintf("At n = %d, the %.0f%% CI for the true SD spans %.2fx to %.2fx whatever SD you observe in the pilot.",
-                  input$n, input$conf_level * 100, v$lower_mult, v$upper_mult)),
+                  input$n, conf_choice_value(input, "conf_level") * 100, v$lower_mult, v$upper_mult)),
         if (input$n < 12) {
           div(class = "text-warning", "This is below the commonly-used 12-per-arm rule of thumb.")
         }

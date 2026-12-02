@@ -22,20 +22,20 @@
   "",
   "**One instrument.** The formulas are for a single instrument: one variant, or several variants combined into one allele score.",
   "",
-  "Not covered: several instruments analysed separately, two-sample designs where the two samples differ in size, and whether the",
+  "Not covered: several instruments analyzed separately, two-sample designs where the two samples differ in size, and whether the",
   "instrument is valid (no pleiotropy, no population stratification): see the design card in the guide.",
   sep = "\n"
 )
 
 mendelian_content <- list(
   continuous = list(
-    title = "Mendelian randomisation, continuous outcome (single instrument)",
+    title = "Mendelian randomization, continuous outcome (single instrument)",
     formula_latex = paste0(
       "$$n = \\frac{\\left(z_{1-\\alpha/2} + z_{power}\\right)^2}{\\beta_1^2\\,\\rho^2_{GX}}$$",
       "$$\\text{power} = \\Phi\\left(\\beta_1\\,\\rho_{GX}\\sqrt{N} - z_{1-\\alpha/2}\\right)$$"
     ),
     explanation = paste(
-      "Use this to plan a **Mendelian randomisation** study with a **measured (continuous) outcome**, such as blood pressure: genetic",
+      "Use this to plan a **Mendelian randomization** study with a **measured (continuous) outcome**, such as blood pressure: genetic",
       "variants stand in for the exposure, and the causal effect of the exposure on the outcome is estimated by the ratio (Wald)",
       "method, which for one instrument equals two-stage least squares.",
       "",
@@ -58,13 +58,13 @@ mendelian_content <- list(
     backend = "closed-form (Burgess 2014, equations 4-6, with var(R_Y) = var(X) = 1)"
   ),
   binary = list(
-    title = "Mendelian randomisation, binary outcome (single instrument)",
+    title = "Mendelian randomization, binary outcome (single instrument)",
     formula_latex = paste0(
       "$$N = \\frac{\\left(z_{1-\\alpha/2} + z_{power}\\right)^2}{\\beta_1^2\\,\\rho^2_{GX}\\,P(Y=1)\\,P(Y=0)} \\qquad \\beta_1 = \\ln(OR)$$",
       "$$\\text{power} = \\Phi\\left(\\beta_1\\,\\rho_{GX}\\sqrt{N\\,P(Y=1)\\,P(Y=0)} - z_{1-\\alpha/2}\\right)$$"
     ),
     explanation = paste(
-      "Use this to plan a **Mendelian randomisation** study with a **yes/no outcome**, such as a disease, typically from a",
+      "Use this to plan a **Mendelian randomization** study with a **yes/no outcome**, such as a disease, typically from a",
       "case-control sample: genetic variants stand in for the exposure, and the causal odds ratio is estimated by the ratio (Wald)",
       "method with a logistic regression of the outcome on the instrument.",
       "",

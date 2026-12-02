@@ -23,6 +23,7 @@ mod_prediction_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Outcome type",
         choices = c(
@@ -35,7 +36,7 @@ mod_prediction_ui <- function(id) {
       conditionalPanel(
         condition = design_is("binary"),
         numericInput(ns("parameters_b"), "Number of candidate predictor parameters", value = 24, min = 1, step = 1),
-        numericInput(ns("prevalence"), "Expected outcome prevalence", value = 0.174, min = 0.001, max = 0.999, step = 0.001),
+        pct_input(ns("prevalence"), "Expected outcome prevalence", 0.174, min = 0.001, max = 0.999, step = 0.001),
         radioButtons(ns("r2_method"), "R-squared input method",
                      choices = c("Cox-Snell R-squared from an existing model" = "csrsquared",
                                  "C-statistic (AUC) from an existing model" = "cstatistic")),
@@ -69,7 +70,7 @@ mod_prediction_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("external_validation"),
-        numericInput(ns("prevalence_ev"), "Expected outcome prevalence", value = 0.018, min = 0.0001, max = 0.9999, step = 0.001),
+        pct_input(ns("prevalence_ev"), "Expected outcome prevalence", 0.018, min = 0.0001, max = 0.9999, step = 0.001),
         numericInput(ns("cstatistic_ev"), "Anticipated C-statistic (AUC)", value = 0.8, min = 0.501, max = 0.999, step = 0.001),
         radioButtons(ns("lp_method"), "LP distribution (for calibration-slope criterion)",
                      choices = c("Normal (mean, SD of the linear predictor)" = "normal",
@@ -89,21 +90,18 @@ mod_prediction_ui <- function(id) {
         numericInput(ns("cslope_ev"), "Anticipated calibration slope", value = 1),
         numericInput(ns("csciwidth_ev"), "Target CI width for calibration slope", value = 0.2, min = 0.0001),
         numericInput(ns("cstatciwidth_ev"), "Target CI width for C-statistic", value = 0.1, min = 0.0001),
-        checkboxInput(ns("include_nb"), "Also assess standardised net benefit (optional 4th criterion)", value = FALSE),
+        checkboxInput(ns("include_nb"), "Also assess standardized net benefit (optional 4th criterion)", value = FALSE),
         conditionalPanel(
           condition = include_nb_is_true,
-          numericInput(ns("sensitivity_ev"), "Anticipated sensitivity at threshold", value = 0.6, min = 0.0001, max = 0.9999, step = 0.001),
-          numericInput(ns("specificity_ev"), "Anticipated specificity at threshold", value = 0.7, min = 0.0001, max = 0.9999, step = 0.001),
-          numericInput(ns("threshold_ev"), "Risk threshold", value = 0.2, min = 0.0001, max = 0.9999, step = 0.001),
-          numericInput(ns("nbciwidth_ev"), "Target CI width for standardised net benefit", value = 0.2, min = 0.0001)
+          pct_input(ns("sensitivity_ev"), "Anticipated sensitivity at threshold", 0.6, min = 0.0001, max = 0.9999, step = 0.001),
+          pct_input(ns("specificity_ev"), "Anticipated specificity at threshold", 0.7, min = 0.0001, max = 0.9999, step = 0.001),
+          pct_input(ns("threshold_ev"), "Risk threshold", 0.2, min = 0.0001, max = 0.9999, step = 0.001),
+          numericInput(ns("nbciwidth_ev"), "Target CI width for standardized net benefit", value = 0.2, min = 0.0001)
         ),
         numericInput(ns("simobs_ev"), "Simulated observations (LP distribution)", value = 100000, min = 1000, step = 1000)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -161,24 +159,24 @@ mod_prediction_server <- function(id) {
       req(input$design)
 
       if (input$design == "binary") {
-        req(input$parameters_b, input$prevalence, input$r2_method, input$shrinkage_b)
+        req(input$parameters_b, pct_value(input, "prevalence"), input$r2_method, input$shrinkage_b)
         if (input$r2_method == "csrsquared") {
           req(input$csrsquared_b)
           tryCatch(
             list(ok = TRUE, value = calc_prediction_binary(
-              parameters = input$parameters_b, prevalence = input$prevalence,
+              parameters = input$parameters_b, prevalence = pct_value(input, "prevalence"),
               csrsquared = input$csrsquared_b, shrinkage = input$shrinkage_b
             )),
-            error = function(e) list(ok = FALSE, message = conditionMessage(e))
+            error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
           )
         } else {
           req(input$cstatistic)
           tryCatch(
             list(ok = TRUE, value = calc_prediction_binary(
-              parameters = input$parameters_b, prevalence = input$prevalence,
+              parameters = input$parameters_b, prevalence = pct_value(input, "prevalence"),
               cstatistic = input$cstatistic, shrinkage = input$shrinkage_b
             )),
-            error = function(e) list(ok = FALSE, message = conditionMessage(e))
+            error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
           )
         }
       } else if (input$design == "continuous") {
@@ -189,7 +187,7 @@ mod_prediction_server <- function(id) {
             parameters = input$parameters_c, intercept = input$intercept, sd = input$sd,
             rsquared = input$rsquared_c, shrinkage = input$shrinkage_c, mmoe = input$mmoe
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "survival") {
         req(input$parameters_s, input$rate, input$timepoint, input$meanfup,
@@ -199,10 +197,10 @@ mod_prediction_server <- function(id) {
             parameters = input$parameters_s, rate = input$rate, timepoint = input$timepoint,
             meanfup = input$meanfup, csrsquared = input$csrsquared_s, shrinkage = input$shrinkage_s
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
-        req(input$prevalence_ev, input$cstatistic_ev, input$lp_method,
+        req(pct_value(input, "prevalence_ev"), input$cstatistic_ev, input$lp_method,
             input$oe_ev, input$oeciwidth_ev, input$cslope_ev, input$csciwidth_ev,
             input$cstatciwidth_ev, input$simobs_ev)
         if (input$lp_method == "normal") {
@@ -214,20 +212,20 @@ mod_prediction_server <- function(id) {
         }
         nb_args <- list(sensitivity = NULL, specificity = NULL, threshold = NULL, nbciwidth = 0.2)
         if (isTRUE(input$include_nb)) {
-          req(input$sensitivity_ev, input$specificity_ev, input$threshold_ev, input$nbciwidth_ev)
-          nb_args <- list(sensitivity = input$sensitivity_ev, specificity = input$specificity_ev,
-                           threshold = input$threshold_ev, nbciwidth = input$nbciwidth_ev)
+          req(pct_value(input, "sensitivity_ev"), pct_value(input, "specificity_ev"), pct_value(input, "threshold_ev"), input$nbciwidth_ev)
+          nb_args <- list(sensitivity = pct_value(input, "sensitivity_ev"), specificity = pct_value(input, "specificity_ev"),
+                           threshold = pct_value(input, "threshold_ev"), nbciwidth = input$nbciwidth_ev)
         }
         tryCatch(
           list(ok = TRUE, value = do.call(calc_prediction_external_validation, c(
-            list(prevalence = input$prevalence_ev, cstatistic = input$cstatistic_ev,
+            list(prevalence = pct_value(input, "prevalence_ev"), cstatistic = input$cstatistic_ev,
                  lp_method = input$lp_method, lp_param1 = lp_param1, lp_param2 = lp_param2,
                  oe = input$oe_ev, oeciwidth = input$oeciwidth_ev,
                  cslope = input$cslope_ev, csciwidth = input$csciwidth_ev,
                  cstatciwidth = input$cstatciwidth_ev, simobs = input$simobs_ev),
             nb_args
           ))),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -255,7 +253,7 @@ mod_prediction_server <- function(id) {
         )
         if (!is.null(v$n4)) {
           rows <- tagList(rows, p(sprintf(
-            "Criterion 4 (standardised net benefit): n = %d (standardised NB = %.3f, SE = %.4f)",
+            "Criterion 4 (standardized net benefit): n = %d (standardized NB = %.3f, SE = %.4f)",
             v$n4, v$standardised_nb, v$se_nb
           )))
         }
@@ -271,7 +269,7 @@ mod_prediction_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() prediction_content[[input$design]])
+    render_export_handlers(output, result, function() prediction_content[[input$design]], card = TRUE)
 
     # Precision curves (ROADMAP P1 item 10): a precision-based design has no
     # power, so its two curves are n against the key assumption and n against
@@ -282,7 +280,7 @@ mod_prediction_server <- function(id) {
                       label = "Expected shrinkage",
                       title = "Required n vs. target shrinkage")
       if (input$design == "binary") {
-        req(input$parameters_b, input$prevalence, input$r2_method, input$shrinkage_b)
+        req(input$parameters_b, pct_value(input, "prevalence"), input$r2_method, input$shrinkage_b)
         r2_args <- if (input$r2_method == "csrsquared") {
           req(input$csrsquared_b)
           list(csrsquared = input$csrsquared_b)
@@ -292,7 +290,7 @@ mod_prediction_server <- function(id) {
         }
         list(
           calc_fn = calc_prediction_binary,
-          args = c(list(parameters = input$parameters_b, prevalence = input$prevalence,
+          args = c(list(parameters = input$parameters_b, prevalence = pct_value(input, "prevalence"),
                          shrinkage = input$shrinkage_b), r2_args),
           effect = list(param = "parameters", values = 2:30,
                       label = "Number of candidate predictor parameters",

@@ -22,6 +22,7 @@ mod_glmm_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = FALSE,
       div(
         class = "alert alert-warning",
         strong("This calculator is slower than the others: "),
@@ -42,8 +43,8 @@ mod_glmm_ui <- function(id) {
         numericInput(ns("icc"), "Intraclass correlation (ICC)", value = 0.05, min = 0, max = 0.999, step = 0.01),
         numericInput(ns("sigma_total"), "Total outcome standard deviation", value = 1, min = 0.0001, step = 0.1),
         numericInput(ns("delta_lmm"), "Treatment-control mean difference to detect", value = 0.5, step = 0.1),
-        numericInput(ns("alpha_lmm"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_lmm"), "Desired power", value = 0.8, min = 0.5, max = 0.95, step = 0.01),
+        pct_input(ns("alpha_lmm"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_lmm"), "Desired power", 0.8, min = 0.5, max = 0.95, step = 0.01),
         advanced_options_ui(ns, id = "adv_lmm", title = "Simulation settings",
           numericInput(ns("nsim_lmm"), "Monte Carlo replicates per candidate n (nsim)", value = 50, min = 10, max = 500, step = 10),
           numericInput(ns("seed_lmm"), "Random seed", value = 12345, step = 1))
@@ -52,11 +53,11 @@ mod_glmm_ui <- function(id) {
         condition = design_is("glmm_binary"),
         numericInput(ns("cluster_size_glmm"), "Individuals per cluster", value = 20, min = 2, step = 1),
         numericInput(ns("sigma_u"), "Random-intercept standard deviation (log-odds scale)", value = 0.3, min = 0.0001, step = 0.1),
-        numericInput(ns("baseline_prob"), "Expected control-arm outcome probability", value = 0.3, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("baseline_prob"), "Expected control-arm outcome probability", 0.3, min = 0.001, max = 0.999, step = 0.01),
         numericInput(ns("or"), "Odds ratio (treatment vs. control) to detect", value = 2, min = 0.001, step = 0.1),
         es_link_ui(ns, "or"),
-        numericInput(ns("alpha_glmm"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_glmm"), "Desired power", value = 0.8, min = 0.5, max = 0.95, step = 0.01),
+        pct_input(ns("alpha_glmm"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_glmm"), "Desired power", 0.8, min = 0.5, max = 0.95, step = 0.01),
         advanced_options_ui(ns, id = "adv_glmm", title = "Simulation settings",
           numericInput(ns("nsim_glmm"), "Monte Carlo replicates per candidate n (nsim)", value = 30, min = 10, max = 300, step = 10),
           numericInput(ns("seed_glmm"), "Random seed", value = 12345, step = 1))
@@ -70,17 +71,15 @@ mod_glmm_ui <- function(id) {
         numericInput(ns("cor_is_gc"), "Intercept-slope correlation", value = 0.1, min = -1, max = 1, step = 0.05),
         numericInput(ns("sigma2_residual_gc"), "Residual variance", value = 1, min = 0.0001, step = 0.1),
         numericInput(ns("baseline_slope_gc"), "Common (control-arm) slope", value = 0, step = 0.05),
-        numericInput(ns("alpha_gc"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_gc"), "Desired power", value = 0.8, min = 0.5, max = 0.95, step = 0.01),
+        pct_input(ns("alpha_gc"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_gc"), "Desired power", 0.8, min = 0.5, max = 0.95, step = 0.01),
         advanced_options_ui(ns, id = "adv_gc", title = "Simulation settings",
           numericInput(ns("nsim_gc"), "Monte Carlo replicates per candidate n (nsim)", value = 50, min = 10, max = 500, step = 10),
           numericInput(ns("seed_gc"), "Random seed", value = 12345, step = 1))
       ),
       monte_carlo_calculate_ui(ns),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -139,40 +138,40 @@ mod_glmm_server <- function(id) {
 
       if (input$design == "lmm_continuous") {
         req(input$cluster_size_lmm, input$icc, input$sigma_total, input$delta_lmm,
-            input$alpha_lmm, input$power_lmm, input$nsim_lmm, input$seed_lmm)
+            pct_value(input, "alpha_lmm"), pct_value(input, "power_lmm"), input$nsim_lmm, input$seed_lmm)
         tryCatch(
           list(ok = TRUE, value = bg$calc("calc_glmm_lmm_power",
             cluster_size = input$cluster_size_lmm, icc = input$icc, sigma_total = input$sigma_total,
-            delta = input$delta_lmm, alpha = input$alpha_lmm, power = input$power_lmm,
+            delta = input$delta_lmm, alpha = pct_value(input, "alpha_lmm"), power = pct_value(input, "power_lmm"),
             nsim = input$nsim_lmm, seed = input$seed_lmm
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "glmm_binary") {
-        req(input$cluster_size_glmm, input$sigma_u, input$baseline_prob, input$or,
-            input$alpha_glmm, input$power_glmm, input$nsim_glmm, input$seed_glmm)
+        req(input$cluster_size_glmm, input$sigma_u, pct_value(input, "baseline_prob"), input$or,
+            pct_value(input, "alpha_glmm"), pct_value(input, "power_glmm"), input$nsim_glmm, input$seed_glmm)
         tryCatch(
           list(ok = TRUE, value = bg$calc("calc_glmm_logistic_power",
             cluster_size = input$cluster_size_glmm, sigma_u = input$sigma_u,
-            baseline_prob = input$baseline_prob, or = input$or,
-            alpha = input$alpha_glmm, power = input$power_glmm,
+            baseline_prob = pct_value(input, "baseline_prob"), or = input$or,
+            alpha = pct_value(input, "alpha_glmm"), power = pct_value(input, "power_glmm"),
             nsim = input$nsim_glmm, seed = input$seed_glmm
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$ntimes_gc, input$delta_slope_gc, input$sigma2_intercept_gc, input$sigma2_slope_gc,
             input$cor_is_gc, input$sigma2_residual_gc, input$baseline_slope_gc,
-            input$alpha_gc, input$power_gc, input$nsim_gc, input$seed_gc)
+            pct_value(input, "alpha_gc"), pct_value(input, "power_gc"), input$nsim_gc, input$seed_gc)
         tryCatch(
           list(ok = TRUE, value = bg$calc("calc_growth_curve_power",
             ntimes = input$ntimes_gc, delta_slope = input$delta_slope_gc,
             sigma2_intercept = input$sigma2_intercept_gc, sigma2_slope = input$sigma2_slope_gc,
             cor_intercept_slope = input$cor_is_gc, sigma2_residual = input$sigma2_residual_gc,
-            baseline_slope = input$baseline_slope_gc, alpha = input$alpha_gc, power = input$power_gc,
+            baseline_slope = input$baseline_slope_gc, alpha = pct_value(input, "alpha_gc"), power = pct_value(input, "power_gc"),
             nsim = input$nsim_gc, seed = input$seed_gc
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
 
@@ -201,6 +200,6 @@ mod_glmm_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() glmm_content[[input$design]])
+    render_export_handlers(output, result, function() glmm_content[[input$design]], card = TRUE, eager = FALSE)
   })
 }

@@ -17,6 +17,7 @@ mod_variance_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -43,8 +44,8 @@ mod_variance_ui <- function(id) {
       ),
       conditionalPanel(
         condition = paste0("!(", design_is("sd_precision"), ")"),
-        numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       advanced_options_ui(
         ns, condition = paste0("!(", design_is("sd_precision"), ")"),
@@ -55,13 +56,10 @@ mod_variance_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("sd_precision"),
-        numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -110,27 +108,27 @@ mod_variance_server <- function(id) {
 
       tryCatch({
         value <- if (input$design == "single") {
-          req(input$sigma0, input$sigma1, input$alpha, input$power, input$alternative)
+          req(input$sigma0, input$sigma1, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
           calc_variance_single(
             sigma0 = input$sigma0, sigma1 = input$sigma1,
-            alpha = input$alpha, power = input$power,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )
         } else if (input$design == "two") {
-          req(input$sigma1_two, input$sigma2_two, input$alpha, input$power, input$alternative)
+          req(input$sigma1_two, input$sigma2_two, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
           calc_variance_two(
             sigma1 = input$sigma1_two, sigma2 = input$sigma2_two,
-            alpha = input$alpha, power = input$power,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             alternative = input$alternative
           )
         } else {
-          req(input$target_width, input$conf_level)
+          req(input$target_width, conf_choice_value(input, "conf_level"))
           calc_variance_sd_precision(
-            target_width = input$target_width, conf_level = input$conf_level
+            target_width = input$target_width, conf_level = conf_choice_value(input, "conf_level")
           )
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -156,36 +154,36 @@ mod_variance_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() variance_content[[input$design]])
+    render_export_handlers(output, result, function() variance_content[[input$design]], card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): wired for "single"/"two".
     # "sd_precision" has no power argument (it isn't a hypothesis test).
     render_power_curves(output, function() {
       if (input$design == "single") {
-        req(input$sigma0, input$sigma1, input$alpha, input$power, input$alternative)
+        req(input$sigma0, input$sigma1, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_variance_single,
-          args = list(sigma0 = input$sigma0, sigma1 = input$sigma1, alpha = input$alpha,
-                       power = input$power, alternative = input$alternative),
+          args = list(sigma0 = input$sigma0, sigma1 = input$sigma1, alpha = pct_value(input, "alpha"),
+                       power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "sigma1", values = curve_range_multiplicative(input$sigma0),
                         label = "sigma1 (assumed true SD)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "two") {
-        req(input$sigma1_two, input$sigma2_two, input$alpha, input$power, input$alternative)
+        req(input$sigma1_two, input$sigma2_two, pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_variance_two,
-          args = list(sigma1 = input$sigma1_two, sigma2 = input$sigma2_two, alpha = input$alpha,
-                       power = input$power, alternative = input$alternative),
+          args = list(sigma1 = input$sigma1_two, sigma2 = input$sigma2_two, alpha = pct_value(input, "alpha"),
+                       power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "sigma2", values = curve_range_multiplicative(input$sigma1_two),
                         label = "sigma2 (group 2 SD)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "sd_precision") {
-        req(input$target_width, input$conf_level)
+        req(input$target_width, conf_choice_value(input, "conf_level"))
         list(
           calc_fn = calc_variance_sd_precision,
-          args = list(target_width = input$target_width, conf_level = input$conf_level),
+          args = list(target_width = input$target_width, conf_level = conf_choice_value(input, "conf_level")),
           effect = list(param = "target_width", values = curve_range_multiplicative(input$target_width, 0.3, 3),
                       label = "Target CI width (multiple of the observed SD)",
                       title = "Required n vs. target CI width"),

@@ -18,6 +18,7 @@ mod_anova_general_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       numericInput(ns("u"), "Numerator df for the effect being tested (u)", value = 3, min = 1, step = 1),
       p(class = "text-muted",
         "u = (a-1) for a main effect with a levels; u = (a-1)(b-1) for an a x b interaction."),
@@ -32,13 +33,10 @@ mod_anova_general_ui <- function(id) {
         condition = es_is("eta2"),
         numericInput(ns("eta2"), "Partial eta-squared", value = 0.0588, min = 0.0001, max = 0.999, step = 0.01)
       ),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -64,7 +62,7 @@ mod_anova_general_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     es_links_server(input, session)
     result <- reactive({
-      req(input$u, input$effect_size_type, input$alpha, input$power)
+      req(input$u, input$effect_size_type, pct_value(input, "alpha"), pct_value(input, "power"))
 
       es <- if (input$effect_size_type == "f2") input$f2 else input$eta2
       req(es)
@@ -72,9 +70,9 @@ mod_anova_general_server <- function(id) {
       tryCatch(
         list(ok = TRUE, value = calc_anova_general(
           u = input$u, effect_size = es, effect_size_type = input$effect_size_type,
-          alpha = input$alpha, power = input$power
+          alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 
@@ -91,11 +89,11 @@ mod_anova_general_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() anova_general_content$anova_general)
+    render_export_handlers(output, result, function() anova_general_content$anova_general, card = TRUE)
 
     render_power_curves(output, function() {
       es <- if (input$effect_size_type == "f2") input$f2 else input$eta2
-      req(input$u, input$effect_size_type, es, input$alpha, input$power)
+      req(input$u, input$effect_size_type, es, pct_value(input, "alpha"), pct_value(input, "power"))
       effect_values <- if (input$effect_size_type == "f2") {
         curve_range_multiplicative(es)
       } else {
@@ -104,7 +102,7 @@ mod_anova_general_server <- function(id) {
       list(
         calc_fn = calc_anova_general,
         args = list(u = input$u, effect_size = es, effect_size_type = input$effect_size_type,
-                     alpha = input$alpha, power = input$power),
+                     alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
         effect = list(param = "effect_size", values = effect_values, label = "Effect size"),
         power = list(param = "power", values = curve_range_power())
       )

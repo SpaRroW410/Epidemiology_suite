@@ -258,7 +258,7 @@ means_content <- list(
       "- **N** - optional finite population size; leave blank for an",
       "  effectively infinite population (a finite population correction is",
       "  applied automatically when supplied).",
-      "- **Non-response / loss to follow-up r** - optional; the number to enrol",
+      "- **Non-response / loss to follow-up r** - optional; the number to enroll",
       "  is n / (1 - r), rounded up.",
       "",
       "A relative precision of 100% or more is refused (the interval would reach",
@@ -269,7 +269,7 @@ means_content <- list(
     ),
     worked_example = paste(
       "epiR's own documented example (Levy & Lemeshow 1999): a city has 20",
-      "neighbourhood clinics, each seeing an average of 1500 patients/year",
+      "neighborhood clinics, each seeing an average of 1500 patients/year",
       "(SD 300), of whom ~5% get a particular new prescription. Wanting an",
       "estimate within 20% of the true value (relative error), this",
       "calculator returns n = 4 clinics -- exactly epiR's own printed",

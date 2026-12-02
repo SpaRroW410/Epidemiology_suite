@@ -13,6 +13,7 @@ mod_rmst_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = FALSE,
       numericInput(ns("ac_period"), "Accrual period (time of last enrollment)", value = 35, min = 0.001, step = 1),
       numericInput(ns("tot_time"), "Total study time (time of final analysis)", value = 510, min = 0.001, step = 1),
       numericInput(ns("tau"), "RMST truncation time (tau)", value = 500, min = 0.001, step = 1),
@@ -21,14 +22,12 @@ mod_rmst_ui <- function(id) {
       numericInput(ns("shape1"), "Weibull shape, arm 1 (treatment)", value = 1, min = 0.001, step = 0.1),
       numericInput(ns("scale1"), "Weibull scale, arm 1 (treatment)", value = 8500, min = 0.001, step = 100),
       numericInput(ns("margin"), "Non-inferiority margin (0 = superiority test)", value = 18, min = 0, step = 1),
-      numericInput(ns("allocation1"), "Allocation proportion to arm 1", value = 0.5, min = 0.001, max = 0.999, step = 0.01),
-      numericInput(ns("alpha"), "Significance level (alpha, two-sided)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+      pct_input(ns("allocation1"), "Allocation proportion to arm 1", 0.5, min = 0.001, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (alpha, two-sided)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
       monte_carlo_calculate_ui(ns),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -62,16 +61,16 @@ mod_rmst_server <- function(id) {
       input$calculate
       isolate({
         req(input$ac_period, input$tot_time, input$tau, input$shape0, input$scale0,
-            input$shape1, input$scale1, input$margin, input$allocation1, input$alpha, input$power)
+            input$shape1, input$scale1, input$margin, pct_value(input, "allocation1"), pct_value(input, "alpha"), pct_value(input, "power"))
         tryCatch(
           list(ok = TRUE, value = bg$calc("calc_rmst_comparison",
             ac_period = input$ac_period, tot_time = input$tot_time, tau = input$tau,
             shape0 = input$shape0, scale0 = input$scale0,
             shape1 = input$shape1, scale1 = input$scale1,
-            margin = input$margin, allocation1 = input$allocation1,
-            alpha = input$alpha, power = input$power
+            margin = input$margin, allocation1 = pct_value(input, "allocation1"),
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       })
     })
@@ -92,6 +91,6 @@ mod_rmst_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() rmst_content$comparison)
+    render_export_handlers(output, result, function() rmst_content$comparison, card = TRUE, eager = FALSE)
   })
 }

@@ -194,7 +194,7 @@
 
 .study_labels_result <- c(
   n = "Sample size", n_total = "Total sample size", n_per_group = "Sample size per group", n1 = "Sample size, group 1",
-  n2 = "Sample size, group 2", n_unadjusted = "Before inflating for non-response", n_enrolled = "To enrol", n_enrol = "To enrol",
+  n2 = "Sample size, group 2", n_unadjusted = "Before inflating for non-response", n_enrolled = "To enroll", n_enrol = "To enroll",
   d_absolute = "Absolute precision", epsilon_relative = "Relative precision", achieved_power = "Achieved power", power = "Power",
   deff = "Design effect", n_effective = "Sample size after the design effect", icc = "Intracluster correlation (ICC)",
   n_clusters = "Number of clusters", events = "Number of events", z = "z value",

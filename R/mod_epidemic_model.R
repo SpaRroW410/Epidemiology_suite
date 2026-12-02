@@ -25,8 +25,8 @@ mod_epidemic_model_ui <- function(id) {
       conditionalPanel(
         condition = sprintf("input['%s'] != 'r0'", ns("design")),
         numericInput(ns("r0"), "R0 (basic reproduction number)", value = 12, min = 0.1, max = 50, step = 0.1),
-        numericInput(ns("efficacy"), "Vaccine efficacy against infection (0-1)", value = 0.95, min = 0.01, max = 1, step = 0.01),
-        numericInput(ns("coverage"), "Vaccination coverage (0-1)", value = 0.9, min = 0, max = 1, step = 0.01)
+        pct_input(ns("efficacy"), "Vaccine efficacy against infection", 0.95, min = 0.01, max = 1, step = 0.01),
+        pct_input(ns("coverage"), "Vaccination coverage", 0.9, min = 0, max = 1, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("sim"),
@@ -47,8 +47,8 @@ mod_epidemic_model_ui <- function(id) {
         ),
         conditionalPanel(
           condition = sprintf("input['%s'] == 'final_size'", ns("r0_method")),
-          numericInput(ns("final_attack"), "Share of the whole population infected over the whole epidemic (0-1)", value = 0.8, min = 0.001, max = 0.999, step = 0.01),
-          numericInput(ns("immune_share"), "Share immune before the epidemic (0-1)", value = 0, min = 0, max = 0.99, step = 0.01)
+          pct_input(ns("final_attack"), "Share of the whole population infected over the whole epidemic", 0.8, min = 0.001, max = 0.999, step = 0.01),
+          pct_input(ns("immune_share"), "Share immune before the epidemic", 0, min = 0, max = 0.99, step = 0.01)
         )
       ),
       hr(),
@@ -84,10 +84,10 @@ mod_epidemic_model_server <- function(id) {
       req(input$design)
       tryCatch({
         value <- switch(input$design,
-          herd = { req(input$r0, input$efficacy, !is.null(input$coverage)); calc_herd_immunity(input$r0, input$efficacy, if (is.na(input$coverage)) NULL else input$coverage) },
+          herd = { req(input$r0, pct_value(input, "efficacy")); calc_herd_immunity(input$r0, pct_value(input, "efficacy"), pct_value(input, "coverage")) },
           sim = {
-            req(input$r0, input$infectious, input$population, input$seed_cases, input$days, input$efficacy, !is.null(input$coverage), !is.null(input$latent))
-            calc_epidemic_sim(input$r0, input$infectious, input$latent, if (is.na(input$coverage)) 0 else input$coverage, input$efficacy,
+            req(input$r0, input$infectious, input$population, input$seed_cases, input$days, pct_value(input, "efficacy"), !is.null(input$latent))
+            calc_epidemic_sim(input$r0, input$infectious, input$latent, if (is.null(pct_value(input, "coverage"))) 0 else pct_value(input, "coverage"), pct_value(input, "efficacy"),
                               input$population, input$seed_cases, input$days)
           },
           r0 = {
@@ -96,12 +96,13 @@ mod_epidemic_model_server <- function(id) {
               req(input$doubling, input$r0_infectious, !is.null(input$r0_latent))
               calc_r0_estimate("growth", doubling_time = input$doubling, infectious_period = input$r0_infectious, latent_period = input$r0_latent)
             } else {
-              req(input$final_attack, !is.null(input$immune_share))
-              calc_r0_estimate("final_size", final_attack = input$final_attack, immune_share = input$immune_share)
+              req(pct_value(input, "final_attack"))
+              immune <- pct_value(input, "immune_share")
+              calc_r0_estimate("final_size", final_attack = pct_value(input, "final_attack"), immune_share = if (is.null(immune)) 0 else immune)
             }
           })
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

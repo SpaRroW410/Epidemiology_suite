@@ -22,6 +22,7 @@ mod_patient_units_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -44,8 +45,8 @@ mod_patient_units_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("between_binary"),
-        numericInput(ns("p1"), "Proportion of units with the outcome, group 1 (p1)", value = 0.40, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p2"), "Proportion of units with the outcome, group 2 (p2)", value = 0.25, min = 0.001, max = 0.999, step = 0.01)
+        pct_input(ns("p1"), "Proportion of units with the outcome, group 1 (p1)", 0.40, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p2"), "Proportion of units with the outcome, group 2 (p2)", 0.25, min = 0.001, max = 0.999, step = 0.01)
       ),
       numericInput(ns("icc"), "Correlation between two units of the same patient (rho; e.g. between-eye correlation)",
                    value = 0.3, min = 0, max = 0.999, step = 0.05),
@@ -70,13 +71,10 @@ mod_patient_units_ui <- function(id) {
         condition = both(design_is("within_continuous"), solve_is("units")),
         numericInput(ns("n_within"), "Patients available (each gets both treatments)", value = 20, min = 2, step = 1)
       ),
-      numericInput(ns("alpha"), "Significance level (two-sided)", value = 0.05, min = 0.0001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Power", value = 0.8, min = 0.5, max = 0.999, step = 0.05),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      pct_input(ns("alpha"), "Significance level (two-sided)", 0.05, min = 0.0001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Power", 0.8, min = 0.5, max = 0.999, step = 0.05),
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -122,33 +120,33 @@ mod_patient_units_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     # the calc function and its arguments for the current design and "Find" choice (NULL while an input is empty)
     spec <- reactive({
-      req(input$design, input$solve, input$icc, input$alpha, input$power)
+      req(input$design, input$solve, input$icc, pct_value(input, "alpha"), pct_value(input, "power"))
       d <- input$design
-      if (d == "between_continuous") req(input$delta, input$sd, input$cv) else if (d == "between_binary") req(input$p1, input$p2, input$cv) else req(input$delta, input$sd)
+      if (d == "between_continuous") req(input$delta, input$sd, input$cv) else if (d == "between_binary") req(pct_value(input, "p1"), pct_value(input, "p2"), input$cv) else req(input$delta, input$sd)
       if (input$solve == "patients") {
         if (d == "between_continuous") {
           req(input$m_between)
           list(fn = calc_patient_units_between_continuous, args = list(delta = input$delta, sd = input$sd, icc = input$icc,
-               units_per_patient = input$m_between, cv = input$cv, alpha = input$alpha, power = input$power))
+               units_per_patient = input$m_between, cv = input$cv, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")))
         } else if (d == "between_binary") {
           req(input$m_between)
-          list(fn = calc_patient_units_between_binary, args = list(p1 = input$p1, p2 = input$p2, icc = input$icc,
-               units_per_patient = input$m_between, cv = input$cv, alpha = input$alpha, power = input$power))
+          list(fn = calc_patient_units_between_binary, args = list(p1 = pct_value(input, "p1"), p2 = pct_value(input, "p2"), icc = input$icc,
+               units_per_patient = input$m_between, cv = input$cv, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")))
         } else {
           req(input$m_within)
           list(fn = calc_patient_units_within_continuous, args = list(delta = input$delta, sd = input$sd, icc = input$icc,
-               units_per_arm = input$m_within, alpha = input$alpha, power = input$power))
+               units_per_arm = input$m_within, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")))
         }
       } else {
         if (d == "within_continuous") {
           req(input$n_within)
           list(fn = calc_patient_units_needed, args = list(design = d, patients = input$n_within, delta = input$delta, sd = input$sd,
-               icc = input$icc, alpha = input$alpha, power = input$power))
+               icc = input$icc, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")))
         } else {
           req(input$k_between)
           list(fn = calc_patient_units_needed, args = list(design = d, patients = input$k_between, delta = if (d == "between_continuous") input$delta,
-               sd = if (d == "between_continuous") input$sd, p1 = if (d == "between_binary") input$p1, p2 = if (d == "between_binary") input$p2,
-               icc = input$icc, cv = input$cv, alpha = input$alpha, power = input$power))
+               sd = if (d == "between_continuous") input$sd, p1 = if (d == "between_binary") pct_value(input, "p1"), p2 = if (d == "between_binary") pct_value(input, "p2"),
+               icc = input$icc, cv = input$cv, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")))
         }
       }
     })
@@ -156,7 +154,7 @@ mod_patient_units_server <- function(id) {
     result <- reactive({
       s <- spec()
       tryCatch(list(ok = TRUE, value = do.call(s$fn, s$args)),
-               error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+               error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -194,7 +192,7 @@ mod_patient_units_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() patient_units_content[[input$design]])
+    render_export_handlers(output, result, function() patient_units_content[[input$design]], card = TRUE)
 
     # Curves (patients solved for only): patients against the correlation, and patients against units per patient -- the second one
     # shows the floor that more units per patient cannot get below.

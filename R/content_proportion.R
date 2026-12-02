@@ -74,7 +74,7 @@ proportion_content <- list(
       "  information. Leave blank for a community-level survey where the",
       "  population is effectively unlimited relative to the sample.",
       "- **Non-response / loss to follow-up r (optional)** - the fraction expected",
-      "  not to give analyzable data; the number to enrol is n / (1 - r), rounded up.",
+      "  not to give analyzable data; the number to enroll is n / (1 - r), rounded up.",
       "",
       "Unlike the *vs. known value* calculator above, this formula does not",
       "test a hypothesis or require a power target -- there is no effect",
@@ -103,7 +103,7 @@ proportion_content <- list(
       "d = 0.1 (18) is refused here, since 0.05 +/- 0.1 would go below 0.",
       "",
       "Relative precision: p = 0.2 within 10% of itself (d = 0.02) needs n = 1537,",
-      "as epiR::epi.sssimpleestb gives; with 10% non-response, enrol",
+      "as epiR::epi.sssimpleestb gives; with 10% non-response, enroll",
       "1537 / 0.9 = 1708.",
       sep = "\n"
     ),

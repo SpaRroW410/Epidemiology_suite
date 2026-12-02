@@ -9,7 +9,8 @@ Every item of the project, done or open, in one list. **This is the only place w
   `tests/testthat/test-docs_pending.R` fails when PENDING is out of date, so the two cannot drift apart.
 
 Key: `- [x]` done, `- [ ]` open. **[owner]** only the repository owner can do it; **[blocked]** waits on something outside the code
-(a paper, a package, an account), with what would unblock it; **[paused]** stopped by an owner decision; **[optional]** nothing promised.
+(a paper, a package, an account), with what would unblock it; **[paused]** stopped by an owner decision; **[optional]** nothing promised; **[next]** the work the owner chose to do next,
+in the order listed (PENDING shows these first).
 Calculator lines give the design as the app's catalog names it, the source of its formula and, where the help page names one, the package
 function it is computed with or tested against; the help page in the app has the full reference and the worked example. History: `NEWS.md`
 and `docs/archive/` (the old roadmap, plan, to-do list and checklists, frozen on 6 November 2026).
@@ -583,7 +584,10 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   text at 200% nothing is clipped and the page does not scroll sideways; with reduced motion set, no animation runs.
 - [ ] **UI-13** **[owner]** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in
   the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.)
-- [ ] **UI-14** **[optional]** Two-column layout on wide screens (inputs left, result right).
+  2 Dec 2026: checked in phone-sized browser windows (360 and 390 px, light and dark, scripted; `test-phone_shell.R` at 360 px);
+  a pass on a real phone is still the owner's. The slimmer phone-only app is not started.
+- [x] **UI-14** **[optional]** Two-column layout on wide screens (inputs left, result right). Taken up by UI-23 (1 Dec 2026). Done 2 Dec
+  2026: 53 of the 72 calculators; the other 19 keep one column by the plan's choice (listed in `docs/ui_teal_comparison.md`).
 - [ ] **UI-15** Revisit with real usage: Home quick links and cards, the background loading order and the four start-up calculators.
 - [x] **UI-16** A start-up screen for the browser build instead of Shinylive's spinner (`tools/pages/status_overlay.html`): what the app
   is and what is inside, the start-up progress, rotating feature tips, how to cite it, the author's papers (public ORCID record),
@@ -594,9 +598,68 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   description of each calculator on hover; a filter box over the sidebars (name or description, both workbenches); favourites (star)
   and the last five calculators at the top of the sidebars, also saved to a file when run from the R package on one's own computer;
   Home as the one start page with three doors (the "Find a calculator" top tab became a section of Home). Every calculator kept.
+- [x] **UI-18** UI redesign (`docs/ui_teal_plan.md`, owner's plan of 1 Dec 2026), phase 0: baseline. Full suite green on
+  branch `ui-teal`; reference screenshots of Home, Proportions, the 2x2 analysis, the guide and the phone view. Done 1 Dec 2026 (0 failures;
+  screenshots in `docs/ui_teal_screens/before/`).
+- [x] **UI-19** UI redesign phase 1: teal colour scheme, colours only (primary `#0e5a6a`, tint `#e6f1f3`, border `#a9cdd5`;
+  info colour separated from primary; teal navbar, buttons and selected options; a lighter teal in dark mode; every new pair WCAG AA
+  in `test-accessibility.R`). Owner decision: serif or system sans-serif body font, shown side by side first. Done 1 Dec
+  2026: serif kept (owner); info became indigo `#475389`; axe clean light and dark; 0 test failures.
+- [x] **UI-20** UI redesign phase 2: shell and wording. The browser banner with the R install code becomes one header line
+  plus an "R package" link (dialog or Cite page), no banner on phones; a formal-wording pass (same meaning); one spelling convention
+  (owner decision: Analyse or Analyze). Done 1 Dec 2026:
+  "Analyze" (American) throughout the on-screen text; two titles renamed with saved favourites mapped; 0 test failures.
+- [x] **UI-21** UI redesign phase 3: Home as "Select a task": one search field, four task tiles (study planning, analysis of
+  existing data, outbreak and surveillance, field survey methods), a guide panel with one "Begin" button, "Saved work" (recent
+  Studies, recent / favourite calculators, or "Most used" when there is no history), a footer of chips. Browse all, Glossary,
+  Formulas & LaTeX and "Three versions" relocated, not deleted (owner decision: Help / More menu or a section lower on Home); every
+  link of the old section cards kept. Done 1 Dec 2026: a Help menu in the navbar (owner); every old
+  Home id kept; 0 test failures, axe clean.
+- [x] **UI-22** UI redesign phase 4: the guide one question at a time, previous answers with "Edit", option cards (title,
+  an example from practice, the resulting design), a classification-tree side panel (Grimes & Schulz 2002; collapsed on phones);
+  first question unchanged; the non-design routes kept (owner decision: a "Type of task" step or the Home tiles); free text still
+  pre-fills; `test-ui_wizard.R` and `test-ui_every_design.R` pass. Done 1 Dec 2026: a "Type of task"
+  step (owner, a); the tree unchanged; 0 test failures (every-design included), axe clean. Examples only on the classifying
+  questions so far.
+- [x] **UI-23** UI redesign phase 5: shared two-column calculator layout (inputs left, sticky result card right with the
+  arithmetic, a formal result sentence, Copy protocol text, Add to study, formula and reference); Export, curves and Advanced options
+  kept; on phones a result bar above the bottom navigation. Proportions first, shown to the owner, then batches by sidebar group.
+  Supersedes UI-14. Done 1 Dec 2026: pilot approved; 52 calculators converted; 0 test failures, axe clean.
+  Open: label hints and statements beyond Proportions.
+- [x] **UI-24** UI redesign phase 6 (highest risk): percentage inputs through a shared `pct_input()` converting only at the
+  module boundary (`calc_*` still gets fractions); confidence level and margin as segmented controls; a "Did you mean 5%?" guard;
+  cross-calculator links multiplied by 100 where they target a percent input, each tested; Studies, protocol text, .docx, CSV and
+  JSON consistent, older Studies still open; equality tests against the old results (e.g. 385). Owner decision: alpha and power in
+  percent too? Then the remaining modules in batches. Done 1 Dec 2026: owner said yes to alpha and power, unit in bold on every
+  field; every calculator with proportion-type inputs converted (list and the coefficients kept as decimals in
+  `docs/ui_teal_plan.md`); parity test: 2506 default results in 69 calculators unchanged, and every other radio / drop-down choice of the
+  63 converted calculators (13439 numbers) unchanged.
+- [x] **UI-25** UI redesign phase 7: an optional "Source of estimate" field under the anticipated proportion, carried into the
+  protocol paragraph, the Studies entry and the .docx (the paragraph unchanged when empty). Done 2 Dec 2026: Proportions, every
+  design (`source_estimate_input()`, `render_export_handlers(source_fn = )`); other calculators can take the same field later.
+- [x] **UI-26** UI redesign phase 8: Proportions sensitivity table, 3 prevalences x 3 margins at the chosen confidence level,
+  current cell highlighted, computed with the existing `calc_*` function; in addition to the curves. Done 2 Dec 2026 (precision
+  design; the user's values take the place of the nearest defaults; relative precision has its own columns).
+- [x] **UI-27** UI redesign phase 9: 2x2 analysis as a real 2x2 table (a / b / c / d, live totals and risks per 1,000),
+  optional exposure / outcome labels, design as a segmented control, the principal measure by design (owner decision: case-control
+  risk ratio shown as "not estimable"), a CI line with a mark at 1, a formal result sentence, a "Measures of impact" card, adequacy
+  notes, display rounding on screen only (owner decision: 2 or 3 significant figures below 10); `test-calc_analyze_2x2.R` unchanged.
+  Done 2 Dec 2026 (owner: "As not estimable, yes 2 to 3 figures": ratios 3 significant figures below 10, 2 from 10 up).
+- [x] **UI-28** UI redesign phase 10: phones: the 2x2 grid keeps two columns at 360 px (tested), the sticky result bar, no
+  install banner; `test-phone_shell.R` passes. Done 2 Dec 2026 (count fields wide enough for four digits at 360 px).
+- [x] **UI-29** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic
+  test evaluation, Vaccine efficacy and Outbreak measures, one tool per commit. Done 2 Dec 2026 (attack rates and case fatality kept
+  in percent; meta-analysis and the other tools not in the list unchanged).
+- [ ] **UI-30** **[next]** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild,
+  a manual desktop and phone check in light and dark mode, NEWS, version 1.1.0, `CITATION.cff` / `inst/CITATION`, a new Zenodo
+  version.
 
 ## 6. The R package (PKG)
 
+  2 Dec 2026: everything except the release is done (`docs/ui_teal_comparison.md`): the whole suite with the slow lane, 0
+  failures; old and new results identical; no id lost; axe clean (324 scans); the manual checklist scripted, 55 of 55; the
+  Shinylive build exported and booted in CI; version 1.1.0 with the Zenodo concept DOI. Left: merge, GitHub release v1.1.0
+  (Zenodo archives it), `date-released` in `CITATION.cff`.
 - [x] **PKG-01** Installable package `epidemiologysuite` (GPL-3), `run_app()`, every `calc_*()` exported with a help page, an example and
   every argument described (29 Oct 2026).
 - [x] **PKG-02** `ss_find()`, the RStudio / Positron addin, `run_app(calculator = ...)` (29 Oct 2026).

@@ -5,14 +5,15 @@
 
 precision_type_input <- function(id, label = "Precision expressed as", selected = "absolute",
                                  absolute = "Absolute (+/- d on the scale of the estimate)",
-                                 relative = "Relative (+/- a fraction of the estimate)") {
+                                 relative = "Relative (+/- a percentage of the estimate)") {
   choices <- c("absolute", "relative")
   names(choices) <- c(absolute, relative)
   radioButtons(id, tagList(label, info_tip("absolute_relative")), choices = choices, selected = selected)
 }
 
-nonresponse_input <- function(id, label = "Expected non-response / loss to follow-up (fraction; 0 = none, 0.1 = 10%)") {
-  numericInput(id, tagList(label, info_tip("nonresponse")), value = 0, min = 0, max = 0.95, step = 0.05)
+# In percent since 1 Dec 2026 (docs/ui_teal_plan.md, phase 6): 10 = 10%; the server reads it with .nonresponse_pct().
+nonresponse_input <- function(id, label = "Expected non-response / loss to follow-up") {
+  pct_input(id, label, value = 0, min = 0, max = 0.95, step = 0.05, hint = "0 = none; for example 10 = 10%", tip = info_tip("nonresponse"))
 }
 
 # `kind`: "proportion", "mean", "cluster", "rate" or "diagnostic"
@@ -38,7 +39,7 @@ precision_notes_ui <- function(notes) {
 # "Enrol ..." line under a result; NULL when there is no inflation.
 nonresponse_result_ui <- function(enrolled, required, nonresponse, what = "participants") {
   if (is.null(enrolled) || is.null(nonresponse) || nonresponse <= 0) return(NULL)
-  p(strong(sprintf("To enrol, allowing for %s non-response / loss to follow-up: ", .prec_pct(nonresponse))), enrolled,
+  p(strong(sprintf("To enroll, allowing for %s non-response / loss to follow-up: ", .prec_pct(nonresponse))), enrolled,
     span(class = "text-muted", sprintf(" (%s / (1 - %s), rounded up; %s %s expected to remain)", required,
                                        format(nonresponse, trim = TRUE), required, what)))
 }
@@ -49,5 +50,10 @@ nonresponse_result_ui <- function(enrolled, required, nonresponse, what = "parti
 # Non-response input as a number (empty = 0).
 .nonresponse_value <- function(x) {
   x <- .input_or_null(x)
+  if (is.null(x)) 0 else x
+}
+# The non-response field (in percent) as a fraction for calc_*(): empty = 0; a value under 1 waits for "Did you mean ...%?".
+.nonresponse_pct <- function(input, id) {
+  x <- pct_value(input, id)
   if (is.null(x)) 0 else x
 }

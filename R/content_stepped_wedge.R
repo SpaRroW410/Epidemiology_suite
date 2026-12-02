@@ -99,7 +99,7 @@ stepped_wedge_content <- list(
   )
   ,
   binary = list(
-    title = "Stepped-Wedge Cluster-Randomised Trial (Binary Outcome)",
+    title = "Stepped-Wedge Cluster-Randomized Trial (Binary Outcome)",
     formula_latex = paste0(
       "$$V_i = \\operatorname{diag}\\!\\left(\\frac{1}{n\\,\\mu_{it}(1-\\mu_{it})}\\right) + \\tau^2 J, \\qquad ",
       "\\operatorname{logit}\\,\\mu_{it} = \\beta_0 + \\gamma_t + \\theta\\,x_{it}$$",

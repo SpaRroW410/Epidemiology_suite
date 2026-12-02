@@ -13,6 +13,7 @@ mod_competing_risks_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       numericInput(ns("lambda_11"), "Cause-1 cause-specific hazard, group 1 (lambda_11)",
                    value = 0.3, min = 0.0001, step = 0.01),
       numericInput(ns("hr_1"), "Cause-1 cause-specific hazard ratio (hr_1)", value = 1.44, min = 0.001, step = 0.01),
@@ -21,15 +22,12 @@ mod_competing_risks_ui <- function(id) {
                    value = 0.8, min = 0.001, max = 0.999, step = 0.01),
       numericInput(ns("accrual"), "Accrual (enrollment) period length", value = 1, min = 0, step = 0.1),
       numericInput(ns("follow_up"), "Total follow-up period", value = 8, min = 0.001, step = 0.5),
-      numericInput(ns("attrition"), "Attrition (loss to follow-up) rate", value = 0.1, min = 0, max = 0.999, step = 0.01),
-      numericInput(ns("a1"), "Allocation proportion to group 1", value = 0.5, min = 0.001, max = 0.999, step = 0.01),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      pct_input(ns("attrition"), "Attrition (loss to follow-up) rate", 0.1, min = 0, max = 0.999, step = 0.01),
+      pct_input(ns("a1"), "Allocation proportion to group 1", 0.5, min = 0.001, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -55,15 +53,15 @@ mod_competing_risks_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
       req(input$lambda_11, input$hr_1, input$hr_all, input$rr, input$accrual,
-          input$follow_up, input$attrition, input$a1, input$alpha, input$power)
+          input$follow_up, pct_value(input, "attrition"), pct_value(input, "a1"), pct_value(input, "alpha"), pct_value(input, "power"))
       tryCatch(
         list(ok = TRUE, value = calc_competing_risks_joint(
           lambda_11 = input$lambda_11, hr_1 = input$hr_1, hr_all = input$hr_all,
           rr = input$rr, accrual = input$accrual, follow_up = input$follow_up,
-          attrition = input$attrition, a1 = input$a1,
-          alpha = input$alpha, power = input$power
+          attrition = pct_value(input, "attrition"), a1 = pct_value(input, "a1"),
+          alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 
@@ -84,17 +82,23 @@ mod_competing_risks_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() competing_risks_content$joint)
+    render_export_handlers(output, result, function() competing_risks_content$joint, card = TRUE, headline_fn = function() {
+      res <- result()
+      if (!isTRUE(res$ok)) return(NULL)
+      v <- res$value
+      list(label = "Required number of patients (chi-square joint test)", value = v$chi2_n,
+           sub = sprintf("%d cause-1 events. Maximum test: %d patients; Bonferroni: %d.", v$chi2_events, v$max_n, v$bonferroni_n))
+    })
 
     render_power_curves(output, function() {
       req(input$lambda_11, input$hr_1, input$hr_all, input$rr, input$accrual,
-          input$follow_up, input$attrition, input$a1, input$alpha, input$power)
+          input$follow_up, pct_value(input, "attrition"), pct_value(input, "a1"), pct_value(input, "alpha"), pct_value(input, "power"))
       list(
         calc_fn = calc_competing_risks_joint,
         args = list(lambda_11 = input$lambda_11, hr_1 = input$hr_1, hr_all = input$hr_all,
                      rr = input$rr, accrual = input$accrual, follow_up = input$follow_up,
-                     attrition = input$attrition, a1 = input$a1,
-                     alpha = input$alpha, power = input$power),
+                     attrition = pct_value(input, "attrition"), a1 = pct_value(input, "a1"),
+                     alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
         effect = list(param = "hr_1", values = curve_range_ratio(), label = "Cause-1 hazard ratio (hr_1)"),
         power = list(param = "power", values = curve_range_power())
       )

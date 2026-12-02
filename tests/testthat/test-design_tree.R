@@ -155,7 +155,7 @@ test_that("observational, selected on exposure: the cohort's outcome decides the
             "Their exposure status (outcome measured/ascertained later)")
   expect_equal(.key(.walk(c(base, "Whether the disease/event occurred (a risk: relative risk)"))), "cohort_rr")
   # a measurement compared between exposed and unexposed is a difference in means, not a relative risk
-  cont <- c(base, "A measurement compared between exposed and unexposed (a difference in means, e.g. blood pressure, haemoglobin)", "Mean and standard deviation (roughly symmetric)")
+  cont <- c(base, "A measurement compared between exposed and unexposed (a difference in means, e.g. blood pressure, hemoglobin)", "Mean and standard deviation (roughly symmetric)")
   expect_equal(.key(.walk(c(cont, "No -- equal group sizes and similar variances (t-test)"))), "means_two_indep")
   expect_equal(.key(.walk(c(cont, "Unequal group sizes (e.g. 2:1 allocation)"))), "means_two_indep_unequal_n")
   expect_equal(.key(.walk(c(cont, "Clearly unequal variances (Welch's t-test)"))), "means_welch")
@@ -171,10 +171,10 @@ test_that("case-control: a yes/no exposure gives the odds-ratio calculators, a m
   cont <- c(base, "A measurement compared between cases and controls (a difference in mean levels, e.g. serum lead, vitamin D)", "Mean and standard deviation (roughly symmetric)")
   expect_equal(.key(.walk(c(cont, "No -- unmatched (two independent groups)", "No -- equal group sizes and similar variances (t-test)"))),
                "means_two_indep")
-  expect_equal(.key(.walk(c(cont, "Yes -- individually matched, one control per case (analysed as paired differences)"))), "means_two_dep")
+  expect_equal(.key(.walk(c(cont, "Yes -- individually matched, one control per case (analyzed as paired differences)"))), "means_two_dep")
   expect_equal(.key(.walk(c(cont, "Yes -- individually matched, two or more controls per case (conditional logistic regression)"))),
                "case_control_matched_measured")
-  expect_equal(.key(.walk(c(cont, "Frequency-matched (analysed as two independent groups, adjusting for the matching factors)",
+  expect_equal(.key(.walk(c(cont, "Frequency-matched (analyzed as two independent groups, adjusting for the matching factors)",
                             "Clearly unequal variances (Welch's t-test)"))), "means_welch")
 })
 
@@ -218,14 +218,14 @@ test_that("non-inferiority, continuous outcome -> means; proportion outcome -> p
   res_cont <- .walk(c("Compare groups / test an association or hypothesis",
                        "I (the investigator) assign it",
                        "Individual subjects",
-                       "Show it's not unacceptably worse (non-inferiority)",
+                       "Show that it is not unacceptably worse (non-inferiority)",
                        "Continuous (means)"))
   expect_equal(res_cont$node$catalog_key, "noninferiority_means")
 
   res_prop <- .walk(c("Compare groups / test an association or hypothesis",
                        "I (the investigator) assign it",
                        "Individual subjects",
-                       "Show it's not unacceptably worse (non-inferiority)",
+                       "Show that it is not unacceptably worse (non-inferiority)",
                        "Proportion"))
   expect_equal(res_prop$node$catalog_key, "noninferiority_proportions")
   expect_true(isTRUE(catalog_entry(res_prop$node$catalog_key)$built))
@@ -376,7 +376,7 @@ test_that("prediction branch routes development and validation to the Prediction
 })
 
 test_that("browse-by-test branch reaches a family's calculators", {
-  res <- .walk(c("I already know which statistical test I'll use -- browse by test family",
+  res <- .walk(c("I already know which statistical test I will use -- browse by test family",
                  "Nonparametric Tests",
                  catalog_entry("kruskal_wallis")$label))
   expect_true(isTRUE(res$node$terminal))
@@ -455,13 +455,13 @@ test_that("a continuous outcome summarised by median and IQR reaches the same pa
   expect_equal(.rank_alternative(.key(paired)), "wilcoxon_signed_rank")
   cohort <- .walk(c("Compare groups / test an association or hypothesis", "I only observe what happened naturally",
                     "Their exposure status (outcome measured/ascertained later)",
-                    "A measurement compared between exposed and unexposed (a difference in means, e.g. blood pressure, haemoglobin)",
+                    "A measurement compared between exposed and unexposed (a difference in means, e.g. blood pressure, hemoglobin)",
                     "Median and interquartile range (skewed)", "No -- equal group sizes and similar variances (t-test)"))
   expect_equal(.key(cohort), "means_two_indep")
   cc <- .walk(c("Compare groups / test an association or hypothesis", "I only observe what happened naturally",
                 "Their outcome/disease status (exposure ascertained backwards)",
                 "A measurement compared between cases and controls (a difference in mean levels, e.g. serum lead, vitamin D)",
-                "Median and interquartile range (skewed)", "Yes -- individually matched, one control per case (analysed as paired differences)"))
+                "Median and interquartile range (skewed)", "Yes -- individually matched, one control per case (analyzed as paired differences)"))
   expect_equal(.key(cc), "means_two_dep")
   # the free-text parser answers the new question from the words used
   expect_equal(walk_free_text("Cohort study, difference in median length of stay (IQR) between exposed and unexposed")$flags$summary, "median")

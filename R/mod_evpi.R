@@ -18,6 +18,7 @@ mod_evpi_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -38,11 +39,8 @@ mod_evpi_ui <- function(id) {
         numericInput(ns("fixed_cost"), "Fixed cost of running the study", value = 0, min = 0, step = 1000),
         numericInput(ns("n_max"), "Maximum sample size to consider", value = 100000, min = 10, step = 1000)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -85,7 +83,7 @@ mod_evpi_server <- function(id) {
           )
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -124,6 +122,15 @@ mod_evpi_server <- function(id) {
     # and mod_tsa.R/mod_multilevel.R for the same shape).
     render_export_handlers(output, result, function() {
       modifyList(evpi_content[[input$design]], list(citation = evpi_content$shared$citation))
+    }, card = TRUE, headline_fn = function() {
+      res <- result()
+      if (!isTRUE(res$ok)) return(NULL)
+      v <- res$value
+      money <- function(x) format(round(x, 2), nsmall = 2, big.mark = ",", trim = TRUE)
+      # EVPI is a monetary value, shown to two decimals; the EVSI design gives the sample size that maximizes the net benefit
+      if (!is.null(v$evpi_per_patient)) return(list(label = "EVPI per patient", value = money(v$evpi_per_patient),
+                                                    sub = sprintf("%s for the population", money(v$evpi_population))))
+      .generic_headline(res)
     })
 
     # Curves (ROADMAP P1 item 10): only the EVSI/ENBS design returns a sample

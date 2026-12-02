@@ -71,13 +71,13 @@ precision_guidance_md <- function(kind = c("proportion", "mean", "cluster", "rat
       sep = "\n")
   )
   how <- switch(kind,
-    proportion = "The calculator gives the number to analyze and the number to enrol.",
-    mean = "The calculator gives the number to analyze and the number to enrol.",
+    proportion = "The calculator gives the number to analyze and the number to enroll.",
+    mean = "The calculator gives the number to analyze and the number to enroll.",
     cluster = paste("The number of clusters stays the same; each cluster selects b / (1 - r) people so that b are analyzable,",
                     "and the total to select is the clusters times that."),
     rate = paste("For a rate, enter the fraction of the planned person-time you expect to lose (people who leave early",
                  "contribute only the time before they leave); the person-time to plan is the required person-time / (1 - r)."),
-    diagnostic = "The calculator gives the number to analyze (with a reference-standard result) and the number to enrol."
+    diagnostic = "The calculator gives the number to analyze (with a reference-standard result) and the number to enroll."
   )
   paste(.precision_guidance_common, specific, .precision_guidance_nonresponse(how),
         "", paste("Source:", .precision_citation_pourhoseingholi), sep = "\n")

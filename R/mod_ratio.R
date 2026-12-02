@@ -18,6 +18,7 @@ mod_ratio_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -29,20 +30,20 @@ mod_ratio_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("risk_ratio"),
-        numericInput(ns("p1_rr"), "p1 (risk in exposed group)", value = 0.2, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p2_rr"), "p2 (risk in unexposed group)", value = 0.03, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p1_rr"), "p1 (risk in exposed group)", 0.2, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p2_rr"), "p2 (risk in unexposed group)", 0.03, min = 0.001, max = 0.999, step = 0.01),
         numericInput(ns("r_rr"), with_tip("Allocation ratio (r = n2/n1)", "allocation_ratio"), value = 1, min = 0.1, step = 0.1),
         numericInput(ns("conf_width_rr"), "Desired CI width", value = 5, min = 0.01, step = 0.5),
-        numericInput(ns("conf_level_rr"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+        conf_choice_input(ns, "conf_level_rr", label = "Confidence level", value = 0.95),
         selectInput(ns("method_rr"), "Method", choices = c("Koopman (recommended)" = "koopman", "Katz" = "katz"))
       ),
       conditionalPanel(
         condition = design_is("odds_ratio"),
-        numericInput(ns("p1_or"), "p1 (proportion with outcome, group 1)", value = 0.1, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p2_or"), "p2 (proportion with outcome, group 2)", value = 0.15, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p1_or"), "p1 (proportion with outcome, group 1)", 0.1, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p2_or"), "p2 (proportion with outcome, group 2)", 0.15, min = 0.001, max = 0.999, step = 0.01),
         numericInput(ns("r_or"), with_tip("Allocation ratio (r = n2/n1)", "allocation_ratio"), value = 1, min = 0.1, step = 0.1),
         numericInput(ns("conf_width_or"), "Desired CI width", value = 1.2, min = 0.01, step = 0.1),
-        numericInput(ns("conf_level_or"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+        conf_choice_input(ns, "conf_level_or", label = "Confidence level", value = 0.95),
         selectInput(ns("method_or"), "Method", choices = c("indip_smooth (recommended)" = "indip_smooth", "Gart" = "gart", "Woolf" = "woolf"))
       ),
       conditionalPanel(
@@ -51,13 +52,10 @@ mod_ratio_ui <- function(id) {
         numericInput(ns("rate2_rrt"), "Rate in unexposed group", value = 3, min = 0.001, step = 0.1),
         numericInput(ns("r_rrt"), with_tip("Allocation ratio (r = n2/n1)", "allocation_ratio"), value = 1, min = 0.1, step = 0.1),
         numericInput(ns("prec_level_rrt"), "Desired precision level (CI upper/lower ratio)", value = 3.81, min = 1.01, step = 0.1),
-        numericInput(ns("conf_level_rrt"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        conf_choice_input(ns, "conf_level_rrt", label = "Confidence level", value = 0.95)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -106,28 +104,28 @@ mod_ratio_server <- function(id) {
 
       tryCatch({
         value <- if (input$design == "risk_ratio") {
-          req(input$p1_rr, input$p2_rr, input$r_rr, input$conf_width_rr, input$conf_level_rr, input$method_rr)
+          req(pct_value(input, "p1_rr"), pct_value(input, "p2_rr"), input$r_rr, input$conf_width_rr, conf_choice_value(input, "conf_level_rr"), input$method_rr)
           calc_precision_riskratio(
-            p1 = input$p1_rr, p2 = input$p2_rr, r = input$r_rr,
-            conf_width = input$conf_width_rr, conf_level = input$conf_level_rr,
+            p1 = pct_value(input, "p1_rr"), p2 = pct_value(input, "p2_rr"), r = input$r_rr,
+            conf_width = input$conf_width_rr, conf_level = conf_choice_value(input, "conf_level_rr"),
             method = input$method_rr
           )
         } else if (input$design == "odds_ratio") {
-          req(input$p1_or, input$p2_or, input$r_or, input$conf_width_or, input$conf_level_or, input$method_or)
+          req(pct_value(input, "p1_or"), pct_value(input, "p2_or"), input$r_or, input$conf_width_or, conf_choice_value(input, "conf_level_or"), input$method_or)
           calc_precision_or(
-            p1 = input$p1_or, p2 = input$p2_or, r = input$r_or,
-            conf_width = input$conf_width_or, conf_level = input$conf_level_or,
+            p1 = pct_value(input, "p1_or"), p2 = pct_value(input, "p2_or"), r = input$r_or,
+            conf_width = input$conf_width_or, conf_level = conf_choice_value(input, "conf_level_or"),
             method = input$method_or
           )
         } else {
-          req(input$rate1_rrt, input$rate2_rrt, input$r_rrt, input$prec_level_rrt, input$conf_level_rrt)
+          req(input$rate1_rrt, input$rate2_rrt, input$r_rrt, input$prec_level_rrt, conf_choice_value(input, "conf_level_rrt"))
           calc_precision_rateratio(
             rate1 = input$rate1_rrt, rate2 = input$rate2_rrt, r = input$r_rrt,
-            prec_level = input$prec_level_rrt, conf_level = input$conf_level_rrt
+            prec_level = input$prec_level_rrt, conf_level = conf_choice_value(input, "conf_level_rrt")
           )
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -150,7 +148,7 @@ mod_ratio_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() ratio_content[[input$design]])
+    render_export_handlers(output, result, function() ratio_content[[input$design]], card = TRUE)
 
     # Precision curves (ROADMAP P1 item 10): a precision-based design has no
     # power, so its two curves are n against the key assumption and n against
@@ -158,11 +156,11 @@ mod_ratio_server <- function(id) {
     render_power_curves(output, function() {
       req(input$design)
       if (input$design == "risk_ratio") {
-        req(input$p1_rr, input$p2_rr, input$r_rr, input$conf_width_rr, input$conf_level_rr, input$method_rr)
+        req(pct_value(input, "p1_rr"), pct_value(input, "p2_rr"), input$r_rr, input$conf_width_rr, conf_choice_value(input, "conf_level_rr"), input$method_rr)
         list(
           calc_fn = calc_precision_riskratio,
-          args = list(p1 = input$p1_rr, p2 = input$p2_rr, r = input$r_rr, conf_width = input$conf_width_rr,
-                       conf_level = input$conf_level_rr, method = input$method_rr),
+          args = list(p1 = pct_value(input, "p1_rr"), p2 = pct_value(input, "p2_rr"), r = input$r_rr, conf_width = input$conf_width_rr,
+                       conf_level = conf_choice_value(input, "conf_level_rr"), method = input$method_rr),
           effect = list(param = "p2", values = curve_range_proportion(),
                       label = "p2 (group 2 proportion)",
                       title = "Required n vs. p2"),
@@ -171,11 +169,11 @@ mod_ratio_server <- function(id) {
                       title = "Required n vs. precision (CI width)")
         )
       } else if (input$design == "odds_ratio") {
-        req(input$p1_or, input$p2_or, input$r_or, input$conf_width_or, input$conf_level_or, input$method_or)
+        req(pct_value(input, "p1_or"), pct_value(input, "p2_or"), input$r_or, input$conf_width_or, conf_choice_value(input, "conf_level_or"), input$method_or)
         list(
           calc_fn = calc_precision_or,
-          args = list(p1 = input$p1_or, p2 = input$p2_or, r = input$r_or, conf_width = input$conf_width_or,
-                       conf_level = input$conf_level_or, method = input$method_or),
+          args = list(p1 = pct_value(input, "p1_or"), p2 = pct_value(input, "p2_or"), r = input$r_or, conf_width = input$conf_width_or,
+                       conf_level = conf_choice_value(input, "conf_level_or"), method = input$method_or),
           effect = list(param = "p2", values = curve_range_proportion(),
                       label = "p2 (group 2 proportion)",
                       title = "Required n vs. p2"),
@@ -184,11 +182,11 @@ mod_ratio_server <- function(id) {
                       title = "Required n vs. precision (CI width)")
         )
       } else {
-        req(input$rate1_rrt, input$rate2_rrt, input$r_rrt, input$prec_level_rrt, input$conf_level_rrt)
+        req(input$rate1_rrt, input$rate2_rrt, input$r_rrt, input$prec_level_rrt, conf_choice_value(input, "conf_level_rrt"))
         list(
           calc_fn = calc_precision_rateratio,
           args = list(rate1 = input$rate1_rrt, rate2 = input$rate2_rrt, r = input$r_rrt,
-                       prec_level = input$prec_level_rrt, conf_level = input$conf_level_rrt),
+                       prec_level = input$prec_level_rrt, conf_level = conf_choice_value(input, "conf_level_rrt")),
           effect = list(param = "rate2", values = curve_range_multiplicative(input$rate2_rrt),
                       label = "rate2 (group 2 rate)",
                       title = "Required n vs. rate2"),

@@ -17,6 +17,7 @@ mod_rm_anova_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Effect to test",
         choices = c(
@@ -31,13 +32,10 @@ mod_rm_anova_ui <- function(id) {
       effect_f_ui(ns, "f", 0.36),
       numericInput(ns("nscor"), "Nonsphericity correction (epsilon, 1 = sphericity met)",
                    value = 0.7, min = 0.01, max = 1, step = 0.01),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -84,14 +82,14 @@ mod_rm_anova_server <- function(id) {
     es_links_server(input, session)
     effect_f_server(input, output, "f")
     result <- reactive({
-      req(input$design, input$ng, input$nm, input$nscor, input$alpha, input$power)
+      req(input$design, input$ng, input$nm, input$nscor, pct_value(input, "alpha"), pct_value(input, "power"))
 
       tryCatch(
         list(ok = TRUE, value = calc_rm_anova(
           ng = input$ng, nm = input$nm, f = effect_f_value(input, "f"), nscor = input$nscor,
-          alpha = input$alpha, power = input$power, type = input$design
+          alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), type = input$design
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 
@@ -108,15 +106,15 @@ mod_rm_anova_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() rm_anova_content[[input$design]])
+    render_export_handlers(output, result, function() rm_anova_content[[input$design]], card = TRUE)
 
     render_power_curves(output, function() {
       fv <- effect_f_value(input, "f")
-      req(input$ng, input$nm, fv, input$nscor, input$alpha, input$power, input$design)
+      req(input$ng, input$nm, fv, input$nscor, pct_value(input, "alpha"), pct_value(input, "power"), input$design)
       list(
         calc_fn = calc_rm_anova,
         args = list(ng = input$ng, nm = input$nm, f = fv, nscor = input$nscor,
-                     alpha = input$alpha, power = input$power, type = input$design),
+                     alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), type = input$design),
         effect = list(param = "f", values = curve_range_multiplicative(fv), label = "Cohen's f effect size"),
         power = list(param = "power", values = curve_range_power())
       )

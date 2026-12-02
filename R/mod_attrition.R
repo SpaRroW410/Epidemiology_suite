@@ -37,8 +37,9 @@ mod_attrition_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = FALSE,
       p(class = "text-muted",
-        "Turn the number you need to analyze (from any calculator under Plan: Sample Size) into the number to enrol."),
+        "Turn the number you need to analyze (from any calculator under Plan: Sample Size) into the number to enroll."),
       radioButtons(
         ns("design"), "What do you want to allow for?",
         choices = c("Losses at one or several stages (non-response, loss to follow-up, ...)" = "stages",
@@ -49,26 +50,24 @@ mod_attrition_ui <- function(id) {
       conditionalPanel(
         condition = design_is("stages"),
         numericInput(ns("n_required"), "Number that must be analyzable at the end", value = 200, min = 1, step = 1),
-        fluidRow(column(6, strong("Stage (optional label)")), column(6, strong("Expected loss at this stage (%)"))),
+        fluidRow(column(6, strong("Stage (optional label)")), column(6, strong("Expected loss at this stage, ", .pct_unit()))),
         stage_rows,
         p(class = "text-muted small", "Leave a stage at 0% to ignore it.")
       ),
       conditionalPanel(
         condition = design_is("arms"),
         numericInput(ns("n_arms"), "Number of arms (2-4)", value = 2, min = 2, max = 4, step = 1),
-        fluidRow(column(4, strong("Arm label")), column(4, strong("Number that must be analyzable")), column(4, strong("Expected loss (%)"))),
+        fluidRow(column(4, strong("Arm label")), column(4, strong("Number that must be analyzable")), column(4, strong("Expected loss, ", .pct_unit()))),
         arm_rows
       ),
       conditionalPanel(
         condition = design_is("noncompliance"),
         numericInput(ns("nc_n"), "Sample size per arm needed with full compliance", value = 100, min = 1, step = 1),
-        numericInput(ns("nc_out"), "Drop-out in the treatment arm (% who stop treatment)", value = 10, min = 0, max = 99, step = 1),
-        numericInput(ns("nc_in"), "Drop-in in the control arm (% who take up the treatment)", value = 5, min = 0, max = 99, step = 1)
+        numericInput(ns("nc_out"), tagList("Drop-out in the treatment arm (who stop treatment)", " ", .pct_unit()), value = 10, min = 0, max = 99, step = 1),
+        numericInput(ns("nc_in"), tagList("Drop-in in the control arm (who take up the treatment)", " ", .pct_unit()), value = 5, min = 0, max = 99, step = 1)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -136,7 +135,7 @@ mod_attrition_server <- function(id) {
             calc_attrition_noncompliance(input$nc_n, input$nc_out / 100, input$nc_in / 100)
           })
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -154,7 +153,7 @@ mod_attrition_server <- function(id) {
                   tags$td(sprintf("%.1f", v[[paste0("expected_after_stage_", i)]])))
         })
         tagList(
-          h5(sprintf("Enrol %d participants", v$n_enrolled)),
+          h5(sprintf("Enroll %d participants", v$n_enrolled)),
           p(sprintf("To have %d analyzable after an overall loss of %s (retention %s), recruit %d -- %d more than needed. Adding the losses instead would give %d, which falls short.",
                     v$n_required, pct(v$overall_loss), pct(v$overall_retention), v$n_enrolled, v$extra_to_recruit, v$n_if_loss_added_instead)),
           tags$table(
@@ -175,10 +174,10 @@ mod_attrition_server <- function(id) {
                   tags$td(strong(v[[paste0("n_enrolled_arm_", i)]])))
         })
         tagList(
-          h5(sprintf("Enrol %d participants in total", v$n_enrolled_total)),
+          h5(sprintf("Enroll %d participants in total", v$n_enrolled_total)),
           tags$table(
             class = "table table-sm",
-            tags$thead(tags$tr(tags$th("Arm"), tags$th("Analyzable needed"), tags$th("Expected loss"), tags$th("Enrol"))),
+            tags$thead(tags$tr(tags$th("Arm"), tags$th("Analyzable needed"), tags$th("Expected loss"), tags$th("Enroll"))),
             tags$tbody(rows)
           ),
           p(sprintf("%d more than the %d needed. Using the average loss for every arm would give %d in total and under-recruit the arm that loses more.",
@@ -195,6 +194,6 @@ mod_attrition_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() attrition_content[[input$design]])
+    render_export_handlers(output, result, function() attrition_content[[input$design]], card = TRUE)
   })
 }

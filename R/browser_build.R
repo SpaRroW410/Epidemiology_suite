@@ -12,15 +12,34 @@
 # TRUE when running inside webR (the browser build).
 is_browser_build <- function() identical(Sys.info()[["sysname"]], "Emscripten")
 
-# A one-line notice shown above the app in the browser build only (NULL elsewhere).
+# The browser build's notice (NULL elsewhere). Since 1 Dec 2026 (docs/ui_teal_plan.md, phase 2) it is one short line under the
+# navbar instead of a coloured banner holding the install code: "Browser version: runs locally in the browser" and an "R package"
+# link that opens a dialog with the full text (nothing entered leaves the device; simulations are faster in the package; the
+# install command). The line is hidden on phones; the same install command is in the versions table on Home and the Cite page.
 browser_notice_ui <- function() {
   if (!is_browser_build()) return(NULL)
-  div(
-    class = "alert alert-info py-1 px-3 mb-0 rounded-0 small", role = "note",
-    strong("Browser version. "),
-    "Everything runs on your device and nothing you type is sent anywhere. Simulation designs run when you press Calculate and are ",
-    "faster in the installed package. To install it, run in R: ",
-    tags$code(.install_instructions)
+  tagList(
+    tags$style(HTML("
+.browser-line { align-items: center; gap: .75rem; padding: .2rem 1rem; font-size: .8rem; color: var(--bs-secondary-color);
+  border-bottom: 1px solid var(--bs-border-color); background: var(--bs-body-bg); }
+.browser-line a { color: var(--bs-link-color); }
+#install_dialog .install-code { white-space: pre-wrap; overflow-wrap: anywhere; }
+")),
+    div(class = "browser-line d-none d-sm-flex", role = "note",
+        span(strong("Browser version:"), " runs locally in the browser."),
+        tags$a(href = "#", `data-bs-toggle` = "modal", `data-bs-target` = "#install_dialog", "R package")),
+    div(class = "modal fade", id = "install_dialog", tabindex = "-1", `aria-labelledby` = "install_dialog_title", `aria-hidden` = "true",
+        div(class = "modal-dialog modal-lg modal-dialog-centered",
+            div(class = "modal-content",
+                div(class = "modal-header",
+                    h5(class = "modal-title", id = "install_dialog_title", "Browser version and R package"),
+                    tags$button(type = "button", class = "btn-close", `data-bs-dismiss` = "modal", `aria-label` = "Close")),
+                div(class = "modal-body",
+                    p("This browser version runs entirely on this device; nothing that is entered is sent anywhere. Simulation ",
+                      "designs run when Calculate is pressed and are faster in the installed R package."),
+                    p("To install the R package, run in R:"),
+                    tags$pre(class = "install-code", .noWS = c("after-begin", "before-end"), HTML(paste0("<code>", gsub("<", "&lt;", gsub("&", "&amp;", gsub("; ", "\n", .install_instructions, fixed = TRUE), fixed = TRUE), fixed = TRUE), "</code>"))),
+                    p(class = "small text-muted mb-0", "The same command is given on the Cite page and under Help, \"Three versions: which one to use\".")))))
   )
 }
 

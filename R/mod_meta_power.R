@@ -21,6 +21,7 @@ mod_meta_power_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("es_type"), "Effect size type",
         choices = c("Cohen's d" = "d", "Correlation (r)" = "r", "Odds ratio (2x2 table)" = "or"),
@@ -45,21 +46,18 @@ mod_meta_power_ui <- function(id) {
         numericInput(ns("or_d"), "d (unexposed, no event)", value = 35, min = 1, step = 1)
       ),
       numericInput(ns("study_size"), "Participants per study", value = 30, min = 4, step = 1),
-      numericInput(ns("i2"), "Heterogeneity (I-squared)", value = 0.3, min = 0, max = 0.999, step = 0.05),
+      pct_input(ns("i2"), "Heterogeneity (I-squared)", 0.3, min = 0, max = 0.999, step = 0.05),
       selectInput(ns("test_type"), "Test type", choices = c("Two-tailed" = "two-tailed", "One-tailed" = "one-tailed")),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
       radioButtons(
         ns("model"), "Solve using",
         choices = c("Random-effects (accounts for heterogeneity; recommended)" = "random",
                     "Fixed-effect (assumes zero heterogeneity)" = "fixed"),
         selected = "random"
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -84,8 +82,8 @@ mod_meta_power_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     es_links_server(input, session)
     result <- reactive({
-      req(input$es_type, input$study_size, input$i2, input$test_type,
-          input$alpha, input$power, input$model)
+      req(input$es_type, input$study_size, pct_value(input, "i2"), input$test_type,
+          pct_value(input, "alpha"), pct_value(input, "power"), input$model)
 
       tryCatch({
         con_table <- NULL
@@ -102,16 +100,16 @@ mod_meta_power_server <- function(id) {
         }
 
         k_res <- calc_meta_analysis_k(
-          effect_size = effect_size, study_size = input$study_size, i2 = input$i2,
-          es_type = input$es_type, test_type = input$test_type, alpha = input$alpha,
-          power = input$power, con_table = con_table, model = input$model
+          effect_size = effect_size, study_size = input$study_size, i2 = pct_value(input, "i2"),
+          es_type = input$es_type, test_type = input$test_type, alpha = pct_value(input, "alpha"),
+          power = pct_value(input, "power"), con_table = con_table, model = input$model
         )
         power_res <- calc_meta_analysis_power(
-          effect_size = effect_size, study_size = input$study_size, k = k_res$k, i2 = input$i2,
-          es_type = input$es_type, test_type = input$test_type, alpha = input$alpha, con_table = con_table
+          effect_size = effect_size, study_size = input$study_size, k = k_res$k, i2 = pct_value(input, "i2"),
+          es_type = input$es_type, test_type = input$test_type, alpha = pct_value(input, "alpha"), con_table = con_table
         )
         list(ok = TRUE, k_res = k_res, power_res = power_res)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -133,14 +131,14 @@ mod_meta_power_server <- function(id) {
     })
 
     render_export_handlers(output, result, function() meta_power_content$power,
-                            value_fn = function(res) res$k_res)
+                            value_fn = function(res) res$k_res, card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): required k vs. effect size / power
     # for the d and r effect types. The "or" type takes a whole 2x2 table
     # rather than one scalar effect and is left for a later batch.
     render_power_curves(output, function() {
-      req(input$es_type, input$study_size, input$i2, input$test_type,
-          input$alpha, input$power, input$model)
+      req(input$es_type, input$study_size, pct_value(input, "i2"), input$test_type,
+          pct_value(input, "alpha"), pct_value(input, "power"), input$model)
       if (input$es_type == "d") {
         req(input$d_effect)
         effect_size <- input$d_effect
@@ -156,9 +154,9 @@ mod_meta_power_server <- function(id) {
       }
       list(
         calc_fn = calc_meta_analysis_k,
-        args = list(effect_size = effect_size, study_size = input$study_size, i2 = input$i2,
-                     es_type = input$es_type, test_type = input$test_type, alpha = input$alpha,
-                     power = input$power, con_table = NULL, model = input$model),
+        args = list(effect_size = effect_size, study_size = input$study_size, i2 = pct_value(input, "i2"),
+                     es_type = input$es_type, test_type = input$test_type, alpha = pct_value(input, "alpha"),
+                     power = pct_value(input, "power"), con_table = NULL, model = input$model),
         effect = list(param = "effect_size", values = values, label = label),
         power = list(param = "power", values = curve_range_power())
       )

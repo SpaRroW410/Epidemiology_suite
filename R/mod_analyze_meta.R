@@ -41,8 +41,8 @@ mod_analyze_meta_ui <- function(id) {
       textAreaInput(ns("studies"), "Studies, one per line: label, estimate, lower limit, upper limit -- or label, estimate, SE",
                     value = .meta_default_text[["ratio"]], rows = 7, width = "100%", resize = "vertical"),
       p(class = "text-muted small", "For a ratio given with a standard error, the SE is that of the log ratio."),
-      numericInput(ns("ci_level"), "Confidence level of the studies' intervals as entered", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
-      numericInput(ns("conf_level"), "Confidence level of the pooled result", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "ci_level", label = "Confidence level of the studies' intervals as entered", value = 0.95),
+      conf_choice_input(ns, "conf_level", label = "Confidence level of the pooled result", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -99,13 +99,13 @@ mod_analyze_meta_server <- function(id) {
     }, ignoreInit = TRUE)
 
     result <- reactive({
-      req(input$design, input$conf_level, input$ci_level)
+      req(input$design, conf_choice_value(input, "conf_level"), conf_choice_value(input, "ci_level"))
       tryCatch({
         st <- .meta_parse_studies(input$studies)
         list(ok = TRUE, design = input$design, value = calc_analyze_meta(
           estimate = st$estimate, lower = st$lower, upper = st$upper, se = st$se, measure = input$design,
-          labels = st$labels, ci_level = input$ci_level, conf_level = input$conf_level))
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+          labels = st$labels, ci_level = conf_choice_value(input, "ci_level"), conf_level = conf_choice_value(input, "conf_level")))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({

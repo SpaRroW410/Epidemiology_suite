@@ -49,7 +49,7 @@ test_that("the right card follows the path: the answer that decided the design, 
   assign <- "I (the investigator) assign it"
   expect_equal(key(c(cmp, assign, "Individual subjects", "Show one arm is better (superiority)")), "parallel_rct")
   expect_equal(key(c(cmp, assign, "Groups/clusters (villages, schools, PHCs, wards)", "Show one arm is better (superiority)")), "cluster_rct")
-  expect_equal(key(c(cmp, assign, "Individual subjects", "Show it's not unacceptably worse (non-inferiority)")), "noninferiority")
+  expect_equal(key(c(cmp, assign, "Individual subjects", "Show that it is not unacceptably worse (non-inferiority)")), "noninferiority")
   expect_equal(key(c(cmp, assign, "Individual subjects", "Single-arm, response rate vs. a historical control (Phase II)")), "phase2")
   expect_null(key(c(cmp, assign, "Individual subjects", "Platform / basket / umbrella trial")))   # no card
   expect_equal(key(c(cmp, assign, "Same subject receives both, in sequence (crossover)")), "crossover")

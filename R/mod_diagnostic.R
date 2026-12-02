@@ -21,6 +21,7 @@ mod_diagnostic_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -36,77 +37,66 @@ mod_diagnostic_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("precision"),
-        numericInput(ns("sens"), with_tip("Expected sensitivity (Sn)", "sensitivity"), value = 0.90, min = 0, max = 1, step = 0.01),
-        numericInput(ns("spec"), with_tip("Expected specificity (Sp)", "specificity"), value = 0.85, min = 0, max = 1, step = 0.01),
-        numericInput(ns("prevalence"), with_tip("Expected prevalence of the target condition (P)", "prevalence"),
-                     value = 0.10, min = 0, max = 1, step = 0.01),
+        pct_input(ns("sens"), with_tip("Expected sensitivity (Sn)", "sensitivity"), 0.90, min = 0, max = 1, step = 0.01),
+        pct_input(ns("spec"), with_tip("Expected specificity (Sp)", "specificity"), 0.85, min = 0, max = 1, step = 0.01),
+        pct_input(ns("prevalence"), with_tip("Expected prevalence of the target condition (P)", "prevalence"), 0.10, min = 0, max = 1, step = 0.01),
         precision_type_input(ns("error_precision"),
-                             absolute = "Absolute (+/- on the 0-1 scale, e.g. 0.05 = +/- 5 points)",
-                             relative = "Relative (+/- a fraction of the sensitivity / specificity)"),
-        numericInput(ns("prec_sens"), "Desired precision for sensitivity (W_Sn)",
-                     value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("prec_spec"), "Desired precision for specificity (W_Sp)",
-                     value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("conf_level"), "Confidence level",
-                     value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+                             absolute = "Absolute (+/- percentage points; for example 5 = +/- 5 points)",
+                             relative = "Relative (+/- a percentage of the sensitivity / specificity)"),
+        pct_input(ns("prec_sens"), "Desired precision for sensitivity (W_Sn)", 0.05, min = 0.001, max = 0.5, step = 0.01, points = "switch"),
+        pct_input(ns("prec_spec"), "Desired precision for specificity (W_Sp)", 0.05, min = 0.001, max = 0.5, step = 0.01, points = "switch"),
+        conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
         nonresponse_input(ns("nonresponse_precision"),
-                          "Expected non-response / loss (no reference-standard result; fraction, 0.1 = 10%)"),
+                          "Expected non-response / loss (no reference-standard result)"),
         uiOutput(ns("precision_equiv")),
         precision_guidance_ui("diagnostic")
       ),
       conditionalPanel(
         condition = design_is("vs_reference"),
-        numericInput(ns("sens0"), "Sn0 (reference/null sensitivity)", value = 0.90, min = 0, max = 1, step = 0.01),
-        numericInput(ns("sens1"), "Sn1 (expected sensitivity of new test)", value = 0.95, min = 0, max = 1, step = 0.01),
-        numericInput(ns("spec0"), "Sp0 (reference/null specificity)", value = 0.80, min = 0, max = 1, step = 0.01),
-        numericInput(ns("spec1"), "Sp1 (expected specificity of new test)", value = 0.85, min = 0, max = 1, step = 0.01),
-        numericInput(ns("prevalence_ref"), with_tip("Expected prevalence of the target condition (P)", "prevalence"),
-                     value = 0.40, min = 0, max = 1, step = 0.01)
+        pct_input(ns("sens0"), "Sn0 (reference/null sensitivity)", 0.90, min = 0, max = 1, step = 0.01),
+        pct_input(ns("sens1"), "Sn1 (expected sensitivity of new test)", 0.95, min = 0, max = 1, step = 0.01),
+        pct_input(ns("spec0"), "Sp0 (reference/null specificity)", 0.80, min = 0, max = 1, step = 0.01),
+        pct_input(ns("spec1"), "Sp1 (expected specificity of new test)", 0.85, min = 0, max = 1, step = 0.01),
+        pct_input(ns("prevalence_ref"), with_tip("Expected prevalence of the target condition (P)", "prevalence"), 0.40, min = 0, max = 1, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("two_indep"),
-        numericInput(ns("p1_indep"), "P1 (test 1's expected Sn or Sp)", value = 0.80, min = 0, max = 1, step = 0.01),
-        numericInput(ns("p2_indep"), "P2 (test 2's expected Sn or Sp)", value = 0.70, min = 0, max = 1, step = 0.01)
+        pct_input(ns("p1_indep"), "P1 (test 1's expected Sn or Sp)", 0.80, min = 0, max = 1, step = 0.01),
+        pct_input(ns("p2_indep"), "P2 (test 2's expected Sn or Sp)", 0.70, min = 0, max = 1, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("two_paired"),
-        numericInput(ns("p1_paired"), "P1 (test 1's expected Sn or Sp)", value = 0.80, min = 0, max = 1, step = 0.01),
-        numericInput(ns("p2_paired"), "P2 (test 2's expected Sn or Sp)", value = 0.70, min = 0, max = 1, step = 0.01)
+        pct_input(ns("p1_paired"), "P1 (test 1's expected Sn or Sp)", 0.80, min = 0, max = 1, step = 0.01),
+        pct_input(ns("p2_paired"), "P2 (test 2's expected Sn or Sp)", 0.70, min = 0, max = 1, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("ppv_npv"),
-        numericInput(ns("sens_ppv"), with_tip("Expected sensitivity (Sn)", "sensitivity"), value = 0.90, min = 0, max = 1, step = 0.01),
-        numericInput(ns("spec_ppv"), with_tip("Expected specificity (Sp)", "specificity"), value = 0.85, min = 0, max = 1, step = 0.01),
-        numericInput(ns("prevalence_ppv"), with_tip("Expected prevalence of the target condition (P)", "prevalence"),
-                     value = 0.20, min = 0, max = 1, step = 0.01),
-        numericInput(ns("prec_ppv"), "Desired precision for PPV (W_PPV)",
-                     value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("prec_npv"), "Desired precision for NPV (W_NPV)",
-                     value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("conf_level_ppv"), "Confidence level",
-                     value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("sens_ppv"), with_tip("Expected sensitivity (Sn)", "sensitivity"), 0.90, min = 0, max = 1, step = 0.01),
+        pct_input(ns("spec_ppv"), with_tip("Expected specificity (Sp)", "specificity"), 0.85, min = 0, max = 1, step = 0.01),
+        pct_input(ns("prevalence_ppv"), with_tip("Expected prevalence of the target condition (P)", "prevalence"), 0.20, min = 0, max = 1, step = 0.01),
+        pct_input(ns("prec_ppv"), "Desired precision for PPV (W_PPV)", 0.05, min = 0.001, max = 0.5, step = 0.01, points = TRUE),
+        pct_input(ns("prec_npv"), "Desired precision for NPV (W_NPV)", 0.05, min = 0.001, max = 0.5, step = 0.01, points = TRUE),
+        conf_choice_input(ns, "conf_level_ppv", label = "Confidence level", value = 0.95)
       ),
       conditionalPanel(
         condition = design_is("likelihood_ratio"),
-        numericInput(ns("sens_lr"), with_tip("Expected sensitivity (Sn)", "sensitivity"), value = 0.80, min = 0, max = 1, step = 0.01),
-        numericInput(ns("spec_lr"), with_tip("Expected specificity (Sp)", "specificity"), value = 0.73, min = 0, max = 1, step = 0.01),
-        numericInput(ns("prevalence_lr"), with_tip("Expected prevalence of the target condition (P)", "prevalence"),
-                     value = 0.50, min = 0, max = 1, step = 0.01),
+        pct_input(ns("sens_lr"), with_tip("Expected sensitivity (Sn)", "sensitivity"), 0.80, min = 0, max = 1, step = 0.01),
+        pct_input(ns("spec_lr"), with_tip("Expected specificity (Sp)", "specificity"), 0.73, min = 0, max = 1, step = 0.01),
+        pct_input(ns("prevalence_lr"), with_tip("Expected prevalence of the target condition (P)", "prevalence"), 0.50, min = 0, max = 1, step = 0.01),
         selectInput(ns("lr_type"), "Likelihood ratio type",
                     choices = c("Positive (LR+)" = "positive", "Negative (LR-)" = "negative")),
         numericInput(ns("conf_width_lr"), "Desired CI width for the LR", value = 2.2, min = 0.01, step = 0.1),
-        numericInput(ns("conf_level_lr"), "Confidence level",
-                     value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        conf_choice_input(ns, "conf_level_lr", label = "Confidence level", value = 0.95)
       ),
       conditionalPanel(
         condition = design_is("odds_ratio"),
-        numericInput(ns("sens_dor"), with_tip("Expected sensitivity (Sn)", "sensitivity"), value = 0.80, min = 0, max = 1, step = 0.01),
-        numericInput(ns("spec_dor"), with_tip("Expected specificity (Sp)", "specificity"), value = 0.70, min = 0, max = 1, step = 0.01)
+        pct_input(ns("sens_dor"), with_tip("Expected sensitivity (Sn)", "sensitivity"), 0.80, min = 0, max = 1, step = 0.01),
+        pct_input(ns("spec_dor"), with_tip("Expected specificity (Sp)", "specificity"), 0.70, min = 0, max = 1, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("vs_reference", "two_indep", "two_paired", "odds_ratio"),
-        numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       advanced_options_ui(
         ns, condition = design_is("vs_reference", "two_indep", "two_paired", "odds_ratio"),
@@ -115,11 +105,8 @@ mod_diagnostic_ui <- function(id) {
           choices = c("Two-sided" = "two.sided", "Less" = "less", "Greater" = "greater")
         )
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -214,8 +201,10 @@ mod_diagnostic_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     dx_error <- reactive(if (identical(input$error_precision, "relative")) "relative" else "absolute")
     output$precision_equiv <- renderUI({
-      a <- precision_equivalents_text(input$sens, input$prec_sens, dx_error(), input$conf_level, "proportion", "sensitivity")
-      b <- precision_equivalents_text(input$spec, input$prec_spec, dx_error(), input$conf_level, "proportion", "specificity")
+      q <- function(id) pct_value(input, id, quiet = TRUE)
+      cl <- tryCatch(conf_choice_value(input, "conf_level"), error = function(e) NULL)
+      a <- precision_equivalents_pct(q("sens"), q("prec_sens"), dx_error(), cl, "sensitivity")
+      b <- precision_equivalents_pct(q("spec"), q("prec_spec"), dx_error(), cl, "specificity")
       tagList(precision_equivalents_ui(a), precision_equivalents_ui(b))
     })
 
@@ -223,75 +212,75 @@ mod_diagnostic_server <- function(id) {
       req(input$design)
 
       if (input$design == "precision") {
-        req(input$sens, input$spec, input$prevalence, input$prec_sens,
-            input$prec_spec, input$conf_level)
+        req(pct_value(input, "sens"), pct_value(input, "spec"), pct_value(input, "prevalence"), pct_value(input, "prec_sens"),
+            pct_value(input, "prec_spec"), conf_choice_value(input, "conf_level"))
         tryCatch(
           list(ok = TRUE, value = calc_diagnostic_accuracy(
-            sens = input$sens, spec = input$spec, prevalence = input$prevalence,
-            prec_sens = input$prec_sens, prec_spec = input$prec_spec,
-            conf_level = input$conf_level, error = dx_error(),
-            nonresponse = .nonresponse_value(input$nonresponse_precision)
+            sens = pct_value(input, "sens"), spec = pct_value(input, "spec"), prevalence = pct_value(input, "prevalence"),
+            prec_sens = pct_value(input, "prec_sens"), prec_spec = pct_value(input, "prec_spec"),
+            conf_level = conf_choice_value(input, "conf_level"), error = dx_error(),
+            nonresponse = .nonresponse_pct(input, "nonresponse_precision")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "vs_reference") {
-        req(input$sens0, input$sens1, input$spec0, input$spec1,
-            input$prevalence_ref, input$alpha, input$power, input$alternative)
+        req(pct_value(input, "sens0"), pct_value(input, "sens1"), pct_value(input, "spec0"), pct_value(input, "spec1"),
+            pct_value(input, "prevalence_ref"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         tryCatch(
           list(ok = TRUE, value = calc_diagnostic_vs_reference(
-            sens0 = input$sens0, sens1 = input$sens1,
-            spec0 = input$spec0, spec1 = input$spec1,
-            prevalence = input$prevalence_ref,
-            alpha = input$alpha, power = input$power, alternative = input$alternative
+            sens0 = pct_value(input, "sens0"), sens1 = pct_value(input, "sens1"),
+            spec0 = pct_value(input, "spec0"), spec1 = pct_value(input, "spec1"),
+            prevalence = pct_value(input, "prevalence_ref"),
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "two_indep") {
-        req(input$p1_indep, input$p2_indep, input$alpha, input$power, input$alternative)
+        req(pct_value(input, "p1_indep"), pct_value(input, "p2_indep"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         tryCatch(
           list(ok = TRUE, value = calc_diagnostic_two_indep(
-            p1 = input$p1_indep, p2 = input$p2_indep,
-            alpha = input$alpha, power = input$power, alternative = input$alternative
+            p1 = pct_value(input, "p1_indep"), p2 = pct_value(input, "p2_indep"),
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "two_paired") {
-        req(input$p1_paired, input$p2_paired, input$alpha, input$power, input$alternative)
+        req(pct_value(input, "p1_paired"), pct_value(input, "p2_paired"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         tryCatch(
           list(ok = TRUE, value = calc_diagnostic_two_paired(
-            p1 = input$p1_paired, p2 = input$p2_paired,
-            alpha = input$alpha, power = input$power, alternative = input$alternative
+            p1 = pct_value(input, "p1_paired"), p2 = pct_value(input, "p2_paired"),
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "ppv_npv") {
-        req(input$sens_ppv, input$spec_ppv, input$prevalence_ppv,
-            input$prec_ppv, input$prec_npv, input$conf_level_ppv)
+        req(pct_value(input, "sens_ppv"), pct_value(input, "spec_ppv"), pct_value(input, "prevalence_ppv"),
+            pct_value(input, "prec_ppv"), pct_value(input, "prec_npv"), conf_choice_value(input, "conf_level_ppv"))
         tryCatch(
           list(ok = TRUE, value = calc_diagnostic_ppv_npv(
-            sens = input$sens_ppv, spec = input$spec_ppv, prevalence = input$prevalence_ppv,
-            prec_ppv = input$prec_ppv, prec_npv = input$prec_npv, conf_level = input$conf_level_ppv
+            sens = pct_value(input, "sens_ppv"), spec = pct_value(input, "spec_ppv"), prevalence = pct_value(input, "prevalence_ppv"),
+            prec_ppv = pct_value(input, "prec_ppv"), prec_npv = pct_value(input, "prec_npv"), conf_level = conf_choice_value(input, "conf_level_ppv")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "likelihood_ratio") {
-        req(input$sens_lr, input$spec_lr, input$prevalence_lr, input$lr_type,
-            input$conf_width_lr, input$conf_level_lr)
+        req(pct_value(input, "sens_lr"), pct_value(input, "spec_lr"), pct_value(input, "prevalence_lr"), input$lr_type,
+            input$conf_width_lr, conf_choice_value(input, "conf_level_lr"))
         tryCatch(
           list(ok = TRUE, value = calc_diagnostic_likelihood_ratio(
-            sens = input$sens_lr, spec = input$spec_lr, prevalence = input$prevalence_lr,
-            type = input$lr_type, conf_width = input$conf_width_lr, conf_level = input$conf_level_lr
+            sens = pct_value(input, "sens_lr"), spec = pct_value(input, "spec_lr"), prevalence = pct_value(input, "prevalence_lr"),
+            type = input$lr_type, conf_width = input$conf_width_lr, conf_level = conf_choice_value(input, "conf_level_lr")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
-        req(input$sens_dor, input$spec_dor, input$alpha, input$power, input$alternative)
+        req(pct_value(input, "sens_dor"), pct_value(input, "spec_dor"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         tryCatch(
           list(ok = TRUE, value = calc_diagnostic_odds_ratio(
-            sens = input$sens_dor, spec = input$spec_dor,
-            alpha = input$alpha, power = input$power, alternative = input$alternative
+            sens = pct_value(input, "sens_dor"), spec = pct_value(input, "spec_dor"),
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -308,7 +297,7 @@ mod_diagnostic_server <- function(id) {
           p(strong("Required total sample size: "), v$n,
             sprintf(" (%s binds)", v$binding)),
           p(sprintf("Sensitivity requires n = %d; specificity requires n = %d", v$n_sens, v$n_spec)),
-          p(sprintf("At this prevalence, that's ~%d diseased and ~%d non-diseased subjects",
+          p(sprintf("At this prevalence, that is about %d diseased and about %d non-diseased subjects",
                     v$n_diseased, v$n_healthy)),
           if (input$design == "precision") {
             tagList(
@@ -354,7 +343,7 @@ mod_diagnostic_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() diagnostic_content[[input$design]])
+    render_export_handlers(output, result, function() diagnostic_content[[input$design]], card = TRUE)
 
     # Power curves (ROADMAP P1 item 10): wired for the four designs with a
     # power argument and one clear scalar effect to vary.
@@ -363,45 +352,45 @@ mod_diagnostic_server <- function(id) {
     # not-a-hypothesis-test exclusions.
     render_power_curves(output, function() {
       if (input$design == "vs_reference") {
-        req(input$sens0, input$sens1, input$spec0, input$spec1,
-            input$prevalence_ref, input$alpha, input$power, input$alternative)
+        req(pct_value(input, "sens0"), pct_value(input, "sens1"), pct_value(input, "spec0"), pct_value(input, "spec1"),
+            pct_value(input, "prevalence_ref"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_diagnostic_vs_reference,
-          args = list(sens0 = input$sens0, sens1 = input$sens1, spec0 = input$spec0,
-                       spec1 = input$spec1, prevalence = input$prevalence_ref,
-                       alpha = input$alpha, power = input$power, alternative = input$alternative),
+          args = list(sens0 = pct_value(input, "sens0"), sens1 = pct_value(input, "sens1"), spec0 = pct_value(input, "spec0"),
+                       spec1 = pct_value(input, "spec1"), prevalence = pct_value(input, "prevalence_ref"),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "sens1", values = curve_range_proportion(), label = "sens1 (expected sensitivity of new test)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "two_indep") {
-        req(input$p1_indep, input$p2_indep, input$alpha, input$power, input$alternative)
+        req(pct_value(input, "p1_indep"), pct_value(input, "p2_indep"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_diagnostic_two_indep,
-          args = list(p1 = input$p1_indep, p2 = input$p2_indep, alpha = input$alpha,
-                       power = input$power, alternative = input$alternative),
+          args = list(p1 = pct_value(input, "p1_indep"), p2 = pct_value(input, "p2_indep"), alpha = pct_value(input, "alpha"),
+                       power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "p2", values = curve_range_proportion(), label = "P2 (test 2's expected Sn or Sp)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "two_paired") {
-        req(input$p1_paired, input$p2_paired, input$alpha, input$power, input$alternative)
+        req(pct_value(input, "p1_paired"), pct_value(input, "p2_paired"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_diagnostic_two_paired,
-          args = list(p1 = input$p1_paired, p2 = input$p2_paired, alpha = input$alpha,
-                       power = input$power, alternative = input$alternative),
+          args = list(p1 = pct_value(input, "p1_paired"), p2 = pct_value(input, "p2_paired"), alpha = pct_value(input, "alpha"),
+                       power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "p2", values = curve_range_proportion(), label = "P2 (test 2's expected Sn or Sp)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "odds_ratio") {
-        req(input$sens_dor, input$spec_dor, input$alpha, input$power, input$alternative)
+        req(pct_value(input, "sens_dor"), pct_value(input, "spec_dor"), pct_value(input, "alpha"), pct_value(input, "power"), input$alternative)
         list(
           calc_fn = calc_diagnostic_odds_ratio,
-          args = list(sens = input$sens_dor, spec = input$spec_dor, alpha = input$alpha,
-                       power = input$power, alternative = input$alternative),
+          args = list(sens = pct_value(input, "sens_dor"), spec = pct_value(input, "spec_dor"), alpha = pct_value(input, "alpha"),
+                       power = pct_value(input, "power"), alternative = input$alternative),
           effect = list(param = "sens", values = curve_range_proportion(), label = "sens (expected sensitivity)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "precision") {
-        req(input$sens, input$spec, input$prevalence, input$prec_sens, input$prec_spec, input$conf_level)
+        req(pct_value(input, "sens"), pct_value(input, "spec"), pct_value(input, "prevalence"), pct_value(input, "prec_sens"), pct_value(input, "prec_spec"), conf_choice_value(input, "conf_level"))
         acc_by_scale <- function(sens, spec, prevalence, scale, prec_sens, prec_spec, conf_level, error) {
           calc_diagnostic_accuracy(sens = sens, spec = spec, prevalence = prevalence,
                                    prec_sens = prec_sens * scale, prec_spec = prec_spec * scale,
@@ -409,8 +398,8 @@ mod_diagnostic_server <- function(id) {
         }
         list(
           calc_fn = acc_by_scale,
-          args = list(sens = input$sens, spec = input$spec, prevalence = input$prevalence, scale = 1,
-                       prec_sens = input$prec_sens, prec_spec = input$prec_spec, conf_level = input$conf_level,
+          args = list(sens = pct_value(input, "sens"), spec = pct_value(input, "spec"), prevalence = pct_value(input, "prevalence"), scale = 1,
+                       prec_sens = pct_value(input, "prec_sens"), prec_spec = pct_value(input, "prec_spec"), conf_level = conf_choice_value(input, "conf_level"),
                        error = dx_error()),
           effect = list(param = "prevalence", values = curve_range_proportion(),
                       label = "Expected prevalence",
@@ -420,15 +409,15 @@ mod_diagnostic_server <- function(id) {
                       title = "Required n vs. precision (both targets scaled)")
         )
       } else if (input$design == "ppv_npv") {
-        req(input$sens_ppv, input$spec_ppv, input$prevalence_ppv, input$prec_ppv, input$prec_npv, input$conf_level_ppv)
+        req(pct_value(input, "sens_ppv"), pct_value(input, "spec_ppv"), pct_value(input, "prevalence_ppv"), pct_value(input, "prec_ppv"), pct_value(input, "prec_npv"), conf_choice_value(input, "conf_level_ppv"))
         ppv_by_scale <- function(sens, spec, prevalence, scale, prec_ppv, prec_npv, conf_level) {
           calc_diagnostic_ppv_npv(sens = sens, spec = spec, prevalence = prevalence,
                                   prec_ppv = prec_ppv * scale, prec_npv = prec_npv * scale, conf_level = conf_level)
         }
         list(
           calc_fn = ppv_by_scale,
-          args = list(sens = input$sens_ppv, spec = input$spec_ppv, prevalence = input$prevalence_ppv, scale = 1,
-                       prec_ppv = input$prec_ppv, prec_npv = input$prec_npv, conf_level = input$conf_level_ppv),
+          args = list(sens = pct_value(input, "sens_ppv"), spec = pct_value(input, "spec_ppv"), prevalence = pct_value(input, "prevalence_ppv"), scale = 1,
+                       prec_ppv = pct_value(input, "prec_ppv"), prec_npv = pct_value(input, "prec_npv"), conf_level = conf_choice_value(input, "conf_level_ppv")),
           effect = list(param = "prevalence", values = curve_range_proportion(),
                       label = "Expected prevalence",
                       title = "Required n vs. expected prevalence"),
@@ -437,11 +426,11 @@ mod_diagnostic_server <- function(id) {
                       title = "Required n vs. precision (both targets scaled)")
         )
       } else if (input$design == "likelihood_ratio") {
-        req(input$sens_lr, input$spec_lr, input$prevalence_lr, input$lr_type, input$conf_width_lr, input$conf_level_lr)
+        req(pct_value(input, "sens_lr"), pct_value(input, "spec_lr"), pct_value(input, "prevalence_lr"), input$lr_type, input$conf_width_lr, conf_choice_value(input, "conf_level_lr"))
         list(
           calc_fn = calc_diagnostic_likelihood_ratio,
-          args = list(sens = input$sens_lr, spec = input$spec_lr, prevalence = input$prevalence_lr,
-                       type = input$lr_type, conf_width = input$conf_width_lr, conf_level = input$conf_level_lr),
+          args = list(sens = pct_value(input, "sens_lr"), spec = pct_value(input, "spec_lr"), prevalence = pct_value(input, "prevalence_lr"),
+                       type = input$lr_type, conf_width = input$conf_width_lr, conf_level = conf_choice_value(input, "conf_level_lr")),
           effect = list(param = "prevalence", values = curve_range_proportion(),
                       label = "Expected prevalence",
                       title = "Required n vs. expected prevalence"),

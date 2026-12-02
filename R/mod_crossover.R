@@ -14,16 +14,14 @@ mod_crossover_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       numericInput(ns("delta"), "True mean difference to detect (delta)", value = 0.2, step = 0.05),
       numericInput(ns("sigma"), "Within-subject standard deviation (sigma)",
                    value = 0.4, min = 0.0001, step = 0.05),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -48,12 +46,12 @@ mod_crossover_ui <- function(id) {
 mod_crossover_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$delta, input$sigma, input$alpha, input$power)
+      req(input$delta, input$sigma, pct_value(input, "alpha"), pct_value(input, "power"))
       tryCatch(
         list(ok = TRUE, value = calc_crossover_2x2(
-          delta = input$delta, sigma = input$sigma, alpha = input$alpha, power = input$power
+          delta = input$delta, sigma = input$sigma, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
         )),
-        error = function(e) list(ok = FALSE, message = conditionMessage(e))
+        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
     })
 
@@ -70,13 +68,13 @@ mod_crossover_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() crossover_content$crossover_2x2)
+    render_export_handlers(output, result, function() crossover_content$crossover_2x2, card = TRUE)
 
     render_power_curves(output, function() {
-      req(input$delta, input$sigma, input$alpha, input$power)
+      req(input$delta, input$sigma, pct_value(input, "alpha"), pct_value(input, "power"))
       list(
         calc_fn = calc_crossover_2x2,
-        args = list(delta = input$delta, sigma = input$sigma, alpha = input$alpha, power = input$power),
+        args = list(delta = input$delta, sigma = input$sigma, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
         effect = list(param = "delta", values = curve_range_around(0, 3 * input$sigma), label = "delta (true mean difference)"),
         power = list(param = "power", values = curve_range_power())
       )

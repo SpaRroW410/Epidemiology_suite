@@ -236,9 +236,12 @@ ss_result_to_json <- function(result) {
 #'   `citation` field)
 #' @param backend Optional "implemented via" string (`content_*.R`'s own
 #'   `backend` field); omitted from the paragraph if NULL
+#' @param source Optional source of the anticipated value, as typed by the user ("Source of estimate", docs/ui_teal_plan.md,
+#'   phase 7); one sentence before the reference. NULL or blank: the paragraph is exactly as without it.
+#' @param display,result_display Inputs and results the calculator shows in another unit (percent), already formatted, by name.
 #' @return A single character string (one paragraph, no line breaks)
 #' @noRd
-format_justification <- function(design_title, result, citation, backend = NULL) {
+format_justification <- function(design_title, result, citation, backend = NULL, display = NULL, source = NULL, result_display = NULL) {
   stopifnot(is.list(result))
   if (is.null(citation) || !nzchar(citation)) {
     stop("citation must be a non-empty string -- never omit the source a reviewer would ask for.")
@@ -260,7 +263,8 @@ format_justification <- function(design_title, result, citation, backend = NULL)
   headline <- Filter(.ss_result_is_headline, nms)
   if (length(headline) == 0) headline <- nms
   headline_txt <- vapply(headline, function(nm) {
-    sprintf("%s = %s", nm, .ss_result_fmt_value(result[[nm]]))
+    # `result_display`: results shown in percent (R/mod_shared_percent.R, .percent_result_display()), already formatted
+    sprintf("%s = %s", nm, if (!is.null(result_display[[nm]])) result_display[[nm]] else .ss_result_fmt_value(result[[nm]]))
   }, character(1))
 
   input_txt <- character(0)
@@ -269,7 +273,8 @@ format_justification <- function(design_title, result, citation, backend = NULL)
   if (length(given) > 0) result$inputs <- given else result$inputs <- NULL
   if (!is.null(result$inputs) && is.list(result$inputs) && length(result$inputs) > 0) {
     input_txt <- vapply(names(result$inputs), function(nm) {
-      sprintf("%s = %s", nm, .ss_result_fmt_value(result$inputs[[nm]]))
+      # `display`: inputs the calculator shows in another unit (percent, R/mod_shared_percent.R), already formatted
+      sprintf("%s = %s", nm, if (!is.null(display[[nm]])) display[[nm]] else .ss_result_fmt_value(result$inputs[[nm]]))
     }, character(1))
   }
 
@@ -278,8 +283,17 @@ format_justification <- function(design_title, result, citation, backend = NULL)
     paste(headline_txt, collapse = ", "),
     if (length(input_txt) > 0) paste0(" (assuming ", paste(input_txt, collapse = ", "), ")") else "",
     if (!is.null(backend) && nzchar(backend)) paste0(", computed via ", backend) else "",
+    if (nzchar(source <- .source_text(source))) paste0(". Source of the anticipated value: ", .ascii_safe(sub("[.]+$", "", source))) else "",
     ". Reference: ", citation
   )
+}
+
+# The "Source of estimate" text as typed: one line, trimmed, at most 500 characters; "" when not given.
+.source_text <- function(x) {
+  if (is.null(x) || !is.character(x) || length(x) != 1 || is.na(x)) return("")
+  x <- trimws(gsub("[[:space:]]+", " ", x))
+  if (nchar(x) > 500) x <- paste0(substr(x, 1, 497), "...")
+  x
 }
 
 # Shared by the BibTeX/RIS generators: a short, stable, ASCII citation key

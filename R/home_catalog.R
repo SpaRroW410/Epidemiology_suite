@@ -8,7 +8,7 @@
 #   label        - shown to the user
 #   answers      - plain-language "what question does this calculator
 #                   answer?" sentence, shown alongside the label so someone
-#                   who doesn't yet know which calculator they need can tell
+#                   who does not yet know which calculator they need can tell
 #                   two similar-looking options apart before clicking.
 #   outcome_type - "proportion" | "mean" (used by the groups/data-type finder)
 #   groups       - "1" | "2" | "3plus"  (used by the groups/data-type finder)
@@ -16,7 +16,7 @@
 #   reference_based - TRUE | FALSE | NA (only meaningful when groups == "1":
 #                      TRUE = hypothesis test against a known/reference value,
 #                      FALSE = precision-based estimate, no reference value.
-#                      NA = the distinction doesn't apply / isn't split yet.)
+#                      NA = the distinction does not apply / is not split yet.)
 #   built        - TRUE if a module implements this; FALSE shows "coming soon"
 #   nav_target   - nav_panel title to jump to when built
 #   module_input_id - fully-qualified (namespaced) input id of the module's
@@ -100,7 +100,7 @@ calculator_catalog <- list(
   list(key = "plan_attrition_stages",
        label = "Inflate a sample size for attrition and non-response (one or several stages)",
        answers = paste(
-         "Answers: \"I know how many participants I need to analyze -- how many must I enrol to allow for non-response,",
+         "Answers: \"I know how many participants I need to analyze -- how many must I enroll to allow for non-response,",
          "loss to follow-up and unusable data?\""
        ),
        outcome_type = "planning", groups = NA, dependency = NA, reference_based = NA,
@@ -110,7 +110,7 @@ calculator_catalog <- list(
   list(key = "plan_attrition_arms",
        label = "Inflate each arm for different expected losses",
        answers = paste(
-         "Answers: \"The arms will lose different numbers of participants -- how many must I enrol in each arm?\""
+         "Answers: \"The arms will lose different numbers of participants -- how many must I enroll in each arm?\""
        ),
        outcome_type = "planning", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "Attrition and Non-response",
@@ -519,7 +519,7 @@ calculator_catalog <- list(
        answers = paste(
          "Answers: \"How many subjects do I need to estimate my own",
          "prevalence to within +/-d%?\" -- no benchmark, no power, no",
-         "hypothesis, just a precision target and a confidence level."
+         "hypothesis, only a precision target and a confidence level."
        ),
        outcome_type = "proportion", groups = "1", dependency = NA, reference_based = FALSE,
        built = TRUE, nav_target = "Proportions",
@@ -580,7 +580,7 @@ calculator_catalog <- list(
        answers = paste(
          "Answers: \"How many subjects do I need to estimate my own mean",
          "to within a desired precision?\" -- no benchmark, no power, no",
-         "hypothesis, just a precision target and a confidence level."
+         "hypothesis, only a precision target and a confidence level."
        ),
        outcome_type = "mean", groups = "1", dependency = NA, reference_based = FALSE,
        built = TRUE, nav_target = "Means",
@@ -619,7 +619,7 @@ calculator_catalog <- list(
          "Answers: \"How many subjects per group do I need to detect a",
          "difference between two independent groups' means, when the two",
          "groups are expected to have genuinely different variability",
-         "(not just different sample sizes)?\""
+         "(not only different sample sizes)?\""
        ),
        outcome_type = "means_welch", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "Means",
@@ -659,7 +659,7 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Means",
        module_input_id = "means-design", design_value = "posthoc_pairwise"),
 
-  # Diagnostic Accuracy entries: outcome_type/groups don't apply to this
+  # Diagnostic Accuracy entries: outcome_type/groups do not apply to this
   # family (it's not a "how many groups" comparison in the usual sense), so
   # these are only reachable via the "by study design" finder, not "by
   # groups & data type" -- the groups finder just never matches them.
@@ -715,7 +715,7 @@ calculator_catalog <- list(
        answers = paste(
          "Answers: \"How many subjects do I need to estimate agreement",
          "between two raters/methods (categorical rating) to a desired",
-         "precision, when there's no reference standard to compare",
+         "precision, when there is no reference standard to compare",
          "either one against?\""
        ),
        outcome_type = "agreement", groups = NA, dependency = NA, reference_based = NA,
@@ -727,7 +727,7 @@ calculator_catalog <- list(
        answers = paste(
          "Answers: \"How many subjects do I need to estimate agreement",
          "between two raters/methods (continuous measurement) to a",
-         "desired precision, when there's no reference standard?\""
+         "desired precision, when there is no reference standard?\""
        ),
        outcome_type = "agreement", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "Agreement / Reliability",
@@ -794,7 +794,7 @@ calculator_catalog <- list(
        label = "Matched case-control study, measured exposure (1:1 or 1:m)",
        answers = paste(
          "Answers: \"How many cases (each with one or more matched controls) do I need to detect a difference in a measured",
-         "exposure -- a level, a score, a dose -- between cases and their controls, analysed by conditional logistic",
+         "exposure -- a level, a score, a dose -- between cases and their controls, analyzed by conditional logistic",
          "regression?\" (Lachin 2008; with one control per case, the same as comparing paired means)"
        ),
        outcome_type = "case_control", groups = NA, dependency = NA, reference_based = NA,
@@ -865,29 +865,29 @@ calculator_catalog <- list(
        module_input_id = NA, design_value = NA),
 
   list(key = "mendelian_continuous",
-       label = "Mendelian randomisation, continuous outcome (single genetic instrument)",
+       label = "Mendelian randomization, continuous outcome (single genetic instrument)",
        answers = paste(
-         "Answers: \"Genetic variants stand in for my exposure (Mendelian randomisation) and the outcome is a measurement -- how many",
+         "Answers: \"Genetic variants stand in for my exposure (Mendelian randomization) and the outcome is a measurement -- how many",
          "participants do I need, or what power do I have, given how much of the exposure the variants explain?\""
        ),
        outcome_type = "mendelian", groups = NA, dependency = NA, reference_based = NA,
-       built = TRUE, nav_target = "Mendelian Randomisation",
+       built = TRUE, nav_target = "Mendelian Randomization",
        module_input_id = "mendelian-design", design_value = "continuous"),
 
   list(key = "mendelian_binary",
-       label = "Mendelian randomisation, binary outcome (cases and controls, single genetic instrument)",
+       label = "Mendelian randomization, binary outcome (cases and controls, single genetic instrument)",
        answers = paste(
-         "Answers: \"Genetic variants stand in for my exposure (Mendelian randomisation) and the outcome is a disease, yes or no -- how",
+         "Answers: \"Genetic variants stand in for my exposure (Mendelian randomization) and the outcome is a disease, yes or no -- how",
          "many cases and controls do I need to detect a causal odds ratio, or what power do I have?\""
        ),
        outcome_type = "mendelian", groups = NA, dependency = NA, reference_based = NA,
-       built = TRUE, nav_target = "Mendelian Randomisation",
+       built = TRUE, nav_target = "Mendelian Randomization",
        module_input_id = "mendelian-design", design_value = "binary"),
 
   list(key = "its_level",
        label = "Interrupted time series, change in level (segmented regression)",
        answers = paste(
-         "Answers: \"I have (or will have) an outcome measured at many time points before and after a policy or programme started --",
+         "Answers: \"I have (or will have) an outcome measured at many time points before and after a policy or program started --",
          "how many time points do I need, or what power do I have, to detect an immediate step in its level?\""
        ),
        outcome_type = "its", groups = NA, dependency = NA, reference_based = NA,
@@ -897,7 +897,7 @@ calculator_catalog <- list(
   list(key = "its_slope",
        label = "Interrupted time series, change in slope (segmented regression)",
        answers = paste(
-         "Answers: \"I have an outcome measured at many time points before and after a policy or programme started -- how many time",
+         "Answers: \"I have an outcome measured at many time points before and after a policy or program started -- how many time",
          "points do I need, or what power do I have, to detect a change in its trend afterwards?\""
        ),
        outcome_type = "its", groups = NA, dependency = NA, reference_based = NA,
@@ -907,7 +907,7 @@ calculator_catalog <- list(
   list(key = "did_repeated",
        label = "Difference-in-differences (controlled before-after) with repeated measures, continuous outcome",
        answers = paste(
-         "Answers: \"One group gets a programme and a comparison group does not, and I measure the same outcome before and after in",
+         "Answers: \"One group gets a program and a comparison group does not, and I measure the same outcome before and after in",
          "both -- how many units do I need in each group, or what power do I have, given how strongly a unit's measurements are",
          "correlated?\""
        ),
@@ -948,7 +948,7 @@ calculator_catalog <- list(
   list(key = "capture_recapture",
        label = "Two-sample mark-recapture (Chapman-Petersen), precision-based",
        answers = paste(
-         "Answers: \"I'm planning a mark-recapture study to estimate an",
+         "Answers: \"I am planning a mark-recapture study to estimate an",
          "unknown population size N -- given a first-sample (marking)",
          "size and a rough planning guess at N, how large does my second",
          "sample need to be to estimate N to a target precision?\""
@@ -960,7 +960,7 @@ calculator_catalog <- list(
   list(key = "ecological_guidance",
        label = "Ecological study guidance (group-level design, no formula)",
        answers = paste(
-         "Answers: \"I'm planning an ecological (group-level) study -- how",
+         "Answers: \"I am planning an ecological (group-level) study -- how",
          "many groups/areas do I need?\" (guidance, not a formula: unlike",
          "this app's individual-level calculators, the unit of analysis",
          "here is a group, and the design carries its own interpretive",
@@ -973,7 +973,7 @@ calculator_catalog <- list(
   list(key = "efa_cfa_guidance",
        label = "EFA/CFA subjects-per-item sample size guidance",
        answers = paste(
-         "Answers: \"I'm planning an exploratory or confirmatory factor",
+         "Answers: \"I am planning an exploratory or confirmatory factor",
          "analysis / scale validation study -- how many participants do",
          "I need relative to my number of items?\" (rule-of-thumb ratios,",
          "not a solved hypothesis-test formula)"
@@ -999,7 +999,7 @@ calculator_catalog <- list(
   list(key = "irt_calibration",
        label = "IRT item calibration -- minimum sample size by model type",
        answers = paste(
-         "Answers: \"I'm calibrating items with Item Response Theory",
+         "Answers: \"I am calibrating items with Item Response Theory",
          "(Rasch/1PL, 2PL, 3PL, or a polytomous graded-response/partial-",
          "credit model) -- how many examinees do I need?\" (published",
          "minimum-N guidelines from Monte Carlo parameter-recovery",
@@ -1015,7 +1015,7 @@ calculator_catalog <- list(
          "Answers: \"Given the uncertainty in an existing cost-effectiveness",
          "analysis (mean and SD of the incremental net benefit from a",
          "probabilistic sensitivity analysis), is it worth doing more",
-         "research at all, and what's the maximum any future study could",
+         "research at all, and what is the maximum any future study could",
          "be worth?\""
        ),
        outcome_type = "evpi", groups = NA, dependency = NA, reference_based = NA,
@@ -1253,7 +1253,7 @@ calculator_catalog <- list(
        label = "Weighted log-rank test under non-proportional hazards (Monte Carlo)",
        answers = paste(
          "Answers: \"How many subjects do I need to detect a treatment",
-         "effect that isn't constant over time -- e.g. a DELAYED benefit",
+         "effect that is not constant over time -- e.g. a DELAYED benefit",
          "that only appears later, or an EARLY effect that fades -- using",
          "a weighted (Fleming-Harrington G-rho family) log-rank test",
          "rather than the ordinary log-rank test?\""
@@ -1280,7 +1280,7 @@ calculator_catalog <- list(
          "Answers: \"How many patients per arm do I need to detect a",
          "difference in restricted mean survival time (RMST) between two",
          "arms -- a model-free alternative to the hazard ratio that",
-         "doesn't require the proportional-hazards assumption -- for a",
+         "does not require the proportional-hazards assumption -- for a",
          "superiority or non-inferiority test?\""
        ),
        outcome_type = "survival", groups = NA, dependency = NA, reference_based = NA,
@@ -1387,7 +1387,7 @@ calculator_catalog <- list(
        label = "Cluster / multistage sampling -- design effect (DEFF)",
        answers = paste(
          "Answers: \"I already have a simple-random-sample size -- how much",
-         "bigger does it need to be if I'm sampling in clusters (villages,",
+         "bigger does it need to be if I am sampling in clusters (villages,",
          "schools, facilities) rather than individuals?\""
        ),
        outcome_type = "cluster", groups = NA, dependency = NA, reference_based = NA,
@@ -1399,7 +1399,7 @@ calculator_catalog <- list(
        answers = paste(
          "Answers: \"I know how much the outcome varies between clusters (variance components, the variance of cluster means or",
          "proportions, or the variances under the design and under simple random sampling) -- what is the design effect and the ICC for my",
-         "cluster survey, cluster-randomised trial or community trial?\""
+         "cluster survey, cluster-randomized trial or community trial?\""
        ),
        outcome_type = "cluster", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "Cluster / Design Effect",
@@ -1409,7 +1409,7 @@ calculator_catalog <- list(
        label = "Cluster / multistage sampling -- design effect, variable cluster size",
        answers = paste(
          "Answers: \"Same as the design-effect calculator above, but my",
-         "clusters don't all recruit the same number of subjects -- how",
+         "clusters do not all recruit the same number of subjects -- how",
          "does that extra variability in cluster size change how much",
          "bigger my sample needs to be?\""
        ),
@@ -1432,10 +1432,10 @@ calculator_catalog <- list(
   list(key = "cluster_pps_optimal",
        label = "Two-stage PPS sampling -- optimal cluster allocation (take b)",
        answers = paste(
-         "Answers: \"I'm designing a two-stage PPS (probability-",
+         "Answers: \"I am designing a two-stage PPS (probability-",
          "proportional-to-size) survey -- given the relative cost of",
          "adding a cluster vs. an element within one, and the intra-",
-         "cluster homogeneity, what's the optimal number of elements per",
+         "cluster homogeneity, what is the optimal number of elements per",
          "cluster (take b), and how many clusters do I need for my",
          "budget or target precision?\""
        ),
@@ -1444,23 +1444,23 @@ calculator_catalog <- list(
        module_input_id = "cluster-design", design_value = "pps_optimal"),
 
   list(key = "crt_icc",
-       label = "Cluster randomised trial, two arms: clusters per arm from the ICC (continuous or binary outcome)",
+       label = "Cluster randomized trial, two arms: clusters per arm from the ICC (continuous or binary outcome)",
        answers = paste(
-         "Answers: \"We randomise whole villages, schools or clinics to two arms -- how many clusters per arm do we need, given the",
+         "Answers: \"We randomize whole villages, schools or clinics to two arms -- how many clusters per arm do we need, given the",
          "cluster size and the intracluster correlation (and how much the cluster sizes vary)?\""
        ),
        outcome_type = "cluster", groups = "2", dependency = "independent", reference_based = NA,
-       built = TRUE, nav_target = "Cluster Randomised Trial",
+       built = TRUE, nav_target = "Cluster Randomized Trial",
        module_input_id = "crt-measure", design_value = "icc"),
 
   list(key = "crt_k",
-       label = "Cluster randomised trial, two arms: clusters per arm from the between-cluster coefficient of variation k (means, proportions or rates)",
+       label = "Cluster randomized trial, two arms: clusters per arm from the between-cluster coefficient of variation k (means, proportions or rates)",
        answers = paste(
-         "Answers: \"How many clusters per arm for a cluster randomised trial when I know how much the cluster means, proportions or",
+         "Answers: \"How many clusters per arm for a cluster randomized trial when I know how much the cluster means, proportions or",
          "rates vary between clusters (k), for example a trial counting events per person-year (Hayes and Bennett)?\""
        ),
        outcome_type = "cluster", groups = "2", dependency = "independent", reference_based = NA,
-       built = TRUE, nav_target = "Cluster Randomised Trial",
+       built = TRUE, nav_target = "Cluster Randomized Trial",
        module_input_id = "crt-measure", design_value = "k"),
 
   list(key = "stepped_wedge_normal",
@@ -1523,7 +1523,7 @@ calculator_catalog <- list(
   list(key = "subgroup_interaction",
        label = "Subgroup / interaction testing sample-size inflation (4x rule)",
        answers = paste(
-         "Answers: \"I've already sized my trial to detect a main",
+         "Answers: \"I have already sized my trial to detect a main",
          "treatment effect -- how much bigger does it need to be to",
          "reliably detect whether that effect DIFFERS between two",
          "subgroups (a treatment-by-subgroup interaction)?\""
@@ -1535,7 +1535,7 @@ calculator_catalog <- list(
   list(key = "qualitative_guidance",
        label = "Qualitative / mixed methods sample size guidance",
        answers = paste(
-         "Answers: \"I'm planning a qualitative interview study -- how",
+         "Answers: \"I am planning a qualitative interview study -- how",
          "many participants do I need?\" (guidance, not a formula: this",
          "presents saturation, information power, and purposive/",
          "theoretical sampling frameworks rather than computing a",
@@ -1802,7 +1802,7 @@ calculator_catalog <- list(
        answers = paste(
          "Answers: \"Roughly how many subjects do I need for a pilot",
          "study, and how precisely will that pilot estimate the",
-         "variance I'll use to plan my main trial?\" -- guidance, not a",
+         "variance I will use to plan my main trial?\" -- guidance, not a",
          "hypothesis-test formula."
        ),
        outcome_type = "pilot", groups = NA, dependency = NA, reference_based = NA,
@@ -1879,7 +1879,7 @@ calculator_catalog <- list(
        label = "Non-inferiority trial, two means",
        answers = paste(
          "Answers: \"How many subjects do I need to show a new",
-         "treatment's mean outcome isn't worse than a standard",
+         "treatment's mean outcome is not worse than a standard",
          "treatment's by more than an acceptable margin?\""
        ),
        outcome_type = "noninferiority", groups = NA, dependency = NA, reference_based = NA,
@@ -1890,7 +1890,7 @@ calculator_catalog <- list(
        label = "Non-inferiority trial, two proportions",
        answers = paste(
          "Answers: \"How many subjects do I need to show a new",
-         "treatment's success rate isn't worse than a standard",
+         "treatment's success rate is not worse than a standard",
          "treatment's by more than an acceptable margin?\""
        ),
        outcome_type = "noninferiority", groups = NA, dependency = NA, reference_based = NA,
@@ -1901,7 +1901,7 @@ calculator_catalog <- list(
        label = "Non-inferiority trial, odds ratio",
        answers = paste(
          "Answers: \"How many subjects do I need to show a new",
-         "treatment's odds of a binary outcome aren't worse than a",
+         "treatment's odds of a binary outcome are not worse than a",
          "standard treatment's by more than an acceptable margin,",
          "expressed as an odds ratio?\""
        ),
@@ -1913,7 +1913,7 @@ calculator_catalog <- list(
        label = "Non-inferiority trial, hazard ratio (Cox PH)",
        answers = paste(
          "Answers: \"How many subjects do I need to show a new",
-         "treatment's hazard (event) rate isn't worse than a standard",
+         "treatment's hazard (event) rate is not worse than a standard",
          "treatment's by more than an acceptable margin, for a",
          "time-to-event outcome?\""
        ),
@@ -1926,7 +1926,7 @@ calculator_catalog <- list(
        answers = paste(
          "Answers: \"How many events (and how much person-time) do I need",
          "to estimate an incidence rate to a desired precision?\" -- no",
-         "comparison group, just a precision target."
+         "comparison group, only a precision target."
        ),
        outcome_type = "rate", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "Incidence Rate",
@@ -2131,7 +2131,7 @@ calculator_catalog <- list(
          "Answers: \"How many subjects do I need to externally validate an",
          "already-developed prediction model for a binary outcome, so its",
          "O/E ratio, calibration slope, C-statistic (and optionally",
-         "standardised net benefit) are all estimated precisely?\""
+         "standardized net benefit) are all estimated precisely?\""
        ),
        outcome_type = "prediction", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "Prediction Model",
@@ -2183,8 +2183,8 @@ calculator_catalog <- list(
   list(key = "rule_of_three_bound",
        label = "Upper bound on an unseen event rate (rule of three)",
        answers = paste(
-         "Answers: \"I observed zero events in n subjects -- what's the",
-         "worst-case true event rate that's still consistent with that?\""
+         "Answers: \"I observed zero events in n subjects -- what is the",
+         "worst-case true event rate that is still consistent with that?\""
        ),
        outcome_type = "safety", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "Rule of Three",
@@ -2352,7 +2352,7 @@ calculator_catalog <- list(
   list(key = "multiplicity_proportion_1s",
        label = "Multiplicity-adjusted: one proportion vs. reference",
        answers = paste(
-         "Answers: \"I'm planning several simultaneous comparisons of a",
+         "Answers: \"I am planning several simultaneous comparisons of a",
          "proportion against a reference value -- how many subjects do I",
          "need per comparison after a Bonferroni/Sidak alpha correction?\""
        ),
@@ -2363,7 +2363,7 @@ calculator_catalog <- list(
   list(key = "multiplicity_proportion_2s",
        label = "Multiplicity-adjusted: two independent proportions",
        answers = paste(
-         "Answers: \"I'm planning several simultaneous two-proportion",
+         "Answers: \"I am planning several simultaneous two-proportion",
          "comparisons (e.g. several outcome variables) -- how many",
          "subjects per group do I need after a Bonferroni/Sidak alpha",
          "correction?\""
@@ -2375,7 +2375,7 @@ calculator_catalog <- list(
   list(key = "multiplicity_means_1s",
        label = "Multiplicity-adjusted: one mean vs. reference",
        answers = paste(
-         "Answers: \"I'm planning several simultaneous comparisons of a",
+         "Answers: \"I am planning several simultaneous comparisons of a",
          "mean against a reference value -- how many subjects do I need",
          "per comparison after a Bonferroni/Sidak alpha correction?\""
        ),
@@ -2386,7 +2386,7 @@ calculator_catalog <- list(
   list(key = "multiplicity_means_2s",
        label = "Multiplicity-adjusted: two independent means",
        answers = paste(
-         "Answers: \"I'm planning several simultaneous two-mean",
+         "Answers: \"I am planning several simultaneous two-mean",
          "comparisons (e.g. several outcome variables) -- how many",
          "subjects per group do I need after a Bonferroni/Sidak alpha",
          "correction?\""
@@ -2398,7 +2398,7 @@ calculator_catalog <- list(
   list(key = "multiplicity_fdr_means_2s",
        label = "Multiplicity-adjusted: two independent means, FDR (Benjamini-Hochberg)-controlled",
        answers = paste(
-         "Answers: \"I'm planning m simultaneous two-mean comparisons where",
+         "Answers: \"I am planning m simultaneous two-mean comparisons where",
          "only some are expected to show a real effect -- how many subjects",
          "per group do I need to control the FALSE DISCOVERY RATE (rather",
          "than the more conservative family-wise error rate)?\""
@@ -2410,7 +2410,7 @@ calculator_catalog <- list(
   list(key = "multiplicity_fdr_microarray",
        label = "Multiplicity-adjusted: two-sample microarray/genomics, FDR-controlled (exact)",
        answers = paste(
-         "Answers: \"I'm planning a microarray/RNA-seq-style experiment",
+         "Answers: \"I am planning a microarray/RNA-seq-style experiment",
          "testing thousands of genes at once, with a known/assumed",
          "proportion truly not differentially expressed -- how many",
          "samples per group do I need for a target FALSE DISCOVERY RATE,",
@@ -2423,7 +2423,7 @@ calculator_catalog <- list(
   list(key = "multiplicity_dunnett",
        label = "Multi-arm trial vs. common control (Dunnett-adjusted)",
        answers = paste(
-         "Answers: \"I'm planning a trial with several active treatment",
+         "Answers: \"I am planning a trial with several active treatment",
          "arms all compared to the SAME common control -- how many",
          "subjects per arm do I need, using the exact (less conservative",
          "than Bonferroni/Sidak) Dunnett correction for the shared",
@@ -2526,11 +2526,11 @@ study_design_families <- list(
   list(id = "sccs", label = "Self-Controlled Case Series",
        hint = "Cases only, comparing each case's own event rate during a risk period to their own rate at other times.",
        catalog_keys = c("sccs_samplesize")),
-  list(id = "mendelian", label = "Mendelian Randomisation",
+  list(id = "mendelian", label = "Mendelian Randomization",
        hint = "Genetic variants as a stand-in for an exposure: sample size or power for a continuous or a binary outcome, from the share of the exposure the variants explain.",
        catalog_keys = c("mendelian_continuous", "mendelian_binary")),
   list(id = "its", label = "Interrupted Time Series",
-       hint = "Many time points before and after a policy, programme or event: time points needed or power to detect a change in level or slope, allowing for autocorrelation.",
+       hint = "Many time points before and after a policy, program or event: time points needed or power to detect a change in level or slope, allowing for autocorrelation.",
        catalog_keys = c("its_level", "its_slope")),
   list(id = "did", label = "Difference-in-Differences",
        hint = "An intervention group and a comparison group, each measured before and after: units needed or power, from the correlation between a unit's repeated measurements.",
@@ -2548,7 +2548,7 @@ study_design_families <- list(
                          "correlation_regression_slope", "correlation_partial",
                          "correlation_spearman")),
   list(id = "agreement", label = "Agreement / Reliability",
-       hint = "Inter-rater/method agreement when there's no gold standard (Cohen's kappa, ICC, Cronbach's alpha, Bland-Altman, Lin's CCC).",
+       hint = "Inter-rater/method agreement when there is no gold standard (Cohen's kappa, ICC, Cronbach's alpha, Bland-Altman, Lin's CCC).",
        catalog_keys = c("agreement_kappa", "agreement_icc", "agreement_cronbach",
                          "agreement_bland_altman", "agreement_ccc")),
   list(id = "chi_square", label = "Chi-Square Tests",
@@ -2612,8 +2612,8 @@ study_design_families <- list(
   list(id = "glmm", label = "Monte Carlo Mixed Models",
        hint = "Cluster-randomized trials analyzed with a random-intercept (generalized) linear mixed model, or a longitudinal growth-curve model testing a group difference in slope, sized by direct Monte Carlo simulation since no closed-form formula exists.",
        catalog_keys = c("glmm_lmm_continuous", "glmm_binary", "growth_curve_lmm")),
-  list(id = "cluster_trials", label = "Cluster Randomised Trials",
-       hint = "Whole groups (villages, schools, clinics) randomised to two arms: clusters per arm from the ICC or from the between-cluster coefficient of variation, for means, proportions or rates.",
+  list(id = "cluster_trials", label = "Cluster Randomized Trials",
+       hint = "Whole groups (villages, schools, clinics) randomized to two arms: clusters per arm from the ICC or from the between-cluster coefficient of variation, for means, proportions or rates.",
        catalog_keys = c("crt_icc", "crt_k")),
   list(id = "clinical_trials", label = "Clinical Trials",
        hint = "Pilot/feasibility studies, Phase II designs, crossover, equivalence, non-inferiority, and group-sequential (interim-monitoring) testing.",
@@ -2637,7 +2637,7 @@ study_design_families <- list(
        hint = "Between-subjects, within-subjects, or group-by-time interaction effects in a repeated-measures or split-plot design.",
        catalog_keys = c("rm_anova_between", "rm_anova_within", "rm_anova_interaction")),
   list(id = "nonparametric", label = "Nonparametric Tests",
-       hint = "Distribution-free alternatives to the t-test, one-way ANOVA, repeated-measures ANOVA, correlation test, and trend test, when normality can't be assumed.",
+       hint = "Distribution-free alternatives to the t-test, one-way ANOVA, repeated-measures ANOVA, correlation test, and trend test, when normality cannot be assumed.",
        catalog_keys = c("wilcoxon_rank_sum", "wilcoxon_signed_rank", "kendall_tau",
                          "kruskal_wallis", "jonckheere_terpstra", "friedman", "ks_two_sample",
                          "wald_wolfowitz_runs", "animal_rank_test")),
@@ -2687,7 +2687,7 @@ study_design_families <- list(
 # points at the same built catalog_keys as study_design_families above, never
 # duplicates a calculator. Only families with at least one already-built key
 # are included; a calculator with no natural single-test-family home (e.g.
-# most observational-study designs) simply doesn't appear here, only under
+# most observational-study designs) simply does not appear here, only under
 # study_design_families.
 
 # The group of the Plan sidebar a study-design family belongs to (docs/ui_remap_plan.md, step 2): the group where most of its

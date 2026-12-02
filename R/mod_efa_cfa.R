@@ -17,6 +17,7 @@ mod_efa_cfa_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -42,8 +43,8 @@ mod_efa_cfa_ui <- function(id) {
         numericInput(ns("rmsea0"), "RMSEA0 (null, e.g. 0.05 = \"close fit\")", value = 0.05, min = 0, step = 0.01),
         numericInput(ns("rmseaA"), "RMSEA_A (alternative, e.g. 0.08 = \"mediocre fit\")", value = 0.08, min = 0, step = 0.01),
         numericInput(ns("group_rmsea"), "Number of groups", value = 1, min = 1, step = 1),
-        numericInput(ns("alpha_rmsea"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-        numericInput(ns("power_rmsea"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01)
+        pct_input(ns("alpha_rmsea"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_rmsea"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("irt_calibration"),
@@ -60,11 +61,8 @@ mod_efa_cfa_ui <- function(id) {
                       "Polytomous (graded response / partial credit)" = "polytomous")
         )
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -115,23 +113,23 @@ mod_efa_cfa_server <- function(id) {
         req(input$n_items)
         tryCatch(
           list(ok = TRUE, value = calc_efa_cfa_sample_size(n_items = input$n_items)),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "rmsea") {
         req(input$df_rmsea, input$rmsea0, input$rmseaA, input$group_rmsea,
-            input$alpha_rmsea, input$power_rmsea)
+            pct_value(input, "alpha_rmsea"), pct_value(input, "power_rmsea"))
         tryCatch(
           list(ok = TRUE, value = calc_sem_rmsea_samplesize(
             rmsea0 = input$rmsea0, rmseaA = input$rmseaA, df = input$df_rmsea,
-            power = input$power_rmsea, alpha = input$alpha_rmsea, group = input$group_rmsea
+            power = pct_value(input, "power_rmsea"), alpha = pct_value(input, "alpha_rmsea"), group = input$group_rmsea
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$irt_model)
         tryCatch(
           list(ok = TRUE, value = calc_irt_calibration_guidance(model = input$irt_model)),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -172,7 +170,15 @@ mod_efa_cfa_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() efa_cfa_content[[input$design]])
+    render_export_handlers(output, result, function() efa_cfa_content[[input$design]], card = TRUE, headline_fn = function() {
+      res <- result()
+      if (!isTRUE(res$ok)) return(NULL)
+      v <- res$value
+      # the subjects-per-item rule: the 10:1 size as the headline, the 5:1 and 20:1 sizes under it
+      if (!is.null(v$n_10to1)) return(list(label = "Sample size at 10 subjects per item", value = v$n_10to1,
+                                           sub = sprintf("5:1 = %d; 20:1 = %d (%d items)", v$n_5to1, v$n_20to1, v$n_items)))
+      .generic_headline(res)
+    })
 
     # Power curves (ROADMAP P1 item 10): only "rmsea" has a power argument.
     # It scans candidate n one at a time (~0.31 s per call), so its curves
@@ -180,11 +186,11 @@ mod_efa_cfa_server <- function(id) {
     render_power_curves(output, function() {
       if (input$design != "rmsea") return(NULL)
       req(input$df_rmsea, input$rmsea0, input$rmseaA, input$group_rmsea,
-          input$alpha_rmsea, input$power_rmsea)
+          pct_value(input, "alpha_rmsea"), pct_value(input, "power_rmsea"))
       list(
         calc_fn = calc_sem_rmsea_samplesize,
         args = list(rmsea0 = input$rmsea0, rmseaA = input$rmseaA, df = input$df_rmsea,
-                     power = input$power_rmsea, alpha = input$alpha_rmsea, group = input$group_rmsea),
+                     power = pct_value(input, "power_rmsea"), alpha = pct_value(input, "alpha_rmsea"), group = input$group_rmsea),
         effect = list(param = "rmseaA", values = curve_range_within(input$rmsea0, max(0.15, 1.5 * input$rmseaA), n = 10),
                       label = "RMSEA_A (alternative)"),
         power = list(param = "power", values = curve_range_power(n = 10)),

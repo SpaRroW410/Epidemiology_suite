@@ -127,7 +127,7 @@ effect_size_content <- list(
       "- **d and r** (two groups): the relation is exact for the point-biserial correlation (r = t / sqrt(t squared + df)); enter the group",
       "  sizes to use it, or leave them blank for the large-sample form for equal groups, d = 2r / sqrt(1 - r squared).",
       "- **d and the odds ratio:** ln(OR) = d x pi / sqrt(3) (Chinn 2000, who rounds the divisor to 1.81). This is an **approximation**: it holds exactly",
-      "  if the outcome is a dichotomised logistic variable and approximately for a normal one.",
+      "  if the outcome is a dichotomized logistic variable and approximately for a normal one.",
       "- **R-squared and f-squared:** f squared = R squared / (1 - R squared).", sep = "\n"),
     worked_example = "d = 0.5 corresponds to r = 0.243 (large-sample form), an odds ratio of about 2.48 (approximate), R-squared 0.059 and f-squared 0.0625. R-squared of 0.13 gives f-squared 0.149.",
     citation = paste("Chinn S. A simple method for converting an odds ratio to effect size for use in meta-analysis. Stat Med 2000;19:3127-31 (PMID 11113947;",

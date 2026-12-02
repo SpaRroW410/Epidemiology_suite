@@ -17,6 +17,7 @@ mod_agreement_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -37,7 +38,7 @@ mod_agreement_ui <- function(id) {
         # since the number of inputs depends on n_category.
         uiOutput(ns("props_ui")),
         numericInput(ns("conf_width_kappa"), "Desired CI width", value = 0.2, min = 0.01, max = 1.99, step = 0.01),
-        numericInput(ns("conf_level_kappa"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        conf_choice_input(ns, "conf_level_kappa", label = "Confidence level", value = 0.95)
       ),
       conditionalPanel(
         condition = design_is("icc"),
@@ -45,20 +46,20 @@ mod_agreement_ui <- function(id) {
         numericInput(ns("k_icc"), "Number of raters/measurements per subject",
                      value = 2, min = 2, max = 20, step = 1),
         numericInput(ns("conf_width_icc"), "Desired CI width", value = 0.2, min = 0.01, max = 1.99, step = 0.01),
-        numericInput(ns("conf_level_icc"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        conf_choice_input(ns, "conf_level_icc", label = "Confidence level", value = 0.95)
       ),
       conditionalPanel(
         condition = design_is("cronbach"),
         numericInput(ns("k_cronbach"), "Number of items (k)", value = 5, min = 2, step = 1),
         numericInput(ns("calpha"), "Expected Cronbach's alpha", value = 0.7, min = 0.01, max = 0.99, step = 0.01),
         numericInput(ns("conf_width_cronbach"), "Desired CI width", value = 0.1, min = 0.001, max = 1, step = 0.01),
-        numericInput(ns("conf_level_cronbach"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        conf_choice_input(ns, "conf_level_cronbach", label = "Confidence level", value = 0.95)
       ),
       conditionalPanel(
         condition = design_is("bland_altman"),
         numericInput(ns("conf_width_ba"), "Desired CI width for the limit of agreement (SD-units)",
                      value = 1, min = 0.01, step = 0.1),
-        numericInput(ns("conf_level_ba"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        conf_choice_input(ns, "conf_level_ba", label = "Confidence level", value = 0.95)
       ),
       conditionalPanel(
         condition = design_is("ccc"),
@@ -68,13 +69,10 @@ mod_agreement_ui <- function(id) {
         numericInput(ns("u_ccc"), "Location-shift bias (u; 0 = no systematic bias)",
                      value = 0, step = 0.05),
         numericInput(ns("conf_width_ccc"), "Desired CI width", value = 0.2, min = 0.001, max = 1.99, step = 0.01),
-        numericInput(ns("conf_level_ccc"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)
+        conf_choice_input(ns, "conf_level_ccc", label = "Confidence level", value = 0.95)
       ),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -146,9 +144,8 @@ mod_agreement_server <- function(id) {
       # (the module-scoped namespacer) rather than the ns() closure the
       # static UI function uses -- same namespace, different way to reach it.
       tagList(lapply(seq_len(k), function(i) {
-        numericInput(session$ns(paste0("prop_", i)),
-                     sprintf("Proportion in category %d", i),
-                     value = default, min = 0.001, max = 0.999, step = 0.01)
+        pct_input(session$ns(paste0("prop_", i)), sprintf("Proportion in category %d", i), default,
+                  min = 0.001, max = 0.999, step = 0.01)
       }))
     })
 
@@ -157,9 +154,9 @@ mod_agreement_server <- function(id) {
 
       if (input$design == "kappa") {
         req(input$kappa, input$raters, input$n_category,
-            input$conf_width_kappa, input$conf_level_kappa)
+            input$conf_width_kappa, conf_choice_value(input, "conf_level_kappa"))
         k <- as.integer(input$n_category)
-        prop_vals <- lapply(seq_len(k), function(i) input[[paste0("prop_", i)]])
+        prop_vals <- lapply(seq_len(k), function(i) pct_value(input, paste0("prop_", i)))
         req(!any(vapply(prop_vals, is.null, logical(1))))
         props <- as.numeric(unlist(prop_vals))
 
@@ -167,44 +164,44 @@ mod_agreement_server <- function(id) {
           list(ok = TRUE, value = calc_kappa(
             kappa = input$kappa, n_category = k, raters = as.integer(input$raters),
             props = props, conf_width = input$conf_width_kappa,
-            conf_level = input$conf_level_kappa
+            conf_level = conf_choice_value(input, "conf_level_kappa")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "icc") {
-        req(input$rho, input$k_icc, input$conf_width_icc, input$conf_level_icc)
+        req(input$rho, input$k_icc, input$conf_width_icc, conf_choice_value(input, "conf_level_icc"))
         tryCatch(
           list(ok = TRUE, value = calc_icc(
             rho = input$rho, k = input$k_icc,
-            conf_width = input$conf_width_icc, conf_level = input$conf_level_icc
+            conf_width = input$conf_width_icc, conf_level = conf_choice_value(input, "conf_level_icc")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "cronbach") {
-        req(input$k_cronbach, input$calpha, input$conf_width_cronbach, input$conf_level_cronbach)
+        req(input$k_cronbach, input$calpha, input$conf_width_cronbach, conf_choice_value(input, "conf_level_cronbach"))
         tryCatch(
           list(ok = TRUE, value = calc_agreement_cronbach(
             k = input$k_cronbach, calpha = input$calpha,
-            conf_width = input$conf_width_cronbach, conf_level = input$conf_level_cronbach
+            conf_width = input$conf_width_cronbach, conf_level = conf_choice_value(input, "conf_level_cronbach")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "bland_altman") {
-        req(input$conf_width_ba, input$conf_level_ba)
+        req(input$conf_width_ba, conf_choice_value(input, "conf_level_ba"))
         tryCatch(
           list(ok = TRUE, value = calc_agreement_bland_altman(
-            conf_width = input$conf_width_ba, conf_level = input$conf_level_ba
+            conf_width = input$conf_width_ba, conf_level = conf_choice_value(input, "conf_level_ba")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
-        req(input$rho_c, input$rho_ccc, input$u_ccc, input$conf_width_ccc, input$conf_level_ccc)
+        req(input$rho_c, input$rho_ccc, input$u_ccc, input$conf_width_ccc, conf_choice_value(input, "conf_level_ccc"))
         tryCatch(
           list(ok = TRUE, value = calc_agreement_ccc(
             rho_c = input$rho_c, rho = input$rho_ccc, u = input$u_ccc,
-            conf_width = input$conf_width_ccc, conf_level = input$conf_level_ccc
+            conf_width = input$conf_width_ccc, conf_level = conf_choice_value(input, "conf_level_ccc")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
     })
@@ -236,7 +233,7 @@ mod_agreement_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() agreement_content[[input$design]])
+    render_export_handlers(output, result, function() agreement_content[[input$design]], card = TRUE)
 
     # Precision curves (ROADMAP P1 item 10): a precision-based design has no
     # power, so its two curves are n against the key assumption and n against
@@ -244,15 +241,15 @@ mod_agreement_server <- function(id) {
     render_power_curves(output, function() {
       req(input$design)
       if (input$design == "kappa") {
-        req(input$kappa, input$raters, input$n_category, input$conf_width_kappa, input$conf_level_kappa)
+        req(input$kappa, input$raters, input$n_category, input$conf_width_kappa, conf_choice_value(input, "conf_level_kappa"))
         k <- as.integer(input$n_category)
-        prop_vals <- lapply(seq_len(k), function(i) input[[paste0("prop_", i)]])
+        prop_vals <- lapply(seq_len(k), function(i) pct_value(input, paste0("prop_", i)))
         req(!any(vapply(prop_vals, is.null, logical(1))))
         list(
           calc_fn = calc_kappa,
           args = list(kappa = input$kappa, n_category = k, raters = as.integer(input$raters),
                        props = as.numeric(unlist(prop_vals)), conf_width = input$conf_width_kappa,
-                       conf_level = input$conf_level_kappa),
+                       conf_level = conf_choice_value(input, "conf_level_kappa")),
           effect = list(param = "kappa", values = curve_range_correlation(),
                       label = "Expected kappa",
                       title = "Required n vs. expected kappa"),
@@ -261,11 +258,11 @@ mod_agreement_server <- function(id) {
                       title = "Required n vs. precision (CI width)")
         )
       } else if (input$design == "icc") {
-        req(input$rho, input$k_icc, input$conf_width_icc, input$conf_level_icc)
+        req(input$rho, input$k_icc, input$conf_width_icc, conf_choice_value(input, "conf_level_icc"))
         list(
           calc_fn = calc_icc,
           args = list(rho = input$rho, k = input$k_icc, conf_width = input$conf_width_icc,
-                       conf_level = input$conf_level_icc),
+                       conf_level = conf_choice_value(input, "conf_level_icc")),
           effect = list(param = "rho", values = curve_range_within(0, 1),
                       label = "Expected ICC (rho)",
                       title = "Required n vs. expected ICC"),
@@ -274,11 +271,11 @@ mod_agreement_server <- function(id) {
                       title = "Required n vs. precision (CI width)")
         )
       } else if (input$design == "cronbach") {
-        req(input$k_cronbach, input$calpha, input$conf_width_cronbach, input$conf_level_cronbach)
+        req(input$k_cronbach, input$calpha, input$conf_width_cronbach, conf_choice_value(input, "conf_level_cronbach"))
         list(
           calc_fn = calc_agreement_cronbach,
           args = list(k = input$k_cronbach, calpha = input$calpha, conf_width = input$conf_width_cronbach,
-                       conf_level = input$conf_level_cronbach),
+                       conf_level = conf_choice_value(input, "conf_level_cronbach")),
           effect = list(param = "calpha", values = curve_range_within(0, 1),
                       label = "Expected Cronbach's alpha",
                       title = "Required n vs. expected alpha"),
@@ -287,10 +284,10 @@ mod_agreement_server <- function(id) {
                       title = "Required n vs. precision (CI width)")
         )
       } else if (input$design == "bland_altman") {
-        req(input$conf_width_ba, input$conf_level_ba)
+        req(input$conf_width_ba, conf_choice_value(input, "conf_level_ba"))
         list(
           calc_fn = calc_agreement_bland_altman,
-          args = list(conf_width = input$conf_width_ba, conf_level = input$conf_level_ba),
+          args = list(conf_width = input$conf_width_ba, conf_level = conf_choice_value(input, "conf_level_ba")),
           effect = list(param = "conf_width", values = curve_range_multiplicative(input$conf_width_ba, 0.3, 3),
                       label = "Desired CI width (SD-units)",
                       title = "Required n vs. precision (CI width)"),
@@ -299,11 +296,11 @@ mod_agreement_server <- function(id) {
                       title = "Required n vs. confidence level")
         )
       } else {
-        req(input$rho_c, input$rho_ccc, input$u_ccc, input$conf_width_ccc, input$conf_level_ccc)
+        req(input$rho_c, input$rho_ccc, input$u_ccc, input$conf_width_ccc, conf_choice_value(input, "conf_level_ccc"))
         list(
           calc_fn = calc_agreement_ccc,
           args = list(rho_c = input$rho_c, rho = input$rho_ccc, u = input$u_ccc,
-                       conf_width = input$conf_width_ccc, conf_level = input$conf_level_ccc),
+                       conf_width = input$conf_width_ccc, conf_level = conf_choice_value(input, "conf_level_ccc")),
           effect = list(param = "rho_c", values = curve_range_within(0, input$rho_ccc),
                       label = "Expected CCC (rho_c)",
                       title = "Required n vs. expected CCC"),

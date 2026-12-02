@@ -19,6 +19,7 @@ mod_chisq_ui <- function(id) {
     tabPanel(
       "Calculate",
       br(),
+      calculator_layout_ui(ns, curves = TRUE,
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -43,15 +44,13 @@ mod_chisq_ui <- function(id) {
           column(6, selectInput(ns("cols"), "Number of columns", choices = 2:5, selected = 2))
         ),
         p(class = "text-muted",
-          "Enter the proportion of the TOTAL sample expected in each cell (all cells sum to 1)."),
+          "Enter the proportion of the TOTAL sample expected in each cell (all cells sum to 100%)."),
         uiOutput(ns("indep_props_ui"))
       ),
       conditionalPanel(
         condition = design_is("mcnemar"),
-        numericInput(ns("p10"), "p10 (proportion switching positive -> negative)",
-                     value = 0.5, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p01"), "p01 (proportion switching negative -> positive)",
-                     value = 0.2, min = 0.001, max = 0.999, step = 0.01)
+        pct_input(ns("p10"), "p10 (proportion switching positive -> negative)", 0.5, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p01"), "p01 (proportion switching negative -> positive)", 0.2, min = 0.001, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("mantelhaenszel"),
@@ -81,13 +80,10 @@ mod_chisq_ui <- function(id) {
                      value = 1, min = 0.0001, step = 0.1),
         monte_carlo_calculate_ui(ns)
       ),
-      numericInput(ns("alpha"), "Significance level (alpha)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-      numericInput(ns("power"), "Desired power", value = 0.8, min = 0.5, max = 0.999, step = 0.01),
-      hr(),
-      h5("Result"),
-      uiOutput(ns("result")),
-      export_controls_ui(ns),
-      power_curves_ui(ns)
+      pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+      pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
+      after_result = NULL
+      )
     ),
     tabPanel(
       "Formula / Help",
@@ -172,13 +168,11 @@ mod_chisq_server <- function(id) {
       tagList(
         h5("Null (expected) proportions"),
         lapply(seq_len(k), function(i) {
-          numericInput(session$ns(paste0("p0_", i)), sprintf("P0, category %d", i),
-                       value = default, min = 0.001, max = 0.999, step = 0.01)
+          pct_input(session$ns(paste0("p0_", i)), sprintf("P0, category %d", i), default, min = 0.001, max = 0.999, step = 0.01)
         }),
         h5("Alternative (anticipated) proportions"),
         lapply(seq_len(k), function(i) {
-          numericInput(session$ns(paste0("p1_", i)), sprintf("P1, category %d", i),
-                       value = default, min = 0.001, max = 0.999, step = 0.01)
+          pct_input(session$ns(paste0("p1_", i)), sprintf("P1, category %d", i), default, min = 0.001, max = 0.999, step = 0.01)
         })
       )
     })
@@ -191,9 +185,9 @@ mod_chisq_server <- function(id) {
       col_width <- max(1, floor(12 / cols))
       tagList(lapply(seq_len(r), function(i) {
         fluidRow(lapply(seq_len(cols), function(j) {
-          column(col_width, numericInput(
+          column(col_width, pct_input(
             session$ns(sprintf("p_%d_%d", i, j)), sprintf("Row %d, Col %d", i, j),
-            value = default, min = 0.001, max = 0.999, step = 0.01
+            default, min = 0.001, max = 0.999, step = 0.01
           ))
         }))
       }))
@@ -205,12 +199,9 @@ mod_chisq_server <- function(id) {
       default_a <- round(1 / J, 3)
       tagList(lapply(seq_len(J), function(j) {
         fluidRow(
-          column(4, numericInput(session$ns(paste0("mh_a_", j)), sprintf("Stratum %d: a", j),
-                                  value = default_a, min = 0.001, max = 0.999, step = 0.01)),
-          column(4, numericInput(session$ns(paste0("mh_b_", j)), sprintf("Stratum %d: b", j),
-                                  value = 0.5, min = 0.001, max = 0.999, step = 0.01)),
-          column(4, numericInput(session$ns(paste0("mh_p1_", j)), sprintf("Stratum %d: p1", j),
-                                  value = 0.5, min = 0.001, max = 0.999, step = 0.01))
+          column(4, pct_input(session$ns(paste0("mh_a_", j)), sprintf("Stratum %d: a", j), default_a, min = 0.001, max = 0.999, step = 0.01)),
+          column(4, pct_input(session$ns(paste0("mh_b_", j)), sprintf("Stratum %d: b", j), 0.5, min = 0.001, max = 0.999, step = 0.01)),
+          column(4, pct_input(session$ns(paste0("mh_p1_", j)), sprintf("Stratum %d: p1", j), 0.5, min = 0.001, max = 0.999, step = 0.01))
         )
       }))
     })
@@ -221,8 +212,7 @@ mod_chisq_server <- function(id) {
       default_pi <- round(seq(0.2, 0.8, length.out = k), 2)
       tagList(lapply(seq_len(k), function(i) {
         fluidRow(
-          column(4, numericInput(session$ns(paste0("pi_ca_", i)), sprintf("Group %d: pi", i),
-                                  value = default_pi[i], min = 0.001, max = 0.999, step = 0.01)),
+          column(4, pct_input(session$ns(paste0("pi_ca_", i)), sprintf("Group %d: pi", i), default_pi[i], min = 0.001, max = 0.999, step = 0.01)),
           column(4, numericInput(session$ns(paste0("di_ca_", i)), sprintf("Group %d: di (dose)", i),
                                   value = i, step = 1)),
           column(4, numericInput(session$ns(paste0("ni_ca_", i)), sprintf("Group %d: ni (allocation)", i),
@@ -242,7 +232,7 @@ mod_chisq_server <- function(id) {
       if (is_slow) input$calculate
 
       compute <- function() {
-      req(input$alpha, input$power)
+      req(pct_value(input, "alpha"), pct_value(input, "power"))
 
       if (input$design == "cochran_q") {
         req(input$p_cq, input$sigma2_cq)
@@ -251,15 +241,15 @@ mod_chisq_server <- function(id) {
             p_vals <- .parse_numeric_vec(input$p_cq)
             list(ok = TRUE, value = bg$calc("calc_cochran_q",
               p = p_vals, sigma2_subject = input$sigma2_cq,
-              alpha = input$alpha, power = input$power
+              alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
             ))
           },
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "cochran_armitage") {
         req(input$k_ca, input$delta_ca)
         k <- as.integer(input$k_ca)
-        pi_vals <- lapply(seq_len(k), function(i) input[[paste0("pi_ca_", i)]])
+        pi_vals <- lapply(seq_len(k), function(i) pct_value(input, paste0("pi_ca_", i)))
         di_vals <- lapply(seq_len(k), function(i) input[[paste0("di_ca_", i)]])
         ni_vals <- lapply(seq_len(k), function(i) input[[paste0("ni_ca_", i)]])
         req(!any(vapply(pi_vals, is.null, logical(1))),
@@ -270,66 +260,66 @@ mod_chisq_server <- function(id) {
           list(ok = TRUE, value = calc_cochran_armitage_trend(
             pi = as.numeric(unlist(pi_vals)), di = as.numeric(unlist(di_vals)),
             ni = as.numeric(unlist(ni_vals)), delta = input$delta_ca,
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "mantelhaenszel") {
         req(input$J_mh, input$phi_mh)
         J <- as.integer(input$J_mh)
-        a_vals <- lapply(seq_len(J), function(j) input[[paste0("mh_a_", j)]])
-        b_vals <- lapply(seq_len(J), function(j) input[[paste0("mh_b_", j)]])
-        p1_vals <- lapply(seq_len(J), function(j) input[[paste0("mh_p1_", j)]])
+        a_vals <- lapply(seq_len(J), function(j) pct_value(input, paste0("mh_a_", j)))
+        b_vals <- lapply(seq_len(J), function(j) pct_value(input, paste0("mh_b_", j)))
+        p1_vals <- lapply(seq_len(J), function(j) pct_value(input, paste0("mh_p1_", j)))
         req(!any(vapply(a_vals, is.null, logical(1))),
             !any(vapply(b_vals, is.null, logical(1))),
             !any(vapply(p1_vals, is.null, logical(1))))
 
         tryCatch(
           list(ok = TRUE, value = calc_mantelhaenszel(
-            alpha = input$alpha, power = input$power,
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
             a = as.numeric(unlist(a_vals)), b = as.numeric(unlist(b_vals)),
             p1 = as.numeric(unlist(p1_vals)), phi = input$phi_mh
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "mcnemar") {
-        req(input$p10, input$p01)
+        req(pct_value(input, "p10"), pct_value(input, "p01"))
         tryCatch(
           list(ok = TRUE, value = calc_mcnemar(
-            p10 = input$p10, p01 = input$p01, alpha = input$alpha, power = input$power
+            p10 = pct_value(input, "p10"), p01 = pct_value(input, "p01"), alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else if (input$design == "gof") {
         req(input$k_gof)
         k <- as.integer(input$k_gof)
-        p0_vals <- lapply(seq_len(k), function(i) input[[paste0("p0_", i)]])
-        p1_vals <- lapply(seq_len(k), function(i) input[[paste0("p1_", i)]])
+        p0_vals <- lapply(seq_len(k), function(i) pct_value(input, paste0("p0_", i)))
+        p1_vals <- lapply(seq_len(k), function(i) pct_value(input, paste0("p1_", i)))
         req(!any(vapply(p0_vals, is.null, logical(1))),
             !any(vapply(p1_vals, is.null, logical(1))))
 
         tryCatch(
           list(ok = TRUE, value = calc_chisq_gof(
             P0 = as.numeric(unlist(p0_vals)), P1 = as.numeric(unlist(p1_vals)),
-            alpha = input$alpha, power = input$power
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       } else {
         req(input$rows, input$cols)
         r <- as.integer(input$rows)
         cols <- as.integer(input$cols)
         vals <- lapply(seq_len(r), function(i) {
-          lapply(seq_len(cols), function(j) input[[sprintf("p_%d_%d", i, j)]])
+          lapply(seq_len(cols), function(j) pct_value(input, sprintf("p_%d_%d", i, j)))
         })
         req(!any(vapply(unlist(vals, recursive = FALSE), is.null, logical(1))))
         P <- matrix(as.numeric(unlist(vals)), nrow = r, ncol = cols, byrow = TRUE)
 
         tryCatch(
           list(ok = TRUE, value = calc_chisq_independence(
-            P = P, alpha = input$alpha, power = input$power
+            P = P, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )),
-          error = function(e) list(ok = FALSE, message = conditionMessage(e))
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
       }
       }
@@ -372,7 +362,7 @@ mod_chisq_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() chisq_content[[input$design]])
+    render_export_handlers(output, result, function() chisq_content[[input$design]], card = TRUE, eager = FALSE)
 
     # Power curves (ROADMAP P1 item 10): wired for "mcnemar" only -- every
     # other design here takes a vector/matrix of proportions (gof,
@@ -380,18 +370,18 @@ mod_chisq_server <- function(id) {
     # (cochran_q), none of which has one scalar effect parameter to vary.
     render_power_curves(output, function() {
       if (input$design == "mcnemar") {
-        req(input$p10, input$p01, input$alpha, input$power)
+        req(pct_value(input, "p10"), pct_value(input, "p01"), pct_value(input, "alpha"), pct_value(input, "power"))
         list(
           calc_fn = calc_mcnemar,
-          args = list(p10 = input$p10, p01 = input$p01, alpha = input$alpha, power = input$power),
+          args = list(p10 = pct_value(input, "p10"), p01 = pct_value(input, "p01"), alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "p10", values = curve_range_proportion(), label = "p10 (positive to negative)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "gof") {
-        req(input$k_gof, input$alpha, input$power)
+        req(input$k_gof, pct_value(input, "alpha"), pct_value(input, "power"))
         k <- as.integer(input$k_gof)
-        p0_vals <- lapply(seq_len(k), function(i) input[[paste0("p0_", i)]])
-        p1_vals <- lapply(seq_len(k), function(i) input[[paste0("p1_", i)]])
+        p0_vals <- lapply(seq_len(k), function(i) pct_value(input, paste0("p0_", i)))
+        p1_vals <- lapply(seq_len(k), function(i) pct_value(input, paste0("p1_", i)))
         req(!any(vapply(p0_vals, is.null, logical(1))), !any(vapply(p1_vals, is.null, logical(1))))
         # The effect is the gap between two vectors of proportions, so the
         # curve scales that gap (1 = as entered) and rejects any multiplier
@@ -404,17 +394,17 @@ mod_chisq_server <- function(id) {
         list(
           calc_fn = gof_by_scale,
           args = list(P0 = as.numeric(unlist(p0_vals)), P1 = as.numeric(unlist(p1_vals)), scale = 1,
-                       alpha = input$alpha, power = input$power),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "scale", values = curve_range_multiplicative(1),
                         label = "Multiplier on the gap between P1 and P0 (1 = as entered)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "independence") {
-        req(input$rows, input$cols, input$alpha, input$power)
+        req(input$rows, input$cols, pct_value(input, "alpha"), pct_value(input, "power"))
         r <- as.integer(input$rows)
         cols <- as.integer(input$cols)
         vals <- lapply(seq_len(r), function(i) {
-          lapply(seq_len(cols), function(j) input[[sprintf("p_%d_%d", i, j)]])
+          lapply(seq_len(cols), function(j) pct_value(input, sprintf("p_%d_%d", i, j)))
         })
         req(!any(vapply(unlist(vals, recursive = FALSE), is.null, logical(1))))
         P <- matrix(as.numeric(unlist(vals)), nrow = r, ncol = cols, byrow = TRUE)
@@ -428,30 +418,30 @@ mod_chisq_server <- function(id) {
         }
         list(
           calc_fn = indep_by_scale,
-          args = list(P = P, scale = 1, alpha = input$alpha, power = input$power),
+          args = list(P = P, scale = 1, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "scale", values = curve_range_multiplicative(1),
                         label = "Multiplier on the departure from independence (1 = as entered)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "mantelhaenszel") {
-        req(input$J_mh, input$phi_mh, input$alpha, input$power)
+        req(input$J_mh, input$phi_mh, pct_value(input, "alpha"), pct_value(input, "power"))
         J <- as.integer(input$J_mh)
-        a_vals <- lapply(seq_len(J), function(j) input[[paste0("mh_a_", j)]])
-        b_vals <- lapply(seq_len(J), function(j) input[[paste0("mh_b_", j)]])
-        p1_vals <- lapply(seq_len(J), function(j) input[[paste0("mh_p1_", j)]])
+        a_vals <- lapply(seq_len(J), function(j) pct_value(input, paste0("mh_a_", j)))
+        b_vals <- lapply(seq_len(J), function(j) pct_value(input, paste0("mh_b_", j)))
+        p1_vals <- lapply(seq_len(J), function(j) pct_value(input, paste0("mh_p1_", j)))
         req(!any(vapply(a_vals, is.null, logical(1))), !any(vapply(b_vals, is.null, logical(1))),
             !any(vapply(p1_vals, is.null, logical(1))))
         list(
           calc_fn = calc_mantelhaenszel,
-          args = list(alpha = input$alpha, power = input$power, a = as.numeric(unlist(a_vals)),
+          args = list(alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), a = as.numeric(unlist(a_vals)),
                        b = as.numeric(unlist(b_vals)), p1 = as.numeric(unlist(p1_vals)), phi = input$phi_mh),
           effect = list(param = "phi", values = curve_range_ratio(), label = "Odds ratio (phi)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "cochran_armitage") {
-        req(input$k_ca, input$delta_ca, input$alpha, input$power)
+        req(input$k_ca, input$delta_ca, pct_value(input, "alpha"), pct_value(input, "power"))
         k <- as.integer(input$k_ca)
-        pi_vals <- lapply(seq_len(k), function(i) input[[paste0("pi_ca_", i)]])
+        pi_vals <- lapply(seq_len(k), function(i) pct_value(input, paste0("pi_ca_", i)))
         di_vals <- lapply(seq_len(k), function(i) input[[paste0("di_ca_", i)]])
         ni_vals <- lapply(seq_len(k), function(i) input[[paste0("ni_ca_", i)]])
         req(!any(vapply(pi_vals, is.null, logical(1))), !any(vapply(di_vals, is.null, logical(1))),
@@ -460,7 +450,7 @@ mod_chisq_server <- function(id) {
         list(
           calc_fn = calc_cochran_armitage_trend,
           args = list(pi = pis, di = as.numeric(unlist(di_vals)), ni = as.numeric(unlist(ni_vals)),
-                       delta = input$delta_ca, alpha = input$alpha, power = input$power),
+                       delta = input$delta_ca, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "delta", values = curve_range_around(0, 0.5 * diff(range(pis))),
                         label = "delta (clinically meaningful minimal difference)"),
           power = list(param = "power", values = curve_range_power())

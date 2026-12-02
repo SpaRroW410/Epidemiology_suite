@@ -1,5 +1,5 @@
 # Writes docs/PENDING.md from docs/CHECKLIST.md: the open items (`- [ ]`) only, under the same section headings, with the items
-# marked [owner] also listed together at the top. CHECKLIST.md is the only place where status is kept; this file is never edited by hand.
+# marked [next] (in checklist order) and then those marked [owner] also listed together at the top. CHECKLIST.md is the only place where status is kept; this file is never edited by hand.
 #
 #   Rscript tools/docs/build_pending.R          (from the repository root)
 #
@@ -40,6 +40,17 @@ pending_lines <- function(checklist_lines) {
            "",
            sprintf("**%d open** of %d items (%d done).", length(open), length(items), n_done),
            "")
+  nxt <- Filter(function(it) grepl("[next]", item_text(it), fixed = TRUE), open)
+  if (length(nxt)) {
+    out <- c(out, "## Next, in order", "")
+    for (it in nxt) {
+      txt <- item_text(it)
+      id <- sub("^\\*\\*([A-Z]+-[0-9]+)\\*\\*.*$", "\\1", txt)
+      rest <- trimws(gsub("\\*\\*\\[next\\]\\*\\*", "", sub("^\\*\\*[A-Z]+-[0-9]+\\*\\* ", "", txt)))
+      out <- c(out, sprintf("- **%s** %s", id, rest))
+    }
+    out <- c(out, "")
+  }
   if (length(owner)) {
     out <- c(out, "## Waiting for the owner", "")
     for (it in owner) {

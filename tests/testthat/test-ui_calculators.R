@@ -26,11 +26,11 @@ test_that("Attrition and Non-response: 200 analyzable with 10/15/20% losses need
   app <- ui_driver()
   ui_open_module(app, "Attrition and Non-response")
   st <- ui_output_text(app, "attrition-result")
-  expect_match(st, "Enrol 327 participants")
+  expect_match(st, "Enroll 327 participants")
   expect_match(st, "Adding the losses instead would give 290")
   app$set_inputs(`attrition-design` = "arms")
   app$wait_for_idle(800, timeout = 60000)
-  expect_match(ui_output_text(app, "attrition-result"), "Enrol 255 participants in total")
+  expect_match(ui_output_text(app, "attrition-result"), "Enroll 255 participants in total")
   app$set_inputs(`attrition-design` = "noncompliance")
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "attrition-result"), "139 per arm")
@@ -41,33 +41,33 @@ test_that("precision calculators: relative precision, the hard stop, the 20% war
   skip_if_no_ui()
   app <- ui_driver()
   ui_open_module(app, "Proportions")
-  expect_match(ui_output_text(app, "proportion-result"), "Required sample size \\(to analyze\\): 385")
+  expect_match(ui_output_text(app, "proportion-result"), "Sample for analysis: 385")   # the result card, phase 5
   expect_match(ui_output_text(app, "proportion-precision_equiv"), "relative \\+/- 10% of p")
-  app$set_inputs(`proportion-p_precision` = 0.03)
+  app$set_inputs(`proportion-p_precision` = 3)   # percent since phase 6
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "proportion-result"), "would reach below 0")
-  app$set_inputs(`proportion-p_precision` = 0.2, `proportion-error_precision` = "relative", `proportion-eps_precision` = 0.1,
-                 `proportion-nonresponse_precision` = 0.1)
+  app$set_inputs(`proportion-p_precision` = 20, `proportion-error_precision` = "relative", `proportion-eps_precision` = 10,
+                 `proportion-nonresponse_precision` = 10)
   app$wait_for_idle(800, timeout = 60000)
   st <- ui_output_text(app, "proportion-result")
   expect_match(st, ": 1537")
-  expect_match(st, "non-response / loss to follow-up: 1708")
-  app$set_inputs(`proportion-eps_precision` = 0.3)
+  expect_match(st, "rounded up to 1708 to enroll")
+  app$set_inputs(`proportion-eps_precision` = 30)
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "proportion-result"), "above 20%")
 
   ui_open_module(app, "Incidence Rate")
-  app$set_inputs(`rate-error_rate` = "relative", `rate-epsilon_rate` = 0.2, `rate-nonresponse_rate` = 0.1)
+  app$set_inputs(`rate-error_rate` = "relative", `rate-epsilon_rate` = 20, `rate-nonresponse_rate` = 10)   # percent fields (phase 6)
   app$wait_for_idle(800, timeout = 60000)
   st <- ui_output_text(app, "rate-result")
   expect_match(st, "Required number of events: 97")
   expect_match(st, "43.11")
 
   ui_open_module(app, "Diagnostic Accuracy")
-  app$set_inputs(`diagnostic-sens` = 0.95)
+  app$set_inputs(`diagnostic-sens` = 95)
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "diagnostic-result"), "1 - sensitivity")
-  app$set_inputs(`diagnostic-sens` = 0.9, `diagnostic-nonresponse_precision` = 0.1)
+  app$set_inputs(`diagnostic-sens` = 90, `diagnostic-nonresponse_precision` = 10)
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "diagnostic-result"), "non-response / loss to follow-up")
   expect_equal(ui_output_errors(app), 0)
@@ -77,7 +77,7 @@ test_that("effect inputs: case-control p1 and phi from a pairs table, log-rank H
   skip_if_no_ui()
   app <- ui_driver()
   ui_open_module(app, "Case-Control")
-  app$set_inputs(`case_control-effect_as` = "p1", `case_control-p1_cases` = 0.4615385)
+  app$set_inputs(`case_control-effect_as` = "p1", `case_control-p1_cases` = 46.15385)
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "case_control-result"), "Total sample size: 282")    # the same as OR = 2 with p0 = 0.3
   expect_match(ui_output_text(app, "case_control-effect_equiv"), "odds ratio of 2")
@@ -129,8 +129,7 @@ test_that("Effect Size: the converters give the published values, tips open on h
   app$run_js("document.activeElement.blur()")
   app$wait_for_js("document.querySelectorAll('.popover.show').length === 0", timeout = 10000)
   # the Glossary page lists every term and filters
-  ui_select_tab(app, "main_nav", "Home")      # the glossary is a tab of Home's "Find a calculator" section
-  app$run_js("document.querySelector('#home_helper a[data-value=\"Glossary\"]').click()")
+  app$run_js("document.querySelector('a[data-help-tab=\"Glossary\"]').click()")   # the glossary is on the Help page (Help menu) since 1 Dec 2026
   app$wait_for_js("document.querySelectorAll('.glossary-item').length > 25", timeout = 30000)
   app$set_inputs(glossary_filter = "phi")
   app$run_js("var e=document.getElementById('glossary_filter'); e.value='phi'; e.dispatchEvent(new Event('input', {bubbles: true}))")
@@ -159,7 +158,7 @@ test_that("OpenEpi-style inputs: means (difference, variances), cohort (odds rat
 
   # cohort: the odds ratio instead of the exposed group's risk (OpenEpi: 5% unexposed, OR 2 -> 9.52%, RR 1.90, RD 4.52)
   ui_open_module(app, "Cohort / RR")
-  app$set_inputs(`cohort-p0` = 0.05, wait_ = FALSE)
+  app$set_inputs(`cohort-p0` = 5, wait_ = FALSE)
   ui_choose_radio(app, "cohort-cohort_given", "OR")
   app$set_inputs(`cohort-cohort_OR` = 2, wait_ = FALSE)
   app$wait_for_idle(800, timeout = 60000)
@@ -252,7 +251,7 @@ test_that("Cluster / Design Effect: the design effect from variances, and entere
   st <- ui_output_text(app, "cluster-result")
   expect_match(st, ": 1.450"); expect_match(st, "ICC.*: 0.0500"); expect_match(st, "variance components")
   ui_choose_radio(app, "cluster-dc_from", "means")
-  app$set_inputs(`cluster-dc_m` = 20, `cluster-dc_vmeans` = 0.0125, `cluster-dc_p` = 0.3, wait_ = FALSE)
+  app$set_inputs(`cluster-dc_m` = 20, `cluster-dc_vmeans` = 0.0125, `cluster-dc_p` = 30, wait_ = FALSE)
   app$wait_for_idle(800, timeout = 60000)
   expect_match(ui_output_text(app, "cluster-result"), ": 1.190")
   ui_choose_radio(app, "cluster-dc_from", "design")
@@ -271,7 +270,7 @@ test_that("matched case-control with a measured exposure: the search opens it pr
   expect_equal(app$get_value(input = "case_control-exposure_type"), "continuous")
   # Lachin (2008) sec. 4.1: cases 2.77 above their 2 controls on a biomarker with SD 8.41, 85% power -> 125 cases
   app$set_inputs(`case_control-mean_cases` = 27.77, `case_control-mean_controls` = 25, `case_control-sigma` = 8.41,
-                 `case_control-nD` = 1, `case_control-nH` = 2, `case_control-power` = 0.85)
+                 `case_control-nD` = 1, `case_control-nH` = 2, `case_control-power` = 85)
   app$wait_for_idle(800, timeout = 60000)
   st <- ui_output_text(app, "case_control-result")
   expect_match(st, "Matched sets required: 125")

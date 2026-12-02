@@ -89,7 +89,7 @@ mod_analyze_std_ui <- function(id) {
         condition = paste0("!(", design_is("smr"), ")"),
         numericInput(ns("multiplier"), "Rates per this many units of person-time (e.g. 1000)", value = 1000, min = 1, step = 1)
       ),
-      numericInput(ns("conf_level"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01),
+      conf_choice_input(ns, "conf_level", label = "Confidence level", value = 0.95),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -135,17 +135,23 @@ mod_analyze_std_ui <- function(id) {
   )
 }
 
-.fmt_s <- function(x, digits = 4) {
+# Display rules (docs/ui_teal_plan.md, phase 11; R/display_format.R): rates and other numbers to 3 significant figures, the SMR and
+# ratios to 3 below 10 and 2 from 10 up, p to 3 decimals; an exact limit can be infinite.
+.fmt_s <- function(x, digits = 3) {
   if (is.na(x)) return("n/a")
   if (is.infinite(x)) return(if (x > 0) "infinity" else "-infinity")
-  formatC(x, digits = digits, format = "fg", flag = "#")
+  .sig_fmt(x, digits)
 }
-.fmt_sci <- function(est, lo, hi, digits = 4) {
+.fmt_sr <- function(x) if (is.na(x)) "n/a" else if (is.infinite(x)) "infinity" else .ratio_fmt(x)
+.fmt_sci <- function(est, lo, hi, f = .fmt_s) {
   if (is.na(est)) return("n/a")
-  if (is.na(lo) && is.na(hi)) return(.fmt_s(est, digits))
-  sprintf("%s (%s to %s)", .fmt_s(est, digits), .fmt_s(lo, digits), .fmt_s(hi, digits))
+  if (is.na(lo) && is.na(hi)) return(f(est))
+  sprintf("%s (%s to %s)", f(est), f(lo), f(hi))
 }
-.fmt_sp <- function(p) if (is.na(p)) "n/a" else if (p < 0.0001) "< 0.0001" else formatC(p, digits = 3, format = "fg")
+.std_principal <- function(label, est, lo, hi, lvl, f = .fmt_sr) {
+  ci <- if (is.na(lo) && is.na(hi)) "" else sprintf(" (%s CI %s to %s)", lvl, f(lo), f(hi))
+  p(class = "mb-1", strong(paste0(label, ": ")), paste0(f(est), ci, "."))
+}
 
 mod_analyze_std_server <- function(id) {
   moduleServer(id, function(input, output, session) {
@@ -154,7 +160,7 @@ mod_analyze_std_server <- function(id) {
     }, numeric(1))
 
     result <- reactive({
-      req(input$design, input$conf_level)
+      req(input$design, conf_choice_value(input, "conf_level"))
       tryCatch({
         value <- if (input$design == "direct") {
           req(input$n_strata, input$multiplier)
@@ -165,9 +171,9 @@ mod_analyze_std_server <- function(id) {
           if (isTRUE(input$compare)) {
             eb <- vec("eb", g); tb <- vec("tb", g)
             req(!anyNA(eb), !anyNA(tb))
-            calc_analyze_dsr(ea, ta, sd, eb, tb, multiplier = input$multiplier, conf_level = input$conf_level)
+            calc_analyze_dsr(ea, ta, sd, eb, tb, multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
           } else {
-            calc_analyze_dsr(ea, ta, sd, multiplier = input$multiplier, conf_level = input$conf_level)
+            calc_analyze_dsr(ea, ta, sd, multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
           }
         } else if (input$design == "indirect") {
           req(input$n_strata_ind, input$observed_ind, input$multiplier)
@@ -175,13 +181,13 @@ mod_analyze_std_server <- function(id) {
           if (is.na(g) || g < 2 || g > .std_max_strata) stop("Use between 2 and 12 strata.")
           pt <- vec("ipt", g); rt <- vec("irate", g)
           req(!anyNA(pt), !anyNA(rt))
-          calc_analyze_indirect(pt, rt, input$observed_ind, multiplier = input$multiplier, conf_level = input$conf_level)
+          calc_analyze_indirect(pt, rt, input$observed_ind, multiplier = input$multiplier, conf_level = conf_choice_value(input, "conf_level"))
         } else {
           req(input$observed, input$expected)
-          calc_analyze_smr(input$observed, input$expected, conf_level = input$conf_level)
+          calc_analyze_smr(input$observed, input$expected, conf_level = conf_choice_value(input, "conf_level"))
         }
         list(ok = TRUE, design = input$design, value = value)
-      }, error = function(e) list(ok = FALSE, message = conditionMessage(e)))
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
 
     output$result <- renderUI({
@@ -194,13 +200,16 @@ mod_analyze_std_server <- function(id) {
 
       smr_block <- function(v) {
         tb <- analyze_smr_table(v)
+        ex <- grep("^Exact", tb$method)[1]
         tagList(
-          p(sprintf("Observed %s, expected %s: SMR = %s.", .fmt_s(v$observed), .fmt_s(v$expected), .fmt_s(v$smr))),
+          .std_principal("Standardized mortality (or incidence) ratio, SMR (exact interval)", v$smr, tb$lower[ex], tb$upper[ex], lvl),
+          p(sprintf("Observed %s, expected %s.", if (v$observed == round(v$observed)) format(v$observed, big.mark = ",") else .fmt_s(v$observed),
+                    .fmt_s(v$expected))),
           tags$table(
             class = "table table-sm",
             tags$thead(tags$tr(tags$th("Interval method"), tags$th(paste0(lvl, " CI, lower")), tags$th("upper"), tags$th("Note"))),
             tags$tbody(lapply(seq_len(nrow(tb)), function(i) {
-              tags$tr(tags$td(tb$method[i]), tags$td(.fmt_s(tb$lower[i])), tags$td(.fmt_s(tb$upper[i])),
+              tags$tr(tags$td(tb$method[i]), tags$td(.fmt_sr(tb$lower[i])), tags$td(.fmt_sr(tb$upper[i])),
                       tags$td(class = "text-muted small", tb$note[i]))
             }))
           ),
@@ -208,9 +217,9 @@ mod_analyze_std_server <- function(id) {
               "The methods are shown side by side so you can compare them; none is the only correct one. With 5 or fewer observed events the exact and mid-P intervals are the usual choice; with more events the approximations agree closely with the exact one (see the Formula / Help tab for what each assumes)."),
           h6("Tests of SMR = 1"),
           tags$ul(
-            tags$li(sprintf("Exact Poisson test: p = %s;  mid-P exact: p = %s", .fmt_sp(v$exact_test_p), .fmt_sp(v$mid_p_test_p))),
-            tags$li(sprintf("Chi-square (O - E)^2 / E = %s (1 df): p = %s", .fmt_s(v$chisq), .fmt_sp(v$chisq_p))),
-            tags$li(sprintf("Byar's normal approximation: z = %s, p = %s", .fmt_s(v$byar_z), .fmt_sp(v$byar_test_p)))
+            tags$li(sprintf("Exact Poisson test: %s; mid-P exact: %s", .p_fmt(v$exact_test_p), .p_fmt(v$mid_p_test_p))),
+            tags$li(sprintf("Chi-square (O - E)^2 / E = %s (1 df): %s", .fmt_s(v$chisq), .p_fmt(v$chisq_p))),
+            tags$li(sprintf("Byar's normal approximation: z = %s, %s", .fmt_s(v$byar_z), .p_fmt(v$byar_test_p)))
           ),
           div(class = "text-muted", "The intervals treat the expected count as fixed. SMRs of different groups are not strictly comparable with each other; compare each with 1, or use direct standardization.")
         )
@@ -225,6 +234,10 @@ mod_analyze_std_server <- function(id) {
         if (two) rows <- c(rows, list(tags$tr(tags$td("Group B"), tags$td(.fmt_sci(v$b_crude_rate, v$b_crude_rate_lower, v$b_crude_rate_upper)),
                   tags$td(.fmt_sci(v$b_standardized_rate, v$b_standardized_rate_lower, v$b_standardized_rate_upper)))))
         tagList(
+          if (two) .std_principal("Ratio of the directly standardized rates (A vs B)", v$standardized_rate_ratio,
+                                  v$standardized_rate_ratio_lower, v$standardized_rate_ratio_upper, lvl)
+          else .std_principal(paste0("Directly standardized rate per ", per), v$standardized_rate, v$standardized_rate_lower,
+                              v$standardized_rate_upper, lvl, .fmt_s),
           tags$table(
             class = "table table-sm",
             tags$thead(tags$tr(tags$th("Group"), tags$th(paste0("Crude rate per ", per, " (exact ", lvl, " CI)")),
@@ -234,9 +247,9 @@ mod_analyze_std_server <- function(id) {
           if (two) tagList(
             h6("Comparison of the standardized rates (A vs B)"),
             tags$ul(
-              tags$li("Ratio: ", .fmt_sci(v$standardized_rate_ratio, v$standardized_rate_ratio_lower, v$standardized_rate_ratio_upper, 3),
-                      sprintf(" (p = %s)", .fmt_sp(v$standardized_rate_ratio_p))),
-              tags$li(paste0("Difference per ", per, ": "), .fmt_sci(v$standardized_rate_difference, v$standardized_rate_difference_lower, v$standardized_rate_difference_upper, 3))
+              tags$li("Ratio: ", .fmt_sci(v$standardized_rate_ratio, v$standardized_rate_ratio_lower, v$standardized_rate_ratio_upper, .fmt_sr),
+                      sprintf(" (%s)", .p_fmt(v$standardized_rate_ratio_p))),
+              tags$li(paste0("Difference per ", per, ": "), .fmt_sci(v$standardized_rate_difference, v$standardized_rate_difference_lower, v$standardized_rate_difference_upper))
             ),
             div(class = "text-muted", "Normal-scale intervals for the ratio and difference are first-order approximations.")),
           div(class = "text-muted", "The standardized-rate interval is the Fay-Feuer gamma interval; with few events in a stratum it is wide, as it should be.")
