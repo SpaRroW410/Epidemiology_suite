@@ -87,7 +87,11 @@ percent_parity_module <- function(m, extended = FALSE) {
   if (!length(designs)) designs <- NA_character_
   rows <- list()
   shiny::testServer(m$server, args = list(id = m$id), {
-    has_result <- exists("result") && shiny::is.reactive(get("result"))
+    # calculators that compute in the background (background_calc()) keep the reactive itself as result_now; outside a running app
+    # their `result` is a plain function around it
+    result <- if (exists("result_now") && shiny::is.reactive(get("result_now"))) get("result_now")
+      else if (exists("result") && shiny::is.reactive(get("result"))) get("result")
+    has_result <- !is.null(result)
     if (has_result) do.call(session$setInputs, defaults)
     for (d in if (has_result) designs else character()) {
       if (!is.na(d)) session$setInputs(design = d)
