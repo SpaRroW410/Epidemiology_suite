@@ -117,16 +117,17 @@ mod_analyze_dx_ui <- function(id) {
   )
 }
 
-# "estimate (lower to upper)" in percent, or "estimate" alone when no interval.
-.fmt_pct_ci <- function(est, lo, hi, digits = 1) {
-  f <- function(x) sprintf(paste0("%.", digits, "f"), 100 * x)
+# "estimate (lower to upper)" in percent, or "estimate" alone when no interval. Display rules (docs/ui_teal_plan.md, phase 11;
+# R/display_format.R): percentages to 3 significant figures, likelihood ratios to 3 below 10 and 2 from 10 up.
+.fmt_pct_ci <- function(est, lo, hi) {
+  f <- function(x) .sig_fmt(100 * x, 3)
   if (is.na(est)) return("n/a")
   if (is.na(lo) || is.na(hi)) return(paste0(f(est), "%"))
   sprintf("%s%% (%s to %s)", f(est), f(lo), f(hi))
 }
 .fmt_ratio <- function(est, lo = NA_real_, hi = NA_real_) {
-  g <- function(x) formatC(x, digits = 3, format = "fg", flag = "#")
   if (is.na(est) || !is.finite(est)) return("n/a")
+  g <- function(x) if (is.na(x)) "n/a" else if (!is.finite(x)) "infinity" else .ratio_fmt(x)
   if (is.na(lo) || is.na(hi)) return(g(est))
   sprintf("%s (%s to %s)", g(est), g(lo), g(hi))
 }
@@ -178,18 +179,21 @@ mod_analyze_dx_server <- function(id) {
           else .fmt_ratio(tb$estimate[i], tb$lower[i], tb$upper[i])
         }, character(1))
         pv_note <- if (identical(v$predictive_values_from, "counts")) {
-          sprintf("PPV and NPV are read from these counts, so they apply only where the disease prevalence is like the sample's (%.1f%%).",
-                  100 * v$prevalence_in_sample)
+          sprintf("PPV and NPV are read from these counts, so they apply only where the disease prevalence is like the sample's (%s).",
+                  .pct3_fmt(v$prevalence_in_sample))
         } else {
-          sprintf("PPV and NPV are recomputed at the stated prevalence of %.1f%% (approximate delta-method interval).",
-                  100 * v$prevalence_used_for_pv)
+          sprintf("PPV and NPV are recomputed at the stated prevalence of %s (approximate delta-method interval).",
+                  .pct3_fmt(v$prevalence_used_for_pv))
         }
         notes <- c(pv_note)
         if (min(c(v$inputs$tp, v$inputs$fp, v$inputs$fn, v$inputs$tn)) == 0) {
           notes <- c(notes, "A cell is zero: some intervals are undefined (nothing is added to the cells).")
         }
         tagList(
-          p(sprintf("Total N = %d;  Youden's index = %.3f", v$n_total, v$youden_index)),
+          # the principal measures first (docs/ui_teal_plan.md, phase 11)
+          p(class = "mb-1", strong("Sensitivity: "), paste0(.fmt_pct_ci(v$sensitivity, v$sensitivity_lower, v$sensitivity_upper), "; "),
+            strong("specificity: "), paste0(.fmt_pct_ci(v$specificity, v$specificity_lower, v$specificity_upper), " (", lvl, " CI).")),
+          p(sprintf("Total N = %s; Youden's index = %s.", format(v$n_total, big.mark = ","), .sig_fmt(v$youden_index, 3))),
           tags$table(
             class = "table table-sm",
             tags$thead(tags$tr(tags$th("Measure"), tags$th(paste0("Estimate (", lvl, " CI)")))),
@@ -201,8 +205,8 @@ mod_analyze_dx_server <- function(id) {
         tb <- analyze_dx_combined_table(v)
         ci_given <- !is.na(v$parallel_sensitivity_lower)
         tagList(
-          p(sprintf("%d tests; disease prevalence %.1f%%. Tests are assumed conditionally independent given disease status.",
-                    v$n_tests, 100 * v$inputs$prevalence)),
+          p(sprintf("%d tests; disease prevalence %s. Tests are assumed conditionally independent given disease status.",
+                    v$n_tests, .pct3_fmt(v$inputs$prevalence))),
           tags$table(
             class = "table table-sm",
             tags$thead(tags$tr(

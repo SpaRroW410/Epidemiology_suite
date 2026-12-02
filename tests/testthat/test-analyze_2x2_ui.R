@@ -150,3 +150,15 @@ test_that("Standardisation / SMR: the SMR or the standardized rate first; ratios
   expect_match(d, "Directly standardized rate per 1,000: 265 (95% CI 187 to 369).", fixed = TRUE)
   expect_false(grepl("[0-9]\\.[0-9]{4}", paste(smr, d)))
 })
+
+test_that("Diagnostic test evaluation: sensitivity and specificity first; percentages to 3 figures, ratios by the rule", {
+  one <- analyze_text("analyze_dx", list(design = "single"))
+  expect_match(one, "Sensitivity: 90.1% (87.7 to 92.1); specificity: 76.0% (73.0 to 78.9) (95% CI).", fixed = TRUE)
+  expect_match(one, "Total N = 1,586; Youden's index = 0.661.", fixed = TRUE)
+  expect_match(one, "3.75 (3.32 to 4.24)", fixed = TRUE)
+  expect_match(one, "(46.9%)", fixed = TRUE)
+  comb <- analyze_text("analyze_dx", list(design = "combined"))
+  # more than 3 significant figures after the point (0.00595 is 3)
+  expect_false(grepl("(^|[^0-9.])([1-9][0-9]*|0)\\.[1-9][0-9]{3}", paste(one, comb)))
+  expect_match(comb, "0.00595", fixed = TRUE)
+})
