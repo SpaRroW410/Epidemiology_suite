@@ -41,6 +41,8 @@ mod_proportion_ui <- function(id) {
         # in percent since 1 Dec 2026 (docs/ui_teal_plan.md, phase 6); converted back to fractions in the server (pct_value())
         pct_input(ns("p_precision"), "Expected proportion, p", 0.5, min = 0, max = 1, step = 0.01,
                   hint = "Use 50 if unknown and the precision is absolute"),
+        # where the anticipated value comes from, one field per design (docs/ui_teal_plan.md, phase 7)
+        source_estimate_input(ns("source_precision")),
         precision_type_input(ns("error_precision"),
                              absolute = "Absolute (\u00b1 d percentage points)",
                              relative = "Relative (\u00b1 a percentage of p)"),
@@ -61,20 +63,23 @@ mod_proportion_ui <- function(id) {
       conditionalPanel(
         condition = design_is("single"),
         pct_input(ns("p0"), "Reference proportion, p0", 0.20, min = 0, max = 1, step = 0.01, hint = "The known or published value"),
-        pct_input(ns("p1_single"), "Expected proportion, p1", 0.30, min = 0, max = 1, step = 0.01, hint = "The value expected in the study population")
+        pct_input(ns("p1_single"), "Expected proportion, p1", 0.30, min = 0, max = 1, step = 0.01, hint = "The value expected in the study population"),
+        source_estimate_input(ns("source_single"))
       ),
       conditionalPanel(
         condition = design_is("two_sample"),
         pct_input(ns("p2_two"), "Proportion in group 2, p2", 0.25, min = 0, max = 1, step = 0.01, hint = "The reference or control group"),
         p(class = "text-muted small mb-1", "Fill in one of the following for group 1; the others are calculated."),
-        prop_given_ui(ns, "two", "p1_two", "Proportion in group 1, p1", 0.10, ref_label = "group 2", min = 0, percent = TRUE)
+        prop_given_ui(ns, "two", "p1_two", "Proportion in group 1, p1", 0.10, ref_label = "group 2", min = 0, percent = TRUE),
+        source_estimate_input(ns("source_two_sample"))
       ),
       conditionalPanel(
         condition = design_is("posthoc_pairwise"),
         numericInput(ns("tau_posthoc"), label_hint("Pairwise comparisons planned, tau", "The alpha is divided among them"),
                      value = 3, min = 1, step = 1),
         pct_input(ns("p1_posthoc"), "Proportion in the first group of this pair, p1", 0.2, min = 0, max = 1, step = 0.01),
-        pct_input(ns("p2_posthoc"), "Proportion in the second group of this pair, p2", 0.4, min = 0, max = 1, step = 0.01)
+        pct_input(ns("p2_posthoc"), "Proportion in the second group of this pair, p2", 0.4, min = 0, max = 1, step = 0.01),
+        source_estimate_input(ns("source_posthoc_pairwise"))
       ),
       conditionalPanel(
         condition = design_is("single", "two_sample", "posthoc_pairwise"),
@@ -252,7 +257,8 @@ mod_proportion_server <- function(id) {
       }
     })
 
-    render_export_handlers(output, result, function() proportion_content[[input$design]])
+    render_export_handlers(output, result, function() proportion_content[[input$design]],
+                           source_fn = function() input[[paste0("source_", input$design)]])
     render_result_card(output, result, function() proportion_content[[input$design]],
       headline_fn = function() .proportion_headline(result(), input$design),
       statement_fn = function() .proportion_statement(result(), input$design))

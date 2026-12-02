@@ -631,8 +631,9 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   field; every calculator with proportion-type inputs converted (list and the coefficients kept as decimals in
   `docs/ui_teal_plan.md`); parity test: 2506 default results in 69 calculators unchanged, and every other radio / drop-down choice of the
   63 converted calculators (13439 numbers) unchanged.
-- [ ] **UI-25** **[next]** UI redesign phase 7: an optional "Source of estimate" field under the anticipated proportion, carried into the
-  protocol paragraph, the Studies entry and the .docx (the paragraph unchanged when empty).
+- [x] **UI-25** UI redesign phase 7: an optional "Source of estimate" field under the anticipated proportion, carried into the
+  protocol paragraph, the Studies entry and the .docx (the paragraph unchanged when empty). Done 2 Dec 2026: Proportions, every
+  design (`source_estimate_input()`, `render_export_handlers(source_fn = )`); other calculators can take the same field later.
 - [ ] **UI-26** **[next]** UI redesign phase 8: Proportions sensitivity table, 3 prevalences x 3 margins at the chosen confidence level,
   current cell highlighted, computed with the existing `calc_*` function; in addition to the curves.
 - [ ] **UI-27** **[next]** UI redesign phase 9: 2x2 analysis as a real 2x2 table (a / b / c / d, live totals and risks per 1,000),

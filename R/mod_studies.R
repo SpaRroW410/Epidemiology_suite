@@ -16,6 +16,7 @@
 .study_max <- 10L      # studies (S4: three to start, more on request; a soft limit keeps the page light)
 .recent_max <- 20L     # recent calculations kept (S3)
 .recent_delay_ms <- 3000L   # a result is recorded as "recent" once it has stayed the same this long
+.recent_ignore <- "(^study_target$|^study_add$|_acc$)"   # inputs that do not change a calculation (see study_capture_server())
 
 # --- entries ---------------------------------------------------------------------------------------------------------------
 
@@ -35,10 +36,11 @@
 #' @param module_id,module_title The calculator (registry id and title).
 #' @param value The `ss_result` shown.
 #' @param content The design's content entry: `list(title, formula_latex, citation, backend, ...)`.
-#' @return list(module, module_title, design, inputs, results, headline, notes, formula_latex, citation, backend, justification, time,
+#' @param source The calculator's "Source of estimate" text (phase 7), or NULL.
+#' @return list(module, module_title, design, inputs, results, headline, notes, formula_latex, citation, backend, justification, source, time,
 #'   version, key); `inputs` and `results` are named lists of formatted strings, `key` identifies the same calculation.
 #' @noRd
-study_entry <- function(module_id, module_title, value, content) {
+study_entry <- function(module_id, module_title, value, content, source = NULL) {
   stopifnot(is.list(value))
   nms <- setdiff(names(value), c("inputs", "precision_notes", "notes", "interpretation"))
   results <- .study_fmt_list(value[nms])
@@ -50,16 +52,22 @@ study_entry <- function(module_id, module_title, value, content) {
   for (a in intersect(names(shown), names(inputs))) inputs[[a]] <- shown[[a]]
   notes <- c(value$precision_notes, value$notes)
   notes <- as.character(notes[nzchar(notes)])
-  justification <- tryCatch(format_justification(content$title, value, content$citation, content$backend, display = shown), error = function(e) "")
+  source <- .source_text(source)
+  justification <- tryCatch(format_justification(content$title, value, content$citation, content$backend, display = shown, source = source),
+                            error = function(e) "")
   key <- paste(module_id, content$title, paste(names(inputs), unlist(inputs), sep = "=", collapse = ";"),
                paste(headline, unlist(results[headline]), sep = "=", collapse = ";"), sep = "|")
+  if (nzchar(source)) key <- paste(key, source, sep = "|")
   list(module = module_id, module_title = module_title, design = as.character(content$title),
        inputs = inputs, results = results, headline = as.list(headline), notes = as.list(notes),
        formula_latex = if (is.null(content$formula_latex)) "" else as.character(content$formula_latex),
        citation = if (is.null(content$citation)) "" else as.character(content$citation),
        backend = if (is.null(content$backend)) "" else as.character(content$backend),
-       justification = justification, time = format(Sys.time(), "%Y-%m-%d %H:%M"), version = .release_label, key = key)
+       justification = justification, source = source, time = format(Sys.time(), "%Y-%m-%d %H:%M"), version = .release_label, key = key)
 }
+
+# The source of the anticipated value of an entry ("" for entries made before phase 7, which have none)
+.study_source <- function(e) .source_text(e$source)
 
 #' The design chosen with the guide, as a study entry (phase S-3): the design, the calculator it leads to, and the questions and answers
 #' @param design The design's name (the guide's last step).
@@ -128,6 +136,16 @@ study_table <- function(group) {
   for (nm in all_inputs[varies]) cols[[nm]] <- vapply(ins, val, character(1), nm = nm)
   for (nm in heads) cols[[nm]] <- vapply(group, function(e) val(unlist(e$results), nm), character(1))
   list(constant = constant, table = as.data.frame(cols, check.names = FALSE, stringsAsFactors = FALSE), inputs = all_inputs[varies], results = heads)
+}
+
+# The "Source of estimate" of a group (phase 7): the same text in every entry is returned as `source` (one line above the table);
+# different texts are a column "Source of estimate" after the results. Entries without one leave the table as it was.
+.study_table_source <- function(tb, group) {
+  src <- vapply(group, .study_source, character(1))
+  tb$source <- ""
+  if (!any(nzchar(src))) return(tb)
+  if (length(unique(src)) == 1) tb$source <- src[[1]] else tb$table[["Source of estimate"]] <- src
+  tb
 }
 
 # --- the Studies tab ---------------------------------------------------------------------------------------------------------
@@ -234,16 +252,18 @@ study_view_ui <- function(study) {
           div(class = "d-flex justify-content-between", span(class = "small text-muted", first$time), .study_remove_btn(study$id, first$id)),
           h6("Result"), .study_kv(.study_relabel(first$results, first$module, "result")),
           h6("Inputs"), .study_kv(.study_relabel(first$inputs, first$module, "input")),
+          if (nzchar(src <- .study_source(first))) p(class = "small", strong("Source of estimate: "), src),
           if (length(first$notes)) div(class = "small text-warning", lapply(unlist(first$notes), p)),
           .study_note_input(study$id, first)
         )
       } else {
-        tb <- study_table(g)
+        tb <- .study_table_source(study_table(g), g)
         heads <- vapply(names(tb$table), function(nm) {
           if (nm == "#") nm else if (nm %in% tb$results) .study_label(nm, first$module, "result") else .study_label(nm, first$module, "input")
         }, character(1))
         tagList(
           if (length(tb$constant)) tagList(h6("Same in every row"), .study_kv(.study_relabel(as.list(tb$constant), first$module, "input"))),
+          if (nzchar(tb$source)) p(class = "small", strong("Source of estimate: "), tb$source),
           div(class = "table-responsive",
             tags$table(class = "table table-sm table-striped align-middle",
               tags$thead(tags$tr(lapply(heads, tags$th), tags$th("Note"), tags$th(""))),
@@ -328,10 +348,18 @@ study_add_ui <- function(ns) {
                 onclick = sprintf("esStudies.request(%s, this.previousElementSibling.value);", .study_js_str(ns("study_add"))), "Add"))
 }
 
+# The inputs a calculator starts with, less those that do not change a calculation; and whether any of them now differs (`get(name)`
+# reads one input, so the observer depends on those inputs only)
+.recent_snapshot <- function(values) values[!grepl(.recent_ignore, names(values))]
+.recent_changed <- function(base, get) {
+  for (n in names(base)) if (!identical(get(n), base[[n]])) return(TRUE)
+  FALSE
+}
+
 # Called from render_export_handlers(): "Add" sends the shown result to the page; results that stay the same for a few seconds after the
 # user has changed something in this calculator are recorded as recent calculations.
 study_capture_server <- function(result, content_fn, value_fn = function(res) res$value, justification_fn = NULL,
-                                 session = shiny::getDefaultReactiveDomain()) {
+                                 session = shiny::getDefaultReactiveDomain(), source_fn = NULL) {
   if (is.null(session)) return(invisible(NULL))
   module_id <- sub("-$", "", session$ns(""))
   if (!nzchar(module_id)) return(invisible(NULL))
@@ -340,7 +368,8 @@ study_capture_server <- function(result, content_fn, value_fn = function(res) re
     res <- tryCatch(result(), error = function(e) NULL)
     if (is.null(res) || !isTRUE(res$ok)) return(NULL)
     if (is.null(title)) title <<- .module_title(module_id)
-    e <- tryCatch(study_entry(module_id, title, value_fn(res), content_fn()), error = function(e) NULL)
+    e <- tryCatch(study_entry(module_id, title, value_fn(res), content_fn(),
+                              source = if (is.function(source_fn)) source_fn() else NULL), error = function(e) NULL)
     # a tool with its own methods paragraph (randomization list, survey selection) uses it instead of the generic one
     if (!is.null(e) && is.function(justification_fn)) e$justification <- tryCatch(justification_fn(res), error = function(err) e$justification)
     e
@@ -357,11 +386,18 @@ study_capture_server <- function(result, content_fn, value_fn = function(res) re
 
   # recent calculations: only once the user has changed something here (so loading a calculator records nothing and nothing is
   # computed for calculators that were only loaded), then a result that has stayed the same for a few seconds
+  # "Changed" means an input that already had a value when this calculator's server started now has another one. A calculator's page
+  # is added to the app while the app runs (R/lazy_modules.R), and new inputs keep arriving -- those of the calculators loaded after
+  # it, inputs drawn later by the server, the folding panels and the study picker, which the page sets -- and none of that is a
+  # change. Before 2 Dec 2026 any new input counted, so every calculator computed and recorded its defaults while the others loaded
+  # (the simulations included, which kept the server busy for a minute after the app opened). The observer reads only the inputs
+  # of the snapshot, so inputs added elsewhere do not wake it.
   armed <- reactiveVal(FALSE)
-  seen <- FALSE
+  base <- NULL
   arm <- observe({
-    reactiveValuesToList(input)
-    if (!seen) { seen <<- TRUE; return() }
+    # nothing bound yet: wait for the first inputs, then take them as the start
+    if (!length(base) && !length(base <<- .recent_snapshot(reactiveValuesToList(input)))) return()
+    if (!.recent_changed(base, function(n) input[[n]])) return()
     armed(TRUE)
     arm$destroy()
   })
@@ -635,6 +671,7 @@ study_docx <- function(study, time = Sys.time()) {
       res <- first$results; h <- intersect(unlist(first$headline), names(res))
       body <- c(body, docx_p("Result", style = "Heading2"), .study_kv_table(res[c(h, setdiff(names(res), h))], module = first$module),
                 docx_p("Inputs", style = "Heading2"), .study_kv_table(first$inputs, c("Input", "Value"), module = first$module, kind = "input"),
+                if (nzchar(src <- .study_source(first))) docx_p(docx_run("Source of estimate: ", bold = TRUE), src),
                 comment(first))
       notes <- unlist(first$notes)
       if (length(notes)) body <- c(body, vapply(notes, function(n) docx_p(docx_run("Note: ", bold = TRUE), n), character(1)))
@@ -642,9 +679,10 @@ study_docx <- function(study, time = Sys.time()) {
         body <- c(body, docx_p("Justification", style = "Heading2"), docx_p(first$justification))
       }
     } else {
-      tb <- study_table(g)
+      tb <- .study_table_source(study_table(g), g)
       if (length(tb$constant)) body <- c(body, docx_p("Same in every row", style = "Heading2"),
                                          .study_kv_table(as.list(tb$constant), c("Input", "Value"), module = first$module, kind = "input"))
+      if (nzchar(tb$source)) body <- c(body, docx_p(docx_run("Source of estimate: ", bold = TRUE), tb$source))
       tab <- tb$table
       names(tab) <- vapply(names(tab), function(nm) if (nm == "#") nm else if (nm %in% tb$results) .study_label(nm, first$module, "result")
                            else .study_label(nm, first$module, "input"), character(1))

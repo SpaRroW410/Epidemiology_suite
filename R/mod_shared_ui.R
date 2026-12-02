@@ -138,7 +138,9 @@ export_accordion_ui <- function(ns) {
 #'   pick whichever one is this module's own headline answer.
 #' @noRd
 render_export_handlers <- function(output, result, content_fn, value_fn = function(res) res$value, card = FALSE, eager = TRUE,
-                                   headline_fn = NULL) {
+                                   headline_fn = NULL, source_fn = NULL) {
+  # the "Source of estimate" field (source_estimate_input(), phase 7), if the calculator has one: "" when it has none or it is empty
+  src <- function() if (is.function(source_fn)) .source_text(tryCatch(source_fn(), error = function(e) NULL)) else ""
   build <- function(fn) {
     res <- result()
     req(res$ok)
@@ -150,14 +152,14 @@ render_export_handlers <- function(output, result, content_fn, value_fn = functi
   # proportions.csv") instead of a generic name every design would collide on.
   slug <- function() .citation_key(content_fn()$title)
   # Studies: "Add to study" and the recent calculations (R/mod_studies.R)
-  study_capture_server(result, content_fn, value_fn)
+  study_capture_server(result, content_fn, value_fn, source_fn = src)
 
   # the calculator's id, for the inputs it shows in percent (R/mod_shared_percent.R)
   module_id <- tryCatch(sub("-$", "", shiny::getDefaultReactiveDomain()$ns("")), error = function(e) "")
   pct <- !is.null(.percent_input_specs[[if (length(module_id) && nzchar(module_id)) module_id else ""]])
   output$justification_text <- renderText({
     build(function(v, entry) format_justification(entry$title, v, entry$citation, entry$backend,
-                                                   display = .percent_display(module_id, v$inputs)))
+                                                   display = .percent_display(module_id, v$inputs), source = src()))
   })
   # the result card of calculator_layout_ui() (docs/ui_teal_plan.md, phase 5), with a headline read from the result
   if (isTRUE(card)) render_result_card(output, result, content_fn,
@@ -449,6 +451,14 @@ result_card_ui <- function(ns, curves = TRUE, after_result = NULL) {
       uiOutput(ns("method_line")),
       export_accordion_ui(ns),
       if (isTRUE(curves)) power_curves_ui(ns)))
+}
+
+# The optional "Source of estimate" field under an anticipated value (docs/ui_teal_plan.md, phase 7): where the value comes from (a
+# study, a survey, a pilot). It goes into the protocol text, the Studies entry and the Word file; left empty, they read as before.
+source_estimate_input <- function(id, value = "") {
+  textInput(id, label_hint("Source of estimate (included in protocol text)",
+                           "Optional: the study, survey or pilot the anticipated value comes from"),
+            value = value, placeholder = "For example: the national health survey of 2022")
 }
 
 # A label with its hint below it (the inputs' rows of the shared layout).

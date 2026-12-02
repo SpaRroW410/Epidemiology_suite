@@ -37,6 +37,14 @@
   percentages; CSV and JSON keep the exact fractions and say so. Coefficients (ICC, correlations, R-squared, kappa, AUC) stay
   decimals. Results are unchanged: a test runs every calculator on its defaults and compares 2506 numbers with those before; every other choice of
   every drop-down and radio group was compared once as well (13439 numbers).
+* Phase 7, source of the anticipated value: Proportions has an optional field "Source of estimate (included in protocol text)"
+  under the expected proportion of each design. What is typed there is added to the protocol paragraph as one sentence ("Source of
+  the anticipated value: ...") before the reference, shown under the inputs of the Studies entry, and written into the Word file (a
+  column when the results of one table come from different sources). Left empty, all three read exactly as before.
+* Recent calculations: they are now recorded only for calculators the user has changed. Before, a calculator page added while
+  the app loaded the others looked like a change, so within a minute of opening the app the list held about 20 calculators the
+  user had not touched, and every calculator, the simulations included, computed its defaults while the app was loading, which
+  made the first minute slow (a change of the expected proportion took up to 30 s to show).
 
 ## Verification on every calculator (1 Dec 2026)
 

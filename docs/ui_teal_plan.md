@@ -282,7 +282,27 @@ the absolute / relative switch kept). No default value of any calculator is unde
 - Inserted into the justification / protocol paragraph, the Studies entry and the .docx export. When empty, the paragraph reads
   exactly as it does now.
 
-Done: --
+Done (2 Dec 2026):
+- Proportions: one field per design, under the expected proportion(s): `source_precision`, `source_single`, `source_two_sample`,
+  `source_posthoc_pairwise` (new ids; none renamed). The field is `source_estimate_input()` (R/mod_shared_ui.R), labelled "Source of
+  estimate (included in protocol text)" with the hint "Optional: the study, survey or pilot the anticipated value comes from". A
+  calculator passes it with `render_export_handlers(..., source_fn = )`; no other calculator has it yet.
+- Protocol paragraph (`format_justification(source = )`): one sentence before the reference, "Source of the anticipated value:
+  <text>." The text is put on one line, trimmed, cut at 500 characters and made ASCII like the rest of the paragraph. Empty, blank
+  or missing: the paragraph is identical to before (tested).
+- Studies entry: a `source` field (entries made before have none and show nothing); a line "Source of estimate: ..." under the
+  inputs; in a table of several results, one line when all have the same source, otherwise a column. The same result with another
+  source is a separate entry.
+- Word file: the same line under the inputs (and the paragraph carries the sentence); the column in a table.
+- `calc_*()` unchanged; CSV and JSON unchanged (they hold the result, not the protocol text).
+- Found while checking in the browser, and fixed (R/mod_studies.R): the "recent calculations" recorder counted a calculator page
+  being added while the app loads the others as a change, so every calculator computed its defaults during the first minute (the
+  simulations too) and about 20 untouched calculators filled the recent list. It now starts only when an input the calculator
+  already had changes; the folding panels and the study picker do not count. After the fix, with no action at all, the recent list
+  stays empty except for the calculator the app was opened on; the browser test of recent calculations still passes.
+- Tests: `test-source_estimate.R` (paragraph identical when empty, the sentence, ASCII and length, the Studies entry and old
+  entries, one line or a column, the Word file, each Proportions design in the server, the recorder rule).
+- Screenshots: `docs/ui_teal_screens/phase7/` (the field; the Studies entry with the source).
 
 ### Phase 8: Sensitivity table (UI-26)
 
