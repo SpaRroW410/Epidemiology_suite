@@ -162,3 +162,13 @@ test_that("Diagnostic test evaluation: sensitivity and specificity first; percen
   expect_false(grepl("(^|[^0-9.])([1-9][0-9]*|0)\\.[1-9][0-9]{3}", paste(one, comb)))
   expect_match(comb, "0.00595", fixed = TRUE)
 })
+
+test_that("Vaccine efficacy: VE and its interval first; attack rates per 1,000, ratios and p by the display rules", {
+  r <- analyze_text("analyze_vaccine", list(design = "risk"))
+  expect_match(r, "Vaccine efficacy: 95.0% (95% CI 90.0% to 97.5%, Koopman score).", fixed = TRUE)
+  expect_match(r, "Attack rate 8.00 per 1,000 in the vaccinated and 160 per 1,000 in the unvaccinated; risk ratio 0.0500.", fixed = TRUE)
+  expect_match(r, "(Fisher's exact): p < 0.001.", fixed = TRUE)
+  expect_false(grepl("0.0000", r, fixed = TRUE))
+  o <- analyze_text("analyze_vaccine", list(design = "odds"))
+  expect_match(o, "Vaccine efficacy: 75.0% (95% CI 44.6% to 88.7%, Woolf log).", fixed = TRUE)
+})

@@ -97,7 +97,10 @@ mod_analyze_vaccine_ui <- function(id) {
   )
 }
 
-.ve_pct <- function(x) if (is.na(x)) "n/a" else sprintf("%.1f%%", 100 * x)
+# Display rules (docs/ui_teal_plan.md, phase 11; R/display_format.R): percentages to 3 significant figures, attack rates per 1,000,
+# ratios to 3 below 10 and 2 from 10 up, p to 3 decimals.
+.ve_pct <- function(x) if (is.na(x)) "n/a" else if (!is.finite(x)) "n/a" else .pct3_fmt(x)
+.ve_ratio <- function(x) if (is.na(x) || !is.finite(x)) "n/a" else .ratio_fmt(x)
 
 mod_analyze_vaccine_server <- function(id) {
   moduleServer(id, function(input, output, session) {
@@ -136,17 +139,20 @@ mod_analyze_vaccine_server <- function(id) {
                 tags$td(class = "text-muted small", tb$note[i]))
       })
       what <- switch(res$design,
-        risk = sprintf("Attack rate %s in the vaccinated and %s in the unvaccinated; risk ratio %s.",
-                       .ve_pct(v$attack_rate_vaccinated), .ve_pct(v$attack_rate_unvaccinated), formatC(v$ratio, digits = 3, format = "fg", flag = "#")),
-        rate = sprintf("Incidence rate ratio %s (vaccinated vs unvaccinated).", formatC(v$ratio, digits = 3, format = "fg", flag = "#")),
-        odds = sprintf("Odds ratio of vaccination, cases vs controls: %s.", formatC(v$ratio, digits = 3, format = "fg", flag = "#")))
+        risk = sprintf("Attack rate %s per 1,000 in the vaccinated and %s per 1,000 in the unvaccinated; risk ratio %s.",
+                       .per1000_fmt(v$attack_rate_vaccinated), .per1000_fmt(v$attack_rate_unvaccinated), .ve_ratio(v$ratio)),
+        rate = sprintf("Incidence rate ratio %s (vaccinated vs unvaccinated).", .ve_ratio(v$ratio)),
+        odds = sprintf("Odds ratio of vaccination, cases vs controls: %s.", .ve_ratio(v$ratio)))
       notes <- character()
       if (is.na(v$ve)) notes <- c(notes, "The ratio is undefined (no cases in the comparison group), so vaccine efficacy cannot be computed.")
       if (!is.na(v$ve) && v$ve < 0) notes <- c(notes, "Negative efficacy: more disease among the vaccinated than the unvaccinated.")
       if (res$design == "odds") notes <- c(notes, "VE = 1 - OR approximates 1 - RR when the controls represent the source population (rare disease or density sampling).")
       tagList(
+        # the principal measure first (docs/ui_teal_plan.md, phase 11): VE with the interval of the tool's first method
+        p(class = "mb-1", strong("Vaccine efficacy: "),
+          paste0(.ve_pct(v$ve), if (!is.na(tb$lower[1]) && !is.na(tb$upper[1]))
+            sprintf(" (%s CI %s to %s, %s)", lvl, .ve_pct(tb$lower[1]), .ve_pct(tb$upper[1]), sub(" \\(on the .*\\)$", "", tb$method[1])), ".")),
         p(what),
-        div(strong(sprintf("Vaccine efficacy = %s", .ve_pct(v$ve)))),
         tags$table(
           class = "table table-sm",
           tags$thead(tags$tr(tags$th("Interval method"), tags$th("VE"), tags$th(paste0(lvl, " CI")), tags$th("Note"))),
@@ -154,8 +160,7 @@ mod_analyze_vaccine_server <- function(id) {
         ),
         div(class = "text-muted",
             "The methods are shown side by side so you can compare them; the choice is yours. These are crude (unadjusted) estimates."),
-        p(sprintf("Test of no association (%s): p = %s.", if (res$design == "rate") "exact conditional" else "Fisher's exact",
-                  if (is.na(v$test_p)) "n/a" else formatC(v$test_p, digits = 3, format = "fg"))),
+        p(sprintf("Test of no association (%s): %s.", if (res$design == "rate") "exact conditional" else "Fisher's exact", .p_fmt(v$test_p))),
         lapply(notes, function(n) div(class = "text-muted", n))
       )
     })
