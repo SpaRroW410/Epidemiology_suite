@@ -232,17 +232,18 @@ ci_line_svg <- function(est, lo, hi, label = "Ratio") {
     div(class = "card calc-impact",
       div(class = "card-body py-2",
         h6(class = "card-title mb-1", "Measures of impact"),
-        tags$table(class = "table table-sm mb-0",
+        # scrolls inside the card when the text is very large, so the page never scrolls sideways
+        div(style = "overflow-x: auto;", tags$table(class = "table table-sm mb-0",
           tags$thead(tags$tr(tags$th(scope = "col", ""), tags$th(scope = "col", "Estimate"), tags$th(scope = "col", paste(lvl, "CI")))),
-          tags$tbody(Filter(Negate(is.null), rows))))),
+          tags$tbody(Filter(Negate(is.null), rows)))))),
     tags$details(class = "small mt-2",
       tags$summary("Show other measures and the full table"),
       lapply(secondary, function(s) p(class = "mb-1", strong(paste0(s[1], ": ")), .ratio_fmt(v[[s[2]]]), " (", lvl, " CI ",
                                       { ci <- .ci_fmt(v[[paste0(s[2], "_lower")]], v[[paste0(s[2], "_upper")]]); if (is.na(ci)) "not estimable" else ci }, ")")),
       if (v$design == "case_control") p(class = "mb-1", strong("Risk ratio: "), ne, "."),
-      tags$table(class = "table table-sm",
+      div(style = "overflow-x: auto;", tags$table(class = "table table-sm",
         tags$thead(tags$tr(tags$th("Measure"), tags$th("Estimate"), tags$th(paste(lvl, "CI")))),
-        tags$tbody(lapply(seq_len(nrow(tb)), function(i) .fmt_est_row(tb$measure[i], tb$estimate[i], tb$lower[i], tb$upper[i])))),
+        tags$tbody(lapply(seq_len(nrow(tb)), function(i) .fmt_est_row(tb$measure[i], tb$estimate[i], tb$lower[i], tb$upper[i]))))),
       p(class = "mb-0", sprintf("Pearson chi-square (uncorrected) = %s, %s; Fisher's exact test %s. Total N = %s.",
                                 .sig_fmt(v$chisq, 3), .p_fmt(v$chisq_p), .p_fmt(v$fisher_p), format(v$n_total, big.mark = ",")))))
 }

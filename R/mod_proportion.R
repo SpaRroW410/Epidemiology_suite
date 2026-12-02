@@ -413,7 +413,8 @@ proportion_sensitivity_ui <- function(p, d, error = "absolute", conf_level = 0.9
                                                span(class = "visually-hidden", " (current calculation)"))
     else tags$td(txt)
   }
-  div(class = "calc-sens mt-3",
+  # the table scrolls inside its box when the text is very large (200%), so the page itself never scrolls sideways
+  div(class = "calc-sens mt-3", style = "overflow-x: auto;",
     tags$table(class = "table table-sm table-bordered calc-sens-table mb-1 text-center",
       tags$caption(class = "caption-top small text-body-secondary",
         strong("Sample size for other assumptions"),

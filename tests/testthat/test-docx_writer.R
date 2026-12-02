@@ -74,7 +74,7 @@ test_that("a study's Word file has the study name, a table for repeated use, the
   expect_true(any(grepl("^Plain text: ", txt)))
   expect_true(any(grepl("^Source: .*\\[1\\]$", txt)))
   expect_true(any(grepl("^3\\. Maheshwari M\\. Epidemiological suite", txt)))  # two design references, then the suite
-  expect_true(any(grepl("doi:10.5281/zenodo.23794230", txt, fixed = TRUE)))
+  expect_true(any(grepl("doi:10.5281/zenodo.23793832", txt, fixed = TRUE)))
 })
 
 test_that("an empty study still makes a file, and the file name is safe", {

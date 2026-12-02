@@ -1,6 +1,6 @@
 Package: epidemiologysuite
 Title: Sample Size, Power and Analysis Tools for Epidemiology
-Version: 1.0.0
+Version: 1.1.0
 Authors@R: person("Mukul", "Maheshwari", role = c("aut", "cre", "cph"),
     email = "ryan00700@gmail.com",
     comment = c(ORCID = "0000-0002-1918-5100"))

@@ -1,4 +1,4 @@
-# epidemiologysuite (development version)
+# epidemiologysuite 1.1.0
 
 ## UI redesign started (1 Dec 2026)
 

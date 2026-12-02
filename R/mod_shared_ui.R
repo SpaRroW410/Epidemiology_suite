@@ -549,6 +549,8 @@ render_result_card <- function(output, result, content_fn, headline_fn, statemen
 .calc-label { display: block; }
 .calc-hint { display: block; font-size: .8rem; color: var(--bs-secondary-color); font-weight: normal; }
 .calc-result-card { position: sticky; top: 4.5rem; border-color: var(--app-border); }
+/* a card taller than the window scrolls inside itself, so Export and the curves at its foot can always be reached (phase 12) */
+@media (min-width: 576px) { .calc-result-card { max-height: calc(100vh - 5.5rem); overflow-y: auto; } }
 .calc-result-head { background: var(--bs-primary); color: #fff; padding: .8rem 1rem; border-radius: calc(.375rem - 1px) calc(.375rem - 1px) 0 0; }
 html[data-bs-theme='dark'] .calc-result-head { background: var(--app-navbar); }
 .calc-headline-label { font-size: .9rem; opacity: .9; }

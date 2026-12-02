@@ -2,12 +2,14 @@
 # citation formats shown on the app's Cite tab. Keep the version equal to DESCRIPTION's (a test checks it) and the year, version
 # and address in step with CITATION.cff and inst/CITATION.
 
-# The DOI Zenodo issued for release v1.0.0 (GitHub release of 31 Oct 2026). With NA the Cite tab says there is no DOI and cites the web
-# address instead. Keep it in step with CITATION.cff and inst/CITATION.
-.citation_doi <- "10.5281/zenodo.23794230"
+# The Zenodo concept DOI (all versions; it resolves to the latest release). Release v1.0.0 (31 Oct 2026) has its own DOI,
+# 10.5281/zenodo.23794230; from 1.1.0 the concept DOI is cited, because a version's own DOI exists only once Zenodo has archived the
+# GitHub release. With NA the Cite tab says there is no DOI and cites the web address instead. Keep it in step with CITATION.cff and
+# inst/CITATION.
+.citation_doi <- "10.5281/zenodo.23793832"
 
 # The release the citations name, and the tag of the GitHub / Zenodo release ("v" + this). Keep it equal to DESCRIPTION's version (a test checks it).
-.release_label <- "1.0.0"
+.release_label <- "1.1.0"
 
 suite_citation_info <- function() {
   list(

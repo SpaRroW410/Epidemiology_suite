@@ -1,11 +1,11 @@
 # What citation("epidemiologysuite") prints. Keep the release, version and year in step with DESCRIPTION and R/citation_info.R.
-# The DOI is the Zenodo archive of release v1.0.0; keep it in step with R/citation_info.R and CITATION.cff.
+# The DOI is the Zenodo concept DOI (all versions, resolving to the latest); keep it in step with R/citation_info.R and CITATION.cff.
 bibentry(
   "Manual",
   title = "Epidemiological suite: Sample Size, Power and Analysis Tools for Epidemiology",
   author = person("Mukul", "Maheshwari", comment = c(ORCID = "0000-0002-1918-5100")),
   year = "2026",
-  note = "R package version 1.0.0",
-  doi = "10.5281/zenodo.23794230",
-  url = "https://doi.org/10.5281/zenodo.23794230"
+  note = "R package version 1.1.0",
+  doi = "10.5281/zenodo.23793832",
+  url = "https://doi.org/10.5281/zenodo.23793832"
 )
