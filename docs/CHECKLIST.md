@@ -629,7 +629,8 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   JSON consistent, older Studies still open; equality tests against the old results (e.g. 385). Owner decision: alpha and power in
   percent too? Then the remaining modules in batches. Done 1 Dec 2026: owner said yes to alpha and power, unit in bold on every
   field; every calculator with proportion-type inputs converted (list and the coefficients kept as decimals in
-  `docs/ui_teal_plan.md`); parity test: 2240 default results unchanged.
+  `docs/ui_teal_plan.md`); parity test: 2506 default results in 69 calculators unchanged, and every other radio / drop-down choice of the
+  63 converted calculators (13439 numbers) unchanged.
 - [ ] **UI-25** **[next]** UI redesign phase 7: an optional "Source of estimate" field under the anticipated proportion, carried into the
   protocol paragraph, the Studies entry and the .docx (the paragraph unchanged when empty).
 - [ ] **UI-26** **[next]** UI redesign phase 8: Proportions sensitivity table, 3 prevalences x 3 margins at the chosen confidence level,

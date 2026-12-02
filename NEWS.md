@@ -35,7 +35,8 @@
   margin of a proportion a +/-3 / 5 / 10 / Other choice. A value under 1 typed into a percent field (0.05) is not computed: the
   field asks "Did you mean 5%?" and offers both readings. Studies, the protocol text, the Word file and the curves show
   percentages; CSV and JSON keep the exact fractions and say so. Coefficients (ICC, correlations, R-squared, kappa, AUC) stay
-  decimals. Results are unchanged: a test runs every calculator on its defaults and compares 2240 numbers with those before.
+  decimals. Results are unchanged: a test runs every calculator on its defaults and compares 2506 numbers with those before; every other choice of
+  every drop-down and radio group was compared once as well (13439 numbers).
 
 ## Verification on every calculator (1 Dec 2026)
 

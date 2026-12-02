@@ -265,9 +265,13 @@ the absolute / relative switch kept). No default value of any calculator is unde
 - Tests: `test-percent_inputs.R` (equality: 385, 428, 146 and the other Proportions cases, diagnostic and kappa cases, the guard,
   old Studies entries, CSV / JSON / display, the switch and conditional units); `test-effect_links.R` (scaling of every link);
   `test-percent_parity.R`: every calculator, design by design, on its default inputs, gives the same numbers as before the change
-  (2240 numbers in 64 calculators, reference table `tests/testthat/fixtures/percent_parity.csv` built by
-  `tools/ui-audit/percent_parity.R` from commit 8fc4281). The same tool's extended mode, which also tries every other choice of every
-  radio group and drop-down one at a time, was run once per batch against the old code: no difference.
+  (2506 numbers in 69 calculators; ecological, meta-analysis power and qualitative have no numeric default result; reference table
+  `tests/testthat/fixtures/percent_parity.csv` built by `tools/ui-audit/percent_parity.R` from commit 8fc4281). The same tool's
+  extended mode, which also tries every other choice of every radio group and drop-down one at a time, was run on the old and the
+  current code for the 63 converted calculators (1516 runs, 13439 numbers): no difference. Correction (2 Dec 2026): the first
+  reference table (2240 numbers, 64 calculators) had missed chi-square, log-rank, nonparametric, Bayesian, GLMM and RMST, whose
+  result is computed in the background and was not found by the tool; the tool now reads it, the table was rebuilt from 8fc4281,
+  and these six match too.
 
 ### Phase 7: Source of the anticipated value (UI-25)
 
