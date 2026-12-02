@@ -54,6 +54,8 @@
   stated as not estimable. Notes on the data (a zero cell, few events, small expected counts) come first; the impact measures
   have their own card; the full table of measures is kept under "Show". Ratios are shown to 3 significant figures below 10 and 2
   from 10 up, p to 3 decimals; exports keep full precision.
+* Phase 10, phones: on a 360 px screen the 2x2 table keeps its two-by-two grid and shows four-digit counts in full (they were cut
+  to two digits), with the result bar at the bottom; tested in the browser.
 * Recent calculations: they are now recorded only for calculators the user has changed. Before, a calculator page added while
   the app loaded the others looked like a change, so within a minute of opening the app the list held about 20 calculators the
   user had not touched, and every calculator, the simulations included, computed its defaults while the app was loading, which

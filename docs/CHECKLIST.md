@@ -642,8 +642,8 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   risk ratio shown as "not estimable"), a CI line with a mark at 1, a formal result sentence, a "Measures of impact" card, adequacy
   notes, display rounding on screen only (owner decision: 2 or 3 significant figures below 10); `test-calc_analyze_2x2.R` unchanged.
   Done 2 Dec 2026 (owner: "As not estimable, yes 2 to 3 figures": ratios 3 significant figures below 10, 2 from 10 up).
-- [ ] **UI-28** **[next]** UI redesign phase 10: phones: the 2x2 grid keeps two columns at 360 px (tested), the sticky result bar, no
-  install banner; `test-phone_shell.R` passes.
+- [x] **UI-28** UI redesign phase 10: phones: the 2x2 grid keeps two columns at 360 px (tested), the sticky result bar, no
+  install banner; `test-phone_shell.R` passes. Done 2 Dec 2026 (count fields wide enough for four digits at 360 px).
 - [ ] **UI-29** **[next]** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic
   test evaluation, Vaccine efficacy and Outbreak measures, one tool per commit.
 - [ ] **UI-30** **[next]** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild,

@@ -115,7 +115,15 @@ mod_analyze_2x2_ui <- function(id) {
       ".calc-2x2 .cell-2x2 { position: relative; } .calc-2x2 .cell-2x2 .form-group { margin-bottom: 0; }",
       ".calc-2x2 .cell-2x2 .cell-tag { position: absolute; top: -.15rem; left: .3rem; font-size: .7rem; color: var(--bs-secondary-color); z-index: 1; }",
       ".calc-2x2 .cell-2x2 input { padding-top: .85rem; }",
-      ".calc-2x2 td.calc-2x2-total, .calc-2x2 td.calc-2x2-risk { text-align: right; font-variant-numeric: tabular-nums; }"))),
+      ".calc-2x2 td.calc-2x2-total, .calc-2x2 td.calc-2x2-risk { text-align: right; font-variant-numeric: tabular-nums; }",
+      # phones (docs/ui_teal_plan.md, phase 10): the table stays a 2 x 2 grid at 360 px; tighter cells, no spin arrows, and count
+      # fields wide enough for four digits
+      "@media (max-width: 575.98px) {",
+      "  .calc-2x2 { table-layout: auto; font-size: .82rem; } .calc-2x2 th, .calc-2x2 td { padding: .3rem .2rem; }",
+      "  .calc-2x2 .cell-2x2 input { min-width: 3.9rem; padding-left: .3rem; padding-right: .3rem; -moz-appearance: textfield; appearance: textfield; }",
+      "  .calc-2x2 .cell-2x2 input::-webkit-inner-spin-button, .calc-2x2 .cell-2x2 input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }",
+      "  .calc-2x2 .cell-2x2 .cell-tag { left: .15rem; }",
+      "}"))),
     tags$table(class = "table table-bordered calc-2x2 mb-1",
       tags$caption(class = "caption-top small text-body-secondary", "Counts (rows: exposure; columns: outcome)"),
       tags$thead(tags$tr(tags$th(scope = "col", ""), tags$th(scope = "col", "Outcome present"), tags$th(scope = "col", "Outcome absent"),

@@ -38,3 +38,32 @@ test_that("on a wide screen the navbar stays at the top and the calculator list 
   expect_equal(app$get_js("document.querySelector('nav.navbar .navbar-nav > li.nav-item:nth-child(2) > a').textContent.trim()"), "Plan: Sample Size")
   expect_equal(app$get_js("document.querySelector('nav.navbar .navbar-nav > li.nav-item:nth-child(3) > a').textContent.trim()"), "Analyze")
 })
+
+test_that("at 360 px the 2x2 table stays a 2 x 2 grid with readable counts, and the result bar shows the measure (browser test)", {
+  # docs/ui_teal_plan.md, phase 10
+  skip_if_no_ui()
+  app <- ui_fresh_driver(background_load = FALSE, name = "phone_2x2", width = 360, height = 740)
+  withr::defer(app$stop())
+  ui_open_module(app, "2x2 Table Analysis")
+  app$wait_for_js("(document.getElementById('analyze_2x2-headline_bar') || {}).innerText && document.getElementById('analyze_2x2-headline_bar').innerText.indexOf('Risk ratio') >= 0",
+                  timeout = 60000)
+  box <- function(k) app$get_js(sprintf("(function () { var r = document.getElementById('analyze_2x2-%s').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right)]; })()", k))
+  a <- unlist(box("a")); b <- unlist(box("b")); c <- unlist(box("c")); d <- unlist(box("d"))
+  expect_equal(a[2], b[2])            # a beside b
+  expect_equal(c[2], d[2])            # c beside d
+  expect_equal(a[1], c[1])            # a above c
+  expect_gt(c[2], a[2])
+  expect_gte(b[1], a[3])              # two columns, not stacked
+  # the default counts (up to four digits) are shown in full, and the page does not scroll sideways
+  expect_true(app$get_js("['a','b','c','d'].every(function (k) { var e = document.getElementById('analyze_2x2-' + k); return e.scrollWidth <= e.clientWidth; })"))
+  expect_true(app$get_js("document.documentElement.scrollWidth <= window.innerWidth"))
+  # the sticky result bar
+  expect_equal(app$get_js("getComputedStyle(document.querySelector('#analyze_2x2-result_card').closest('.calc-layout').parentNode.querySelector('.calc-result-bar')).position"), "fixed")
+  expect_equal(ui_output_errors(app), 0)
+})
+
+test_that("the browser version's line is not shown on phones", {
+  local_mocked_bindings(is_browser_build = function() TRUE)
+  html <- as.character(browser_notice_ui())
+  expect_match(html, 'class="browser-line d-none d-sm-flex"', fixed = TRUE)   # hidden below 576 px
+})

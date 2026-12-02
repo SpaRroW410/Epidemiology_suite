@@ -396,7 +396,18 @@ question put it: ratios to 3 significant figures below 10 and 2 from 10 up (4.03
 - No install banner on phones (from Phase 2).
 - `test-phone_shell.R` passes; a check that the 2x2 grid keeps two columns at 360 px width.
 
-Done: --
+Done (2 Dec 2026):
+- The 2x2 table of phase 9 kept its grid at 360 px (a beside b, c beside d), but the count fields were 48 px wide and showed "21"
+  for 2163. Below 576 px the table now has tighter cells, no spin arrows and count fields of at least 3.9 rem: at 360 px each is
+  77 px and four-digit counts show in full; the page does not scroll sideways (R/mod_analyze_2x2.R).
+- The sticky result bar of phase 5 is on the 2x2 page too (it uses the shared layout since phase 9): "Risk ratio: 4.01" and
+  Details. The browser version's line under the navbar is hidden on phones (phase 2, `d-none d-sm-flex`).
+- Checked at 360 px: Proportions with the phase 7 source field and the phase 8 table fits without sideways scrolling.
+- Tests: `test-phone_shell.R` passes, with a browser test at 360 px (the four count fields in two rows of two, the counts shown in
+  full, no sideways scrolling, the result bar fixed with the measure, no errors) and a test that the browser version's line is
+  hidden below 576 px.
+- Screenshots: `docs/ui_teal_screens/phase10/` (the 2x2 table at 360 px before and after; Proportions' table at 360 px).
+
 
 ### Phase 11: Units and rounding in the other Analyse tools (UI-29)
 
