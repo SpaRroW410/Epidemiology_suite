@@ -81,24 +81,6 @@ mod_analyze_2x2_ui <- function(id) {
           tags$td(if (is.na(lo) && is.na(hi)) "undefined" else paste(f(lo), "to", f(hi))))
 }
 
-# --- Display rounding (docs/ui_teal_plan.md, phase 9; owner, 2 Dec 2026: "2 to 3 figures") --------------------------------------
-# Ratios: 3 significant figures below 10, 2 from 10 up (4.00, 1.43, 0.532, 11, 150); risks and risk differences per 1,000 and
-# percentages: 3 significant figures; p: 3 decimals, "< 0.001" below that. No trailing decimal point. The result, the CSV and the
-# JSON keep full precision.
-.sig_fmt <- function(x, digits = 3) {
-  if (is.null(x) || length(x) != 1 || is.na(x) || !is.finite(x)) return(NA_character_)
-  s <- formatC(signif(x, digits), digits = digits, format = "fg", flag = "#", big.mark = ",")
-  sub("\\.$", "", trimws(s))
-}
-.ratio_fmt <- function(x) if (is.null(x) || is.na(x) || !is.finite(x)) NA_character_ else .sig_fmt(x, if (abs(x) < 10) 3 else 2)
-.per1000_fmt <- function(x) .sig_fmt(1000 * x, 3)
-.pct3_fmt <- function(x) { s <- .sig_fmt(100 * x, 3); if (is.na(s)) s else paste0(s, "%") }
-.p_fmt <- function(p) if (is.null(p) || is.na(p)) "p not available" else if (p < 0.001) "p < 0.001" else sprintf("p = %.3f", p)
-.ci_fmt <- function(lo, hi, fmt = .ratio_fmt) {
-  if (is.na(lo) || is.na(hi)) return(NA_character_)
-  paste(fmt(lo), "to", fmt(hi))
-}
-
 # --- The 2x2 table of counts (phase 9) -------------------------------------------------------------------------------------------
 # Inputs a, b, c, d keep their ids; totals and risks per 1,000 are drawn by the server as the counts change.
 .analyze_2x2_cell <- function(ns, id, what) {

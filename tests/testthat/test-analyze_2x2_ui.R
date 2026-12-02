@@ -96,3 +96,32 @@ test_that("the page keeps the ids a, b, c, d, design and conf_level, labels ever
   expect_match(html, "a: exposed with the outcome", fixed = TRUE)
   expect_match(html, "Outcome present", fixed = TRUE)
 })
+
+# --- Phase 11: the same display rules in the other Analyze tools -----------------------------------------------------------------
+analyze_text <- function(id, extra = list()) {
+  tool <- test_path("..", "..", "tools", "ui-audit", "percent_parity.R")
+  skip_if_not(file.exists(tool)); skip_if_not_installed("xml2")
+  env <- new.env(); sys.source(tool, envir = env)
+  m <- Filter(function(x) x$id == id, module_registry())[[1]]
+  defaults <- env$.pp_inputs(as.character(htmltools::renderTags(m$ui(m$id))$html), paste0(id, "-"))
+  out <- NULL
+  shiny::testServer(m$server, args = list(id = id), {
+    do.call(session$setInputs, defaults); if (length(extra)) do.call(session$setInputs, extra)
+    h <- paste(vapply(c("headline", "result", "statement"), function(o) tryCatch(output[[o]]$html, error = function(e) ""), ""), collapse = " ")
+    out <<- gsub("\\s+", " ", xml2::xml_text(xml2::read_html(paste0("<html><body>", h, "</body></html>"))))
+  })
+  out
+}
+
+test_that("Mantel-Haenszel: the principal measure first, ratios to 2 or 3 figures, differences per 1,000, p to 3 decimals", {
+  txt <- analyze_text("analyze_mh")
+  expect_match(txt, "Mantel-Haenszel adjusted risk ratio: 2.14 (95% CI 1.63 to 2.80); crude 1.97.", fixed = TRUE)
+  expect_match(txt, "Risk difference per 1,000", fixed = TRUE)
+  expect_match(txt, "6.00 (2.30 to 16)", fixed = TRUE)                     # 2 significant figures from 10 up
+  expect_match(txt, "29.1 (1 df), p < 0.001", fixed = TRUE)
+  expect_match(txt, "p = 0.485", fixed = TRUE)
+  expect_lt(regexpr("Risk ratio", txt, fixed = TRUE), regexpr("Odds ratio", txt, fixed = TRUE))
+  cc <- analyze_text("analyze_mh", list(design = "case_control"))
+  expect_match(cc, "Mantel-Haenszel adjusted odds ratio: 3.80 (95% CI 2.31 to 6.26)", fixed = TRUE)
+  expect_false(grepl("Risk difference", cc, fixed = TRUE))
+})
