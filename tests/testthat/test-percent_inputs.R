@@ -72,6 +72,8 @@ test_that("the shared non-response field is in percent in all five precision cal
     r <- result()
     if (isTRUE(r$ok)) expect_equal(r$value$inputs$nonresponse, 0.1)
   })
+  # the sources are not part of the installed package (R CMD check)
+  skip_if_not(file.exists(test_path("..", "..", "R", "mod_means.R")), "package sources not available")
   for (f in c("R/mod_cluster.R", "R/mod_diagnostic.R", "R/mod_means.R", "R/mod_proportion.R", "R/mod_rate.R")) {
     src <- paste(readLines(test_path("..", "..", f)), collapse = "\n")
     expect_match(src, ".nonresponse_pct(input, ", fixed = TRUE, info = f)
