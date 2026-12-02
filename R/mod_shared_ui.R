@@ -159,7 +159,8 @@ render_export_handlers <- function(output, result, content_fn, value_fn = functi
   pct <- !is.null(.percent_input_specs[[if (length(module_id) && nzchar(module_id)) module_id else ""]])
   output$justification_text <- renderText({
     build(function(v, entry) format_justification(entry$title, v, entry$citation, entry$backend,
-                                                   display = .percent_display(module_id, v$inputs), source = src()))
+                                                   display = .percent_display(module_id, v$inputs), source = src(),
+                                                   result_display = .percent_result_display(module_id, v)))
   })
   # the result card of calculator_layout_ui() (docs/ui_teal_plan.md, phase 5), with a headline read from the result
   if (isTRUE(card)) render_result_card(output, result, content_fn,
@@ -414,18 +415,19 @@ render_power_curves <- function(output, curve_spec, input = NULL) {
 # wrapping its inputs in calculator_layout_ui() (instead of the Result heading, export_controls_ui() and power_curves_ui()) and calling
 # render_result_card() next to render_export_handlers(). Ids are unchanged: the result is still output "result".
 
-calculator_layout_ui <- function(ns, ..., curves = TRUE, after_result = NULL) {
+calculator_layout_ui <- function(ns, ..., curves = TRUE, after_result = NULL, below_method = NULL) {
   tagList(
     div(class = "calc-layout row g-4",
       div(class = "col-lg-7 calc-inputs", ...),
-      div(class = "col-lg-5 calc-result-col", result_card_ui(ns, curves = curves, after_result = after_result))),
+      div(class = "col-lg-5 calc-result-col", result_card_ui(ns, curves = curves, after_result = after_result, below_method = below_method))),
     # the phone's result bar (shown under 576 px, above the bottom navigation)
     div(class = "calc-result-bar", role = "status", `aria-live` = "polite",
         uiOutput(ns("headline_bar"), inline = TRUE),
         tags$a(href = paste0("#", ns("result_card")), class = "btn btn-sm btn-light calc-result-bar-details", "Details")))
 }
 
-result_card_ui <- function(ns, curves = TRUE, after_result = NULL) {
+# `below_method`: more of the result under the method and reference, above Export (the sensitivity table of Proportions, phase 8)
+result_card_ui <- function(ns, curves = TRUE, after_result = NULL, below_method = NULL) {
   div(class = "calc-result-card card", id = ns("result_card"),
     div(class = "calc-result-head", uiOutput(ns("headline"))),
     div(class = "card-body",
@@ -449,6 +451,7 @@ result_card_ui <- function(ns, curves = TRUE, after_result = NULL) {
           "Copy protocol text"),
         study_add_ui(ns)),
       uiOutput(ns("method_line")),
+      below_method,
       export_accordion_ui(ns),
       if (isTRUE(curves)) power_curves_ui(ns)))
 }

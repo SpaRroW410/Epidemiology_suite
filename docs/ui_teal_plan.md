@@ -311,7 +311,30 @@ Done (2 Dec 2026):
 - Computed with the existing `calc_*` function; no new formula.
 - In addition to the Power / sensitivity curves, not a replacement. Later the same idea for Means and other precision calculators.
 
-Done: --
+Done (2 Dec 2026):
+- Proportions, precision design: the result card has a table "Sample size for other assumptions" under the method and reference,
+  above Export (new slot `below_method` of `calculator_layout_ui()`; no other calculator uses it yet). Rows 20 / 30 / 50%, columns
+  +/-3 / 5 / 10 percentage points, or +/-5 / 10 / 20% of p with relative precision. The user's own proportion and margin take the
+  place of the nearest default (a tie replaces the smaller, so 50% stays), so the current calculation is always a cell; it is
+  highlighted in the teal tint, bold, and marked for screen readers (`aria-current`, "current calculation").
+- Confidence level, population size and non-response are as entered (the caption says which confidence level, and "number to
+  enroll" when non-response is given, as the headline then is). Every cell is `calc_proportion_precision()`; no new formula. A
+  combination with no answer (a margin as wide as the proportion) shows a dash, explained under the table. The table is shown only
+  when the main result exists, and not for the other designs.
+- Fixed on the way: in dark mode a highlighted table cell (`table-active`) had white text on the light tint, because Bootstrap
+  paints it with an overlay colour fixed when the theme is built; the overlay now follows the theme's tint (R/run_app.R).
+- Tests: `test-sensitivity_table.R` (every cell equals `calc_proportion_precision()`; 20/30/50 x 3/5/10 with 385 at 50% / +/-5;
+  the user's values in place; the current cell equals the headline with 99%, a population size and non-response; relative
+  columns; the labels, the single `aria-current`, the dash; the server output follows the inputs and is absent for other designs).
+  axe clean on Proportions, desktop and phone, light and dark.
+- Screenshots: `docs/ui_teal_screens/phase8/` (defaults; 12%, +/-4 points, 99%; dark mode).
+
+Also done on 2 Dec 2026 (owner: "change this accordingly", after phase 7): results that are proportions are shown in percent where
+the inputs are -- the Studies entry, the Word file and the protocol paragraph (`.percent_result_specs` in R/mod_shared_percent.R,
+per calculator: percentages, and percentage points for differences and absolute margins; power everywhere). p-values, ratios,
+coefficients, coefficients of variation, weights, design effects and information fractions stay decimals; the result itself, the
+CSV and the JSON keep the fractions. Every rule was checked against the reference results of all calculators (no value outside
+-1 to 1 is caught; `test-percent_results.R`).
 
 ### Phase 9: 2x2 table analysis (UI-27; `mod_analyze_2x2.R`, `content_analyze_2x2.R`)
 

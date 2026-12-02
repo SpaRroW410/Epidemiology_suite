@@ -192,6 +192,9 @@ nav.navbar .navbar-toggler-icon { filter: invert(1); }
 .btn.btn-default.btn-link:hover, .btn.btn-default.btn-link:focus-visible { color: var(--bs-link-hover-color, var(--bs-link-color)); text-decoration: underline; }
 /* selected rows, highlighted cells and panels in the light tint */
 .table-active, .table > tbody > tr.active > td, .selectize-dropdown .active { background-color: var(--app-tint) !important; }
+/* Bootstrap paints a table's active cell with an overlay (--bs-table-bg-state) set when the theme is built, so in light colours:
+   in dark mode that put white text on the light tint. The overlay follows the theme's tint instead. */
+.table > :not(caption) > * > .table-active, .table > :not(caption) > .table-active > * { --bs-table-bg-state: var(--app-tint); --bs-table-color-state: var(--bs-emphasis-color); }
 .table-primary { --bs-table-bg: var(--app-tint); --bs-table-border-color: var(--app-border); }
 /* dark mode: the primary teal is too dark on the dark background, so its text, outlines and selected controls use a lighter teal */
 html[data-bs-theme='dark'] .btn-primary { --bs-btn-bg: @DPRIMARY@; --bs-btn-border-color: @DPRIMARY@; --bs-btn-color: @DONPRIMARY@; --bs-btn-hover-bg: #7ccad8; --bs-btn-hover-border-color: #7ccad8; --bs-btn-hover-color: @DONPRIMARY@; --bs-btn-active-bg: #7ccad8; --bs-btn-active-color: @DONPRIMARY@; --bs-btn-disabled-bg: @DPRIMARY@; --bs-btn-disabled-color: @DONPRIMARY@; }

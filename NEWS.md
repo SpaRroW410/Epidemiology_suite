@@ -41,6 +41,12 @@
   under the expected proportion of each design. What is typed there is added to the protocol paragraph as one sentence ("Source of
   the anticipated value: ...") before the reference, shown under the inputs of the Studies entry, and written into the Word file (a
   column when the results of one table come from different sources). Left empty, all three read exactly as before.
+* Results in percent: where a result is a proportion (precision, a risk, a sensitivity, coverage, power and so on) the Studies entry,
+  the Word file and the protocol paragraph show it in percent, or in percentage points for differences and margins, as the inputs
+  are. p-values, ratios and coefficients stay decimals; CSV and JSON keep the fractions.
+* Phase 8, sensitivity table: Proportions (precision design) shows the required sample size for 20 / 30 / 50% against +/-3 / 5 /
+  10 percentage points (or +/-5 / 10 / 20% of p) at the chosen confidence level, with the user's own values in place of the
+  nearest ones and the current calculation highlighted. Highlighted table cells are now readable in dark mode.
 * Recent calculations: they are now recorded only for calculators the user has changed. Before, a calculator page added while
   the app loaded the others looked like a change, so within a minute of opening the app the list held about 20 calculators the
   user had not touched, and every calculator, the simulations included, computed its defaults while the app was loading, which

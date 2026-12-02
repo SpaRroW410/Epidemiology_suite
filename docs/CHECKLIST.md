@@ -634,8 +634,9 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [x] **UI-25** UI redesign phase 7: an optional "Source of estimate" field under the anticipated proportion, carried into the
   protocol paragraph, the Studies entry and the .docx (the paragraph unchanged when empty). Done 2 Dec 2026: Proportions, every
   design (`source_estimate_input()`, `render_export_handlers(source_fn = )`); other calculators can take the same field later.
-- [ ] **UI-26** **[next]** UI redesign phase 8: Proportions sensitivity table, 3 prevalences x 3 margins at the chosen confidence level,
-  current cell highlighted, computed with the existing `calc_*` function; in addition to the curves.
+- [x] **UI-26** UI redesign phase 8: Proportions sensitivity table, 3 prevalences x 3 margins at the chosen confidence level,
+  current cell highlighted, computed with the existing `calc_*` function; in addition to the curves. Done 2 Dec 2026 (precision
+  design; the user's values take the place of the nearest defaults; relative precision has its own columns).
 - [ ] **UI-27** **[next]** UI redesign phase 9: 2x2 analysis as a real 2x2 table (a / b / c / d, live totals and risks per 1,000),
   optional exposure / outcome labels, design as a segmented control, the principal measure by design (owner decision: case-control
   risk ratio shown as "not estimable"), a CI line with a mark at 1, a formal result sentence, a "Measures of impact" card, adequacy

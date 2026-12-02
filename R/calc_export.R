@@ -238,9 +238,10 @@ ss_result_to_json <- function(result) {
 #'   `backend` field); omitted from the paragraph if NULL
 #' @param source Optional source of the anticipated value, as typed by the user ("Source of estimate", docs/ui_teal_plan.md,
 #'   phase 7); one sentence before the reference. NULL or blank: the paragraph is exactly as without it.
+#' @param display,result_display Inputs and results the calculator shows in another unit (percent), already formatted, by name.
 #' @return A single character string (one paragraph, no line breaks)
 #' @noRd
-format_justification <- function(design_title, result, citation, backend = NULL, display = NULL, source = NULL) {
+format_justification <- function(design_title, result, citation, backend = NULL, display = NULL, source = NULL, result_display = NULL) {
   stopifnot(is.list(result))
   if (is.null(citation) || !nzchar(citation)) {
     stop("citation must be a non-empty string -- never omit the source a reviewer would ask for.")
@@ -262,7 +263,8 @@ format_justification <- function(design_title, result, citation, backend = NULL,
   headline <- Filter(.ss_result_is_headline, nms)
   if (length(headline) == 0) headline <- nms
   headline_txt <- vapply(headline, function(nm) {
-    sprintf("%s = %s", nm, .ss_result_fmt_value(result[[nm]]))
+    # `result_display`: results shown in percent (R/mod_shared_percent.R, .percent_result_display()), already formatted
+    sprintf("%s = %s", nm, if (!is.null(result_display[[nm]])) result_display[[nm]] else .ss_result_fmt_value(result[[nm]]))
   }, character(1))
 
   input_txt <- character(0)

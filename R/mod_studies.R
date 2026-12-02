@@ -44,6 +44,9 @@ study_entry <- function(module_id, module_title, value, content, source = NULL) 
   stopifnot(is.list(value))
   nms <- setdiff(names(value), c("inputs", "precision_notes", "notes", "interpretation"))
   results <- .study_fmt_list(value[nms])
+  # results that are proportions are shown in percent, as the inputs are (R/mod_shared_percent.R); the stored result keeps the fractions
+  shown_res <- .percent_result_display(module_id, value)
+  for (a in intersect(names(shown_res), names(results))) results[[a]] <- shown_res[[a]]
   headline <- Filter(.ss_result_is_headline, names(results))
   if (length(headline) == 0) headline <- utils::head(names(results), 3)
   inputs <- .study_fmt_list(value$inputs)
@@ -53,7 +56,8 @@ study_entry <- function(module_id, module_title, value, content, source = NULL) 
   notes <- c(value$precision_notes, value$notes)
   notes <- as.character(notes[nzchar(notes)])
   source <- .source_text(source)
-  justification <- tryCatch(format_justification(content$title, value, content$citation, content$backend, display = shown, source = source),
+  justification <- tryCatch(format_justification(content$title, value, content$citation, content$backend, display = shown, source = source,
+                                                 result_display = shown_res),
                             error = function(e) "")
   key <- paste(module_id, content$title, paste(names(inputs), unlist(inputs), sep = "=", collapse = ";"),
                paste(headline, unlist(results[headline]), sep = "=", collapse = ";"), sep = "|")

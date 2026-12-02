@@ -254,6 +254,71 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   out
 }
 
+# Results in percent (owner, 2 Dec 2026: "change this accordingly" -- the results of a Studies entry, the Word file and the protocol
+# paragraph follow the inputs). Per calculator, regular expressions on a result's top-level field names: `pct` is shown as a
+# percentage, `points` as percentage points (differences and absolute margins); `when` names a field the result must have (a tool
+# whose designs share field names, such as the confidence interval of a proportion and of a mean). Power is a percentage in every
+# calculator. p-values, ratios (odds, risk, rate, hazard, likelihood), coefficients (kappa, ICC, correlation, R-squared, AUC,
+# effect sizes), coefficients of variation, weights, design effects and information fractions stay decimals, as their inputs do.
+# Only what is shown changes: the result itself, the CSV and the JSON keep the fractions.
+.percent_result_power <- "^(power|achieved_power|achieved_expected_power|achieved_power_pooled|achieved_power_separate)$"
+.percent_result_specs <- list(
+  attrition = list(pct = "^(loss_.*|overall_loss|overall_retention)$"),
+  capture_recapture = list(pct = "^(achieved_precision|precision|conf_level)$"),
+  case_control = list(pct = "^p[0-9]+$"),
+  cohort = list(pct = "^p[0-9]+$", points = "^risk_difference$"),
+  cluster = list(pct = "^epsilon_relative$", points = "^d_absolute$"),
+  diagnostic = list(pct = "^(npv|ppv|psi_min|psi_max)$", points = "^prec_(sens|spec)_absolute$"),
+  effect_size = list(pct = "^p[0-9]+$", points = "^RD$"),
+  epidemic_model = list(pct = paste0("^(coverage|coverage_needed|final_attack_rate|final_attack_rate_no_vaccination|final_size_fraction|",
+                                     "final_size_fraction_no_vaccination|herd_immunity_threshold|immune_share|max_reduction_in_r0|",
+                                     "peak_infectious_fraction|simulated_attack_fraction|vaccine_efficacy)$")),
+  group_sequential = list(pct = "^alpha_spent$"),
+  lqas = list(pct = "^(alpha_achieved|beta_achieved)$"),
+  multiplicity = list(pct = "^(alpha_adjusted|alpha_star|p[0-9]+|pi[0-9]+)$"),
+  proportion = list(pct = "^(epsilon_relative|p[0-9]+)$", points = "^d_absolute$"),
+  rate = list(pct = "^epsilon_relative$"),
+  rule_of_three = list(pct = "^(approx_bound|exact_bound)$"),
+  survey_selection = list(pct = "^sampling_fraction$"),
+  survey_weights = list(pct = "^(response_rate_.*|unweighted_response_rate|weighted_response_rate)$"),
+  analyze_2x2 = list(pct = "^((attributable_fraction_exposed|population_attributable_fraction)(_lower|_upper)?|risk_exposed|risk_unexposed)$",
+                     points = "^risk_difference(_lower|_upper)?$"),
+  analyze_ci = list(when = "proportion", pct = "^(proportion|.*_lower|.*_upper)$"),
+  analyze_compare = list(when = "proportion_1", pct = "^proportion_[12]$",
+                         points = "^(risk_difference|(wald|wald_cc|agresti_caffo|newcombe|newcombe_cc|miettinen_nurminen|mee)_(lower|upper))$"),
+  analyze_dx = list(pct = "^(((parallel|serial|test[0-9]+)_)?(accuracy|sensitivity|specificity|ppv|npv)(_lower|_upper)?|prevalence_in_sample|prevalence_used_for_pv)$"),
+  analyze_mh = list(points = "^(crude|mh)_risk_difference(_lower|_upper)?$"),
+  analyze_outbreak = list(pct = paste0("^(attack_rate|case_fatality|case_fatality_resolved|secondary_attack_rate|",
+                                       "(crude_|resolved_)?(wald|wilson|exact|jeffreys|mid_p|agresti_coull)_(lower|upper))$")),
+  analyze_tests = list(pct = "^(group[0-9]+_(proportion|wilson_lower|wilson_upper)|overall_proportion|observed_agreement|expected_agreement|positive_test[0-9]+)$",
+                       points = "^paired_difference(_lower|_upper)?$"),
+  analyze_vaccine = list(pct = "^(attack_rate_vaccinated|attack_rate_unvaccinated|ve|ve_conditional|ve_.*_(lower|upper))$")
+)
+
+.percent_result_kind <- function(module_id, field, value = NULL) {
+  if (is.null(field) || !nzchar(field)) return(NULL)
+  if (grepl(.percent_result_power, field)) return("pct")
+  sp <- .percent_result_specs[[if (is.null(module_id)) "" else module_id]]
+  if (is.null(sp) || (!is.null(sp$when) && is.null(value[[sp$when]]))) return(NULL)
+  if (!is.null(sp$pct) && grepl(sp$pct, field)) return("pct")
+  if (!is.null(sp$points) && grepl(sp$points, field)) return("points")
+  NULL
+}
+
+# Display strings for the percent fields of a result (its top-level numbers; `inputs` is left to .percent_display()).
+.percent_result_display <- function(module_id, value) {
+  if (!is.list(value)) return(list())
+  out <- list()
+  for (a in setdiff(names(value), "inputs")) {
+    x <- value[[a]]
+    if (!is.numeric(x) || !length(x) || anyNA(x) || is.list(x)) next
+    kind <- .percent_result_kind(module_id, a, value)
+    if (is.null(kind)) next
+    out[[a]] <- paste(vapply(x, if (kind == "points") .pct_points_fmt else .pct_fmt, ""), collapse = ", ")
+  }
+  out
+}
+
 # A calc_*() error shown on a page whose proportions are typed in percent: "must sum to 1" also says "(100%)". Only that phrase is
 # touched (proportions are the only inputs that sum to 1); the calc_*() messages themselves are unchanged.
 .ui_message <- function(msg) gsub("sum to 1(?![0-9]|\\.[0-9])", "sum to 1 (100%)", msg, perl = TRUE)

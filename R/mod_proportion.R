@@ -25,7 +25,8 @@ mod_proportion_ui <- function(id) {
       "Calculate",
       br(),
       # the shared calculator layout (docs/ui_teal_plan.md, phase 5): inputs left, the result card right
-      calculator_layout_ui(ns,
+      # the sensitivity table (docs/ui_teal_plan.md, phase 8): other prevalences and margins at the same confidence level
+      calculator_layout_ui(ns, below_method = uiOutput(ns("sens_table")),
       radioButtons(
         ns("design"), "Design",
         choices = c(
@@ -162,6 +163,18 @@ mod_proportion_server <- function(id) {
     prop_given_server(input, output, "two", "p1_two", ref = function() pv("p2_two"), ref_name = "group 2", percent = TRUE)
     precision_error <- reactive(if (identical(input$error_precision, "relative")) "relative" else "absolute")
     precision_value <- reactive(if (precision_error() == "relative") pv("eps_precision") else margin_choice_value(input, "d_choice", "d_precision"))
+    # Sensitivity table (phase 8): the required sample size for other expected proportions and margins, every other input as
+    # entered, computed with calc_proportion_precision() as the result itself is. The current calculation is one of the cells.
+    output$sens_table <- renderUI({
+      req(identical(input$design, "precision"), isTRUE(tryCatch(result()$ok, error = function(e) FALSE)))
+      p <- tryCatch(pct_value(input, "p_precision", quiet = TRUE), error = function(e) NULL)
+      d <- tryCatch(precision_value(), error = function(e) NULL)
+      cl <- tryCatch(conf(), error = function(e) NULL)
+      req(is.numeric(p), is.numeric(d), is.numeric(cl), length(p) == 1, length(d) == 1, p > 0, p < 1, d > 0)
+      proportion_sensitivity_ui(p, d, precision_error(), cl, N = .input_or_null(input$N_precision),
+                                nonresponse = .nonresponse_pct(input, "nonresponse_precision"))
+    })
+
     output$precision_equiv <- renderUI({
       precision_equivalents_ui(tryCatch(precision_equivalents_pct(pct_value(input, "p_precision", quiet = TRUE), precision_value(), precision_error(), conf(), "p"),
                                          shiny.silent.error = function(e) NULL, error = function(e) NULL))
@@ -362,4 +375,54 @@ mod_proportion_server <- function(id) {
     posthoc_pairwise = sprintf("%d participants per group give %s power to detect proportions of %s and %s in this pair, with alpha %s divided among %d comparisons.",
                                v$n_per_group, pct(i$power), pct(i$p1), pct(i$p2), format(i$alpha, trim = TRUE), i$tau),
     NULL)
+}
+
+
+# --- Sensitivity table (docs/ui_teal_plan.md, phase 8) ----------------------------------------------------------------------------
+# Rows: expected proportions 20 / 30 / 50%; columns: margins of +/-3 / 5 / 10 percentage points (absolute precision) or +/-5 / 10 /
+# 20% of p (relative precision). The user's own value takes the place of the nearest one when it is not among them, so the current
+# calculation is always a cell. Confidence level, population size and non-response are as entered.
+.sens_axis <- function(default, x) {
+  if (any(abs(default - x) < 1e-9)) return(default)
+  default[which.min(round(abs(default - x), 9))] <- x      # ties: the first (smaller) one, so 50% stays
+  sort(default)
+}
+
+proportion_sensitivity_table <- function(p, d, error = "absolute", conf_level = 0.95, N = NULL, nonresponse = 0) {
+  rows <- .sens_axis(c(0.20, 0.30, 0.50), p)
+  cols <- .sens_axis(if (identical(error, "relative")) c(0.05, 0.10, 0.20) else c(0.03, 0.05, 0.10), d)
+  enrol <- !is.null(nonresponse) && nonresponse > 0
+  n <- vapply(cols, function(dd) vapply(rows, function(pp) {
+    r <- tryCatch(calc_proportion_precision(p = pp, d = dd, conf_level = conf_level, N = N, error = error, nonresponse = nonresponse),
+                  error = function(e) NULL)
+    if (is.null(r)) NA_real_ else as.numeric(if (enrol) r$n_enrolled else r$n)
+  }, numeric(1)), numeric(length(rows)))
+  n <- matrix(n, nrow = length(rows), dimnames = NULL)
+  list(rows = rows, cols = cols, n = n, current = c(which(abs(rows - p) < 1e-9)[1], which(abs(cols - d) < 1e-9)[1]),
+       error = error, conf_level = conf_level, enrol = enrol)
+}
+
+proportion_sensitivity_ui <- function(p, d, error = "absolute", conf_level = 0.95, N = NULL, nonresponse = 0) {
+  t <- proportion_sensitivity_table(p, d, error, conf_level, N, nonresponse)
+  rel <- identical(t$error, "relative")
+  col_label <- function(x) if (rel) sprintf("\u00b1%s of p", .pct_fmt(x)) else sprintf("\u00b1%s points", format(signif(100 * x, 4), trim = TRUE))
+  cell <- function(i, j) {
+    v <- t$n[i, j]
+    txt <- if (is.na(v)) "\u2013" else format(v, big.mark = ",", trim = TRUE)
+    if (identical(c(i, j), t$current)) tags$td(class = "table-active fw-bold", `aria-current` = "true", txt,
+                                               span(class = "visually-hidden", " (current calculation)"))
+    else tags$td(txt)
+  }
+  div(class = "calc-sens mt-3",
+    tags$table(class = "table table-sm table-bordered calc-sens-table mb-1 text-center",
+      tags$caption(class = "caption-top small text-body-secondary",
+        strong("Sample size for other assumptions"),
+        sprintf(" (%s confidence%s; other inputs as entered)", .pct_fmt(t$conf_level),
+                if (t$enrol) ", number to enroll" else "")),
+      tags$thead(tags$tr(tags$th(scope = "col", class = "text-start", "Expected proportion"),
+                         lapply(t$cols, function(x) tags$th(scope = "col", col_label(x))))),
+      tags$tbody(lapply(seq_along(t$rows), function(i)
+        tags$tr(tags$th(scope = "row", class = "text-start", .pct_fmt(t$rows[i])), lapply(seq_along(t$cols), function(j) cell(i, j)))))),
+    p(class = "small text-body-secondary mb-0", "The highlighted cell is the calculation above.",
+      if (anyNA(t$n)) " \u2013: no sample size for this combination (the margin is too wide for the proportion)."))
 }
