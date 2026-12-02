@@ -116,6 +116,7 @@ percent_parity_module <- function(m, extended = FALSE) {
       }
     }
   })
+  if (!length(rows)) return(data.frame(module = m$id, design = NA_character_, field = "(no result reactive)", value = NA_real_))
   do.call(rbind, rows)
 }
 
