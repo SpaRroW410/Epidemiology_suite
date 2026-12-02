@@ -125,3 +125,17 @@ test_that("Mantel-Haenszel: the principal measure first, ratios to 2 or 3 figure
   expect_match(cc, "Mantel-Haenszel adjusted odds ratio: 3.80 (95% CI 2.31 to 6.26)", fixed = TRUE)
   expect_false(grepl("Risk difference", cc, fixed = TRUE))
 })
+
+test_that("Rates: the principal measure first; rates, ratios, percentages and p by the display rules", {
+  one <- analyze_text("analyze_rates", list(design = "single"))
+  expect_match(one, "Rate per 1,000 (exact): 7.00 (95% CI 2.81 to 14.4).", fixed = TRUE)
+  two <- analyze_text("analyze_rates", list(design = "two"))
+  expect_match(two, "Rate ratio (exact): 0.461 (95% CI 0.384 to 0.549).", fixed = TRUE)
+  expect_match(two, "Exact conditional test: p < 0.001; mid-P: p < 0.001", fixed = TRUE)
+  expect_match(two, "Score chi-square (1 df) = 79.5, p < 0.001", fixed = TRUE)
+  expect_match(two, "-117% (-160% to -82.2%)", fixed = TRUE)
+  st <- analyze_text("analyze_rates", list(design = "stratified"))
+  expect_match(st, "Mantel-Haenszel adjusted rate ratio: 2.16 (95% CI 1.30 to 3.60).", fixed = TRUE)
+  expect_match(st, "0.607 (2 df), p = 0.738", fixed = TRUE)
+  expect_false(grepl("[0-9]\\.[0-9]{4}", paste(one, two, st)))         # nothing to 4 decimals any more
+})
