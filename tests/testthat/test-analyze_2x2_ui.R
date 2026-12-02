@@ -163,12 +163,25 @@ test_that("Diagnostic test evaluation: sensitivity and specificity first; percen
   expect_match(comb, "0.00595", fixed = TRUE)
 })
 
-test_that("Vaccine efficacy: VE and its interval first; attack rates per 1,000, ratios and p by the display rules", {
+test_that("Vaccine efficacy: VE and its interval first; percentages, ratios and p by the display rules", {
   r <- analyze_text("analyze_vaccine", list(design = "risk"))
   expect_match(r, "Vaccine efficacy: 95.0% (95% CI 90.0% to 97.5%, Koopman score).", fixed = TRUE)
-  expect_match(r, "Attack rate 8.00 per 1,000 in the vaccinated and 160 per 1,000 in the unvaccinated; risk ratio 0.0500.", fixed = TRUE)
+  expect_match(r, "Attack rate 0.800% in the vaccinated and 16.0% in the unvaccinated; risk ratio 0.0500.", fixed = TRUE)
   expect_match(r, "(Fisher's exact): p < 0.001.", fixed = TRUE)
   expect_false(grepl("0.0000", r, fixed = TRUE))
   o <- analyze_text("analyze_vaccine", list(design = "odds"))
   expect_match(o, "Vaccine efficacy: 75.0% (95% CI 44.6% to 88.7%, Woolf log).", fixed = TRUE)
+})
+
+test_that("Outbreak measures: the headline measure first; percentages to 3 figures, ratios by the rule, p to 3 decimals", {
+  a <- analyze_text("analyze_outbreak", list(design = "attack"))
+  expect_match(a, "Attack rate 25.0% (30 of 120)", fixed = TRUE)
+  expect_match(a, "Wilson 18.1% to 33.4%", fixed = TRUE)
+  cfr <- analyze_text("analyze_outbreak", list(design = "cfr"))
+  expect_match(cfr, "Case fatality 7.50% (6 deaths among 80 cases)", fixed = TRUE)
+  e <- analyze_text("analyze_outbreak", list(design = "exposure"))
+  expect_match(e, "Highest risk ratio: Salad, 6.00 (95% CI 2.38 to 15); attack rate 80.0% in the exposed and 13.3% in the unexposed.", fixed = TRUE)
+  expect_lt(regexpr("Highest risk ratio", e, fixed = TRUE), regexpr("Ill / total", e, fixed = TRUE))
+  expect_match(e, "-53.3 < 0.001", fixed = TRUE)
+  expect_false(grepl("0.0000", e, fixed = TRUE))
 })

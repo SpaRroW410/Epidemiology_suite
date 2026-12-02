@@ -3,11 +3,10 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**77 open** of 378 items (301 done).
+**76 open** of 378 items (302 done).
 
 ## Next, in order
 
-- **UI-29** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic test evaluation, Vaccine efficacy and Outbreak measures, one tool per commit.
 - **UI-30** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild, a manual desktop and phone check in light and dark mode, NEWS, version 1.1.0, `CITATION.cff` / `inst/CITATION`, a new Zenodo version.
 
 ## Waiting for the owner
@@ -147,15 +146,13 @@
   Selection and Survey Weights (no help page wording found for their inputs yet).
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
 
-## 5. Interface and accessibility (UI) -- 6 open
+## 5. Interface and accessibility (UI) -- 5 open
 
 - [ ] **UI-11** A person's keyboard and screen-reader walk-through (a scan cannot judge reading order or whether names make sense).
 - [ ] **UI-13** **[owner]** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in
   the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.)
 - [ ] **UI-14** **[optional]** Two-column layout on wide screens (inputs left, result right). Taken up by UI-23 (1 Dec 2026).
 - [ ] **UI-15** Revisit with real usage: Home quick links and cards, the background loading order and the four start-up calculators.
-- [ ] **UI-29** **[next]** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic
-  test evaluation, Vaccine efficacy and Outbreak measures, one tool per commit.
 - [ ] **UI-30** **[next]** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild,
   a manual desktop and phone check in light and dark mode, NEWS, version 1.1.0, `CITATION.cff` / `inst/CITATION`, a new Zenodo
   version.

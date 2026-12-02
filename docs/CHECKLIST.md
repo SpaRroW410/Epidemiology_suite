@@ -644,8 +644,9 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   Done 2 Dec 2026 (owner: "As not estimable, yes 2 to 3 figures": ratios 3 significant figures below 10, 2 from 10 up).
 - [x] **UI-28** UI redesign phase 10: phones: the 2x2 grid keeps two columns at 360 px (tested), the sticky result bar, no
   install banner; `test-phone_shell.R` passes. Done 2 Dec 2026 (count fields wide enough for four digits at 360 px).
-- [ ] **UI-29** **[next]** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic
-  test evaluation, Vaccine efficacy and Outbreak measures, one tool per commit.
+- [x] **UI-29** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic
+  test evaluation, Vaccine efficacy and Outbreak measures, one tool per commit. Done 2 Dec 2026 (attack rates and case fatality kept
+  in percent; meta-analysis and the other tools not in the list unchanged).
 - [ ] **UI-30** **[next]** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild,
   a manual desktop and phone check in light and dark mode, NEWS, version 1.1.0, `CITATION.cff` / `inst/CITATION`, a new Zenodo
   version.

@@ -127,48 +127,54 @@ mod_analyze_outbreak_server <- function(id) {
                                               jeffreys = "Jeffreys", mid_p = "Mid-P exact", wald = "Wald")) {
         tags$table(class = "table table-sm", tags$thead(tags$tr(tags$th("Interval method"), tags$th(sprintf("%g%% limits", cl)))),
           tags$tbody(lapply(names(pretty), function(m) tags$tr(tags$td(pretty[[m]]),
-            tags$td(sprintf("%.1f%% to %.1f%%", 100 * v[[paste0(prefix, m, "_lower")]], 100 * v[[paste0(prefix, m, "_upper")]]))
+            tags$td(sprintf("%s to %s", .pct3_fmt(v[[paste0(prefix, m, "_lower")]]), .pct3_fmt(v[[paste0(prefix, m, "_upper")]])))
           ))))
       }
       switch(res$design,
         attack = tagList(
-          h5(sprintf("Attack rate %.1f%% (%d of %d)", v$attack_rate_per_100, v$cases, v$at_risk)),
+          h5(sprintf("Attack rate %s (%s of %s)", .pct3_fmt(v$attack_rate), format(v$cases, big.mark = ","), format(v$at_risk, big.mark = ","))),
           ci_rows(""),
           div(class = "text-muted", "The denominator must be the population at risk: people who were not exposed or were already immune are not in it.")
         ),
         secondary = tagList(
-          h5(sprintf("Secondary attack rate %.1f%% (%d of %d susceptible contacts)", v$secondary_attack_rate_per_100, v$secondary_cases, v$contacts)),
+          h5(sprintf("Secondary attack rate %s (%s of %s susceptible contacts)", .pct3_fmt(v$secondary_attack_rate),
+                     format(v$secondary_cases, big.mark = ","), format(v$contacts, big.mark = ","))),
           ci_rows(""),
           div(class = "text-warning", "The intervals treat contacts as independent; contacts in the same household are not, so they are too narrow when households contribute several contacts.")
         ),
         cfr = tagList(
-          h5(sprintf("Case fatality %.1f%% (%d deaths among %d cases)", v$case_fatality_percent, v$deaths, v$cases)),
+          h5(sprintf("Case fatality %s (%s deaths among %s cases)", .pct3_fmt(v$case_fatality), format(v$deaths, big.mark = ","), format(v$cases, big.mark = ","))),
           p("Crude ratio, with intervals:"),
           ci_rows("crude_", c(exact = "Clopper-Pearson (exact)", wilson = "Wilson", agresti_coull = "Agresti-Coull", jeffreys = "Jeffreys", mid_p = "Mid-P exact", wald = "Wald")),
           if (!is.null(v$case_fatality_resolved)) tagList(
-            p(sprintf("Among the %d resolved cases (%d deaths + %d recovered; %d not yet resolved): %.1f%%.", v$deaths + v$recovered, v$deaths, v$recovered, v$unresolved, 100 * v$case_fatality_resolved)),
+            p(sprintf("Among the %d resolved cases (%d deaths + %d recovered; %d not yet resolved): %s.", v$deaths + v$recovered, v$deaths, v$recovered, v$unresolved, .pct3_fmt(v$case_fatality_resolved))),
             ci_rows("resolved_", c(exact = "Clopper-Pearson (exact)", wilson = "Wilson", agresti_coull = "Agresti-Coull", jeffreys = "Jeffreys", mid_p = "Mid-P exact", wald = "Wald"))
           ),
           div(class = "text-warning", "While cases are unresolved the crude ratio is biased low and the ratio among resolved cases high; the true value lies between them once the outbreak has settled.")
         ),
         exposure = {
           tb <- attr(v, "table")
-          pc <- function(x) sprintf("%.1f%%", 100 * x)
-          g <- function(x, d = 3) if (is.na(x)) "n/a" else if (is.infinite(x)) "infinity" else formatC(x, digits = d, format = "fg", flag = "#")
+          # display rules (docs/ui_teal_plan.md, phase 11; R/display_format.R): attack rates in percent, differences in percentage points,
+          # ratios to 3 significant figures below 10 and 2 from 10 up, p to 3 decimals; the exposure with the highest risk ratio first
+          pc <- function(x) if (is.na(x)) "n/a" else .pct3_fmt(x)
+          g <- function(x) if (is.na(x)) "n/a" else if (is.infinite(x)) "infinity" else .ratio_fmt(x)
+          top <- if (!is.na(v$highest_risk_ratio_exposure)) which(tb$exposure == v$highest_risk_ratio_exposure)[1] else NA
           tagList(
+            if (!is.na(top)) p(class = "mb-1", strong("Highest risk ratio: "),
+              sprintf("%s, %s (%g%% CI %s to %s); attack rate %s in the exposed and %s in the unexposed.", tb$exposure[top], g(tb$risk_ratio[top]), cl,
+                      g(tb$risk_ratio_lower[top]), g(tb$risk_ratio_upper[top]), pc(tb$attack_rate_exposed[top]), pc(tb$attack_rate_unexposed[top]))),
             tags$table(
               class = "table table-sm",
               tags$thead(tags$tr(lapply(c("Exposure", "Ill / total, exposed", "Attack rate, exposed", "Ill / total, unexposed", "Attack rate, unexposed",
-                                          "Risk ratio (CI)", "Risk difference", "Fisher p", "% of cases exposed"), tags$th))),
+                                          "Risk ratio (CI)", "Risk difference (percentage points)", "Fisher p", "% of cases exposed"), tags$th))),
               tags$tbody(lapply(seq_len(nrow(tb)), function(i) tags$tr(
                 tags$td(tb$exposure[i]), tags$td(sprintf("%d / %d", tb$ill_exposed[i], tb$total_exposed[i])), tags$td(pc(tb$attack_rate_exposed[i])),
                 tags$td(sprintf("%d / %d", tb$ill_unexposed[i], tb$total_unexposed[i])), tags$td(pc(tb$attack_rate_unexposed[i])),
                 tags$td(sprintf("%s (%s to %s)", g(tb$risk_ratio[i]), g(tb$risk_ratio_lower[i]), g(tb$risk_ratio_upper[i]))),
-                tags$td(pc(tb$risk_difference[i])), tags$td(g(tb$fisher_p[i], 3)),
-                tags$td(if (is.na(tb$percent_of_cases_exposed[i])) "n/a" else sprintf("%.0f%%", tb$percent_of_cases_exposed[i]))
+                tags$td(if (is.na(tb$risk_difference[i])) "n/a" else .sig_fmt(100 * tb$risk_difference[i], 3)), tags$td(.p_val(tb$fisher_p[i])),
+                tags$td(if (is.na(tb$percent_of_cases_exposed[i])) "n/a" else paste0(.sig_fmt(tb$percent_of_cases_exposed[i], 3), "%"))
               )))
             ),
-            if (!is.na(v$highest_risk_ratio_exposure)) p(sprintf("Highest risk ratio: %s (%s).", v$highest_risk_ratio_exposure, g(v$highest_risk_ratio))),
             div(class = "text-muted", "A screening table: several exposures are tested at once and exposures eaten together are correlated, so the p-values are descriptive.")
           )
         }

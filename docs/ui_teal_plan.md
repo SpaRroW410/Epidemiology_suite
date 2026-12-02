@@ -414,7 +414,29 @@ Done (2 Dec 2026):
 - The Phase 9 display rules (per 1,000, p to 3 decimals, no trailing dots, principal measure first) in Mantel-Haenszel; Rates;
   Standardisation / SMR; Diagnostic test evaluation; Vaccine efficacy; Outbreak measures. One tool per commit.
 
-Done: --
+Done (2 Dec 2026), one commit per tool:
+- The rounding helpers of the 2x2 page are shared (R/display_format.R): ratios to 3 significant figures below 10 and 2 from 10 up;
+  risks per 1,000, rates, differences, percentages and test statistics to 3 significant figures; p to 3 decimals ("p < 0.001"
+  below); no trailing decimal point. Only the page is rounded; results, Studies, CSV and JSON keep full precision.
+- Mantel-Haenszel: a line with the adjusted principal measure first (risk ratio for cohort data, odds ratio for case-control) and
+  the crude value; the risk ratio row before the odds ratio; risk differences per 1,000; the tests as "29.1 (1 df), p < 0.001".
+- Rates: each design opens with its principal measure (the rate with its exact interval; the exact rate ratio; the
+  Mantel-Haenszel adjusted rate ratio); rates were shown to 4 significant figures before.
+- Standardisation / SMR: the SMR with its exact interval, the directly standardized rate, or the ratio of two standardized rates
+  first; observed counts as whole numbers.
+- Diagnostic test evaluation: sensitivity and specificity in one line first; percentages to 3 significant figures (90.1%, 0.500%),
+  likelihood ratios by the ratio rule (0.00595 is 3 significant figures).
+- Vaccine efficacy: VE with the interval of the tool's first method first; a p-value that was printed with forty decimals is now
+  "p < 0.001".
+- Outbreak measures: the exposure with the highest risk ratio first, with its interval and both attack rates; the risk difference
+  in percentage points; Fisher p to 3 decimals (it was "0.00000000498").
+- Attack rates and case fatality stay percentages (Outbreak, Vaccine efficacy), as they are usually reported; "per 1,000" is used
+  for the risks of the 2x2 page and the risk differences of Mantel-Haenszel.
+- Not in this phase and left as they were: Meta-analysis, Confidence intervals, Compare two groups, Paired and trend tests, and
+  Aberration detection (Mantel-Haenszel's old helpers are kept for Meta-analysis, which uses them).
+- Tests: `test-analyze_2x2_ui.R`, one test per tool on its default inputs (the principal line first, the rounding, p); the calc tests
+  are unchanged; percent parity unchanged.
+
 
 ### Phase 12: Testing and release (UI-30)
 

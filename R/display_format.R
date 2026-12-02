@@ -30,3 +30,5 @@
   if (is.null(x) || is.na(x)) return(missing)
   paste0(.sig_fmt(x, 3), if (!is.null(df) && !is.na(df)) sprintf(" (%d df)", as.integer(df)) else "", ", ", .p_fmt(p))
 }
+# A p-value alone, for a table cell: "0.056" or "< 0.001"
+.p_val <- function(p) if (is.null(p) || is.na(p)) "n/a" else if (p < 0.001) "< 0.001" else sprintf("%.3f", p)

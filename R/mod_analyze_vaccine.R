@@ -97,7 +97,7 @@ mod_analyze_vaccine_ui <- function(id) {
   )
 }
 
-# Display rules (docs/ui_teal_plan.md, phase 11; R/display_format.R): percentages to 3 significant figures, attack rates per 1,000,
+# Display rules (docs/ui_teal_plan.md, phase 11; R/display_format.R): percentages (attack rates too, as is usual) to 3 significant figures,
 # ratios to 3 below 10 and 2 from 10 up, p to 3 decimals.
 .ve_pct <- function(x) if (is.na(x)) "n/a" else if (!is.finite(x)) "n/a" else .pct3_fmt(x)
 .ve_ratio <- function(x) if (is.na(x) || !is.finite(x)) "n/a" else .ratio_fmt(x)
@@ -139,8 +139,8 @@ mod_analyze_vaccine_server <- function(id) {
                 tags$td(class = "text-muted small", tb$note[i]))
       })
       what <- switch(res$design,
-        risk = sprintf("Attack rate %s per 1,000 in the vaccinated and %s per 1,000 in the unvaccinated; risk ratio %s.",
-                       .per1000_fmt(v$attack_rate_vaccinated), .per1000_fmt(v$attack_rate_unvaccinated), .ve_ratio(v$ratio)),
+        risk = sprintf("Attack rate %s in the vaccinated and %s in the unvaccinated; risk ratio %s.",
+                       .ve_pct(v$attack_rate_vaccinated), .ve_pct(v$attack_rate_unvaccinated), .ve_ratio(v$ratio)),
         rate = sprintf("Incidence rate ratio %s (vaccinated vs unvaccinated).", .ve_ratio(v$ratio)),
         odds = sprintf("Odds ratio of vaccination, cases vs controls: %s.", .ve_ratio(v$ratio)))
       notes <- character()

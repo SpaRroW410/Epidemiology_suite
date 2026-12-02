@@ -56,6 +56,10 @@
   from 10 up, p to 3 decimals; exports keep full precision.
 * Phase 10, phones: on a 360 px screen the 2x2 table keeps its two-by-two grid and shows four-digit counts in full (they were cut
   to two digits), with the result bar at the bottom; tested in the browser.
+* Phase 11, the other Analyze tools: Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic test evaluation, Vaccine efficacy
+  and Outbreak measures now open with their principal measure and its interval in one line, and use the rounding of the 2x2 page
+  (ratios to 3 significant figures below 10 and 2 from 10 up; rates, percentages and statistics to 3; p to 3 decimals, "p <
+  0.001" below). Some values were shown to 4 or more figures before, and two p-values with dozens of decimals.
 * Recent calculations: they are now recorded only for calculators the user has changed. Before, a calculator page added while
   the app loaded the others looked like a change, so within a minute of opening the app the list held about 20 calculators the
   user had not touched, and every calculator, the simulations included, computed its defaults while the app was loading, which
