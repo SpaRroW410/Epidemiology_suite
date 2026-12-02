@@ -449,7 +449,30 @@ Done (2 Dec 2026), one commit per tool:
 - Update `NEWS.md`, bump the version (e.g. 1.1.0), update `CITATION.cff` / `inst/CITATION`, and release a new Zenodo version (the
   concept DOI stays the same).
 
-Done: --
+Done (2 Dec 2026), apart from the release itself. Results in `docs/ui_teal_comparison.md` (old `main` 951c69e against `ui-teal`):
+- Full suite with the slow lane (`S2R_SLOW_TESTS=true`), browser tests included: 1,235 tests, 0 failures; 31 skips, each explained
+  (16 calculators with one design; 15 cross-checks against reference packages not installed in the sandbox). The five named files
+  pass; `test-ui_every_design.R` had been skipped in the normal runs (slow lane) and was run on its own: 56 calculators, every
+  design, 0 failures.
+- Old against new: every calculator's default results identical (72 calculators, 2,499 values); every other choice identical
+  (13,439 values, phase 6); no input, button or output id lost on any page; two titles respelled in phase 2 with saved favourites
+  mapped.
+- Shinylive: the `docs` workflow run by hand on `ui-teal` exported the app and booted it in Chrome (page after 32.7 s, first result
+  1.4 s, no output errors; last `main` build 34.4 s and 0.8 s); not deployed (deploy runs from `main` only). Calculators load when
+  opened in the browser build, as before.
+- The manual checklist, scripted with Playwright in a real browser, desktop (1366 px) and phone (390 px), light and dark: 55 of 55
+  (Home; search; a result; advanced options; curves; export of the protocol text, CSV, JSON, BibTeX and RIS, read back; Add to study
+  and the Word file; glossary; the guide's free text; Cite; text at 200% on six pages; no JavaScript errors; `run_app(calculator =
+  "means")` opens Means). Favourites, recent calculators and the every-route guide are covered by their browser tests.
+- Found and fixed: a result card taller than the window (Proportions with its sensitivity table) could not be scrolled to Export
+  and the curves; it now scrolls inside itself. At 200% text the sensitivity table and the 2x2 measure tables made the page scroll
+  sideways; they scroll inside their boxes now.
+- axe-core on every calculator (desktop and phone) and the other screens, light and dark: 324 scans, 0 violations.
+- Version 1.1.0 (`DESCRIPTION`, `R/citation_info.R`, `CITATION.cff`, `inst/CITATION`, `NEWS.md`); the citations use the Zenodo
+  concept DOI 10.5281/zenodo.23793832 (looked up in Zenodo's public record of v1.0.0), which resolves to the latest release.
+- Left for the owner: merge into `main`, publish the GitHub release `v1.1.0` (Zenodo then archives it), set `date-released` in
+  `CITATION.cff` to that day; a pass on a real phone (UI-13).
+
 
 ## Part C: Places where a function could be lost, and how each is protected
 

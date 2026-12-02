@@ -584,7 +584,10 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   text at 200% nothing is clipped and the page does not scroll sideways; with reduced motion set, no animation runs.
 - [ ] **UI-13** **[owner]** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in
   the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.)
-- [ ] **UI-14** **[optional]** Two-column layout on wide screens (inputs left, result right). Taken up by UI-23 (1 Dec 2026).
+  2 Dec 2026: checked in phone-sized browser windows (360 and 390 px, light and dark, scripted; `test-phone_shell.R` at 360 px);
+  a pass on a real phone is still the owner's. The slimmer phone-only app is not started.
+- [x] **UI-14** **[optional]** Two-column layout on wide screens (inputs left, result right). Taken up by UI-23 (1 Dec 2026). Done 2 Dec
+  2026: 53 of the 72 calculators; the other 19 keep one column by the plan's choice (listed in `docs/ui_teal_comparison.md`).
 - [ ] **UI-15** Revisit with real usage: Home quick links and cards, the background loading order and the four start-up calculators.
 - [x] **UI-16** A start-up screen for the browser build instead of Shinylive's spinner (`tools/pages/status_overlay.html`): what the app
   is and what is inside, the start-up progress, rotating feature tips, how to cite it, the author's papers (public ORCID record),
@@ -653,6 +656,10 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 
 ## 6. The R package (PKG)
 
+  2 Dec 2026: everything except the release is done (`docs/ui_teal_comparison.md`): the whole suite with the slow lane, 0
+  failures; old and new results identical; no id lost; axe clean (324 scans); the manual checklist scripted, 55 of 55; the
+  Shinylive build exported and booted in CI; version 1.1.0 with the Zenodo concept DOI. Left: merge, GitHub release v1.1.0
+  (Zenodo archives it), `date-released` in `CITATION.cff`.
 - [x] **PKG-01** Installable package `epidemiologysuite` (GPL-3), `run_app()`, every `calc_*()` exported with a help page, an example and
   every argument described (29 Oct 2026).
 - [x] **PKG-02** `ss_find()`, the RStudio / Positron addin, `run_app(calculator = ...)` (29 Oct 2026).

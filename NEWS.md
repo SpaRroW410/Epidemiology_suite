@@ -60,6 +60,11 @@
   and Outbreak measures now open with their principal measure and its interval in one line, and use the rounding of the 2x2 page
   (ratios to 3 significant figures below 10 and 2 from 10 up; rates, percentages and statistics to 3; p to 3 decimals, "p <
   0.001" below). Some values were shown to 4 or more figures before, and two p-values with dozens of decimals.
+* Phase 12, release checks: the whole test suite (slow lane included) passes; every calculator gives the same default results as
+  1.0.0 and keeps every input and output; axe finds no accessibility violation on any page; the browser build boots without
+  errors. Fixed on the way: a result card taller than the window now scrolls inside itself, so Export and the curves can always be
+  reached, and at 200% text no table makes the page scroll sideways. Version 1.1.0; the citations use the Zenodo concept DOI.
+  The full comparison of old and new is in `docs/ui_teal_comparison.md`.
 * Recent calculations: they are now recorded only for calculators the user has changed. Before, a calculator page added while
   the app loaded the others looked like a change, so within a minute of opening the app the list held about 20 calculators the
   user had not touched, and every calculator, the simulations included, computed its defaults while the app was loading, which
