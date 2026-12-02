@@ -637,10 +637,11 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [x] **UI-26** UI redesign phase 8: Proportions sensitivity table, 3 prevalences x 3 margins at the chosen confidence level,
   current cell highlighted, computed with the existing `calc_*` function; in addition to the curves. Done 2 Dec 2026 (precision
   design; the user's values take the place of the nearest defaults; relative precision has its own columns).
-- [ ] **UI-27** **[next]** UI redesign phase 9: 2x2 analysis as a real 2x2 table (a / b / c / d, live totals and risks per 1,000),
+- [x] **UI-27** UI redesign phase 9: 2x2 analysis as a real 2x2 table (a / b / c / d, live totals and risks per 1,000),
   optional exposure / outcome labels, design as a segmented control, the principal measure by design (owner decision: case-control
   risk ratio shown as "not estimable"), a CI line with a mark at 1, a formal result sentence, a "Measures of impact" card, adequacy
   notes, display rounding on screen only (owner decision: 2 or 3 significant figures below 10); `test-calc_analyze_2x2.R` unchanged.
+  Done 2 Dec 2026 (owner: "As not estimable, yes 2 to 3 figures": ratios 3 significant figures below 10, 2 from 10 up).
 - [ ] **UI-28** **[next]** UI redesign phase 10: phones: the 2x2 grid keeps two columns at 360 px (tested), the sticky result bar, no
   install banner; `test-phone_shell.R` passes.
 - [ ] **UI-29** **[next]** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic

@@ -47,6 +47,13 @@
 * Phase 8, sensitivity table: Proportions (precision design) shows the required sample size for 20 / 30 / 50% against +/-3 / 5 /
   10 percentage points (or +/-5 / 10 / 20% of p) at the chosen confidence level, with the user's own values in place of the
   nearest ones and the current calculation highlighted. Highlighted table cells are now readable in dark mode.
+* Phase 9, 2x2 table analysis: the counts are entered in a real 2x2 table with totals and risks per 1,000 shown as they are typed;
+  the study design is a three-way switch; the result card leads with the measure that fits the design (risk ratio, prevalence
+  ratio or odds ratio) and its interval, drawn as a line with a mark at 1, and states the result in one sentence that can use the
+  names of the exposure and the outcome. For case-control data the risk ratio, the risk difference and the number needed are
+  stated as not estimable. Notes on the data (a zero cell, few events, small expected counts) come first; the impact measures
+  have their own card; the full table of measures is kept under "Show". Ratios are shown to 3 significant figures below 10 and 2
+  from 10 up, p to 3 decimals; exports keep full precision.
 * Recent calculations: they are now recorded only for calculators the user has changed. Before, a calculator page added while
   the app loaded the others looked like a change, so within a minute of opening the app the list held about 20 calculators the
   user had not touched, and every calculator, the simulations included, computed its defaults while the app was loading, which

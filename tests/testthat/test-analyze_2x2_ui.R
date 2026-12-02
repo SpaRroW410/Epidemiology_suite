@@ -1,0 +1,98 @@
+# 2x2 table analysis page (docs/ui_teal_plan.md, phase 9): the counts as a real 2x2 table with live totals and risks, the design as
+# a segmented control, the principal measure by design (case-control: the risk ratio "not estimable"), a CI line with a mark at 1,
+# a formal sentence, measures of impact, adequacy notes first, and the display rounding (owner, 2 Dec 2026: "2 to 3 figures").
+# calc_analyze_2x2() is unchanged (test-calc_analyze_2x2.R).
+
+test_that("display rounding: ratios 3 significant figures below 10 and 2 from 10 up, no trailing point; p to 3 decimals", {
+  expect_identical(.ratio_fmt(4.0347), "4.03")
+  expect_identical(.ratio_fmt(4), "4.00")
+  expect_identical(.ratio_fmt(1.4327), "1.43")
+  expect_identical(.ratio_fmt(0.53214), "0.532")
+  expect_identical(.ratio_fmt(11.31), "11")
+  expect_identical(.ratio_fmt(150.3), "150")
+  expect_identical(.ratio_fmt(1234), "1,200")
+  expect_true(is.na(.ratio_fmt(NA)))
+  expect_identical(.per1000_fmt(13 / 2176), "5.97")
+  expect_identical(.pct3_fmt(0.5432), "54.3%")
+  expect_identical(.p_fmt(0.00412), "p = 0.004")
+  expect_identical(.p_fmt(0.00002), "p < 0.001")
+  expect_false(any(grepl("\\.$", vapply(c(10, 100, 99.96, 1e3), .ratio_fmt, ""))))
+})
+
+two_by_two <- function(...) shiny::testServer(mod_analyze_2x2_server, args = list(id = "analyze_2x2"), ...)
+
+test_that("the principal measure follows the design; case-control shows the risk ratio as not estimable", {
+  two_by_two({
+    session$setInputs(design = "cohort", a = 13, b = 2163, c = 5, d = 3349, conf_level = "95", exposure_label = "", outcome_label = "")
+    v <- result()$value
+    h <- .analyze_2x2_headline(result())
+    expect_identical(h$label, "Risk ratio")
+    expect_identical(h$value, .ratio_fmt(v$risk_ratio))
+    expect_identical(h$sub, paste("95% CI", .ratio_fmt(v$risk_ratio_lower), "to", .ratio_fmt(v$risk_ratio_upper)))
+    expect_match(output$impact$html, "Measures of impact", fixed = TRUE)
+    expect_match(output$impact$html, "Risk difference per 1,000", fixed = TRUE)
+    expect_match(output$impact$html, "Odds ratio: </strong>", fixed = TRUE)          # secondary, under "Show"
+    session$setInputs(design = "cross_sectional")
+    expect_identical(.analyze_2x2_headline(result())$label, "Prevalence ratio")
+    expect_match(output$impact$html, "Prevalence odds ratio", fixed = TRUE)
+    expect_identical(output$risk_head, "Prevalence per 1,000")
+    session$setInputs(design = "case_control")
+    h <- .analyze_2x2_headline(result())
+    expect_identical(h$label, "Odds ratio")
+    expect_identical(h$value, "4.03")
+    expect_match(output$result$html, "Risk ratio: </strong>\\s*not estimable from case-control sampling", perl = TRUE)
+    expect_match(output$impact$html, "not estimable from case-control sampling", fixed = TRUE)
+    expect_false(grepl("Risk difference per 1,000", output$impact$html, fixed = TRUE))
+    expect_identical(output$risk_exposed_cell, "n/a")
+  })
+})
+
+test_that("live totals and risks per 1,000; adequacy notes come before the results", {
+  two_by_two({
+    session$setInputs(design = "cohort", a = 13, b = 2163, c = 5, d = 3349, conf_level = "95")
+    expect_identical(output$total_exposed, "2,176")
+    expect_identical(output$total_unexposed, "3,354")
+    expect_identical(output$total_present, "18")
+    expect_identical(output$total_all, "5,530")
+    expect_identical(output$risk_exposed_cell, "5.97")
+    expect_identical(output$risk_unexposed_cell, .per1000_fmt(5 / 3354))
+    session$setInputs(a = 0, c = 3)
+    html <- output$result$html
+    expect_match(html, "A cell is zero", fixed = TRUE)
+    expect_match(html, "Few events (3 in all)", fixed = TRUE)
+    expect_lt(regexpr("A cell is zero", html, fixed = TRUE), regexpr("Fisher's exact p", html, fixed = TRUE))
+    expect_match(output$statement$html, "The risk ratio is 0 because a cell is zero; its confidence interval is not estimable.", fixed = TRUE)
+    expect_match(output$impact$html, "not estimable", fixed = TRUE)
+    expect_false(grepl(">NA<", output$impact$html, fixed = TRUE))
+  })
+})
+
+test_that("the result sentence uses the labels; the CI line marks 1 and is described for screen readers", {
+  two_by_two({
+    session$setInputs(design = "cohort", a = 13, b = 2163, c = 5, d = 3349, conf_level = "95", exposure_label = "smoking",
+                      outcome_label = "lung cancer")
+    s <- output$statement$html
+    expect_match(s, "The risk of lung cancer among those exposed to smoking was 4.01 times that among those not exposed", fixed = TRUE)
+    expect_match(s, "(5.97 vs 1.49 per 1,000; 95% CI 1.43 to 11). Chi-square p = 0.004; Fisher's exact p = 0.006.", fixed = TRUE)
+    session$setInputs(exposure_label = "", outcome_label = "")
+    expect_match(output$statement$html, "The risk of the outcome among the exposed was", fixed = TRUE)
+    session$setInputs(design = "case_control", exposure_label = "smoking", outcome_label = "lung cancer")
+    expect_match(output$statement$html, "The odds of exposure to smoking among cases of lung cancer were 4.03 times those among controls",
+                 fixed = TRUE)
+  })
+  svg <- as.character(ci_line_svg(4.03, 1.43, 11.3, "Odds ratio"))
+  expect_match(svg, 'role="img"', fixed = TRUE)
+  expect_match(svg, "the dashed line marks 1, no association", fixed = TRUE)
+  expect_match(svg, ">1</text>", fixed = TRUE)
+  expect_null(ci_line_svg(4, NA, NA))
+})
+
+test_that("the page keeps the ids a, b, c, d, design and conf_level, labels every count field, and adds the two label fields", {
+  html <- as.character(mod_analyze_2x2_ui("analyze_2x2"))
+  for (id in c("a", "b", "c", "d", "exposure_label", "outcome_label")) expect_match(html, sprintf('id="analyze_2x2-%s"', id), fixed = TRUE)
+  expect_match(html, 'name="analyze_2x2-design"', fixed = TRUE)
+  expect_match(html, 'name="analyze_2x2-conf_level"', fixed = TRUE)
+  expect_match(html, "seg-control", fixed = TRUE)
+  expect_match(html, "a: exposed with the outcome", fixed = TRUE)
+  expect_match(html, "Outcome present", fixed = TRUE)
+})

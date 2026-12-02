@@ -356,7 +356,37 @@ CSV and the JSON keep the fractions. Every rule was checked against the referenc
   1,000; p to 3 decimals ("p < 0.001" below that); no trailing decimal point. Exports (CSV / JSON) keep full precision.
 - `test-calc_analyze_2x2.R` passes unchanged. UI tests added for the design switch and the rounding.
 
-Done: --
+Done (2 Dec 2026). Owner's answers: case-control risk ratio "as not estimable"; rounding "yes 2 to 3 figures", read as the plan's
+question put it: ratios to 3 significant figures below 10 and 2 from 10 up (4.03, 1.43, 0.532, 11, 150).
+- The page uses the shared layout (inputs left, result card right). The counts are a real table: Outcome present / Outcome absent /
+  Total / Risk per 1,000 (Prevalence per 1,000 for cross-sectional), rows Exposed / Unexposed / Total, small a / b / c / d tags in
+  the cells, totals and risks drawn by the server as the counts change. The count fields keep their ids (a, b, c, d) and each has a
+  label for screen readers ("a: exposed with the outcome"). For case-control the risk cells read "n/a", with a line under the
+  table saying why.
+- Study design is a segmented control (Cohort / trial, Cross-sectional, Case-control; id `design` unchanged) with one line under it
+  for the chosen design. Optional Exposure label and Outcome label fields (new ids `exposure_label`, `outcome_label`) are used in
+  the result sentence.
+- The headline is the principal measure: risk ratio (cohort), prevalence ratio (cross-sectional; the same arithmetic), odds ratio
+  (case-control), with its interval under it. For case-control the risk ratio is stated as "not estimable from case-control
+  sampling", and so are the risk difference and the number needed. `calc_analyze_2x2()` already returned no risk ratio for
+  case-control data, so no number was being shown before either.
+- Under the headline: the data adequacy notes first (a zero cell, fewer than 10 events or cases, an expected count below 5, an NNT
+  interval that is not finite), then a confidence-interval line on a log scale with a dashed mark at 1 (an SVG with a text
+  description for screen readers), the risks per 1,000, and the chi-square and Fisher's exact p.
+- The formal sentence, e.g. "The risk of lung cancer among those exposed to smoking was 4.01 times that among those not exposed
+  (5.97 vs 1.49 per 1,000; 95% CI 1.43 to 11). Chi-square p = 0.004; Fisher's exact p = 0.006." Case-control: "The odds of
+  exposure ... among cases ... were 4.03 times those among controls". A ratio of 0 (a zero cell) is said as such.
+- "Measures of impact" card under the method: risk (or prevalence) difference per 1,000, attributable fraction among the exposed,
+  population attributable fraction, NNT or NNH (cohort), each with its interval. Folded under "Show other measures and the full
+  table": the secondary ratio (odds ratio for cohort, prevalence odds ratio for cross-sectional), the full table of every measure
+  as before, the chi-square statistic and N. Nothing was removed.
+- Rounding (screen only): ratios as above; risks per 1,000, differences and percentages 3 significant figures; p to 3 decimals,
+  "p < 0.001" below; no trailing decimal point. The result, the Studies entry, the CSV and the JSON keep full precision.
+- Tests: `test-calc_analyze_2x2.R` unchanged and passing; `test-analyze_2x2_ui.R` (rounding; the design switch and the principal
+  measure; case-control "not estimable"; live totals and risks; notes before the results; the sentence with and without labels;
+  the CI line; the ids). Percent parity unchanged. axe clean, desktop and phone, light and dark.
+- Screenshots: `docs/ui_teal_screens/phase9/` (cohort with labels; case-control; a zero cell in dark mode).
+
 
 ### Phase 10: Phones (UI-28; `phone_shell.R`)
 
