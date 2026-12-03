@@ -21,11 +21,14 @@ keywords:
   - study design
   - R package
   - Shiny
-date-released: "2026-12-04"   # set to the day the v1.1.0 GitHub release is published
+date-released: "2026-12-03"
 identifiers:
   - type: doi
     value: 10.5281/zenodo.23793832
     description: Zenodo concept DOI (all versions; resolves to the latest release)
+  - type: doi
+    value: 10.5281/zenodo.24798157
+    description: Zenodo archive of release v1.1.0
   - type: doi
     value: 10.5281/zenodo.23794230
     description: Zenodo archive of release v1.0.0
