@@ -464,8 +464,26 @@ The guide's end points for designs not built yet are tested to be listed here (`
   a matched case-control with a measured exposure, 1:1 or 1:m (5 Nov 2026).
 - [x] **FIND-08** Glossary of 43 terms with info tips in the guide (4 Nov 2026).
 - [ ] **FIND-09** **[owner]** A list of 50-100 real research questions / thesis titles (community medicine, public health) to test the
-  reader against.
-- [ ] **FIND-10** A test battery of those questions with the route each should take; the hit rate before and after each change.
+  reader against. 3 Dec 2026: batch 1, 16 published articles (title, DOI and the study type each reports) in
+  `tools/guide-validation/articles.csv`; more batches to follow.
+- [x] **FIND-10** A test battery of those questions with the route each should take; the hit rate before and after each change. Done
+  3 Dec 2026: `tools/guide-validation/` (run.R: PubMed abstract by DOI or PMID, kept offline; the reader on the title and on the
+  title with the abstract; the expected route per study type in `expected_routes.csv`; make_workbook.py writes
+  `docs/guide_validation/guide_validation.xlsx`, with the hit rates as formulas). Batch 1: title only 14 of 16 right (87.5%), title
+  with abstract 10 of 15 (66.7%); the misses are FIND-26 to FIND-30.
+- [ ] **FIND-26** The reader does not recognise "cross-sectional study / survey" on its own, nor "knowledge among / level of
+  knowledge" (battery article 5: no route). With no comparison, route to Estimate a parameter; with one, to Compare groups >
+  observe > cross-sectional.
+- [ ] **FIND-27** "Umbrella review of meta-analyses" goes to Plan a meta-analysis because the meta-analysis rule is checked first
+  (article 14); check "umbrella review / overview of reviews" before it (Review published studies > umbrella review).
+- [ ] **FIND-28** With a whole abstract, a word elsewhere in the text overrides the stated design: "correlated" over "randomized" (article
+  2), a study named "...Pregnancy Testing" taken as diagnostic (article 6), a nationwide cohort taken as case-control (article 7). A
+  design statement (randomized, trial, cohort, case-control, cross-sectional) should outrank them.
+- [ ] **FIND-29** Prognostic factor study (one or more factors' effect on the outcome, Cox regression in a cohort; article 16): the
+  prediction branch offers only model development or validation. Add an option that leads to the cohort route (Cox regression,
+  binary or continuous covariate), which already has calculators.
+- [ ] **FIND-30** **[optional]** Recognise documents that are not primary studies (practice guidelines, consensus statements,
+  editorials) and say that no sample size applies (article 12; today the guide finds no route, which is right but says nothing).
 - [x] **FIND-11** More phrasings: the five the checklist names are covered (24 Nov 2026). "Effect / effectiveness / impact of" without a
   design word ends at the question who assigns the intervention (trial or quasi-experiment: it asks); "association between", "incidence /
   follow-up", "survival / time to" and "screening" ask which design (FIND-12); "accuracy" goes to the diagnostic branch. Cases in

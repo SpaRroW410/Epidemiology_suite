@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**74 open** of 378 items (304 done).
+**78 open** of 383 items (305 done).
 
 ## Next, in order
 
@@ -12,7 +12,7 @@
 ## Waiting for the owner
 
 - **OWN-04** Decision D6: when to reopen the paused items (PRED, section 2).
-- **FIND-09** A list of 50-100 real research questions / thesis titles (community medicine, public health) to test the reader against.
+- **FIND-09** A list of 50-100 real research questions / thesis titles (community medicine, public health) to test the reader against. 3 Dec 2026: batch 1, 16 published articles (title, DOI and the study type each reports) in `tools/guide-validation/articles.csv`; more batches to follow.
 - **STUDY-06** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - **STUDY-07** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
 - **UI-13** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.) 2 Dec 2026: checked in phone-sized browser windows (360 and 390 px, light and dark, scripted; `test-phone_shell.R` at 360 px); a pass on a real phone is still the owner's. The slimmer phone-only app is not started.
@@ -121,11 +121,24 @@
 - [ ] **HE-03** Value of information, open half: multi-parameter EVPPI and non-normal outcomes (only the single-parameter, known-SD case
   ships).
 
-## 3. Finding a calculator: the guide, search and Find tab (FIND) -- 4 open
+## 3. Finding a calculator: the guide, search and Find tab (FIND) -- 8 open
 
 - [ ] **FIND-09** **[owner]** A list of 50-100 real research questions / thesis titles (community medicine, public health) to test the
-  reader against.
-- [ ] **FIND-10** A test battery of those questions with the route each should take; the hit rate before and after each change.
+  reader against. 3 Dec 2026: batch 1, 16 published articles (title, DOI and the study type each reports) in
+  `tools/guide-validation/articles.csv`; more batches to follow.
+- [ ] **FIND-26** The reader does not recognise "cross-sectional study / survey" on its own, nor "knowledge among / level of
+  knowledge" (battery article 5: no route). With no comparison, route to Estimate a parameter; with one, to Compare groups >
+  observe > cross-sectional.
+- [ ] **FIND-27** "Umbrella review of meta-analyses" goes to Plan a meta-analysis because the meta-analysis rule is checked first
+  (article 14); check "umbrella review / overview of reviews" before it (Review published studies > umbrella review).
+- [ ] **FIND-28** With a whole abstract, a word elsewhere in the text overrides the stated design: "correlated" over "randomized" (article
+  2), a study named "...Pregnancy Testing" taken as diagnostic (article 6), a nationwide cohort taken as case-control (article 7). A
+  design statement (randomized, trial, cohort, case-control, cross-sectional) should outrank them.
+- [ ] **FIND-29** Prognostic factor study (one or more factors' effect on the outcome, Cox regression in a cohort; article 16): the
+  prediction branch offers only model development or validation. Add an option that leads to the cohort route (Cox regression,
+  binary or continuous covariate), which already has calculators.
+- [ ] **FIND-30** **[optional]** Recognise documents that are not primary studies (practice guidelines, consensus statements,
+  editorials) and say that no sample size applies (article 12; today the guide finds no route, which is right but says nothing).
 - [ ] **FIND-14** **[optional]** A language-model reader, only by a separate decision (no API, nothing sent anywhere in the browser
   version). Not now: decision F1 (6 Nov 2026) keeps the reader deterministic.
 - [ ] **FIND-24** **[optional]** Clinical codes for record-based studies (WHO ICD-10, ICD-10-CM, SNOMED CT, LOINC, RxNorm), taken only
