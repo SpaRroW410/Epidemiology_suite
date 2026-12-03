@@ -53,7 +53,8 @@ documentation for deploying from GitHub (the manifest route) if a label differs.
 
 Done for release v1.0.0: DOI **10.5281/zenodo.23794230** (31 Oct 2026). From version 1.1.0 (2 Dec 2026) the three places below cite the
 **concept DOI 10.5281/zenodo.23793832** (all versions; it resolves to the latest release), so a new release needs no DOI change. To
-cite a version's own DOI instead, put it in the same three places once Zenodo has archived that release.
+cite a version's own DOI instead, put it in the same three places once Zenodo has archived that release. Release v1.1.0 (3 Dec 2026)
+is archived as **10.5281/zenodo.24798157** (listed in `CITATION.cff` next to the concept DOI).
 
 1. On zenodo.org, log in with GitHub, switch the repository on under *GitHub* settings, then publish a release on GitHub (tag, for
    example `v1.0.0`, the release label in `R/citation_info.R`). Zenodo archives it and issues a DOI (a concept DOI for all versions and one for this version; cite the version one
