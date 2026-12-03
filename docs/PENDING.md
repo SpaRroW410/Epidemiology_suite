@@ -16,7 +16,7 @@
 - **STUDY-06** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - **STUDY-07** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
 - **UI-13** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.) 2 Dec 2026: checked in phone-sized browser windows (360 and 390 px, light and dark, scripted; `test-phone_shell.R` at 360 px); a pass on a real phone is still the owner's. The slimmer phone-only app is not started.
-- **PKG-06** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md` (a new version number first; `v1.0.0` is the release Zenodo archived on 31 Oct 2026).
+- **PKG-06** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md` (a new version number first; `v1.0.0` is the release Zenodo archived on 31 Oct 2026). 3 Dec 2026: v1.1.0 released (Zenodo 10.5281/zenodo.24798157). `R CMD check --as-cran` on the 1.1.0 tarball with every Suggests package and the PDF manual: 0 errors, 0 warnings, 2 notes (new submission; the check machine's clock); GitHub Actions on Ubuntu (R 4.6.2, R-devel) and Windows (R 4.6.2): OK; macOS not run (GitHub had no macOS runner). `cran-comments.md` updated. Left for the owner: r-universe, the macOS / win-builder checks, and the submission.
 - **DIST-06** Republish on Connect Cloud after each merge; try the redirect, Find, Effect Size, the links, the server notice and dark mode on a real phone (Android and iPhone / Safari).
 - **DIST-07** Long-term hosting: check the Connect Cloud free-plan limits (apps, active hours, memory, idle sleep); decide whether a paid plan or the Docker image elsewhere is needed.
 - **DIST-08** After the repository rename: check the Pages address; rename `EPIDEMIOLOGICASUITE_OPEN` to `EPIDEMIOLOGYSUITE_OPEN` on Connect if it was set there.
@@ -161,6 +161,10 @@
 
 - [ ] **PKG-06** **[owner]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md` (a new version number first;
   `v1.0.0` is the release Zenodo archived on 31 Oct 2026).
+  3 Dec 2026: v1.1.0 released (Zenodo 10.5281/zenodo.24798157). `R CMD check --as-cran` on the 1.1.0 tarball with every Suggests
+  package and the PDF manual: 0 errors, 0 warnings, 2 notes (new submission; the check machine's clock); GitHub Actions on Ubuntu
+  (R 4.6.2, R-devel) and Windows (R 4.6.2): OK; macOS not run (GitHub had no macOS runner). `cran-comments.md` updated. Left for
+  the owner: r-universe, the macOS / win-builder checks, and the submission.
 - [ ] **PKG-08** **[optional]** Tell powerSurvEpi's maintainer that `powerConLogistic.con()` uses Lachin's information factor, which is too
   large for two or more cases per set (NEWS, 5 Nov 2026); Tang's 2009 comment (Stat Med 28:175-177) was not read and may say the same.
 - [ ] **PKG-09** **[optional]** Split a computation-only core package from the app (CRAN).

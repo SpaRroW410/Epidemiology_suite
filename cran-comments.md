@@ -1,18 +1,20 @@
 ## Submission
 
-This is a new submission (epidemiologysuite 1.0.0).
+This is a new submission (epidemiologysuite 1.1.0). Version 1.0.0 was released on GitHub and archived on Zenodo only; it was never
+submitted to CRAN.
 
 ## R CMD check results
 
-`R CMD check --as-cran` (R 4.x, Linux, 30 Oct 2026): 0 errors. The warnings and notes seen were all caused by the machine the check ran
-on, not by the package:
+0 errors | 0 warnings | 2 notes
 
-* "New submission" (expected).
-* URLs on github.com reported as 403 Forbidden: that machine could not reach GitHub; the addresses are correct.
-* "Package suggested but not available for checking: 'DescTools'" (not installed on that machine; it is only used, conditionally, in tests).
-* "unable to verify current time", the locale warning (`en_US.UTF-8` not installed) and "'qpdf' is needed": machine set-up.
+* `R CMD check --as-cran` on the source tarball, Ubuntu 24.04, R 4.3.3, every package in Suggests installed, with the PDF and HTML
+  manuals (3 Dec 2026):
+  * "New submission" (expected).
+  * "unable to verify current time": the machine the check ran on could not reach a time server.
+* `R CMD check --as-cran` (remote incoming checks and the PDF manual left out) on GitHub Actions, 3 Dec 2026: Ubuntu 24.04 with R
+  4.6.2 and with R-devel (4.7.0), and Windows Server 2022 with R 4.6.2: Status OK on each.
 
-Timings on that machine: examples 21 s, examples with `--run-donttest` 68 s (each under 5 s after this release's changes), tests 202 s.
+Timings on the Ubuntu machine: examples 50 s, examples with `--run-donttest` 60 s (no single example over 5 s), tests 301 s.
 
 ## Notes for the reviewers
 

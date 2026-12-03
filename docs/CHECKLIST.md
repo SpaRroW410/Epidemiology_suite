@@ -670,6 +670,10 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   check-machine notes; version 1.0.0, `NEWS.md`, Zenodo DOI 10.5281/zenodo.23794230, ORCID in `DESCRIPTION` (30 Oct - 3 Nov 2026).
 - [ ] **PKG-06** **[owner]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md` (a new version number first;
   `v1.0.0` is the release Zenodo archived on 31 Oct 2026).
+  3 Dec 2026: v1.1.0 released (Zenodo 10.5281/zenodo.24798157). `R CMD check --as-cran` on the 1.1.0 tarball with every Suggests
+  package and the PDF manual: 0 errors, 0 warnings, 2 notes (new submission; the check machine's clock); GitHub Actions on Ubuntu
+  (R 4.6.2, R-devel) and Windows (R 4.6.2): OK; macOS not run (GitHub had no macOS runner). `cran-comments.md` updated. Left for
+  the owner: r-universe, the macOS / win-builder checks, and the submission.
 - [x] **PKG-07** **[owner]** File the two upstream bug reports drafted in `docs/upstream_reports.md`: presize as an issue on its GitHub
   tracker, pmsampsize by e-mail to its maintainer (it has no tracker); both still unfixed on CRAN on 6 Nov 2026. Done by the owner (3 Dec 2026).
 - [ ] **PKG-08** **[optional]** Tell powerSurvEpi's maintainer that `powerConLogistic.con()` uses Lachin's information factor, which is too
