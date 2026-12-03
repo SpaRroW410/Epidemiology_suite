@@ -11,8 +11,9 @@ submitted to CRAN.
   manuals (3 Dec 2026):
   * "New submission" (expected).
   * "unable to verify current time": the machine the check ran on could not reach a time server.
-* `R CMD check --as-cran` (remote incoming checks and the PDF manual left out) on GitHub Actions, 3 Dec 2026: Ubuntu 24.04 with R
-  4.6.2 and with R-devel (4.7.0), and Windows Server 2022 with R 4.6.2: Status OK on each.
+* `R CMD check --as-cran` (remote incoming checks and the PDF manual left out) on GitHub Actions, on the submitted tarball, 3 Dec
+  2026: Ubuntu 24.04 with R 4.6.2 and with R-devel (4.7.0, r91021), Windows Server 2022 with R 4.6.2, and macOS 26 (arm64) with
+  R 4.6.2: Status OK on each.
 
 Timings on the Ubuntu machine: examples 50 s, examples with `--run-donttest` 60 s (no single example over 5 s), tests 301 s.
 
