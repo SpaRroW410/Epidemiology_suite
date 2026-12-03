@@ -30,9 +30,9 @@ BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 WRAP = Alignment(wrap_text=True, vertical="top")
 VERDICT_FILL = {
     "Right end point": "C6EFCE", "Right route, then asks": "C6EFCE", "Right: not a study": "C6EFCE",
-    "Right start, then asks": "FFEB9C", "Wrong route": "FFC7CE", "No route": "FFC7CE", "No expected route defined": "D9D9D9",
+    "Right start, then asks": "FFEB9C", "Offers designs, incl. the right one": "FFEB9C", "Wrong route": "FFC7CE", "No route": "FFC7CE", "No expected route defined": "D9D9D9",
 }
-RIGHT = ["Right end point", "Right route, then asks", "Right start, then asks", "Right: not a study"]
+RIGHT = ["Right end point", "Right route, then asks", "Right start, then asks", "Right: not a study", "Offers designs, incl. the right one"]
 
 
 def read(name):
@@ -50,15 +50,16 @@ def pubmed_check(a, r):
     """Differences between the owner's entry and the PubMed record (not judged: listed for a look)."""
     notes = []
     if not r["pmid"]:
-        notes.append("Not found in PubMed by this DOI: the title alone was used")
+        notes.append("Not found in PubMed by this DOI: the title alone was used" if a["doi_pmid"].strip() else
+                     "No DOI or PMID given and not found by a PubMed title search: the title alone was used")
         return "; ".join(notes)
     if r["pubmed_year"] and a["year"] and r["pubmed_year"] != a["year"].strip():
         notes.append(f"PubMed year {r['pubmed_year']} (entered {a['year']})")
     first_owner = re.split(r"[ ;,]", a["authors"].strip())[0].lower()
     first_pubmed = re.split(r"[ ;,]", r["pubmed_authors"].strip())[0].lower() if r["pubmed_authors"] else ""
-    if first_pubmed and first_owner != first_pubmed:
+    if first_pubmed and first_owner and first_owner != first_pubmed:
         notes.append(f"PubMed first author {r['pubmed_authors'].split(';')[0]}")
-    if r["pubmed_authors"]:
+    if r["pubmed_authors"] and a["authors"].strip():
         owner_names = {re.split(r"\s", x.strip())[0].lower() for x in a["authors"].split(";") if x.strip() and "et al" not in x}
         pubmed_names = {re.split(r"\s", x.strip())[0].lower() for x in r["pubmed_authors"].split(";") if x.strip()}
         missing = sorted(owner_names - pubmed_names)
@@ -68,7 +69,7 @@ def pubmed_check(a, r):
     st = a["study_type"].lower()
     if "Randomized Controlled Trial" in types and "random" not in st:
         notes.append("PubMed tags it a Randomized Controlled Trial")
-    if "Clinical Trial Protocol" in types and "trial" not in st:
+    if "Clinical Trial Protocol" in types and "trial" not in st and "protocol" not in st:
         notes.append("PubMed type: Clinical Trial Protocol")
     if r["has_abstract"] != "TRUE":
         notes.append("No abstract in PubMed")
@@ -94,10 +95,20 @@ for j, (name, width) in enumerate(cols, 1):
 ws.row_dimensions[1].height = 32
 ws.freeze_panes = "D2"
 
+def article_ids(text):
+    """'22, 27, 54-66' -> ['22', '27', '54', ..., '66']"""
+    out = []
+    for part in filter(None, (p.strip() for p in text.split(","))):
+        lo, _, hi = part.partition("-")
+        out += [str(k) for k in range(int(lo), int(hi) + 1)] if hi else [lo]
+    return out
+
+
 notes_by_id = {}
 for g in gaps:
     if g.get("article_id") and g.get("note"):
-        notes_by_id[g["article_id"]] = "; ".join(filter(None, [notes_by_id.get(g["article_id"]), g["note"]]))
+        for aid in article_ids(g["article_id"]):
+            notes_by_id[aid] = "; ".join(filter(None, [notes_by_id.get(aid), g["note"]]))
 for i, a in enumerate(articles, 2):
     r = results[a["id"]]
     stop1 = f"{r['title_stop']}: {r['title_where']}" if r["title_stop"] != "no route found" else "no route found"
@@ -106,7 +117,7 @@ for i, a in enumerate(articles, 2):
            r["pmid"] or "-", r["publication_types"] or "-", pubmed_check(a, r), r["expected_route"], r["calculator_exists"],
            r["title_verdict"], r["title_path"] or "-", stop1, r["title_calculator"] or "-",
            r["abs_verdict"] if r["has_abstract"] == "TRUE" else "(no abstract)", r["abs_path"] or "-", stop2,
-           r["abs_calculator"] or "-", notes_by_id.get(a["id"], "")]
+           r["abs_calculator"] or "-", "; ".join(filter(None, [a.get("note", ""), notes_by_id.get(a["id"], "")]))]
     for j, v in enumerate(row, 1):
         c = ws.cell(row=i, column=j, value=v)
         c.font = INPUT_FONT if 2 <= j <= 8 else BODY_FONT
@@ -150,7 +161,7 @@ k_tot = 5 + len(verdicts)
 sm.cell(row=k_tot, column=1, value="Articles tested").font = BOLD
 sm.cell(row=k_tot, column=2, value=f"=SUM(B5:B{k_tot - 1})").font = BOLD
 sm.cell(row=k_tot, column=3, value=f"=SUM(C5:C{k_tot - 1})").font = BOLD
-sm.cell(row=k_tot + 1, column=1, value="Right (any of the four right verdicts)").font = BOLD
+sm.cell(row=k_tot + 1, column=1, value="Right (any of the five right verdicts)").font = BOLD
 sm.cell(row=k_tot + 1, column=2, value=f"=SUM(B5:B{4 + len(RIGHT)})").font = BOLD
 sm.cell(row=k_tot + 1, column=3, value=f"=SUM(C5:C{4 + len(RIGHT)})").font = BOLD
 sm.cell(row=k_tot + 2, column=1, value="Hit rate").font = BOLD
@@ -183,6 +194,23 @@ for k, t in enumerate(types, r0 + 1):
     sm.cell(row=k, column=3, value="=" + "+".join(f'COUNTIFS({rng_s},A{k},{rng_t},"{v}")' for v in RIGHT))
     sm.cell(row=k, column=4, value="=" + "+".join(f'COUNTIFS({rng_s},A{k},{rng_a},"{v}")' for v in RIGHT))
     for j in (1, 2, 3, 4):
+        sm.cell(row=k, column=j).border = BORDER
+        sm.cell(row=k, column=j).font = BODY_FONT
+
+# by batch
+rb = r0 + len(types) + 3
+sm.cell(row=rb - 1, column=1, value="By batch").font = BOLD
+for j, h in enumerate(["Batch", "Articles", "Right: title only", "Right: title + abstract", "With an abstract"], 1):
+    c = sm.cell(row=rb, column=j, value=h)
+    c.font, c.fill, c.border = HEAD_FONT, HEAD_FILL, BORDER
+rng_b = f"Articles!$B$2:$B${n_last}"
+for k, b in enumerate(sorted({a["batch"] for a in articles}), rb + 1):
+    sm.cell(row=k, column=1, value=b)
+    sm.cell(row=k, column=2, value=f"=COUNTIF({rng_b},A{k})")
+    sm.cell(row=k, column=3, value="=" + "+".join(f'COUNTIFS({rng_b},A{k},{rng_t},"{v}")' for v in RIGHT))
+    sm.cell(row=k, column=4, value="=" + "+".join(f'COUNTIFS({rng_b},A{k},{rng_a},"{v}")' for v in RIGHT))
+    sm.cell(row=k, column=5, value=f'=COUNTIF({rng_b},A{k})-COUNTIFS({rng_b},A{k},{rng_a},"(no abstract)")')
+    for j in (1, 2, 3, 4, 5):
         sm.cell(row=k, column=j).border = BORDER
         sm.cell(row=k, column=j).font = BODY_FONT
 
@@ -230,13 +258,18 @@ lines = [
     ("Verdicts", "Right end point: reached an expected end point. Right route, then asks: every key question answered as expected, then a "
                  "question for the user. Right start, then asks: the expected first answer, then a question before the key ones. "
                  "Wrong route: a different first answer, a key question answered otherwise, or another end point. No route: nothing "
-                 "recognised (\"Right: not a study\" when that is the expected outcome)."),
+                 "recognised (\"Right: not a study\" when that is the expected outcome). Offers designs, incl. the right one: the "
+                 "text fits several designs (\"determinants of ...\"), the guide lists them for the user to choose, and one of them "
+                 "leads to the expected route."),
     ("PubMed check", "The entry is compared with the PubMed record (year, authors, publication type); differences are listed for a look "
                      "and do not change the verdict."),
     ("Colours", "Blue text: the owner's entries (Articles, columns B to H). Green: right. Yellow: right start only. Red: wrong or no route."),
     ("Adding articles", "Send the next titles (with DOI or PMID and the reported study type), or add rows to "
                         "tools/guide-validation/articles.csv; then run tools/guide-validation/run.R and make_workbook.py. "
                         "Results are re-computed for all rows, so the hit rate before and after a change to the guide can be compared."),
+    ("Articles without a DOI", "Batch 2 came as titles only: the PMID was found by a PubMed title search (Notes column) and the "
+                               "authors, year and journal columns are left empty. Articles not found were tested on their title only. "
+                               "A study protocol is scored as the design it plans (Notes column)."),
     ("Source", "PubMed records via NCBI E-utilities (kept in tools/guide-validation/pubmed_cache.csv); guide: R/design_free_text.R."),
 ]
 for i, (k, v) in enumerate(lines, 3):

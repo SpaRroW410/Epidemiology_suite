@@ -3,7 +3,8 @@
 #   Rscript tools/guide-validation/run.R [--refresh]
 #
 # Input: tools/guide-validation/articles.csv -- the owner's list (title, authors, year, journal, DOI or PMID, the study type the
-# article reports). Each article's PubMed record (PMID, title, abstract, publication types) is fetched from NCBI E-utilities once and
+# article reports; `scored_as`, when filled, is the design used for scoring instead, e.g. the design a study protocol plans; `note`).
+# Articles given without a DOI carry the PMID a PubMed title search found, or none. Each article's PubMed record (PMID, title, abstract, publication types) is fetched from NCBI E-utilities once and
 # kept in pubmed_cache.csv, so later runs give the same result offline (--refresh fetches again). The guide's free-text reader
 # (walk_free_text(), R/design_free_text.R) is run twice: on the title alone, and on the title with the abstract. Where it stops is
 # compared with the route expected for the study type (expected_routes.csv). Output: results.csv, read by make_workbook.py.
@@ -24,7 +25,7 @@ cache <- if (file.exists(cache_file) && !refresh) utils::read.csv(cache_file, st
 eutils <- "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 pubmed_lookup <- function(doi_pmid) {
   id <- trimws(doi_pmid)
-  pmid <- if (grepl("^[0-9]+$", id)) id else {
+  pmid <- if (!nzchar(id)) "" else if (grepl("^[0-9]+$", id)) id else {
     q <- utils::URLencode(paste0(id, "[doi]"), reserved = TRUE)
     js <- tryCatch(jsonlite::fromJSON(paste0(eutils, "esearch.fcgi?db=pubmed&retmode=json&term=", q)), error = function(e) NULL)
     ids <- js$esearchresult$idlist
@@ -66,6 +67,12 @@ describe <- function(w) {
     entry <- if (!is.null(key)) tryCatch(catalog_entry(key), error = function(e) NULL) else NULL
     list(stop = "end point", node = w$node_id, where = node$design, first = first, path = path,
          calculator = if (is.null(entry)) "(no calculator: guidance or not built)" else paste0(entry$nav_target, ": ", entry$label))
+  } else if (!length(w$trace) && !is.null(w$flags$ambiguous)) {
+    # the guide shows the designs the text could mean and lets the user choose (R/design_wizard.R, .render_rq_choices)
+    a <- .free_text_ambiguities[[w$flags$ambiguous]]
+    offered <- if (is.null(a)) names(.rq_routes)[1:4] else a$routes
+    list(stop = "offers a choice of designs", node = w$node_id, first = "", path = "", calculator = "", offered = offered,
+         where = paste(vapply(offered, function(r) .rq_routes[[r]]$label, ""), collapse = " / "))
   } else if (!is.null(w$flags$conflict)) {
     list(stop = "asks which (the text fits two answers)", node = w$node_id, where = node$question, first = first, path = path, calculator = "")
   } else {
@@ -87,10 +94,19 @@ expected_for <- function(study_type) {
 #   "Right route, then asks"     every key question answered as expected, then a question the text does not answer (the user does);
 #   "Right start, then asks"     the expected first answer, then a question before the key ones;
 #   "Wrong route"                a different first answer, a key question answered otherwise, or another end point;
-#   "No route"                   nothing recognised in the text ("Right: not a study" when no route is the expected outcome).
+#   "No route"                   nothing recognised in the text ("Right: not a study" when no route is the expected outcome);
+#   "Offers designs, incl. the right one"  the text fits several designs (e.g. "determinants of ..."), the guide lists them for the
+#                                user to choose, and one of them leads to the expected route ("No route" when none does).
 judge <- function(d, ex, trace) {
   if (is.null(ex)) return("No expected route defined")
   if (identical(ex$out_of_scope, "yes")) return(if (d$stop == "no route found") "Right: not a study" else "Wrong route")
+  if (d$stop == "offers a choice of designs") {
+    right <- vapply(d$offered, function(r) {
+      w <- .walk_answers(.rq_routes[[r]]$answers)
+      judge(describe(w), ex, w$trace) %in% c("Right end point", "Right route, then asks", "Right start, then asks")
+    }, logical(1))
+    return(if (any(right)) "Offers designs, incl. the right one" else "No route")
+  }
   if (d$stop == "no route found") return("No route")
   if (!grepl(ex$first_pattern, d$first, ignore.case = TRUE, perl = TRUE)) return("Wrong route")
   qs <- trimws(strsplit(ex$key_questions, "||", fixed = TRUE)[[1]]); as <- trimws(strsplit(ex$key_answers, "||", fixed = TRUE)[[1]])
@@ -109,7 +125,7 @@ judge <- function(d, ex, trace) {
 res <- do.call(rbind, lapply(seq_len(nrow(articles)), function(i) {
   a <- articles[i, ]
   pm <- cache[cache$doi_pmid == trimws(a$doi_pmid), ][1, ]
-  ex <- expected_for(a$study_type)
+  ex <- expected_for(if (!is.null(a$scored_as) && !is.na(a$scored_as) && nzchar(a$scored_as)) a$scored_as else a$study_type)
   w1 <- walk_free_text(a$title); t1 <- describe(w1)
   text2 <- paste(a$title, if (!is.na(pm$abstract)) pm$abstract else "")
   w2 <- walk_free_text(text2); t2 <- describe(w2)

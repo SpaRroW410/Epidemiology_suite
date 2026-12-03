@@ -315,7 +315,8 @@ The guide's end points for designs not built yet are tested to be listed here (`
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
   method; partly served by Bayesian assurance and BFDA. *Unblock:* paper access or an implementation to verify against.
-- [ ] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet).
+- [ ] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet). The guide test battery's network
+  meta-analysis (article 49, 3 Dec 2026) reaches this end point: the one study design in batches 1 and 2 without a calculator.
 - [ ] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation).
 - [ ] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design.
 - [x] **GEN-72** GEE marginal models, the damped-exponential correlation. Built 30 Nov 2026 in the Diggle design of Longitudinal / MMRM:
@@ -465,25 +466,38 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [x] **FIND-08** Glossary of 43 terms with info tips in the guide (4 Nov 2026).
 - [ ] **FIND-09** **[owner]** A list of 50-100 real research questions / thesis titles (community medicine, public health) to test the
   reader against. 3 Dec 2026: batch 1, 16 published articles (title, DOI and the study type each reports) in
-  `tools/guide-validation/articles.csv`; more batches to follow.
+  `tools/guide-validation/articles.csv`; batch 2, 50 titles with the study type each reports (no DOI: 33 PMIDs found by a PubMed
+  title search, 17 titles not found and tested on the title only); more batches to follow.
 - [x] **FIND-10** A test battery of those questions with the route each should take; the hit rate before and after each change. Done
   3 Dec 2026: `tools/guide-validation/` (run.R: PubMed abstract by DOI or PMID, kept offline; the reader on the title and on the
   title with the abstract; the expected route per study type in `expected_routes.csv`; make_workbook.py writes
   `docs/guide_validation/guide_validation.xlsx`, with the hit rates as formulas). Batch 1: title only 14 of 16 right (87.5%), title
-  with abstract 10 of 15 (66.7%); the misses are FIND-26 to FIND-30.
+  with abstract 10 of 15 (66.7%); the misses are FIND-26 to FIND-30. Batch 2 (50): title only 46 of 50 (92.0%), title with abstract
+  17 of 33 (51.5%); all 66: 60 of 66 (90.9%) and 27 of 48 (56.3%). New verdict "Offers designs, incl. the right one" (the guide
+  lists the designs a determinants question can mean and one of them is right). The abstract misses are mostly FIND-28.
 - [ ] **FIND-26** The reader does not recognise "cross-sectional study / survey" on its own, nor "knowledge among / level of
   knowledge" (battery article 5: no route). With no comparison, route to Estimate a parameter; with one, to Compare groups >
-  observe > cross-sectional.
+  observe > cross-sectional. Batch 2: "cross-sectional study of ..." no route (54); "risk factors" / "determinants" with a stated
+  "cross-sectional study" still offer four designs (22, 34; a stated design should settle it); "correlated factors" taken as a
+  correlation study (33).
 - [ ] **FIND-27** "Umbrella review of meta-analyses" goes to Plan a meta-analysis because the meta-analysis rule is checked first
   (article 14); check "umbrella review / overview of reviews" before it (Review published studies > umbrella review).
 - [ ] **FIND-28** With a whole abstract, a word elsewhere in the text overrides the stated design: "correlated" over "randomized" (article
   2), a study named "...Pregnancy Testing" taken as diagnostic (article 6), a nationwide cohort taken as case-control (article 7). A
-  design statement (randomized, trial, cohort, case-control, cross-sectional) should outrank them.
+  design statement (randomized, trial, cohort, case-control, cross-sectional) should outrank them. Batch 2, 16 of 33 abstracts: an
+  analysis word over the stated design -- "regression / logistic / correlat" to correlation-regression (22, 27, 29, 33, 42, 50),
+  "sensitivity" of a sensitivity analysis to diagnostic (24, 35, 38, 44), "ROC" of a nomogram to diagnostic AUC (23, 41),
+  "prognostic" to prediction (a trial protocol, 28), "qualitative" (a scoping review, 30), "PPS" as an abbreviation to survey
+  sampling (51). Also in a title: "case series" does not silence the "associated with" question (39); add it to the design words.
 - [ ] **FIND-29** Prognostic factor study (one or more factors' effect on the outcome, Cox regression in a cohort; article 16): the
   prediction branch offers only model development or validation. Add an option that leads to the cohort route (Cox regression,
   binary or continuous covariate), which already has calculators.
 - [ ] **FIND-30** **[optional]** Recognise documents that are not primary studies (practice guidelines, consensus statements,
   editorials) and say that no sample size applies (article 12; today the guide finds no route, which is right but says nothing).
+  Batch 2: the 2024 stroke guideline is right from its title, but its abstract goes to Compare groups, from "compare" (36).
+- [ ] **FIND-31** "Case-Fatality Rate in Parkinson's Disease: A Nationwide Registry Study" (article 53): no route. Recognise
+  "case-fatality rate / ratio", "mortality rate" and "... rate in X" with no comparison as an estimate (a proportion or an
+  incidence rate), and "registry study / registry-based" as observational.
 - [x] **FIND-11** More phrasings: the five the checklist names are covered (24 Nov 2026). "Effect / effectiveness / impact of" without a
   design word ends at the question who assigns the intervention (trial or quasi-experiment: it asks); "association between", "incidence /
   follow-up", "survival / time to" and "screening" ask which design (FIND-12); "accuracy" goes to the diagnostic branch. Cases in
