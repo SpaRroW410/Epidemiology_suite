@@ -682,16 +682,17 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [x] **UI-29** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic
   test evaluation, Vaccine efficacy and Outbreak measures, one tool per commit. Done 2 Dec 2026 (attack rates and case fatality kept
   in percent; meta-analysis and the other tools not in the list unchanged).
-- [ ] **UI-30** **[next]** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild,
+- [x] **UI-30** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild,
   a manual desktop and phone check in light and dark mode, NEWS, version 1.1.0, `CITATION.cff` / `inst/CITATION`, a new Zenodo
   version.
+  2 Dec 2026: everything except the release is done (`docs/ui_teal_comparison.md`): the whole suite with the slow lane, 0
+  failures; old and new results identical; no id lost; axe clean (324 scans); the manual checklist scripted, 55 of 55; the
+  Shinylive build exported and booted in CI; version 1.1.0 with the Zenodo concept DOI. Done 3 Dec 2026: merged (PR #54), GitHub
+  release v1.1.0 published by the owner, archived by Zenodo (version DOI 10.5281/zenodo.24798157), `date-released` 2026-12-03 and
+  the version DOI in `CITATION.cff` (PR #56). The check on a real phone stays with the owner (UI-13, DIST-06).
 
 ## 6. The R package (PKG)
 
-  2 Dec 2026: everything except the release is done (`docs/ui_teal_comparison.md`): the whole suite with the slow lane, 0
-  failures; old and new results identical; no id lost; axe clean (324 scans); the manual checklist scripted, 55 of 55; the
-  Shinylive build exported and booted in CI; version 1.1.0 with the Zenodo concept DOI. Left: merge, GitHub release v1.1.0
-  (Zenodo archives it), `date-released` in `CITATION.cff`.
 - [x] **PKG-01** Installable package `epidemiologysuite` (GPL-3), `run_app()`, every `calc_*()` exported with a help page, an example and
   every argument described (29 Oct 2026).
 - [x] **PKG-02** `ss_find()`, the RStudio / Positron addin, `run_app(calculator = ...)` (29 Oct 2026).
