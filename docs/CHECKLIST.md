@@ -791,7 +791,10 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   Done 4 Dec 2026: snapshot of DESCRIPTION's Imports and Suggests (shinytest2 and mirai stay installed by the workflow): 228
   packages (was 180); 48 added (DescTools, gsDesign, metafor, surveillance, sampling, spc, swCRTdesign, cocor, chromote and their
   dependencies, whose tests CI skipped), pacman, rematch2 and remotes removed; no version lowered (each package keeps the newer of
-  the locked and the installed version; 19 moved up, e.g. shiny 1.15.0, testthat 3.3.2). Still R 4.3.3 (ENG-10).
+  the locked and the installed version; 19 moved up, e.g. shiny 1.15.0, testthat 3.3.2; gtable 0.3.6 for gt's `as.gtable`). Still
+  R 4.3.3 (ENG-10). The tests workflow restores it with renv's install-time load test off (`RENV_INSTALL_TEST_LOAD`: renv links
+  cached packages before it builds the others, so a binary can be load-tested before a dependency is built). CI, run 47420057430:
+  0 failures, 15884 passed, 107 skipped (was 15685 passed, 120 skipped).
 - [x] **ENG-08** The sandbox's `R CMD check` ends with a locale warning and a clock note that are not the package's; confirm on a normal
   machine or in CI. Confirmed 4 Dec 2026: the package workflow's `R CMD check` on Ubuntu (R release and R-devel) and Windows
   (run 47202751594, 3 Dec 2026) ends "Status: OK", with "checking for future file timestamps ... OK" and no locale warning.
