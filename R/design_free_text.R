@@ -201,6 +201,18 @@ free_text_rules <- list(
     list(pattern = "pearson",                                              option_index = 1, confidence = "High")
   ),
 
+  pred_type = list(
+    # not when the text builds a model: a nomogram paper selects "independent prognostic factors" for its model
+    list(pattern = "(?s)^(?!.*(nomogram|predict(ion|ive) model|prognostic (model|score|index|tool)|risk (prediction|score)|develop(ed|ment|ing)? and (external(ly)? )?validat)).*(prognostic factors?\\b|prognostic (value|significance|role|impact) of|independent (prognostic|predictor))",
+         option_index = 7, confidence = "High")
+  ),
+
+  progfactor_outcome = list(
+    list(pattern = "time to|surviv|hazard|\\bcox\\b|recurrence|progression|kaplan",                        option_index = 1, confidence = "Medium"),
+    list(pattern = "logistic|odds ratio|\\d+.?day (mortality|death|readmission)|in.?hospital (mortality|death)", option_index = 2, confidence = "Medium"),
+    list(pattern = "linear regression|\\bscore\\b|\\blevels?\\b|continuous outcome",                           option_index = 3, confidence = "Medium")
+  ),
+
   meta_type = list(
     list(pattern = "network meta",                                         option_index = 3, confidence = "High"),
     list(pattern = "trial sequential|information size|\\btsa\\b",           option_index = 2, confidence = "High"),
@@ -523,6 +535,9 @@ free_text_rules <- list(
        answers = c(6)),
   list(pattern = "nomogram|predict(ion|ive) model|prognostic (model|score|index|tool)|risk (prediction|score)|develop(ed|ment|ing)? and (external(ly)? )?validat",
        answers = c(3)),
+  # FIND-29: a study of one or a few prognostic factors (after the model statements: a paper that builds a nomogram is a model)
+  list(pattern = "prognostic factors? (study|analysis|research|for|of|in)|prognostic (value|significance|role|impact) of|independent prognostic",
+       answers = c(3, 7)),
   list(pattern = "diagnostic (accuracy|test accuracy|performance|value)|accuracy (study|of (a|the)? ?(\\w+ ){0,4}(test|assay|marker|biomarker|scan|score))",
        answers = c(4)),
   list(pattern = "quasi.?experiment|non.?randomi[sz]ed (controlled |clinical |intervention )?(trial|study|design)|controlled before.?(and|&)?.?after",
@@ -553,6 +568,14 @@ free_text_rules <- list(
   before <- sub("^.*[.;:!?]", "", before)   # the same sentence or clause only
   grepl(.free_text_mention_before, before, ignore.case = TRUE, perl = TRUE)
 }
+
+# A document that is not a study (FIND-30): a practice guideline, a consensus, position or scientific statement, an editorial. Only
+# when the text names itself so ("2024 Guideline for ...", "...: A Scientific Statement From ...") and states no study design: a study
+# of adherence to guidelines is a study.
+.free_text_not_study_pattern <- paste0(
+  "^\\W*(\\d{4}\\s+)?([a-z]{2,8}(/[a-z]{2,8})+\\s+)?(\\w+\\s+)?guidelines?\\s+(for|on)\\b|\\ba (clinical practice )?guideline from\\b|",
+  "\\b(consensus|position|scientific|policy) statement\\b|\\bposition paper\\b|^\\W*editorial\\b|^\\W*commentary\\b")
+.free_text_not_study <- function(text) grepl(.free_text_not_study_pattern, text, ignore.case = TRUE, perl = TRUE)
 
 # The text with every design it only mentions blanked out (for the conflict check after a stated design).
 .free_text_own_text <- function(text) {
@@ -664,6 +687,10 @@ walk_free_text <- function(text, nodes = design_nodes) {
   # a design the text states answers the first questions (FIND-28); otherwise a topic that fits several designs and names none: ask
   # which (FIND-12) instead of walking the rules
   statement <- .free_text_statement(text)
+  # a guideline or a statement that is not a study: nothing to size, and the guide says so (FIND-30)
+  if (is.null(statement) && .free_text_not_study(text)) {
+    return(list(node_id = node_id, trace = trace, flags = list(not_a_study = TRUE, warnings = character()), reached_terminal = FALSE))
+  }
   ambiguous <- if (is.null(statement)) .free_text_ambiguity(text) else NULL
   if (!is.null(statement)) {
     for (idx in statement$answers) {

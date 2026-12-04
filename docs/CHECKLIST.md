@@ -500,12 +500,19 @@ The guide's end points for designs not built yet are tested to be listed here (`
   "Sensitivity analysis" is not diagnostic, "PPS" needs a sampling context, "network" means a network meta-analysis. Battery: title
   66 of 66 (was 60), title with abstract 47 of 48 (was 27; the one left is the guideline, FIND-30).
   `tests/testthat/test-design_free_text_statements.R`. The rules were written from the battery's articles: the next batches test them.
-- [ ] **FIND-29** Prognostic factor study (one or more factors' effect on the outcome, Cox regression in a cohort; article 16): the
+- [x] **FIND-29** Prognostic factor study (one or more factors' effect on the outcome, Cox regression in a cohort; article 16): the
   prediction branch offers only model development or validation. Add an option that leads to the cohort route (Cox regression,
-  binary or continuous covariate), which already has calculators.
-- [ ] **FIND-30** **[optional]** Recognise documents that are not primary studies (practice guidelines, consensus statements,
+  binary or continuous covariate), which already has calculators. Done 4 Dec 2026: "Prognostic factor study" is the seventh option of
+  the prediction question; a new question asks the outcome and leads to Cox regression (time to event), logistic regression (an
+  event by a fixed time) or linear regression, each with the factor's adjustment for other covariates. The reader recognises
+  "prognostic factors for / prognostic value of / independent prognostic", except in a text that builds a model (a nomogram).
+- [x] **FIND-30** **[optional]** Recognise documents that are not primary studies (practice guidelines, consensus statements,
   editorials) and say that no sample size applies (article 12; today the guide finds no route, which is right but says nothing).
-  Batch 2: the 2024 stroke guideline is right from its title, but its abstract goes to Compare groups, from "compare" (36).
+  Batch 2: the 2024 stroke guideline is right from its title, but its abstract goes to Compare groups, from "compare" (36). Done 4
+  Dec 2026: a text that names itself a guideline ("2024 Guideline for ...", "a guideline from"), a consensus, position or scientific
+  statement, or an editorial, and states no study design, gets "This looks like a practice guideline or a statement, not a study: it
+  has no sample size to plan"; a study about guidelines (adherence, a trial of a guideline) is still a study. Battery: title with
+  abstract 48 of 48.
 - [x] **FIND-31** "Case-Fatality Rate in Parkinson's Disease: A Nationwide Registry Study" (article 53): no route. Recognise
   "case-fatality rate / ratio", "mortality rate" and "... rate in X" with no comparison as an estimate (a proportion or an
   incidence rate), and "registry study / registry-based" as observational. Done 4 Dec 2026: a case-fatality rate is a proportion

@@ -406,15 +406,32 @@ design_nodes <- list(
   # ---------------------------------------------------------------- sec. 1C ----
   pred_type = list(
     id = "pred_type", stage = 1,
-    question = "Developing a new model, or validating an existing one?",
-    help = "Development sample sizes follow Riley et al.'s criteria (minimize overfitting, precise intercept/R-squared), not a single hypothesis test.",
+    question = "Developing a new model, validating an existing one, or studying one prognostic factor?",
+    help = paste("Development sample sizes follow Riley et al.'s criteria (minimize overfitting, precise intercept/R-squared), not a single hypothesis test.",
+                 "A prognostic factor study is different: it asks whether one factor (a biomarker, a drug, a stage) is associated with the later",
+                 "outcome, usually adjusted for the known prognostic factors, and is planned as a test of that factor's coefficient."),
     options = list(
       list(label = "Develop a model -- binary outcome (logistic)", next_id = "term_pred_binary"),
       list(label = "Develop a model -- continuous outcome (linear)", next_id = "term_pred_continuous"),
       list(label = "Develop a model -- time-to-event outcome (Cox / survival)", next_id = "term_pred_survival"),
       list(label = "Externally validate an existing model -- binary outcome", next_id = "term_pred_extval"),
       list(label = "Externally validate an existing model -- time-to-event outcome", next_id = "term_pred_extval_tte"),
-      list(label = "Update / recalibrate a model, or a machine-learning model", next_id = "term_pred_updating")
+      list(label = "Update / recalibrate a model, or a machine-learning model", next_id = "term_pred_updating"),
+      list(label = "Prognostic factor study: the effect of one factor on the outcome, adjusted for others (not a model)", next_id = "progfactor_outcome")
+    )
+  ),
+
+  # FIND-29: a prognostic factor study is a regression on the factor (Cox, logistic or linear), the factor's adjustment for the other
+  # prognostic factors entering as its R-squared with them (the variance inflation in calc_cox_*() rho2 and
+  # calc_logistic_*_adjusted() r2).
+  progfactor_outcome = list(
+    id = "progfactor_outcome", stage = 1,
+    question = "What is the outcome of the prognostic factor study?",
+    help = "The factor's effect is tested in the regression model that fits the outcome; give how strongly the factor is correlated with the other covariates in the model (R-squared) where the calculator asks for it.",
+    options = list(
+      list(label = "Time to an event (death, recurrence, progression): Cox regression", next_id = "cox_type"),
+      list(label = "An event by a fixed time (e.g. 30-day mortality, yes / no): logistic regression", next_id = "logit_type"),
+      list(label = "A measured value (a score, a level): linear regression", next_id = "reg_type")
     )
   ),
 

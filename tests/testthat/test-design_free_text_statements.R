@@ -74,3 +74,45 @@ test_that("a case-fatality rate or a registry study with nothing compared is an 
   # analysis of counts already in hand still goes to Analyze
   expect_match(first_of("Analyze the counts I have: a 2x2 table from a case-control study"), "^Analyze counts")
 })
+
+test_that("a prognostic factor study has its own option, leading to the regression for its outcome (FIND-29)", {
+  opt <- design_nodes$pred_type$options[[7]]
+  expect_match(opt$label, "^Prognostic factor study")
+  expect_equal(vapply(design_nodes$progfactor_outcome$options, function(o) o$next_id, ""), c("cox_type", "logit_type", "reg_type"))
+  r <- walk_free_text("Retrospective cohort study evaluating clinical, biochemical and pharmacological prognostic factors for prostate cancer progression")
+  expect_equal(r$node_id, "cox_type")
+  expect_equal(walk_free_text("Prognostic value of serum albumin for 30-day mortality in sepsis")$node_id, "logit_type")
+  expect_equal(walk_free_text("Prognostic significance of tumour budding for survival in colorectal cancer")$node_id, "cox_type")
+  # a model is still a model
+  expect_equal(walk_free_text("Develop a prognostic model to predict mortality")$node_id, "pred_type")
+  expect_match(walk_free_text("A prognostic nomogram for ICU mortality in sepsis")$trace[[1]]$answer, "^Build or validate")
+  expect_length(walk_free_text("A prognostic nomogram for ICU mortality in sepsis")$trace, 1)
+})
+
+test_that("a nomogram paper that selects 'independent prognostic factors' for its model stays a model (FIND-29)", {
+  txt <- paste("A novel nomogram for survival prediction in renal cell carcinoma with brain metastases.",
+               "Cox regression identified independent prognostic factors, which were used to construct the nomogram.")
+  r <- walk_free_text(txt)
+  expect_equal(r$node_id, "pred_type")
+})
+
+test_that("a guideline or a statement is not a study, and the guide says so; a study about guidelines is a study (FIND-30)", {
+  for (t in c("2024 Guideline for the Primary Prevention of Stroke",
+              "2022 AHA/ACC/HFSA Guideline for the Management of Heart Failure",
+              "Cardiovascular risk in women: A Scientific Statement From the American Heart Association",
+              "International consensus statement on the diagnosis of sepsis")) {
+    r <- walk_free_text(t)
+    expect_true(isTRUE(r$flags$not_a_study), info = t)
+    expect_length(r$trace, 0)
+  }
+  # the guideline's abstract speaks of comparing evidence: still not a study
+  expect_true(isTRUE(walk_free_text("2024 Guideline for the Primary Prevention of Stroke. Recommendations compare the evidence for each therapy.")$flags$not_a_study))
+  expect_null(walk_free_text("Adherence to guidelines for hypertension care: a cross-sectional study")$flags$not_a_study)
+  expect_null(walk_free_text("Guidelines for antibiotic use: a cluster randomized trial of an education programme")$flags$not_a_study)
+
+  shiny::testServer(function(input, output, session) design_wizard_server(input, output, session), {
+    session$setInputs(design_wizard_freetext = "2024 Guideline for the Primary Prevention of Stroke")
+    session$setInputs(design_wizard_parse = 1)
+    expect_match(as.character(output$design_wizard_trace$html), "not a study: it has no sample size to plan")
+  })
+})

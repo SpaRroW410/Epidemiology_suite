@@ -273,7 +273,8 @@ lines = [
                                "A study protocol is scored as the design it plans (Notes column)."),
     ("History", "3 Dec 2026, batches 1 and 2 (66 articles): right from the title 60 of 66, from the title with the abstract 27 of 48. "
                 "4 Dec 2026, after FIND-26, 27, 28 and 31 (a design the text states comes first; cross-sectional, case-fatality and "
-                "registry wording): 66 of 66 and 47 of 48. The fixes were written from these articles, so later batches are the real test."),
+                "registry wording): 66 of 66 and 47 of 48. After FIND-29 (a prognostic factor study option) and FIND-30 (a guideline is "
+                "said to be no study): 66 of 66 and 48 of 48. The fixes were written from these articles, so later batches are the real test."),
     ("Source", "PubMed records via NCBI E-utilities (kept in tools/guide-validation/pubmed_cache.csv); guide: R/design_free_text.R."),
 ]
 for i, (k, v) in enumerate(lines, 3):

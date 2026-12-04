@@ -67,6 +67,9 @@ describe <- function(w) {
     entry <- if (!is.null(key)) tryCatch(catalog_entry(key), error = function(e) NULL) else NULL
     list(stop = "end point", node = w$node_id, where = node$design, first = first, path = path,
          calculator = if (is.null(entry)) "(no calculator: guidance or not built)" else paste0(entry$nav_target, ": ", entry$label))
+  } else if (isTRUE(w$flags$not_a_study)) {
+    list(stop = "no route found", node = w$node_id, where = "The guide says: not a study (no sample size to plan)", first = "",
+         path = "", calculator = "")
   } else if (!length(w$trace) && !is.null(w$flags$ambiguous)) {
     # the guide shows the designs the text could mean and lets the user choose (R/design_wizard.R, .render_rq_choices)
     a <- .free_text_ambiguities[[w$flags$ambiguous]]
