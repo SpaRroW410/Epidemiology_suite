@@ -18,7 +18,10 @@ This is still a new submission: version 1.0.0 was released on GitHub and archive
 
 * "New submission", with the two words above in "Possibly misspelled words in DESCRIPTION".
 
-CHECK_RESULTS_FROM_CI
+`R CMD check --as-cran` on the submitted tarball on GitHub Actions, 4 Dec 2026, with `NOT_CRAN=false` as on CRAN (remote incoming
+checks and the PDF manual left out): Ubuntu 24.04 with R 4.6.2 and with R-devel (4.7.0, r91021), Windows Server 2022 with R 4.6.2,
+and macOS 26 (arm64) with R 4.6.2: Status OK on each. On Windows the tests took 135 s (60 s to 83 s on the others), the examples
+with `--run-donttest` 60 s, and the timed steps of the check about 6 minutes together.
 
 ## Notes for the reviewers
 
