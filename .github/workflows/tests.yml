@@ -47,7 +47,12 @@ jobs:
           r-version: renv
           use-public-rspm: true
 
+      # renv links cached packages first and builds the others afterwards, so a binary whose dependency is still to be built (gt,
+      # swCRTdesign -> lmerTest -> ggplot2 -> vctrs 0.7.3) fails renv's load test right after its install. Every package is installed
+      # all the same; the test run below loads them all.
       - uses: r-lib/actions/setup-renv@v2
+        env:
+          RENV_INSTALL_TEST_LOAD: "false"
 
       # Browser-driven UI tests (tests/testthat/test-ui_*.R, split by area). shinytest2 is
       # not in renv.lock: its current release needs a newer rlang than the lock pins,
