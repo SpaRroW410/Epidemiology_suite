@@ -474,30 +474,42 @@ The guide's end points for designs not built yet are tested to be listed here (`
   `docs/guide_validation/guide_validation.xlsx`, with the hit rates as formulas). Batch 1: title only 14 of 16 right (87.5%), title
   with abstract 10 of 15 (66.7%); the misses are FIND-26 to FIND-30. Batch 2 (50): title only 46 of 50 (92.0%), title with abstract
   17 of 33 (51.5%); all 66: 60 of 66 (90.9%) and 27 of 48 (56.3%). New verdict "Offers designs, incl. the right one" (the guide
-  lists the designs a determinants question can mean and one of them is right). The abstract misses are mostly FIND-28.
-- [ ] **FIND-26** The reader does not recognise "cross-sectional study / survey" on its own, nor "knowledge among / level of
+  lists the designs a determinants question can mean and one of them is right). The abstract misses are mostly FIND-28. 4 Dec
+  2026, after FIND-26 to FIND-28 and FIND-31: all 66, title 66 of 66, title with abstract 47 of 48.
+- [x] **FIND-26** The reader does not recognise "cross-sectional study / survey" on its own, nor "knowledge among / level of
   knowledge" (battery article 5: no route). With no comparison, route to Estimate a parameter; with one, to Compare groups >
   observe > cross-sectional. Batch 2: "cross-sectional study of ..." no route (54); "risk factors" / "determinants" with a stated
   "cross-sectional study" still offer four designs (22, 34; a stated design should settle it); "correlated factors" taken as a
-  correlation study (33).
-- [ ] **FIND-27** "Umbrella review of meta-analyses" goes to Plan a meta-analysis because the meta-analysis rule is checked first
-  (article 14); check "umbrella review / overview of reviews" before it (Review published studies > umbrella review).
-- [ ] **FIND-28** With a whole abstract, a word elsewhere in the text overrides the stated design: "correlated" over "randomized" (article
+  correlation study (33). Done 4 Dec 2026 with FIND-28: a stated cross-sectional study is an estimate (a determinants question too:
+  the survey route, the determinants flag kept), or a cross-sectional comparison when something is compared; "knowledge among /
+  levels of knowledge" is a descriptive topic; "correlated factors" a determinants phrase.
+- [x] **FIND-27** "Umbrella review of meta-analyses" goes to Plan a meta-analysis because the meta-analysis rule is checked first
+  (article 14); check "umbrella review / overview of reviews" before it (Review published studies > umbrella review). Done 4 Dec
+  2026 with FIND-28 (umbrella first among the stated designs and in the kind-of-review rules).
+- [x] **FIND-28** With a whole abstract, a word elsewhere in the text overrides the stated design: "correlated" over "randomized" (article
   2), a study named "...Pregnancy Testing" taken as diagnostic (article 6), a nationwide cohort taken as case-control (article 7). A
   design statement (randomized, trial, cohort, case-control, cross-sectional) should outrank them. Batch 2, 16 of 33 abstracts: an
   analysis word over the stated design -- "regression / logistic / correlat" to correlation-regression (22, 27, 29, 33, 42, 50),
   "sensitivity" of a sensitivity analysis to diagnostic (24, 35, 38, 44), "ROC" of a nomogram to diagnostic AUC (23, 41),
   "prognostic" to prediction (a trial protocol, 28), "qualitative" (a scoping review, 30), "PPS" as an abbreviation to survey
   sampling (51). Also in a title: "case series" does not silence the "associated with" question (39); add it to the design words.
+  Done 4 Dec 2026 (`.free_text_statements` in R/design_free_text.R): the design a text states answers the first questions before
+  any other rule (reviews, then case reports and series, mixed methods, qualitative, prediction models, diagnostic accuracy,
+  non-randomised then randomised trials, then observational designs); designs only mentioned (plural, or after "previous",
+  "unlike", "other" ...) do not count; two designs stated outright are still asked; analysis and planning requests still come first.
+  "Sensitivity analysis" is not diagnostic, "PPS" needs a sampling context, "network" means a network meta-analysis. Battery: title
+  66 of 66 (was 60), title with abstract 47 of 48 (was 27; the one left is the guideline, FIND-30).
+  `tests/testthat/test-design_free_text_statements.R`. The rules were written from the battery's articles: the next batches test them.
 - [ ] **FIND-29** Prognostic factor study (one or more factors' effect on the outcome, Cox regression in a cohort; article 16): the
   prediction branch offers only model development or validation. Add an option that leads to the cohort route (Cox regression,
   binary or continuous covariate), which already has calculators.
 - [ ] **FIND-30** **[optional]** Recognise documents that are not primary studies (practice guidelines, consensus statements,
   editorials) and say that no sample size applies (article 12; today the guide finds no route, which is right but says nothing).
   Batch 2: the 2024 stroke guideline is right from its title, but its abstract goes to Compare groups, from "compare" (36).
-- [ ] **FIND-31** "Case-Fatality Rate in Parkinson's Disease: A Nationwide Registry Study" (article 53): no route. Recognise
+- [x] **FIND-31** "Case-Fatality Rate in Parkinson's Disease: A Nationwide Registry Study" (article 53): no route. Recognise
   "case-fatality rate / ratio", "mortality rate" and "... rate in X" with no comparison as an estimate (a proportion or an
-  incidence rate), and "registry study / registry-based" as observational.
+  incidence rate), and "registry study / registry-based" as observational. Done 4 Dec 2026: a case-fatality rate is a proportion
+  (Estimate > a proportion); a registry study with nothing compared is an estimate, with a comparison a cross-sectional comparison.
 - [x] **FIND-11** More phrasings: the five the checklist names are covered (24 Nov 2026). "Effect / effectiveness / impact of" without a
   design word ends at the question who assigns the intervention (trial or quasi-experiment: it asks); "association between", "incidence /
   follow-up", "survival / time to" and "screening" ask which design (FIND-12); "accuracy" goes to the diagnostic branch. Cases in

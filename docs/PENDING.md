@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**78 open** of 384 items (306 done).
+**74 open** of 384 items (310 done).
 
 ## Waiting for the owner
 
@@ -118,35 +118,18 @@
 - [ ] **HE-03** Value of information, open half: multi-parameter EVPPI and non-normal outcomes (only the single-parameter, known-SD case
   ships).
 
-## 3. Finding a calculator: the guide, search and Find tab (FIND) -- 9 open
+## 3. Finding a calculator: the guide, search and Find tab (FIND) -- 5 open
 
 - [ ] **FIND-09** **[owner]** A list of 50-100 real research questions / thesis titles (community medicine, public health) to test the
   reader against. 3 Dec 2026: batch 1, 16 published articles (title, DOI and the study type each reports) in
   `tools/guide-validation/articles.csv`; batch 2, 50 titles with the study type each reports (no DOI: 33 PMIDs found by a PubMed
   title search, 17 titles not found and tested on the title only); more batches to follow.
-- [ ] **FIND-26** The reader does not recognise "cross-sectional study / survey" on its own, nor "knowledge among / level of
-  knowledge" (battery article 5: no route). With no comparison, route to Estimate a parameter; with one, to Compare groups >
-  observe > cross-sectional. Batch 2: "cross-sectional study of ..." no route (54); "risk factors" / "determinants" with a stated
-  "cross-sectional study" still offer four designs (22, 34; a stated design should settle it); "correlated factors" taken as a
-  correlation study (33).
-- [ ] **FIND-27** "Umbrella review of meta-analyses" goes to Plan a meta-analysis because the meta-analysis rule is checked first
-  (article 14); check "umbrella review / overview of reviews" before it (Review published studies > umbrella review).
-- [ ] **FIND-28** With a whole abstract, a word elsewhere in the text overrides the stated design: "correlated" over "randomized" (article
-  2), a study named "...Pregnancy Testing" taken as diagnostic (article 6), a nationwide cohort taken as case-control (article 7). A
-  design statement (randomized, trial, cohort, case-control, cross-sectional) should outrank them. Batch 2, 16 of 33 abstracts: an
-  analysis word over the stated design -- "regression / logistic / correlat" to correlation-regression (22, 27, 29, 33, 42, 50),
-  "sensitivity" of a sensitivity analysis to diagnostic (24, 35, 38, 44), "ROC" of a nomogram to diagnostic AUC (23, 41),
-  "prognostic" to prediction (a trial protocol, 28), "qualitative" (a scoping review, 30), "PPS" as an abbreviation to survey
-  sampling (51). Also in a title: "case series" does not silence the "associated with" question (39); add it to the design words.
 - [ ] **FIND-29** Prognostic factor study (one or more factors' effect on the outcome, Cox regression in a cohort; article 16): the
   prediction branch offers only model development or validation. Add an option that leads to the cohort route (Cox regression,
   binary or continuous covariate), which already has calculators.
 - [ ] **FIND-30** **[optional]** Recognise documents that are not primary studies (practice guidelines, consensus statements,
   editorials) and say that no sample size applies (article 12; today the guide finds no route, which is right but says nothing).
   Batch 2: the 2024 stroke guideline is right from its title, but its abstract goes to Compare groups, from "compare" (36).
-- [ ] **FIND-31** "Case-Fatality Rate in Parkinson's Disease: A Nationwide Registry Study" (article 53): no route. Recognise
-  "case-fatality rate / ratio", "mortality rate" and "... rate in X" with no comparison as an estimate (a proportion or an
-  incidence rate), and "registry study / registry-based" as observational.
 - [ ] **FIND-14** **[optional]** A language-model reader, only by a separate decision (no API, nothing sent anywhere in the browser
   version). Not now: decision F1 (6 Nov 2026) keeps the reader deterministic.
 - [ ] **FIND-24** **[optional]** Clinical codes for record-based studies (WHO ICD-10, ICD-10-CM, SNOMED CT, LOINC, RxNorm), taken only

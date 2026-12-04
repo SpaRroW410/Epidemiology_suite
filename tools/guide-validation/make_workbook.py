@@ -107,8 +107,9 @@ def article_ids(text):
 notes_by_id = {}
 for g in gaps:
     if g.get("article_id") and g.get("note"):
+        note = g["note"] + (" (fixed: see Gaps)" if g.get("status", "").startswith("Fixed") else "")
         for aid in article_ids(g["article_id"]):
-            notes_by_id[aid] = "; ".join(filter(None, [notes_by_id.get(aid), g["note"]]))
+            notes_by_id[aid] = "; ".join(filter(None, [notes_by_id.get(aid), note]))
 for i, a in enumerate(articles, 2):
     r = results[a["id"]]
     stop1 = f"{r['title_stop']}: {r['title_where']}" if r["title_stop"] != "no route found" else "no route found"
@@ -232,13 +233,13 @@ er.cell(row=len(routes) + 3, column=1, value="The first rule whose pattern match
 
 # --- Gaps -------------------------------------------------------------------------------------------------------------------
 gp = wb.create_sheet("Gaps")
-gheads = [("Kind", 24), ("Article #", 10), ("What happened", 60), ("Proposed change", 60), ("Checklist item", 14)]
+gheads = [("Kind", 24), ("Article #", 10), ("What happened", 60), ("Proposed change", 60), ("Checklist item", 14), ("Status", 18)]
 for j, (h, w) in enumerate(gheads, 1):
     c = gp.cell(row=1, column=j, value=h)
     c.font, c.fill, c.border = HEAD_FONT, HEAD_FILL, BORDER
     gp.column_dimensions[get_column_letter(j)].width = w
 for i, g in enumerate(gaps, 2):
-    for j, k in enumerate(["kind", "article_id", "what", "proposal", "checklist"], 1):
+    for j, k in enumerate(["kind", "article_id", "what", "proposal", "checklist", "status"], 1):
         c = gp.cell(row=i, column=j, value=g[k] or "-")
         c.font, c.alignment, c.border = BODY_FONT, WRAP, BORDER
 
@@ -270,6 +271,9 @@ lines = [
     ("Articles without a DOI", "Batch 2 came as titles only: the PMID was found by a PubMed title search (Notes column) and the "
                                "authors, year and journal columns are left empty. Articles not found were tested on their title only. "
                                "A study protocol is scored as the design it plans (Notes column)."),
+    ("History", "3 Dec 2026, batches 1 and 2 (66 articles): right from the title 60 of 66, from the title with the abstract 27 of 48. "
+                "4 Dec 2026, after FIND-26, 27, 28 and 31 (a design the text states comes first; cross-sectional, case-fatality and "
+                "registry wording): 66 of 66 and 47 of 48. The fixes were written from these articles, so later batches are the real test."),
     ("Source", "PubMed records via NCBI E-utilities (kept in tools/guide-validation/pubmed_cache.csv); guide: R/design_free_text.R."),
 ]
 for i, (k, v) in enumerate(lines, 3):
