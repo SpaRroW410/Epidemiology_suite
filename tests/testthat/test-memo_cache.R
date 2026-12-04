@@ -1,6 +1,7 @@
 # The result cache of the Monte Carlo calculators (R/memo_cache.R).
 
 test_that("a repeated call returns the stored result, identical to a fresh calculation", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   memo_clear()
   args <- list(cluster_size = 10, icc = 0.05, sigma_total = 1, delta = 0.8, power = 0.8, nsim = 10, seed = 1)
   fresh <- suppressWarnings(do.call(calc_glmm_lmm_power, args))
@@ -14,6 +15,7 @@ test_that("a repeated call returns the stored result, identical to a fresh calcu
 })
 
 test_that("different arguments (including the seed) are different entries", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   memo_clear()
   a <- memo_calc("calc_ks_two_sample", effect_size = 0.8, nsim = 200, seed = 1)
   b <- memo_calc("calc_ks_two_sample", effect_size = 0.8, nsim = 200, seed = 2)

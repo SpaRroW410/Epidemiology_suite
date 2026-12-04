@@ -103,6 +103,7 @@ test_that("detecting a case with an imperfect test equals epi.ssdetect() (hyperg
 })
 
 test_that("Cochran's Q equals rstatix::cochran_qtest() on random related binary data (statistic, df and p)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   skip_if_not_installed("rstatix")
   set.seed(4)
   for (rep in 1:25) {

@@ -9,7 +9,7 @@
 .citation_doi <- "10.5281/zenodo.23793832"
 
 # The release the citations name, and the tag of the GitHub / Zenodo release ("v" + this). Keep it equal to DESCRIPTION's version (a test checks it).
-.release_label <- "1.1.0"
+.release_label <- "1.1.1"
 
 suite_citation_info <- function() {
   list(

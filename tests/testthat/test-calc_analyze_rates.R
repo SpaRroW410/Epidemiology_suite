@@ -93,6 +93,7 @@ test_that("rate difference matches its Wald formula; attributable fractions foll
 })
 
 test_that("population attributable fraction interval: delta-method SE (with the rates' covariance) matches simulation", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   set.seed(17)
   l1 <- 0.01; l0 <- 0.005; t1 <- 40000; t0 <- 60000          # about 400 and 300 expected events
   sim <- replicate(20000, {

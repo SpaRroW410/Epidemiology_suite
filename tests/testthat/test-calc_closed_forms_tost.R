@@ -21,6 +21,7 @@ test_that("TOST sample size and power equal PowerTOST::sampleN.TOST() (untransfo
 })
 
 test_that("expected-power sample size equals PowerTOST::expsampleN.TOST(prior.type = 'CV')", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   skip_if_not_installed("PowerTOST")
   cases <- list(list(0.3, 0.95, "2x2", 30, 0.8), list(0.2, 1.05, "2x2x4", 16, 0.9), list(0.4, 0.92, "2x3x3", 24, 0.8),
                 list(0.15, 1, "2x2", 12, 0.8))

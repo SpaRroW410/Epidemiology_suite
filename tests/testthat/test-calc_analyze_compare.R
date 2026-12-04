@@ -58,6 +58,7 @@ test_that("a score limit satisfies its defining equation (the score statistic eq
 })
 
 test_that("coverage: Miettinen-Nurminen, Newcombe and Agresti-Caffo are close to nominal; Wald undercovers for a small sample", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   set.seed(14)
   n1 <- 25; n2 <- 25; p1 <- 0.7; p2 <- 0.35; truth <- p1 - p2
   reps <- 1000
@@ -111,6 +112,7 @@ test_that("variance-ratio interval and p-value equal var.test()", {
 })
 
 test_that("Cohen's d, Hedges' g and their noncentral-t limits: formulas, defining equations and coverage", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   r <- calc_analyze_compare_means(25, 52, 9, 31, 47, 12)
   sp <- sqrt((24 * 81 + 30 * 144) / 54)
   expect_equal(r$cohens_d, 5 / sp)

@@ -4,6 +4,7 @@
 page_text <- function() as.character(htmltools::as.tags(attr(epidemiologysuite_app(lazy = FALSE), "ui_tags")))
 
 test_that("the page declares its language, has a dark-mode switch and carries the accessibility repair script", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   page <- page_text()
   expect_identical(attr(attr(epidemiologysuite_app(lazy = FALSE), "ui_tags"), "lang"), "en")   # becomes <html lang="en">
   expect_match(page, "bslib-input-dark-mode", fixed = TRUE)
@@ -12,6 +13,7 @@ test_that("the page declares its language, has a dark-mode switch and carries th
 })
 
 test_that("the dark-mode switch is a list item, not a stray element inside the navbar list", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   expect_false(grepl("bslib-nav-spacer", page_text(), fixed = TRUE))
 })
 

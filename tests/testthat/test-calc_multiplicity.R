@@ -104,6 +104,7 @@ test_that("calc_multiplicity_fdr_means rejects invalid inputs", {
 })
 
 test_that("calc_multiplicity_dunnett reproduces this session's own worked example", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   # k=3 active arms vs. 1 control, d=0.5, alpha=0.05, power=0.80 -> n=83/arm,
   # verified this session against calc_multiplicity_means_2s's Bonferroni
   # (n=86) and Sidak (n=85) at m=3 on the identical inputs.
@@ -114,6 +115,7 @@ test_that("calc_multiplicity_dunnett reproduces this session's own worked exampl
 })
 
 test_that("calc_multiplicity_dunnett is less conservative than Bonferroni/Sidak for the same m", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   res_dunnett <- calc_multiplicity_dunnett(d = 0.5, k = 3, alpha = 0.05, power = 0.8)
   res_bonf <- calc_multiplicity_means_2s(mu1 = 0, mu2 = 0.5, sd = 1, m = 3, method = "bonferroni",
                                           alpha = 0.05, power = 0.8)
