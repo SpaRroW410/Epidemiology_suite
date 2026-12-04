@@ -2,6 +2,7 @@
 # helper-ui.R; each file starts its own app).
 
 test_that("start-up builds only the core calculators; lazy = FALSE builds all (static check)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   count_placeholders <- function(app) {
     html <- htmltools::renderTags(attr(app, "ui_tags"))$html
     lengths(regmatches(html, gregexpr('id="lazy_', html)))

@@ -19,6 +19,7 @@ test_that("two means: d and g equal the Compare-two-groups tool; variances, diff
 })
 
 test_that("Hedges' g is closer to unbiased than d, and the standard error of d matches its simulated spread", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   set.seed(3)
   r <- replicate(20000, { x <- rnorm(6, 0.5); y <- rnorm(6)
     e <- calc_es_two_means(mean(x), mean(y), sd1 = stats::sd(x), sd2 = stats::sd(y), n1 = 6, n2 = 6); c(e$d, e$hedges_g) })

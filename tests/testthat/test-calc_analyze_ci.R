@@ -68,6 +68,7 @@ test_that("intervals contain the estimate (except Wald/Agresti at the boundary) 
 })
 
 test_that("coverage of the exact interval is at least nominal and Wilson's is close to nominal (simulation)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   set.seed(3)
   n <- 40; p <- 0.2; xs <- rbinom(4000, n, p)
   cover <- function(m) mean(vapply(xs, function(x) {

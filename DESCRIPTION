@@ -1,6 +1,6 @@
 Package: epidemiologysuite
 Title: Sample Size, Power and Analysis Tools for Epidemiology
-Version: 1.1.0
+Version: 1.1.1
 Authors@R: person("Mukul", "Maheshwari", role = c("aut", "cre", "cph"),
     email = "ryan00700@gmail.com",
     comment = c(ORCID = "0000-0002-1918-5100"))
@@ -12,10 +12,10 @@ Description: A 'shiny' application and a set of R functions that help
     tools for analysing summary data (2 x 2 tables, rates, Mantel-Haenszel and
     standardization, vaccine efficacy, outbreak measures, aberration
     detection), drawing survey samples and randomization lists. Every
-    calculator shows its formula, a worked example and a citable source, and
-    results can be exported as a methods-section paragraph, CSV, JSON, BibTeX
-    or RIS. Calculations are closed-form or simulation-based and are
-    cross-checked against established R packages.
+    calculator shows its formula, a worked example and the published source
+    it comes from, and results can be exported as a methods-section
+    paragraph, CSV, JSON, BibTeX or RIS. Calculations are closed-form or
+    simulation-based and are cross-checked against established R packages.
 License: GPL (>= 3)
 Encoding: UTF-8
 Depends: R (>= 4.3.0)

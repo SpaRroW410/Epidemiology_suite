@@ -13,11 +13,13 @@ test_that("SRS: exactly n distinct units in range, sorted, reproducible from the
 })
 
 test_that("SRS: every unit has inclusion probability n/N (simulation over seeds)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   cnt <- tabulate(unlist(lapply(1:6000, function(s) sel(calc_survey_select_srs(30, 6, seed = s))$position)), 30)
   expect_lt(max(abs(cnt / 6000 - 6 / 30)), 0.03)
 })
 
 test_that("systematic: n units even with a fractional interval, evenly spaced, inclusion probability n/N", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   r <- calc_survey_select_systematic(100, 10, seed = 5)
   p <- sel(r)$position
   expect_equal(length(unique(p)), 10); expect_equal(diff(p), rep(10, 9))        # whole interval: constant spacing
@@ -32,6 +34,7 @@ test_that("systematic: n units even with a fractional interval, evenly spaced, i
 })
 
 test_that("PPS systematic: n units, none twice, Horvitz-Thompson total of sizes equals the frame total exactly", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   set.seed(7)
   for (i in 1:60) {
     N <- sample(10:80, 1); x <- round(rlnorm(N, 6, 1)) + 1; n <- sample(2:min(12, N - 1), 1)
@@ -59,6 +62,7 @@ test_that("PPS: certainty units are found iteratively and taken with probability
 })
 
 test_that("PPS: empirical inclusion probabilities follow n * size / total (simulation over seeds)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   x <- c(50, 120, 30, 200, 80, 20, 150, 60, 90, 40)
   r0 <- calc_survey_select_pps(x, 4, seed = 1)
   pi <- frame_of(r0)$inclusion_probability
@@ -128,6 +132,7 @@ test_that("Kish effective sample size and the design effect of weighting (1 + CV
 })
 
 test_that("weights (simulation): the adjusted-weight estimator of a total is nearly unbiased under response that differs by class", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   set.seed(31)
   Npop <- c(4000, 2500, 1500); mu <- c(10, 20, 40); resp_p <- c(0.9, 0.6, 0.4); nsamp <- c(200, 150, 100)
   pop <- lapply(1:3, function(h) rnorm(Npop[h], mu[h], 5)); truth <- sum(vapply(pop, sum, 0))

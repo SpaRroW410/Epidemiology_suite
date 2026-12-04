@@ -27,6 +27,7 @@ test_that("every built catalog entry jumps to a real navbar module", {
 })
 
 test_that("every catalog design preset is a real radio choice in its module", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   for (e in .built) {
     if (is.na(e$module_input_id)) next
     mid <- sub("-[^-]+$", "", e$module_input_id)
@@ -135,6 +136,7 @@ test_that("Browse by study design uses the sidebar's group names, and every fami
 })
 
 test_that("every calculator has a one-line description, shown on hover in the sidebar (remap step 3)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   ids <- vapply(module_registry(), `[[`, character(1), "id")
   expect_setequal(names(module_blurbs), ids)
   expect_true(all(nchar(module_blurbs) <= 60))
@@ -148,6 +150,7 @@ test_that("every calculator has a one-line description, shown on hover in the si
 })
 
 test_that("the sidebar filter box is part of the page and matches names and descriptions (remap step 4)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   html <- htmltools::renderTags(attr(epidemiologysuite_app(lazy = TRUE), "ui_tags"))
   page <- paste(html$head, html$html)
   expect_match(page, "Filter calculators (name or what it does)", fixed = TRUE)

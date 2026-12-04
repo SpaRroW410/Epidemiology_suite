@@ -1,21 +1,27 @@
-## Submission
+## Resubmission
 
-This is a new submission (epidemiologysuite 1.1.0). Version 1.0.0 was released on GitHub and archived on Zenodo only; it was never
-submitted to CRAN.
+This is a resubmission. Version 1.1.0 did not pass the automatic incoming pre-tests on 4 Dec 2026, with one NOTE on each platform.
+In this version (1.1.1):
+
+* "Overall checktime 11 min > 10 min" (r-devel-windows-x86_64): the tests took 411 s there. Tests that take a second or more
+  (checks of the app's pages, of its catalog and of the Monte Carlo coverage of intervals) are now skipped on CRAN with
+  `skip_on_cran()`; they still run locally and in CI. On our Ubuntu machine the tests now take 77 s instead of about 300 s. The
+  cross-checks of the calculation functions against other packages that take under a second still run on CRAN.
+* "Possibly misspelled words in DESCRIPTION": "citable" has been reworded. "Haenszel" (the Mantel-Haenszel method, named after its
+  authors) and "RIS" (the reference-manager file format) are spelled correctly.
+
+This is still a new submission: version 1.0.0 was released on GitHub and archived on Zenodo only.
 
 ## R CMD check results
 
-0 errors | 0 warnings | 2 notes
+0 errors | 0 warnings | 1 note
 
-* `R CMD check --as-cran` on the source tarball, Ubuntu 24.04, R 4.3.3, every package in Suggests installed, with the PDF and HTML
-  manuals (3 Dec 2026):
-  * "New submission" (expected).
-  * "unable to verify current time": the machine the check ran on could not reach a time server.
-* `R CMD check --as-cran` (remote incoming checks and the PDF manual left out) on GitHub Actions, on the submitted tarball, 3 Dec
-  2026: Ubuntu 24.04 with R 4.6.2 and with R-devel (4.7.0, r91021), Windows Server 2022 with R 4.6.2, and macOS 26 (arm64) with
-  R 4.6.2: Status OK on each.
+* "New submission", with the two words above in "Possibly misspelled words in DESCRIPTION".
 
-Timings on the Ubuntu machine: examples 50 s, examples with `--run-donttest` 60 s (no single example over 5 s), tests 301 s.
+`R CMD check --as-cran` on the submitted tarball on GitHub Actions, 4 Dec 2026, with `NOT_CRAN=false` as on CRAN (remote incoming
+checks and the PDF manual left out): Ubuntu 24.04 with R 4.6.2 and with R-devel (4.7.0, r91021), Windows Server 2022 with R 4.6.2,
+and macOS 26 (arm64) with R 4.6.2: Status OK on each. On Windows the tests took 135 s (60 s to 83 s on the others), the examples
+with `--run-donttest` 60 s, and the timed steps of the check about 6 minutes together.
 
 ## Notes for the reviewers
 

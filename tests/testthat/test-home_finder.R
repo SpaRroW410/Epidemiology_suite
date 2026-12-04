@@ -9,6 +9,7 @@ test_that("every Browse jump button has a unique id", {
 })
 
 test_that("every Browse jump button opens a real catalog entry, and every family key has a button", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   ids <- home_browse_button_ids()
   for (key in unname(ids)) {
     expect_false(is.null(catalog_entry(key)), info = key)

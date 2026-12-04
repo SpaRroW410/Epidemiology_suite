@@ -28,6 +28,7 @@ test_that("RR, OR and RD match independent hand formulas (Katz, Woolf, Wald)", {
 })
 
 test_that("cohort and cross-sectional estimates equal epiR::epi.2by2() (the verification oracle)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   skip_if_not_installed("epiR")
   tables <- list(c(13, 2163, 5, 3349), c(40, 60, 20, 80), c(8, 92, 30, 70), c(100, 400, 60, 440))
   for (tb in tables) {

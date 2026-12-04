@@ -2,6 +2,7 @@
 # which is a verification oracle only.
 
 test_that("Fisher and Boschloo power equal Exact::power.exact.test() over a grid of designs", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   skip_if_not_installed("Exact")
   grid <- expand.grid(n1 = c(4, 9, 17, 30), n2 = c(5, 12, 23), alt = c("two.sided", "less", "greater"),
                       alpha = c(0.05, 0.01), stringsAsFactors = FALSE)

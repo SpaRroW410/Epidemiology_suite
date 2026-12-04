@@ -81,6 +81,7 @@ test_that("the Studies tab draws a table, a single result, references, and escap
 })
 
 test_that("every calculator that exports a result also offers Add to study, and the app has the Studies tab and script", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   html <- as.character(export_controls_ui(NS("proportion")))
   expect_match(html, 'id="proportion-study_target"', fixed = TRUE)
   expect_match(html, "esStudies.request(&quot;proportion-study_add&quot;", fixed = TRUE)
@@ -98,6 +99,7 @@ test_that("JavaScript string literals are quoted safely", {
 # --- phase S-3: readable names, design choices, notes ---------------------------------------------------------------------------
 
 test_that("names that mean one thing everywhere get a label; names whose meaning depends on the calculator only where it is known", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   expect_equal(.study_label("alpha"), "Significance level (alpha)")
   expect_equal(.study_label("conf_level"), "Confidence level (conf_level)")
   expect_equal(.study_label("n", kind = "result"), "Sample size (n)")

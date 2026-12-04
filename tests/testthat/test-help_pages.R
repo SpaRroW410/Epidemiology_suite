@@ -24,6 +24,7 @@ rd_info <- function(file) {
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 test_that("every exported function has a help page with every argument documented and a value", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   r <- root(); skip_if(is.null(r), "package sources not available")
   ex <- exports(r); expect_gt(length(ex), 195)
   infos <- lapply(list.files(file.path(r, "man"), pattern = "[.]Rd$", full.names = TRUE), rd_info)
