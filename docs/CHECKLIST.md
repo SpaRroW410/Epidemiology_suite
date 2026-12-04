@@ -603,14 +603,17 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [x] **STUDY-05** Add to study for the Analyze tools, the randomization list and survey selection (3 Nov 2026).
 - [ ] **STUDY-06** **[owner]** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - [ ] **STUDY-07** **[owner]** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
-- [ ] **STUDY-08** Readable names for more calculators (only names with one meaning are labelled now). 16 Nov 2026: 23 more calculators
+- [x] **STUDY-08** Readable names for more calculators (only names with one meaning are labelled now). 16 Nov 2026: 23 more calculators
   labelled (29 of 70), with the wording of each function's help page, and the results of the newer calculators; a test checks every
   labelled name is an argument of that calculator. Still unlabelled: the larger families (chi-square, survival, prediction, ROC,
   longitudinal, multiplicity, effect size and others), where one name has several meanings within the calculator. 28 Nov 2026: 27
   more, then 9 more (65 of 71), again from each function's help page, leaving out any name with two meanings in one calculator (e.g.
   p1 in Nonparametric Tests, theta in Log-Rank, lambda in Longitudinal, whose two functions define the ratio in opposite directions).
   Still unlabelled: the two guidance pages (qualitative, ecological), Diagnostic Test Evaluation, Standardization, Survey Sample
-  Selection and Survey Weights (no help page wording found for their inputs yet).
+  Selection and Survey Weights (no help page wording found for their inputs yet). Done 4 Dec 2026: Survey Sample Selection's four
+  inputs from its functions' help pages (number of units to select, shuffle the list, clusters to select, subjects per cluster);
+  Diagnostic Test Evaluation, Standardization and SMR, Survey Weights and the two guidance pages record no study entry, so they
+  have no names to label.
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
 
 ## 5. Interface and accessibility (UI)
@@ -784,11 +787,20 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   (`R/content_verification.R`, `verification_ui()`). A fixed record, not recomputed in the app; `test-verification_records.R`
   re-runs 77 of the 96 recorded values and checks every calculator has a row. Found and fixed one wrong worked example
   (capture-recapture: +/-10% needs 776, not 474) (1 Dec 2026).
-- [ ] **ENG-07** Re-snapshot `renv.lock` when convenient (it lists packages removed from the runtime and not the test-only ones).
-- [ ] **ENG-08** The sandbox's `R CMD check` ends with a locale warning and a clock note that are not the package's; confirm on a normal
-  machine or in CI.
+- [x] **ENG-07** Re-snapshot `renv.lock` when convenient (it lists packages removed from the runtime and not the test-only ones).
+  Done 4 Dec 2026: snapshot of DESCRIPTION's Imports and Suggests (shinytest2 and mirai stay installed by the workflow): 228
+  packages (was 180); 48 added (DescTools, gsDesign, metafor, surveillance, sampling, spc, swCRTdesign, cocor, chromote and their
+  dependencies, whose tests CI skipped), pacman, rematch2 and remotes removed; no version lowered (each package keeps the newer of
+  the locked and the installed version; 19 moved up, e.g. shiny 1.15.0, testthat 3.3.2). Still R 4.3.3 (ENG-10).
+- [x] **ENG-08** The sandbox's `R CMD check` ends with a locale warning and a clock note that are not the package's; confirm on a normal
+  machine or in CI. Confirmed 4 Dec 2026: the package workflow's `R CMD check` on Ubuntu (R release and R-devel) and Windows
+  (run 47202751594, 3 Dec 2026) ends "Status: OK", with "checking for future file timestamps ... OK" and no locale warning.
 - [ ] **ENG-10** Bring `renv.lock` up to the current CRAN versions (lme4 2.1-0, mvtnorm 1.4-2, epiR 3.0.0, officer 0.7.7, ...): the suite
   passes with them (6 Nov 2026, PKG-11); the test workflow, the server version and the browser build still use the locked ones.
+  4 Dec 2026: not possible on the lock's R 4.3.3 -- the current Matrix and MASS (which lme4 2.x needs) require R 4.4 or later. Moving
+  the lock to R 4.6 needs a snapshot made on R 4.6 (a CI job: install the current packages, run the suite, save the lockfile); the
+  sandbox has R 4.3.3 only. Only the test workflow restores from the lock (Connect records the installed versions, the Docker image
+  is R 4.4.3, the browser build uses webR's own packages).
 
 ## 9. Sources not yet read (SRC)
 

@@ -129,6 +129,11 @@ test_that("names that mean one thing everywhere get a label; names whose meaning
     expect_equal(setdiff(names(.study_labels_module[[id]]), args), character(0), info = id)
   }
   expect_equal(names(.study_relabel(list(alpha = "0.05", zz = "1"))), c("Significance level (alpha)", "zz"))
+  # Survey Sample Selection (its functions are in calc_survey.R): every labelled name is an argument of one of them
+  sel <- unique(unlist(lapply(c("calc_survey_select_srs", "calc_survey_select_systematic", "calc_survey_select_pps", "calc_survey_epi_clusters"),
+                              function(x) names(formals(get(x, ns))))))
+  expect_equal(setdiff(names(.study_labels_module$survey_selection), sel), character(0))
+  expect_equal(.study_label("per_cluster", "survey_selection"), "Subjects per cluster (per_cluster)")
   # every per-calculator entry names a real calculator
   ids <- vapply(module_registry(), `[[`, character(1), "id")
   expect_true(all(names(.study_labels_module) %in% ids))
