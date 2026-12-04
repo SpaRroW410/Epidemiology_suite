@@ -2,9 +2,11 @@
 
 Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No change to any calculation or to the app.
 
-* Tests that take a second or more (49 of them: app page checks, catalog consistency and the Monte Carlo coverage checks) are
+* Tests that take a second or more (52 of them: app page checks, catalog consistency and the Monte Carlo coverage checks) are
   skipped on CRAN with `skip_on_cran()`; the full check on CRAN's Windows machine took 11 minutes, over its 10-minute limit. They
   still run locally and in CI. The cross-checks of the calculators against other packages that take under a second still run on CRAN.
+* The package workflow's `R CMD check --as-cran` now runs with `NOT_CRAN=false`, as on CRAN, so its timings match CRAN's; the full
+  suite still runs in the tests workflow.
 * DESCRIPTION: "citable source" is now "the published source it comes from" (flagged by CRAN's spelling check).
 
 # epidemiologysuite 1.1.0
