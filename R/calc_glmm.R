@@ -142,7 +142,7 @@ calc_glmm_lmm_power <- function(cluster_size, icc, sigma_total, delta,
     stop("nsim must be a single whole number >= 10.")
   }
 
-  set.seed(seed)
+  .local_seed(seed)
   empirical_power <- function(n_clusters) {
     n_clusters <- max(4, round(n_clusters / 2) * 2)
     mean(replicate(nsim, .simulate_crt_lmm(n_clusters, cluster_size, icc, sigma_total, delta, alpha)))
@@ -210,7 +210,7 @@ calc_glmm_logistic_power <- function(cluster_size, sigma_u, baseline_prob, or,
   beta0 <- stats::qlogis(baseline_prob)
   beta1 <- log(or)
 
-  set.seed(seed)
+  .local_seed(seed)
   empirical_power <- function(n_clusters) {
     n_clusters <- max(4, round(n_clusters / 2) * 2)
     mean(replicate(nsim, .simulate_crt_glmm_binary(n_clusters, cluster_size, sigma_u, beta0, beta1, alpha)))
@@ -329,7 +329,7 @@ calc_growth_curve_power <- function(ntimes, delta_slope, sigma2_intercept, sigma
     stop("nsim must be a single whole number >= 10.")
   }
 
-  set.seed(seed)
+  .local_seed(seed)
   empirical_power <- function(n_per_group) {
     n_per_group <- max(3, round(n_per_group))
     mean(replicate(nsim, .simulate_growth_curve(

@@ -68,7 +68,7 @@ calc_group_sequential_normal <- function(delta, sd, n_looks, r = 1, alpha = 0.05
   ifrac <- seq_len(n_looks) / n_looks
   delta_fb <- if (futility) boundary_shape else NULL
 
-  set.seed(.gsd_seed)
+  .local_seed(.gsd_seed)
   fit <- clinfun::gsdesign.normal(
     ifrac = ifrac, delta = delta, sd = sd, r = r, sig.level = alpha, power = power,
     delta.eb = boundary_shape, delta.fb = delta_fb, alternative = alternative
@@ -122,7 +122,7 @@ calc_group_sequential_binary <- function(pC, pE, n_looks, r = 1, alpha = 0.05, p
   ifrac <- seq_len(n_looks) / n_looks
   delta_fb <- if (futility) boundary_shape else NULL
 
-  set.seed(.gsd_seed)
+  .local_seed(.gsd_seed)
   fit <- clinfun::gsdesign.binomial(
     ifrac = ifrac, pC = pC, pE = pE, r = r, sig.level = alpha, power = power,
     delta.eb = boundary_shape, delta.fb = delta_fb, alternative = alternative
@@ -174,7 +174,7 @@ calc_group_sequential_survival <- function(haz_ratio, n_looks, r = 1, alpha = 0.
   ifrac <- seq_len(n_looks) / n_looks
   delta_fb <- if (futility) boundary_shape else NULL
 
-  set.seed(.gsd_seed)
+  .local_seed(.gsd_seed)
   fit <- clinfun::gsdesign.survival(
     ifrac = ifrac, haz.ratio = haz_ratio, r = r, sig.level = alpha, power = power,
     delta.eb = boundary_shape, delta.fb = delta_fb, alternative = alternative

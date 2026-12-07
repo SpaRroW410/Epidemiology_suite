@@ -252,7 +252,7 @@ calc_survival_stratified <- function(power, timeUnit, gVec, pVec, hr, lambda0Vec
 
 .wlr_empirical_power <- function(n0, n1, hazard0, hr, change_time, effect_timing,
                                   accrual, tot_time, rho, alpha, reps, seed) {
-  set.seed(seed)
+  .local_seed(seed)
   survdiff <- .pkg_fn("survival", "survdiff")
   Surv <- .pkg_fn("survival", "Surv")   # found by the formula below, whose environment is this function's
   rejections <- replicate(reps, {

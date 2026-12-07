@@ -150,7 +150,7 @@ calc_bfda_ttest <- function(effect_size, bf_threshold = 10, alpha = 0.05, power 
                                           type = "two.sample")$n)
 
   empirical_power <- function(n1, reps) {
-    set.seed(seed)
+    .local_seed(seed)
     bfs <- replicate(reps, {
       x <- rnorm(n1, 0, 1)
       y <- rnorm(n1, effect_size, 1)

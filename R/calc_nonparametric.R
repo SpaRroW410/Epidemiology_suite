@@ -339,7 +339,7 @@ calc_ks_two_sample <- function(effect_size, alpha = 0.05, power = 0.8,
 
   empirical_power <- function(n1, reps) {
     n2 <- max(2, round(n1 * n_ratio))
-    set.seed(seed)
+    .local_seed(seed)
     rejections <- replicate(reps, {
       x <- rnorm(n1, 0, 1)
       y <- rnorm(n2, effect_size, 1)
@@ -407,7 +407,7 @@ calc_wald_wolfowitz_runs <- function(effect_size, alpha = 0.05, power = 0.8,
 
   empirical_power <- function(n1, reps) {
     n2 <- max(2, round(n1 * n_ratio))
-    set.seed(seed)
+    .local_seed(seed)
     rejections <- replicate(reps, {
       x <- rnorm(n1, 0, 1)
       y <- rnorm(n2, effect_size, 1)
@@ -504,7 +504,7 @@ calc_animal_rank_test <- function(k, odds_ratio, alpha = 0.05, power = 0.8,
   }
 
   empirical_power <- function(n) {
-    set.seed(seed)
+    .local_seed(seed)
     clinfun::power.ladesign(
       gsize = rep(n, k), odds.ratio = odds_ratio, sig.level = alpha,
       statistic = statistic, alternative = alternative, nrep = nrep

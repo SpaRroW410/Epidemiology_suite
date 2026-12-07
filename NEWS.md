@@ -1,6 +1,6 @@
 # epidemiologysuite 1.1.1
 
-Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No change to any calculation or to the app.
+Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No change to any result or to the app.
 
 * Tests that take a second or more (52 of them: app page checks, catalog consistency and the Monte Carlo coverage checks) are
   skipped on CRAN with `skip_on_cran()`; the full check on CRAN's Windows machine took 11 minutes, over its 10-minute limit. They
@@ -8,6 +8,10 @@ Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No cha
 * The package workflow's `R CMD check --as-cran` now runs with `NOT_CRAN=false`, as on CRAN, so its timings match CRAN's; the full
   suite still runs in the tests workflow.
 * DESCRIPTION: "citable source" is now "the published source it comes from" (flagged by CRAN's spelling check).
+* The 15 `calc_*()` functions that fix their own seed (Monte Carlo power in the GLMM, nonparametric, Cochran's Q, Bayes factor,
+  weighted log-rank, RMST and external-validation calculators, Dunnett's critical value, and the group sequential designs) no
+  longer change the caller's random-number stream: the seed is set with an internal `.local_seed()`, which restores the stream
+  when the function returns. Results are unchanged (the examples of all 15 give identical output); new test `test-rng_state.R`.
 
 # epidemiologysuite 1.1.0
 
