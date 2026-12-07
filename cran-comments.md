@@ -10,6 +10,13 @@ In this version (1.1.1):
 * "Possibly misspelled words in DESCRIPTION": "citable" has been reworded. "Haenszel" (the Mantel-Haenszel method, named after its
   authors) and "RIS" (the reference-manager file format) are spelled correctly.
 
+Also in this version:
+
+* A test cross-checked against 'presize' asserted that `presize::prec_pos_lr()` ignores `conf.level`; presize 0.3.14 (released on
+  4 Dec 2026, after the 1.1.0 pre-tests) fixed that, so the test would have failed. It now passes with either version.
+* The functions that fix their own seed for reproducible simulations no longer change the user's random-number stream (it is
+  restored on exit), and the three exported functions that had no example now have one.
+
 This is still a new submission: version 1.0.0 was released on GitHub and archived on Zenodo only.
 
 ## R CMD check results
