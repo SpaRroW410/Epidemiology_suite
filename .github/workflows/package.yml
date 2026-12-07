@@ -7,15 +7,14 @@
 #   install there.
 # - On a tag v<version> (for example v1.0.0, matching DESCRIPTION) the tarball is attached to a GitHub release, ready for
 #   r-universe and the CRAN web form (PKG-06).
-# Runs on pull requests that touch the package, on demand from the Actions tab, and on version tags.
+# Runs on demand from the Actions tab and on version tags.
 name: package
 
+# By hand (Actions tab, "Run workflow") before a release, and on a version tag, which also attaches the tarball to the release.
+# Not on pull requests: four platforms (macOS among them) on every change cost more than they found.
 on:
   push:
     tags: ["v*"]
-  pull_request:
-    paths: ["DESCRIPTION", "NAMESPACE", "R/**", "man/**", "inst/**", "tests/**", "vignettes/**", ".Rbuildignore",
-            ".github/workflows/package.yml"]
   workflow_dispatch:
 
 permissions:

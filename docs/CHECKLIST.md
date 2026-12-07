@@ -826,6 +826,11 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   files share one app, and `test-ui_every_design.R` left every calculator on its last design for the files after it. It now uses
   its own app; slow run on the branch: 0 failures, 13319 passed; Monday 7 Dec on `main`: passed. The docs and docker workflows no
   longer run on every push to a work branch, only on pull requests and `main`, to cut failure e-mails (PR #59, 5 Dec 2026).
+- [x] **ENG-13** Fewer automatic GitHub Actions runs (7 Dec 2026). Automatic: tests on pull requests (no longer on every push as
+  well); docs on `main` (it publishes the site); connect-bundle on `main` when the app's code changes (it feeds the phone
+  version); package and docker on a version tag. By hand only (Actions tab, "Run workflow"): package, docker, the full suite with
+  the slow tests (the weekly Monday run is off; run it before a release), shinylive-spike (no longer weekly; the docs workflow
+  boots the browser build on every push to `main`) and memory-spike.
 
 ## 9. Sources not yet read (SRC)
 

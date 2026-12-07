@@ -1,15 +1,11 @@
 # How much memory does the browser build need, and what takes it? (a phone tab is killed above roughly 1.5 GB on iOS.)
 # Exports three variants (a one-line Shiny page = the browser runtime's own floor, the app as published, and the app without the
 # MASS / lme4 start-up prelude), opens each at an iPhone size in headless Chrome and records the renderer's resident memory.
-# Manual (workflow_dispatch) or when this file changes.
+# Manual (workflow_dispatch) only.
 name: memory-spike
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/memory-spike.yml"
-      - "tools/pages/memory_probe.mjs"
 
 jobs:
   memory:
