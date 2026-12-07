@@ -6,8 +6,8 @@
 # ratio; Simel, Samsa & Matchar (1991) for likelihood ratios; Zou GY (2012) and Bonett DG (2002) for the intraclass correlation and
 # Cronbach's alpha; Bland & Altman (1986) for the limits of agreement.
 # Two differences from the package, both corrections:
-#  * presize::prec_pos_lr() and prec_neg_lr() accept `conf.level` but do not pass it on to prec_lr(), so the confidence level was
-#    silently always 95%. Here it is used (the app's likelihood-ratio design therefore changes for any level other than 95%).
+#  * presize::prec_pos_lr() and prec_neg_lr() before presize 0.3.14 accepted `conf.level` but did not pass it on to prec_lr(), so the
+#    confidence level was silently always 95% (fixed in presize 0.3.14, 4 Dec 2026). Here it is used, as in presize 0.3.14.
 #  * Cohen's kappa: the `kappaSize` package's cell probabilities are re-derived below (4 Nov 2026), so kappaSize is only a test
 #    oracle now (Suggests).
 

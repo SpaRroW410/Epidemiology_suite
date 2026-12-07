@@ -217,7 +217,7 @@ calc_prediction_external_validation <- function(prevalence, cstatistic,
     .validate_unit_interval(threshold, "threshold")
   }
 
-  set.seed(seed)
+  .local_seed(seed)
 
   # Criterion 1 -- O/E ratio: iterate SE(ln OE) up until the implied CI width
   # reaches the target, then invert the standard-error-of-a-log-ratio formula.

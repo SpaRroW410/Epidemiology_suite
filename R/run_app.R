@@ -13,6 +13,11 @@
 #' @param ... Passed on to [shiny::runApp()], e.g. `port = 8080`,
 #'   `host = "0.0.0.0"` or `launch.browser = FALSE`.
 #' @return Does not return while the app is running.
+#' @examples
+#' if (interactive()) {
+#'   run_app()
+#'   run_app(calculator = "kappa")   # open on the best match of ss_find("kappa")
+#' }
 #' @export
 run_app <- function(calculator = NULL, ...) {
   shiny::runApp(epidemiologysuite_app(calculator = calculator), ...)
@@ -31,6 +36,10 @@ run_app <- function(calculator = NULL, ...) {
 #' @param calculator Optional design key or search words (see [run_app()]): the calculator the app opens on. Defaults to the
 #'   environment variable `EPIDEMIOLOGYSUITE_OPEN` when it is set (for a deployment that should open on one calculator), else none.
 #' @return A [shiny::shinyApp()] object.
+#' @examples
+#' app <- epidemiologysuite_app()
+#' class(app)
+#' if (interactive()) shiny::runApp(app)
 #' @export
 epidemiologysuite_app <- function(lazy = getOption("epidemiologysuite.lazy", TRUE),
                                     calculator = if (nzchar(Sys.getenv("EPIDEMIOLOGYSUITE_OPEN"))) Sys.getenv("EPIDEMIOLOGYSUITE_OPEN")) {

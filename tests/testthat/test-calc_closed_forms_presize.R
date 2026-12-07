@@ -1,5 +1,5 @@
 # The presize-free precision formulas must equal presize 0.3.11 over grids of inputs (the package is an oracle only), except for
-# the likelihood-ratio confidence level, which presize ignores (checked separately against prec_lr()).
+# the likelihood-ratio confidence level, which presize ignored before 0.3.14 (checked separately against prec_lr()).
 skip_if_not_installed("presize")
 near <- function(a, b, info = NULL) expect_equal(unname(unlist(a)), unname(unlist(b)), tolerance = 1e-10, info = info)
 
@@ -45,18 +45,25 @@ test_that("risk ratio, odds ratio and rate ratio precision equal presize (n for 
   expect_error(.cf_prec_riskratio(0.3, 0.2, conf.width = 1e-9), "too small")
 })
 
-test_that("likelihood-ratio precision equals prec_lr, and (unlike prec_pos_lr / prec_neg_lr) honours the confidence level", {
+test_that("likelihood-ratio precision equals prec_lr and honours the confidence level (prec_pos_lr / prec_neg_lr do so from presize 0.3.14)", {
   for (prev in c(0.1, 0.4)) for (se in c(0.7, 0.9)) for (sp in c(0.8, 0.95)) for (cw in c(1, 3)) {
     a <- .cf_prec_pos_lr(prev, se, sp, conf.width = cw, conf.level = 0.95)
     near(c(a$n, a$n1, a$n2, a$lr, a$lwr, a$upr), { b <- presize::prec_pos_lr(prev, se, sp, conf.width = cw); c(b$n, b$n1, b$n2, b$lr, b$lwr, b$upr) }, paste("pos", prev, se, sp, cw))
     a <- .cf_prec_neg_lr(prev, se, sp, conf.width = cw / 4, conf.level = 0.95)
     near(c(a$n, a$lwr, a$upr), { b <- presize::prec_neg_lr(prev, se, sp, conf.width = cw / 4); c(b$n, b$lwr, b$upr) }, paste("neg", prev, se, sp, cw))
   }
-  # a 90% interval is narrower, so fewer subjects are needed: prec_lr() (which does take conf.level) agrees, prec_pos_lr() does not
+  # a 90% interval is narrower, so fewer subjects are needed: prec_lr() (which does take conf.level) agrees
   a90 <- .cf_prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = 0.90)$n
   near(a90, presize::prec_lr(prev = 0.2, p1 = 0.8, p2 = 0.1, conf.width = 1, conf.level = 0.90)$n)
   expect_lt(a90, .cf_prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = 0.95)$n)
-  expect_equal(presize::prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = 0.90)$n, presize::prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1)$n)   # the package ignores the level
+  # presize before 0.3.14 did not pass conf.level on from prec_pos_lr() / prec_neg_lr() (always 95%); 0.3.14 (4 Dec 2026) fixed it,
+  # so from then on they are an oracle at any level too. No assertion on the old behaviour: the test must pass with either version.
+  if (utils::packageVersion("presize") >= "0.3.14") {
+    for (cl in c(0.8, 0.9, 0.99)) {
+      near(.cf_prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = cl)$n, presize::prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = cl)$n, paste("pos", cl))
+      near(.cf_prec_neg_lr(0.2, 0.8, 0.9, conf.width = 0.25, conf.level = cl)$n, presize::prec_neg_lr(0.2, 0.8, 0.9, conf.width = 0.25, conf.level = cl)$n, paste("neg", cl))
+    }
+  }
 })
 
 test_that("ICC, Cronbach's alpha and limits-of-agreement precision equal presize", {

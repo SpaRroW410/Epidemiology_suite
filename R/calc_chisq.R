@@ -338,7 +338,7 @@ calc_cochran_q <- function(p, sigma2_subject, alpha = 0.05, power = 0.8,
   }
 
   empirical_power <- function(n, reps) {
-    set.seed(seed)
+    .local_seed(seed)
     rejections <- replicate(reps, {
       df <- .simulate_cochran_q(n, p, sigma2_subject)
       res <- .cf_cochran_q(df$y, df$id, df$cond)

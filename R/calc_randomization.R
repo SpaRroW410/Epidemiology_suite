@@ -36,6 +36,20 @@
   force(expr)
 }
 
+# set.seed(seed) for the rest of the calling function only: the caller's random-number stream (and generator kinds) are put back
+# when that function exits, so a calc_*() function that fixes its own seed for reproducible simulations or quadrature leaves the
+# user's stream as it found it. Unlike .rand_with_seed() it keeps the current generator kinds, so results are those of set.seed(seed).
+.local_seed <- function(seed, envir = parent.frame()) {
+  had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  old <- if (had) get(".Random.seed", envir = globalenv(), inherits = FALSE) else NULL
+  restore <- function() {
+    if (had) assign(".Random.seed", old, envir = globalenv())
+    else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv())
+  }
+  do.call(base::on.exit, list(as.call(list(restore)), add = TRUE), envir = envir)
+  set.seed(seed)
+}
+
 .rand_block_list <- function(n, arms, ratio, block_sizes) {
   unit <- sum(ratio)
   out <- character(0); blk <- integer(0); bsz <- integer(0)

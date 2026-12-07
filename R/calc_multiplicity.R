@@ -297,7 +297,7 @@ calc_multiplicity_dunnett <- function(d, k, alpha = 0.05, power = 0.8, seed = 20
 
   dunnett_critical_value <- function(n) {
     df <- (k + 1) * (n - 1)
-    set.seed(seed)
+    .local_seed(seed)
     as.numeric(mvtnorm::qmvt(1 - alpha, tail = "both.tails", df = df, corr = corr)$quantile)
   }
 

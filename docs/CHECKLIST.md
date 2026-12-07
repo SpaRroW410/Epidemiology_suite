@@ -315,7 +315,8 @@ The guide's end points for designs not built yet are tested to be listed here (`
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
   method; partly served by Bayesian assurance and BFDA. *Unblock:* paper access or an implementation to verify against.
-- [ ] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet).
+- [ ] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet). The guide test battery's network
+  meta-analysis (article 49, 3 Dec 2026) reaches this end point: the one study design in batches 1 and 2 without a calculator.
 - [ ] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation).
 - [ ] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design.
 - [x] **GEN-72** GEE marginal models, the damped-exponential correlation. Built 30 Nov 2026 in the Diggle design of Longitudinal / MMRM:
@@ -464,8 +465,58 @@ The guide's end points for designs not built yet are tested to be listed here (`
   a matched case-control with a measured exposure, 1:1 or 1:m (5 Nov 2026).
 - [x] **FIND-08** Glossary of 43 terms with info tips in the guide (4 Nov 2026).
 - [ ] **FIND-09** **[owner]** A list of 50-100 real research questions / thesis titles (community medicine, public health) to test the
-  reader against.
-- [ ] **FIND-10** A test battery of those questions with the route each should take; the hit rate before and after each change.
+  reader against. 3 Dec 2026: batch 1, 16 published articles (title, DOI and the study type each reports) in
+  `tools/guide-validation/articles.csv`; batch 2, 50 titles with the study type each reports (no DOI: 33 PMIDs found by a PubMed
+  title search, 17 titles not found and tested on the title only); more batches to follow.
+- [x] **FIND-10** A test battery of those questions with the route each should take; the hit rate before and after each change. Done
+  3 Dec 2026: `tools/guide-validation/` (run.R: PubMed abstract by DOI or PMID, kept offline; the reader on the title and on the
+  title with the abstract; the expected route per study type in `expected_routes.csv`; make_workbook.py writes
+  `docs/guide_validation/guide_validation.xlsx`, with the hit rates as formulas). Batch 1: title only 14 of 16 right (87.5%), title
+  with abstract 10 of 15 (66.7%); the misses are FIND-26 to FIND-30. Batch 2 (50): title only 46 of 50 (92.0%), title with abstract
+  17 of 33 (51.5%); all 66: 60 of 66 (90.9%) and 27 of 48 (56.3%). New verdict "Offers designs, incl. the right one" (the guide
+  lists the designs a determinants question can mean and one of them is right). The abstract misses are mostly FIND-28. 4 Dec
+  2026, after FIND-26 to FIND-28 and FIND-31: all 66, title 66 of 66, title with abstract 47 of 48.
+- [x] **FIND-26** The reader does not recognise "cross-sectional study / survey" on its own, nor "knowledge among / level of
+  knowledge" (battery article 5: no route). With no comparison, route to Estimate a parameter; with one, to Compare groups >
+  observe > cross-sectional. Batch 2: "cross-sectional study of ..." no route (54); "risk factors" / "determinants" with a stated
+  "cross-sectional study" still offer four designs (22, 34; a stated design should settle it); "correlated factors" taken as a
+  correlation study (33). Done 4 Dec 2026 with FIND-28: a stated cross-sectional study is an estimate (a determinants question too:
+  the survey route, the determinants flag kept), or a cross-sectional comparison when something is compared; "knowledge among /
+  levels of knowledge" is a descriptive topic; "correlated factors" a determinants phrase.
+- [x] **FIND-27** "Umbrella review of meta-analyses" goes to Plan a meta-analysis because the meta-analysis rule is checked first
+  (article 14); check "umbrella review / overview of reviews" before it (Review published studies > umbrella review). Done 4 Dec
+  2026 with FIND-28 (umbrella first among the stated designs and in the kind-of-review rules).
+- [x] **FIND-28** With a whole abstract, a word elsewhere in the text overrides the stated design: "correlated" over "randomized" (article
+  2), a study named "...Pregnancy Testing" taken as diagnostic (article 6), a nationwide cohort taken as case-control (article 7). A
+  design statement (randomized, trial, cohort, case-control, cross-sectional) should outrank them. Batch 2, 16 of 33 abstracts: an
+  analysis word over the stated design -- "regression / logistic / correlat" to correlation-regression (22, 27, 29, 33, 42, 50),
+  "sensitivity" of a sensitivity analysis to diagnostic (24, 35, 38, 44), "ROC" of a nomogram to diagnostic AUC (23, 41),
+  "prognostic" to prediction (a trial protocol, 28), "qualitative" (a scoping review, 30), "PPS" as an abbreviation to survey
+  sampling (51). Also in a title: "case series" does not silence the "associated with" question (39); add it to the design words.
+  Done 4 Dec 2026 (`.free_text_statements` in R/design_free_text.R): the design a text states answers the first questions before
+  any other rule (reviews, then case reports and series, mixed methods, qualitative, prediction models, diagnostic accuracy,
+  non-randomised then randomised trials, then observational designs); designs only mentioned (plural, or after "previous",
+  "unlike", "other" ...) do not count; two designs stated outright are still asked; analysis and planning requests still come first.
+  "Sensitivity analysis" is not diagnostic, "PPS" needs a sampling context, "network" means a network meta-analysis. Battery: title
+  66 of 66 (was 60), title with abstract 47 of 48 (was 27; the one left is the guideline, FIND-30).
+  `tests/testthat/test-design_free_text_statements.R`. The rules were written from the battery's articles: the next batches test them.
+- [x] **FIND-29** Prognostic factor study (one or more factors' effect on the outcome, Cox regression in a cohort; article 16): the
+  prediction branch offers only model development or validation. Add an option that leads to the cohort route (Cox regression,
+  binary or continuous covariate), which already has calculators. Done 4 Dec 2026: "Prognostic factor study" is the seventh option of
+  the prediction question; a new question asks the outcome and leads to Cox regression (time to event), logistic regression (an
+  event by a fixed time) or linear regression, each with the factor's adjustment for other covariates. The reader recognises
+  "prognostic factors for / prognostic value of / independent prognostic", except in a text that builds a model (a nomogram).
+- [x] **FIND-30** **[optional]** Recognise documents that are not primary studies (practice guidelines, consensus statements,
+  editorials) and say that no sample size applies (article 12; today the guide finds no route, which is right but says nothing).
+  Batch 2: the 2024 stroke guideline is right from its title, but its abstract goes to Compare groups, from "compare" (36). Done 4
+  Dec 2026: a text that names itself a guideline ("2024 Guideline for ...", "a guideline from"), a consensus, position or scientific
+  statement, or an editorial, and states no study design, gets "This looks like a practice guideline or a statement, not a study: it
+  has no sample size to plan"; a study about guidelines (adherence, a trial of a guideline) is still a study. Battery: title with
+  abstract 48 of 48.
+- [x] **FIND-31** "Case-Fatality Rate in Parkinson's Disease: A Nationwide Registry Study" (article 53): no route. Recognise
+  "case-fatality rate / ratio", "mortality rate" and "... rate in X" with no comparison as an estimate (a proportion or an
+  incidence rate), and "registry study / registry-based" as observational. Done 4 Dec 2026: a case-fatality rate is a proportion
+  (Estimate > a proportion); a registry study with nothing compared is an estimate, with a comparison a cross-sectional comparison.
 - [x] **FIND-11** More phrasings: the five the checklist names are covered (24 Nov 2026). "Effect / effectiveness / impact of" without a
   design word ends at the question who assigns the intervention (trial or quasi-experiment: it asks); "association between", "incidence /
   follow-up", "survival / time to" and "screening" ask which design (FIND-12); "accuracy" goes to the diagnostic branch. Cases in
@@ -552,14 +603,17 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [x] **STUDY-05** Add to study for the Analyze tools, the randomization list and survey selection (3 Nov 2026).
 - [ ] **STUDY-06** **[owner]** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - [ ] **STUDY-07** **[owner]** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
-- [ ] **STUDY-08** Readable names for more calculators (only names with one meaning are labelled now). 16 Nov 2026: 23 more calculators
+- [x] **STUDY-08** Readable names for more calculators (only names with one meaning are labelled now). 16 Nov 2026: 23 more calculators
   labelled (29 of 70), with the wording of each function's help page, and the results of the newer calculators; a test checks every
   labelled name is an argument of that calculator. Still unlabelled: the larger families (chi-square, survival, prediction, ROC,
   longitudinal, multiplicity, effect size and others), where one name has several meanings within the calculator. 28 Nov 2026: 27
   more, then 9 more (65 of 71), again from each function's help page, leaving out any name with two meanings in one calculator (e.g.
   p1 in Nonparametric Tests, theta in Log-Rank, lambda in Longitudinal, whose two functions define the ratio in opposite directions).
   Still unlabelled: the two guidance pages (qualitative, ecological), Diagnostic Test Evaluation, Standardization, Survey Sample
-  Selection and Survey Weights (no help page wording found for their inputs yet).
+  Selection and Survey Weights (no help page wording found for their inputs yet). Done 4 Dec 2026: Survey Sample Selection's four
+  inputs from its functions' help pages (number of units to select, shuffle the list, clusters to select, subjects per cluster);
+  Diagnostic Test Evaluation, Standardization and SMR, Survey Weights and the two guidance pages record no study entry, so they
+  have no names to label.
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
 
 ## 5. Interface and accessibility (UI)
@@ -650,16 +704,17 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [x] **UI-29** UI redesign phase 11: the phase 9 display rules in Mantel-Haenszel, Rates, Standardisation / SMR, Diagnostic
   test evaluation, Vaccine efficacy and Outbreak measures, one tool per commit. Done 2 Dec 2026 (attack rates and case fatality kept
   in percent; meta-analysis and the other tools not in the list unchanged).
-- [ ] **UI-30** **[next]** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild,
+- [x] **UI-30** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild,
   a manual desktop and phone check in light and dark mode, NEWS, version 1.1.0, `CITATION.cff` / `inst/CITATION`, a new Zenodo
   version.
+  2 Dec 2026: everything except the release is done (`docs/ui_teal_comparison.md`): the whole suite with the slow lane, 0
+  failures; old and new results identical; no id lost; axe clean (324 scans); the manual checklist scripted, 55 of 55; the
+  Shinylive build exported and booted in CI; version 1.1.0 with the Zenodo concept DOI. Done 3 Dec 2026: merged (PR #54), GitHub
+  release v1.1.0 published by the owner, archived by Zenodo (version DOI 10.5281/zenodo.24798157), `date-released` 2026-12-03 and
+  the version DOI in `CITATION.cff` (PR #56). The check on a real phone stays with the owner (UI-13, DIST-06).
 
 ## 6. The R package (PKG)
 
-  2 Dec 2026: everything except the release is done (`docs/ui_teal_comparison.md`): the whole suite with the slow lane, 0
-  failures; old and new results identical; no id lost; axe clean (324 scans); the manual checklist scripted, 55 of 55; the
-  Shinylive build exported and booted in CI; version 1.1.0 with the Zenodo concept DOI. Left: merge, GitHub release v1.1.0
-  (Zenodo archives it), `date-released` in `CITATION.cff`.
 - [x] **PKG-01** Installable package `epidemiologysuite` (GPL-3), `run_app()`, every `calc_*()` exported with a help page, an example and
   every argument described (29 Oct 2026).
 - [x] **PKG-02** `ss_find()`, the RStudio / Positron addin, `run_app(calculator = ...)` (29 Oct 2026).
@@ -676,6 +731,8 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   the owner: r-universe, the macOS / win-builder checks, and the submission.
 - [x] **PKG-07** **[owner]** File the two upstream bug reports drafted in `docs/upstream_reports.md`: presize as an issue on its GitHub
   tracker, pmsampsize by e-mail to its maintainer (it has no tracker); both still unfixed on CRAN on 6 Nov 2026. Done by the owner (3 Dec 2026).
+  7 Dec 2026: presize 0.3.14 fixes its bug (NEWS: conf.level now passed from prec_pos_lr / prec_neg_lr to prec_lr). The test that
+  recorded the old behaviour failed in the package check against 0.3.14 (macOS, PR #60) and now checks both versions.
 - [ ] **PKG-08** **[optional]** Tell powerSurvEpi's maintainer that `powerConLogistic.con()` uses Lachin's information factor, which is too
   large for two or more cases per set (NEWS, 5 Nov 2026); Tang's 2009 comment (Stat Med 28:175-177) was not read and may say the same.
 - [ ] **PKG-09** **[optional]** Split a computation-only core package from the app (CRAN).
@@ -732,11 +789,23 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   (`R/content_verification.R`, `verification_ui()`). A fixed record, not recomputed in the app; `test-verification_records.R`
   re-runs 77 of the 96 recorded values and checks every calculator has a row. Found and fixed one wrong worked example
   (capture-recapture: +/-10% needs 776, not 474) (1 Dec 2026).
-- [ ] **ENG-07** Re-snapshot `renv.lock` when convenient (it lists packages removed from the runtime and not the test-only ones).
-- [ ] **ENG-08** The sandbox's `R CMD check` ends with a locale warning and a clock note that are not the package's; confirm on a normal
-  machine or in CI.
+- [x] **ENG-07** Re-snapshot `renv.lock` when convenient (it lists packages removed from the runtime and not the test-only ones).
+  Done 4 Dec 2026: snapshot of DESCRIPTION's Imports and Suggests (shinytest2 and mirai stay installed by the workflow): 228
+  packages (was 180); 48 added (DescTools, gsDesign, metafor, surveillance, sampling, spc, swCRTdesign, cocor, chromote and their
+  dependencies, whose tests CI skipped), pacman, rematch2 and remotes removed; no version lowered (each package keeps the newer of
+  the locked and the installed version; 19 moved up, e.g. shiny 1.15.0, testthat 3.3.2; gtable 0.3.6 for gt's `as.gtable`). Still
+  R 4.3.3 (ENG-10). The tests workflow restores it with renv's install-time load test off (`RENV_INSTALL_TEST_LOAD`: renv links
+  cached packages before it builds the others, so a binary can be load-tested before a dependency is built). CI, run 47420057430:
+  0 failures, 15884 passed, 107 skipped (was 15685 passed, 120 skipped).
+- [x] **ENG-08** The sandbox's `R CMD check` ends with a locale warning and a clock note that are not the package's; confirm on a normal
+  machine or in CI. Confirmed 4 Dec 2026: the package workflow's `R CMD check` on Ubuntu (R release and R-devel) and Windows
+  (run 47202751594, 3 Dec 2026) ends "Status: OK", with "checking for future file timestamps ... OK" and no locale warning.
 - [ ] **ENG-10** Bring `renv.lock` up to the current CRAN versions (lme4 2.1-0, mvtnorm 1.4-2, epiR 3.0.0, officer 0.7.7, ...): the suite
   passes with them (6 Nov 2026, PKG-11); the test workflow, the server version and the browser build still use the locked ones.
+  4 Dec 2026: not possible on the lock's R 4.3.3 -- the current Matrix and MASS (which lme4 2.x needs) require R 4.4 or later. Moving
+  the lock to R 4.6 needs a snapshot made on R 4.6 (a CI job: install the current packages, run the suite, save the lockfile); the
+  sandbox has R 4.3.3 only. Only the test workflow restores from the lock (Connect records the installed versions, the Docker image
+  is R 4.4.3, the browser build uses webR's own packages).
 
 ## 9. Sources not yet read (SRC)
 

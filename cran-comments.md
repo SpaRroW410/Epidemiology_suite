@@ -10,18 +10,32 @@ In this version (1.1.1):
 * "Possibly misspelled words in DESCRIPTION": "citable" has been reworded. "Haenszel" (the Mantel-Haenszel method, named after its
   authors) and "RIS" (the reference-manager file format) are spelled correctly.
 
+Also in this version:
+
+* A test cross-checked against 'presize' asserted that `presize::prec_pos_lr()` ignores `conf.level`; presize 0.3.14 (released on
+  4 Dec 2026, after the 1.1.0 pre-tests) fixed that, so the test would have failed. It now passes with either version.
+* The functions that fix their own seed for reproducible simulations no longer change the user's random-number stream (it is
+  restored on exit), and the three exported functions that had no example now have one.
+* The Description field now cites the main methods with their DOIs: Lachin (1981), Schoenfeld (1983), Buderer (1996) and Riley et
+  al. (2020). "Lachin", "Schoenfeld" and "Buderer" are the authors' surnames.
+* The app's study design guide reads a pasted study title or abstract better: it looks first for the design the text states,
+  recognises a prognostic factor study, and says when a text describes a guideline or statement rather than a study. No
+  calculator's result changes.
+
 This is still a new submission: version 1.0.0 was released on GitHub and archived on Zenodo only.
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
-* "New submission", with the two words above in "Possibly misspelled words in DESCRIPTION".
+* "New submission", with "Haenszel", "RIS", "Lachin", "Schoenfeld" and "Buderer" in "Possibly misspelled words in DESCRIPTION"
+  (method and format names and authors' surnames, see above).
 
-`R CMD check --as-cran` on the submitted tarball on GitHub Actions, 4 Dec 2026, with `NOT_CRAN=false` as on CRAN (remote incoming
-checks and the PDF manual left out): Ubuntu 24.04 with R 4.6.2 and with R-devel (4.7.0, r91021), Windows Server 2022 with R 4.6.2,
-and macOS 26 (arm64) with R 4.6.2: Status OK on each. On Windows the tests took 135 s (60 s to 83 s on the others), the examples
-with `--run-donttest` 60 s, and the timed steps of the check about 6 minutes together.
+`R CMD check --as-cran` on a tarball of this version on GitHub Actions, 7 Dec 2026, with `NOT_CRAN=false` as on CRAN (remote
+incoming checks and the PDF manual left out; the presize 0.3.14 now on CRAN installed): Ubuntu 24.04 with R 4.6.2 and with R-devel
+(4.7.0, r91033), Windows Server 2022 with R 4.6.2, and macOS 26 (arm64) with R 4.6.2: Status OK on each. On Windows the tests took
+130 s (61 s to 98 s on the others), the examples with `--run-donttest` 56 s, and the timed steps of the check about 5.5 minutes
+together (3.5 to 4.5 minutes on the others).
 
 ## Notes for the reviewers
 

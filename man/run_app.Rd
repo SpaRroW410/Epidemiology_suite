@@ -20,3 +20,9 @@ Does not return while the app is running.
 Starts the sample size / power calculator in the default web browser (or the
 RStudio viewer). Blocks until the app is stopped.
 }
+\examples{
+if (interactive()) {
+  run_app()
+  run_app(calculator = "kappa")   # open on the best match of ss_find("kappa")
+}
+}

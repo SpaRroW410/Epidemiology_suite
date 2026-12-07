@@ -78,7 +78,7 @@
 # computation confirmed above.
 .rmst_simulate <- function(n0, n1, ac_period, tot_time, tau, shape0, scale0, shape1, scale1,
                             margin, one_sided_alpha, reps, seed) {
-  set.seed(seed)
+  .local_seed(seed)
   answer1 <- answer2 <- numeric(reps)
   ev0 <- ev1 <- numeric(reps)
 

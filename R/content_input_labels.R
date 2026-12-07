@@ -22,6 +22,11 @@
 
 # Names whose meaning depends on the calculator (registry id -> name -> label)
 .study_labels_module <- list(
+  # STUDY-08, 4 Dec 2026: from the help pages of calc_survey_select_srs(), _systematic(), _pps() and calc_survey_epi_clusters(); n is
+  # the number of units to select in every design (in the EPI design the units are clusters). The other calculators without labels
+  # (Diagnostic Test Evaluation, Standardization and SMR, Survey Weights, the two guidance pages) do not record a study entry.
+  survey_selection = c(n = "Number of units to select", randomize_order = "Shuffle the list before selecting (random-order systematic PPS)",
+                       n_clusters = "Clusters to select", per_cluster = "Subjects per cluster"),
   # STUDY-08, 28 Nov 2026: from each calculator's own help page (man/calc_*.Rd); a name with two meanings in one calculator is left out
   diagnostic = c(prec_sens = "Precision (half-width) for sensitivity", prec_spec = "Precision (half-width) for specificity",
                  prec_ppv = "Precision (half-width) for PPV", prec_npv = "Precision (half-width) for NPV",

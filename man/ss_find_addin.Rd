@@ -13,3 +13,6 @@ Called for its side effect (starts the app); returns \code{NULL} if the window i
 A small search window (the same search as \code{\link[=ss_find]{ss_find()}}); choosing a result starts the app on that calculator.
 It appears under \emph{Addins} as "Find a sample size calculator".
 }
+\examples{
+if (interactive()) ss_find_addin()
+}
