@@ -27,10 +27,11 @@
 #   (flags$ambiguous = "determinants") and the guide offers the four routes (.rq_routes, R/design_wizard.R).
 .free_text_topic_pattern <- paste0(
   "knowledge,? attitudes?|\\bkap\\b|\\bkabp?\\b|awareness (of|about|regarding)|perceptions? (of|about|regarding)|",
-  "practices? (of|about|regarding|related)|utili[sz]ation of|uptake of|coverage of|pattern of")
+  "practices? (of|about|regarding|related)|utili[sz]ation of|uptake of|coverage of|pattern of|",
+  "knowledge (among|of|about|regarding|on)|levels? of knowledge")
 .free_text_determinants_pattern <- paste0(
   "determinants?|factors? (associated|related|influencing|affecting|contributing|responsible)|associated factors|risk factors?|",
-  "predictors? (of|for)|correlates of")
+  "predictors? (of|for)|correlates of|correlated factors")
 
 # Flags read from the whole description, whatever path the rules take (used by the guide's last step):
 #   determinants  the question asks what is associated with the outcome, so the association needs its own sample size too
@@ -69,7 +70,7 @@ free_text_rules <- list(
          option_index = 11, confidence = "Medium"),
     list(pattern = "(calculate|compute|work out|convert|find|get)( the| an| my)? (effect size|cohen'?s? ?[dfhw]\\b)|effect size (from|calculator|converter)|\\bd from a t.?statistic|hazard ratio from (the )?median",
          option_index = 11, confidence = "Medium"),
-    list(pattern = "probability proportional to size|\\bpps\\b|sampling frame|systematic sampl|\\bepi\\b.{0,20}(cluster|survey)|30\\s?(x|by|\\*)\\s?7|survey weights?|design weights?|sampling weights?|post.?stratif|inverse probability of selection|select(ion of)? (a |the )?(survey )?sample (from|of)",
+    list(pattern = "probability proportional to size|\\bpps\\b(?=.{0,60}(sampl|cluster|survey|select))|(sampl|cluster|survey|select)\\w*.{0,60}\\bpps\\b|sampling frame|systematic sampl|\\bepi\\b.{0,20}(cluster|survey)|30\\s?(x|by|\\*)\\s?7|survey weights?|design weights?|sampling weights?|post.?stratif|inverse probability of selection|select(ion of)? (a |the )?(survey )?sample (from|of)",
          option_index = 11, confidence = "Medium"),
     list(pattern = "herd.?immunity|\\bseir\\b|\\bsir (model|epidemic)|\\br0\\b|basic reproduction number|epidemic model(l)?ing|coverage (is )?(needed|required) (to|for) (reach|achieve|stop|control)",
          option_index = 11, confidence = "Medium"),
@@ -85,7 +86,7 @@ free_text_rules <- list(
          option_index = 14, confidence = "High"),
     list(pattern = "qualitative|in-depth interview|\\bfgd\\b|focus group|thematic|phenomenolog|grounded theory|ethnograph",
          option_index = 6, confidence = "High"),
-    list(pattern = "validity of|accuracy of|diagnostic (accuracy|test|study)|screening test|predictive value|\\bppv\\b|\\bnpv\\b|sensitivity|specificity|gold standard|index test|\\bauc\\b|\\broc\\b",
+    list(pattern = "validity of|accuracy of|diagnostic (accuracy|test|study)|screening test|predictive value|\\bppv\\b|\\bnpv\\b|sensitivity(?!\\s+analys)|specificity|gold standard|index test|\\bauc\\b|\\broc\\b",
          option_index = 4, confidence = "High"),
     list(pattern = "agreement|reliability|reproducibility|inter-observer|interobserver|concordance|\\bkappa\\b|\\bicc\\b",
          option_index = 5, confidence = "High"),
@@ -113,7 +114,7 @@ free_text_rules <- list(
     # with no comparison or follow-up words (the rule above wins when there are) they are surveys of a population. Determinants questions
     # are deliberately not routed here (see .free_text_determinants_pattern).
     list(pattern = .free_text_topic_pattern, option_index = 1, confidence = "Medium"),
-    list(pattern = "prevalence of|estimate the|proportion of|magnitude of|assess the burden|mean level of|to determine the level|incidence rate of",
+    list(pattern = "prevalence of|estimate the|proportion of|magnitude of|assess the burden|mean level of|to determine the level|incidence rate of|case.?fatality (rate|ratio|proportion)|mortality rate (of|in|among)",
          option_index = 1, confidence = "High")
   ),
 
@@ -200,8 +201,20 @@ free_text_rules <- list(
     list(pattern = "pearson",                                              option_index = 1, confidence = "High")
   ),
 
+  pred_type = list(
+    # not when the text builds a model: a nomogram paper selects "independent prognostic factors" for its model
+    list(pattern = "(?s)^(?!.*(nomogram|predict(ion|ive) model|prognostic (model|score|index|tool)|risk (prediction|score)|develop(ed|ment|ing)? and (external(ly)? )?validat)).*(prognostic factors?\\b|prognostic (value|significance|role|impact) of|independent (prognostic|predictor))",
+         option_index = 7, confidence = "High")
+  ),
+
+  progfactor_outcome = list(
+    list(pattern = "time to|surviv|hazard|\\bcox\\b|recurrence|progression|kaplan",                        option_index = 1, confidence = "Medium"),
+    list(pattern = "logistic|odds ratio|\\d+.?day (mortality|death|readmission)|in.?hospital (mortality|death)", option_index = 2, confidence = "Medium"),
+    list(pattern = "linear regression|\\bscore\\b|\\blevels?\\b|continuous outcome",                           option_index = 3, confidence = "Medium")
+  ),
+
   meta_type = list(
-    list(pattern = "network",                                              option_index = 3, confidence = "High"),
+    list(pattern = "network meta",                                         option_index = 3, confidence = "High"),
     list(pattern = "trial sequential|information size|\\btsa\\b",           option_index = 2, confidence = "High"),
     list(pattern = "number of studies|how many studies",                   option_index = 1, confidence = "High")
   ),
@@ -235,7 +248,7 @@ free_text_rules <- list(
   ),
 
   est_type = list(
-    list(pattern = "proportion|prevalence",  option_index = 1, confidence = "High"),
+    list(pattern = "proportion|prevalence|case.?fatality",  option_index = 1, confidence = "High"),
     list(pattern = "\\bmean\\b|average",      option_index = 2, confidence = "High"),
     list(pattern = "incidence rate|rate of",  option_index = 3, confidence = "High"),
     list(pattern = "risk ratio|odds ratio|rate ratio", option_index = 4, confidence = "Medium"),
@@ -279,10 +292,10 @@ free_text_rules <- list(
   ),
 
   review_type = list(
-    list(pattern = "scoping|evidence (gap )?map|mapping review",                                     option_index = 3, confidence = "High"),
     list(pattern = "umbrella|overview of (systematic )?reviews|review of (systematic )?reviews",      option_index = 5, confidence = "High"),
+    list(pattern = "scoping|evidence (gap )?map|mapping review",                                     option_index = 3, confidence = "High"),
     list(pattern = "meta.?synthesis|meta.?ethnograph|qualitative (evidence )?synthesis|qualitative systematic", option_index = 6, confidence = "High"),
-    list(pattern = "network",                                                                        option_index = 4, confidence = "High"),
+    list(pattern = "network meta",                                                                   option_index = 4, confidence = "High"),
     list(pattern = "narrative synthesis|without (a )?meta.?analysis|\\bswim\\b",                        option_index = 2, confidence = "High"),
     list(pattern = "meta.?analys|pool",                                                              option_index = 1, confidence = "High")
   ),
@@ -496,13 +509,112 @@ free_text_rules <- list(
        options = vapply(hit, function(cue) cue$option_index, numeric(1)))
 }
 
+# A design the text states for itself (FIND-26, FIND-28): "...: a cross-sectional study", "A Randomized Clinical Trial", "a systematic
+# review and meta-analysis". In a whole abstract, words such as "regression", "correlated", "sensitivity analysis", "ROC" or "qualitative"
+# occur in the methods and results and must not decide the design the title or the methods sentence names. The statements are checked
+# in this order and the first one found answers the guide's first questions (`answers`, option indices from the root, as if clicked);
+# the rules then go on from there. Reviews come first (a review of trials names the trials it includes), then descriptions of single
+# patients, mixed methods and qualitative studies, prediction models (a nomogram paper names the cohort it was built in) and diagnostic
+# accuracy (a test-accuracy study is often cross-sectional), then trials (non-randomised before randomised), then observational designs.
+# A cross-sectional or registry study with nothing compared is an estimate (a determinants question too: the survey route,
+# .rq_routes); with a comparison, a cross-sectional comparison. Statements of analysis or planning (a 2 x 2 table, a randomisation list,
+# PPS selection: root options 10 and 11) still come first.
+.free_text_compare_cue <- "compar(e|ed|es|ing|ison)|differences? (in|of|between)|\\bversus\\b|\\bvs\\.?\\b|association (between|of|with)|associated with|relationship between"
+.free_text_statements <- list(
+  list(pattern = "umbrella review|overview of (systematic )?reviews|review of (systematic )?reviews",           answers = c(13, 5)),
+  list(pattern = "network meta.?analys",                                                                        answers = c(7, 3)),
+  list(pattern = "meta.?analys[ie]s|trial sequential analysis",                                                  answers = c(7)),
+  list(pattern = "scoping review|evidence (gap )?map|mapping review",                                            answers = c(13, 3)),
+  list(pattern = "meta.?synthesis|meta.?ethnograph|qualitative evidence synthesis",                              answers = c(13, 6)),
+  list(pattern = "systematic review|literature review|review of (the )?literature",                             answers = c(13)),
+  list(pattern = "(?<!controlled )(?<!controlled-)\\bcase.?series\\b",                                           answers = c(15, 2)),
+  list(pattern = "\\bcase report(?!\\s*form)|\\ba rare case of\\b|\\bwe (report|present|describe) a (rare )?case\\b|\\b(two|three|2|3) (rare )?cases of\\b",
+       answers = c(15)),
+  list(pattern = "mixed.?methods?",                                                                             answers = c(14)),
+  list(pattern = "qualitative (study|research|interview|design|approach|descriptive|exploration|inquiry)|focus group (study|discussions?)|in.?depth interview|interview study",
+       answers = c(6)),
+  list(pattern = "nomogram|predict(ion|ive) model|prognostic (model|score|index|tool)|risk (prediction|score)|develop(ed|ment|ing)? and (external(ly)? )?validat",
+       answers = c(3)),
+  # FIND-29: a study of one or a few prognostic factors (after the model statements: a paper that builds a nomogram is a model)
+  list(pattern = "prognostic factors? (study|analysis|research|for|of|in)|prognostic (value|significance|role|impact) of|independent prognostic",
+       answers = c(3, 7)),
+  list(pattern = "diagnostic (accuracy|test accuracy|performance|value)|accuracy (study|of (a|the)? ?(\\w+ ){0,4}(test|assay|marker|biomarker|scan|score))",
+       answers = c(4)),
+  list(pattern = "quasi.?experiment|non.?randomi[sz]ed (controlled |clinical |intervention )?(trial|study|design)|controlled before.?(and|&)?.?after",
+       answers = c(2, 3)),
+  list(pattern = "(?<!non-)(?<!non)(?<!non )randomi[sz]ed,? (\\w+[ ,-]+){0,4}(controlled |clinical )?trials?\\b|randomi[sz]ed (controlled|clinical) study|\\brcts?\\b|randomised trial",
+       answers = c(2, 1)),
+  list(pattern = "nested case.?control",                                                                         answers = c(2, 2, 4)),
+  list(pattern = "case.?control (study|design|analysis)",                                                        answers = c(2, 2, 2)),
+  list(pattern = "case.?cohort",                                                                                 answers = c(2, 2, 5)),
+  list(pattern = "(?<!case-)(?<!case )(?<!sub-)(?<!sub)cohort (study|analysis|profile|design)|(prospective|retrospective|longitudinal|population.based|birth|historical|nationwide|multicent(er|re)) cohort",
+       answers = c(2, 2, 1)),
+  list(pattern = "ecological (study|analysis|design)",                                                          answers = c(2, 2, 8)),
+  list(pattern = "cross.?sectional (study|survey|analysis|design)|registry.?(study|based|analysis)|register.?based",
+       answers = function(text) {
+         det <- grepl(.free_text_determinants_pattern, text, ignore.case = TRUE, perl = TRUE)
+         if (!det && grepl(.free_text_compare_cue, text, ignore.case = TRUE, perl = TRUE)) c(2, 2, 3) else c(1)
+       })
+)
+
+# A design the text only mentions is not its own: other studies in the plural ("randomized trials", "meta-analyses", "cohort studies"),
+# or one that a word such as "previous", "unlike" or "other" introduces ("findings agree with a previous meta-analysis").
+.free_text_mention_before <- paste0("\\b(previous|prior|earlier|published|existing|other|unlike|than|recent|past|several|many|few|",
+                                    "included|including|similar|future)\\b([ -]+[\\w-]+){0,3}[ -]*$")
+.free_text_is_mention <- function(text, start, len) {
+  words <- substr(text, start, start + len - 1)
+  if (grepl("(trials|studies|analyses|reviews|rcts|reports)$", words, ignore.case = TRUE, perl = TRUE)) return(TRUE)
+  before <- substr(text, max(1, start - 40), start - 1)
+  before <- sub("^.*[.;:!?]", "", before)   # the same sentence or clause only
+  grepl(.free_text_mention_before, before, ignore.case = TRUE, perl = TRUE)
+}
+
+# A document that is not a study (FIND-30): a practice guideline, a consensus, position or scientific statement, an editorial. Only
+# when the text names itself so ("2024 Guideline for ...", "...: A Scientific Statement From ...") and states no study design: a study
+# of adherence to guidelines is a study.
+.free_text_not_study_pattern <- paste0(
+  "^\\W*(\\d{4}\\s+)?([a-z]{2,8}(/[a-z]{2,8})+\\s+)?(\\w+\\s+)?guidelines?\\s+(for|on)\\b|\\ba (clinical practice )?guideline from\\b|",
+  "\\b(consensus|position|scientific|policy) statement\\b|\\bposition paper\\b|^\\W*editorial\\b|^\\W*commentary\\b")
+.free_text_not_study <- function(text) grepl(.free_text_not_study_pattern, text, ignore.case = TRUE, perl = TRUE)
+
+# The text with every design it only mentions blanked out (for the conflict check after a stated design).
+.free_text_own_text <- function(text) {
+  for (st in .free_text_statements) {
+    m <- gregexpr(st$pattern, text, ignore.case = TRUE, perl = TRUE)[[1]]
+    if (m[1] < 0) next
+    for (k in rev(seq_along(m))) {
+      len <- attr(m, "match.length")[k]
+      if (.free_text_is_mention(text, m[k], len)) substr(text, m[k], m[k] + len - 1) <- strrep(" ", len)
+    }
+  }
+  text
+}
+
+# The design the text states (NULL when none), with the words that state it and the answers they give.
+.free_text_statement <- function(text) {
+  # analysis or planning stated outright wins (the first root rules: options 10 and 11)
+  pre <- Filter(function(r) r$option_index %in% c(10, 11), free_text_rules$root)
+  if (any(vapply(pre, function(r) grepl(r$pattern, text, ignore.case = TRUE, perl = TRUE), logical(1)))) return(NULL)
+  for (st in .free_text_statements) {
+    m <- gregexpr(st$pattern, text, ignore.case = TRUE, perl = TRUE)[[1]]
+    if (m[1] < 0) next
+    for (k in seq_along(m)) {
+      len <- attr(m, "match.length")[k]
+      if (.free_text_is_mention(text, m[k], len)) next
+      ans <- if (is.function(st$answers)) st$answers(text) else st$answers
+      return(list(answers = ans, words = .free_text_words(substr(text, m[k], m[k] + len - 1))))
+    }
+  }
+  NULL
+}
+
 # A description that names a topic but no design fits several designs (FIND-12): the guide does not pick one, it offers two or three
 # starting points (`routes`, defined in R/design_wizard.R as .rq_routes) and the user chooses. A phrase counts only when no design is
 # named: `unless` lists the words that name one (the rules above and below then handle the description). The determinants question
 # (.free_text_determinants_pattern) is the first of these and is handled after the rules; the others are checked before them.
 .free_text_design_cue <- paste0(
   "cohort|case.?control|cross.?sectional|\\btrials?\\b|randomi[sz]|compar|versus|\\bvs\\b|\\bexposed|unexposed|survey|prevalence|regression|",
-  "correlat|log.?rank|\\bcox\\b|hazard|sensitivity|specificity|diagnostic|accuracy|\\bppv\\b|\\bnpv\\b|predict|prognos|mean level|",
+  "correlat|log.?rank|\\bcox\\b|hazard|sensitivity(?!\\s+analys)|specificity|diagnostic|accuracy|\\bppv\\b|\\bnpv\\b|predict|prognos|mean level|",
   "estimate the|incidence rate|person.?(years|time)|before.?(and|&)?.?after|pre.?post|interrupted|natural experiment|meta.?analys|",
   "systematic review|kappa|agreement|qualitative|interview|screening test|odds ratio|risk ratio|relative risk|2 ?x ?2|contingency|already (have|collected)|effect size|sample size|", .free_text_topic_pattern)
 .free_text_ambiguities <- list(
@@ -572,10 +684,29 @@ walk_free_text <- function(text, nodes = design_nodes) {
     return(list(node_id = node_id, trace = trace, flags = flags, reached_terminal = FALSE))
   }
 
-  # a topic that fits several designs and names none: ask which (FIND-12) instead of walking the rules
-  ambiguous <- .free_text_ambiguity(text)
+  # a design the text states answers the first questions (FIND-28); otherwise a topic that fits several designs and names none: ask
+  # which (FIND-12) instead of walking the rules
+  statement <- .free_text_statement(text)
+  # a guideline or a statement that is not a study: nothing to size, and the guide says so (FIND-30)
+  if (is.null(statement) && .free_text_not_study(text)) {
+    return(list(node_id = node_id, trace = trace, flags = list(not_a_study = TRUE, warnings = character()), reached_terminal = FALSE))
+  }
+  ambiguous <- if (is.null(statement)) .free_text_ambiguity(text) else NULL
+  if (!is.null(statement)) {
+    for (idx in statement$answers) {
+      node <- nodes[[node_id]]
+      if (isTRUE(node$terminal)) break
+      # a text that states two answers to this question outright (a trial nested in a cohort study) is still asked, not answered
+      conflict <- .free_text_conflict(node_id, .free_text_own_text(text))
+      if (!is.null(conflict)) { flags$conflict <- conflict; break }
+      opt <- node$options[[idx]]
+      if (!is.null(opt$set)) for (nm in names(opt$set)) flags[[nm]] <- opt$set[[nm]]
+      trace <- c(trace, list(list(question = node$question, answer = opt$label, confidence = "High", words = statement$words)))
+      node_id <- if (is.function(opt$next_id)) opt$next_id(flags) else opt$next_id
+    }
+  }
 
-  while (is.null(ambiguous)) {
+  while (is.null(ambiguous) && is.null(flags$conflict)) {
     node <- nodes[[node_id]]
     if (isTRUE(node$terminal)) break
 

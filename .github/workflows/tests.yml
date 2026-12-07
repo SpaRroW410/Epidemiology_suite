@@ -30,7 +30,8 @@ jobs:
       # System libraries for packages renv builds from source (the locked
       # versions are older than the binaries on the package manager):
       # systemfonts/textshaping/ragg/gdtools (fonts, cairo, images), units
-      # (udunits2) and sf (GDAL/GEOS/PROJ) -- all pulled in by epiR.
+      # (udunits2) and sf (GDAL/GEOS/PROJ) -- all pulled in by epiR; libnode for V8 and zlib for haven / readxl (DescTools and
+      # gsDesign's dependencies, in renv.lock since 4 Dec 2026).
       - name: Install system libraries
         run: |
           sudo apt-get update -qq
@@ -38,14 +39,20 @@ jobs:
             libfontconfig1-dev libfreetype-dev libharfbuzz-dev libfribidi-dev \
             libpng-dev libtiff-dev libjpeg-dev libwebp-dev libcairo2-dev \
             libudunits2-dev libgdal-dev libgeos-dev libproj-dev libsqlite3-dev \
-            libabsl-dev libssl-dev libcurl4-openssl-dev libxml2-dev libuv1-dev
+            libabsl-dev libssl-dev libcurl4-openssl-dev libxml2-dev libuv1-dev \
+            libnode-dev zlib1g-dev
 
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: renv
           use-public-rspm: true
 
+      # renv links cached packages first and builds the others afterwards, so a binary whose dependency is still to be built (gt,
+      # swCRTdesign -> lmerTest -> ggplot2 -> vctrs 0.7.3) fails renv's load test right after its install. Every package is installed
+      # all the same; the test run below loads them all.
       - uses: r-lib/actions/setup-renv@v2
+        env:
+          RENV_INSTALL_TEST_LOAD: "false"
 
       # Browser-driven UI tests (tests/testthat/test-ui_*.R, split by area). shinytest2 is
       # not in renv.lock: its current release needs a newer rlang than the lock pins,

@@ -3,16 +3,12 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**74 open** of 378 items (304 done).
-
-## Next, in order
-
-- **UI-30** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild, a manual desktop and phone check in light and dark mode, NEWS, version 1.1.0, `CITATION.cff` / `inst/CITATION`, a new Zenodo version.
+**69 open** of 384 items (315 done).
 
 ## Waiting for the owner
 
 - **OWN-04** Decision D6: when to reopen the paused items (PRED, section 2).
-- **FIND-09** A list of 50-100 real research questions / thesis titles (community medicine, public health) to test the reader against.
+- **FIND-09** A list of 50-100 real research questions / thesis titles (community medicine, public health) to test the reader against. 3 Dec 2026: batch 1, 16 published articles (title, DOI and the study type each reports) in `tools/guide-validation/articles.csv`; batch 2, 50 titles with the study type each reports (no DOI: 33 PMIDs found by a PubMed title search, 17 titles not found and tested on the title only); more batches to follow.
 - **STUDY-06** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - **STUDY-07** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
 - **UI-13** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.) 2 Dec 2026: checked in phone-sized browser windows (360 and 390 px, light and dark, scripted; `test-phone_shell.R` at 360 px); a pass on a real phone is still the owner's. The slimmer phone-only app is not started.
@@ -85,7 +81,8 @@
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
   method; partly served by Bayesian assurance and BFDA. *Unblock:* paper access or an implementation to verify against.
-- [ ] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet).
+- [ ] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet). The guide test battery's network
+  meta-analysis (article 49, 3 Dec 2026) reaches this end point: the one study design in batches 1 and 2 without a calculator.
 - [ ] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation).
 - [ ] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design.
 - [ ] **GEN-73** MANOVA, open half: the global test for k > 2 groups and special-effect contrasts.
@@ -121,31 +118,24 @@
 - [ ] **HE-03** Value of information, open half: multi-parameter EVPPI and non-normal outcomes (only the single-parameter, known-SD case
   ships).
 
-## 3. Finding a calculator: the guide, search and Find tab (FIND) -- 4 open
+## 3. Finding a calculator: the guide, search and Find tab (FIND) -- 3 open
 
 - [ ] **FIND-09** **[owner]** A list of 50-100 real research questions / thesis titles (community medicine, public health) to test the
-  reader against.
-- [ ] **FIND-10** A test battery of those questions with the route each should take; the hit rate before and after each change.
+  reader against. 3 Dec 2026: batch 1, 16 published articles (title, DOI and the study type each reports) in
+  `tools/guide-validation/articles.csv`; batch 2, 50 titles with the study type each reports (no DOI: 33 PMIDs found by a PubMed
+  title search, 17 titles not found and tested on the title only); more batches to follow.
 - [ ] **FIND-14** **[optional]** A language-model reader, only by a separate decision (no API, nothing sent anywhere in the browser
   version). Not now: decision F1 (6 Nov 2026) keeps the reader deterministic.
 - [ ] **FIND-24** **[optional]** Clinical codes for record-based studies (WHO ICD-10, ICD-10-CM, SNOMED CT, LOINC, RxNorm), taken only
   from the official code lists and never generated; needs a decision on which lists and their licence terms.
 
-## 4. Studies: a working record of calculations (STUDY) -- 4 open
+## 4. Studies: a working record of calculations (STUDY) -- 3 open
 
 - [ ] **STUDY-06** **[owner]** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - [ ] **STUDY-07** **[owner]** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
-- [ ] **STUDY-08** Readable names for more calculators (only names with one meaning are labelled now). 16 Nov 2026: 23 more calculators
-  labelled (29 of 70), with the wording of each function's help page, and the results of the newer calculators; a test checks every
-  labelled name is an argument of that calculator. Still unlabelled: the larger families (chi-square, survival, prediction, ROC,
-  longitudinal, multiplicity, effect size and others), where one name has several meanings within the calculator. 28 Nov 2026: 27
-  more, then 9 more (65 of 71), again from each function's help page, leaving out any name with two meanings in one calculator (e.g.
-  p1 in Nonparametric Tests, theta in Log-Rank, lambda in Longitudinal, whose two functions define the ratio in opposite directions).
-  Still unlabelled: the two guidance pages (qualitative, ecological), Diagnostic Test Evaluation, Standardization, Survey Sample
-  Selection and Survey Weights (no help page wording found for their inputs yet).
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
 
-## 5. Interface and accessibility (UI) -- 4 open
+## 5. Interface and accessibility (UI) -- 3 open
 
 - [ ] **UI-11** A person's keyboard and screen-reader walk-through (a scan cannot judge reading order or whether names make sense).
 - [ ] **UI-13** **[owner]** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in
@@ -153,9 +143,6 @@
   2 Dec 2026: checked in phone-sized browser windows (360 and 390 px, light and dark, scripted; `test-phone_shell.R` at 360 px);
   a pass on a real phone is still the owner's. The slimmer phone-only app is not started.
 - [ ] **UI-15** Revisit with real usage: Home quick links and cards, the background loading order and the four start-up calculators.
-- [ ] **UI-30** **[next]** UI redesign phase 12: full suite (smoke, every design, lazy, browser build, accessibility), Shinylive rebuild,
-  a manual desktop and phone check in light and dark mode, NEWS, version 1.1.0, `CITATION.cff` / `inst/CITATION`, a new Zenodo
-  version.
 
 ## 6. The R package (PKG) -- 4 open
 
@@ -188,13 +175,14 @@
 - [ ] **DIST-14** HTTPS and a domain; then the installable web app (PWA), the Android wrapper (TWA), iOS via the PWA, a desktop wrapper.
 - [ ] **DIST-15** **[optional]** Test a real shinyapps.io deploy, if still wanted.
 
-## 8. Engineering and quality (ENG) -- 3 open
+## 8. Engineering and quality (ENG) -- 1 open
 
-- [ ] **ENG-07** Re-snapshot `renv.lock` when convenient (it lists packages removed from the runtime and not the test-only ones).
-- [ ] **ENG-08** The sandbox's `R CMD check` ends with a locale warning and a clock note that are not the package's; confirm on a normal
-  machine or in CI.
 - [ ] **ENG-10** Bring `renv.lock` up to the current CRAN versions (lme4 2.1-0, mvtnorm 1.4-2, epiR 3.0.0, officer 0.7.7, ...): the suite
   passes with them (6 Nov 2026, PKG-11); the test workflow, the server version and the browser build still use the locked ones.
+  4 Dec 2026: not possible on the lock's R 4.3.3 -- the current Matrix and MASS (which lme4 2.x needs) require R 4.4 or later. Moving
+  the lock to R 4.6 needs a snapshot made on R 4.6 (a CI job: install the current packages, run the suite, save the lockfile); the
+  sandbox has R 4.3.3 only. Only the test workflow restores from the lock (Connect records the installed versions, the Docker image
+  is R 4.4.3, the browser build uses webR's own packages).
 
 ## 9. Sources not yet read (SRC) -- 5 open
 
