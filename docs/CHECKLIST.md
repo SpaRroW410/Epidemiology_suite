@@ -615,6 +615,8 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   Diagnostic Test Evaluation, Standardization and SMR, Survey Weights and the two guidance pages record no study entry, so they
   have no names to label.
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
+- [ ] **STUDY-10** **[optional]** "Add to study" for Diagnostic Test Evaluation, Standardization and SMR, and Survey Weights: these three
+  tools never record a study entry (found during STUDY-08, 4 Dec 2026), so their results cannot be kept in a study or its Word file.
 
 ## 5. Interface and accessibility (UI)
 
@@ -723,16 +725,21 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   (30 Oct, 5 Nov 2026).
 - [x] **PKG-05** CRAN groundwork: ASCII-only source, fast examples, browser tests skipped on CRAN, `R CMD check --as-cran` clean apart from
   check-machine notes; version 1.0.0, `NEWS.md`, Zenodo DOI 10.5281/zenodo.23794230, ORCID in `DESCRIPTION` (30 Oct - 3 Nov 2026).
-- [ ] **PKG-06** **[owner]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md` (a new version number first;
-  `v1.0.0` is the release Zenodo archived on 31 Oct 2026).
-  3 Dec 2026: v1.1.0 released (Zenodo 10.5281/zenodo.24798157). `R CMD check --as-cran` on the 1.1.0 tarball with every Suggests
-  package and the PDF manual: 0 errors, 0 warnings, 2 notes (new submission; the check machine's clock); GitHub Actions on Ubuntu
-  (R 4.6.2, R-devel) and Windows (R 4.6.2): OK; macOS not run (GitHub had no macOS runner). `cran-comments.md` updated. Left for
-  the owner: r-universe, the macOS / win-builder checks, and the submission.
+- [ ] **PKG-06** **[owner]** **[next]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`.
+  1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on
+  each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**:
+  `DESCRIPTION`, `NEWS.md` and the "Resubmission" section of `cran-comments.md` are ready on `main` (PR #61, 7 Dec 2026). Its
+  tarball must be built from `main` as it is now, with the presize 0.3.14 test fix (PKG-07): a tarball without it fails its tests
+  against the presize now on CRAN. The package workflow's `R CMD check --as-cran` (`NOT_CRAN=false`, as on CRAN) on 7 Dec 2026:
+  Status OK on Ubuntu (R 4.6.2 and R-devel), Windows (R 4.6.2) and macOS (R 4.6.2, arm64). Left for the owner: publish release
+  `v1.1.1` on `main` (the tag's workflow builds the tarball and attaches it to the release), submit that tarball with the CRAN web
+  form and confirm the e-mail, answer the reviewers; r-universe (`docs/release.md`, section 3) is not set up yet.
 - [x] **PKG-07** **[owner]** File the two upstream bug reports drafted in `docs/upstream_reports.md`: presize as an issue on its GitHub
   tracker, pmsampsize by e-mail to its maintainer (it has no tracker); both still unfixed on CRAN on 6 Nov 2026. Done by the owner (3 Dec 2026).
   7 Dec 2026: presize 0.3.14 fixes its bug (NEWS: conf.level now passed from prec_pos_lr / prec_neg_lr to prec_lr). The test that
   recorded the old behaviour failed in the package check against 0.3.14 (macOS, PR #60) and now checks both versions.
+  pmsampsize: still 1.1.3 on CRAN on 7 Dec 2026, the version the report is about, so its bug (criterion 4 of `type = "c"`) is
+  not fixed; look again when a new version appears.
 - [ ] **PKG-08** **[optional]** Tell powerSurvEpi's maintainer that `powerConLogistic.con()` uses Lachin's information factor, which is too
   large for two or more cases per set (NEWS, 5 Nov 2026); Tang's 2009 comment (Stat Med 28:175-177) was not read and may say the same.
 - [ ] **PKG-09** **[optional]** Split a computation-only core package from the app (CRAN).
@@ -770,6 +777,13 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [ ] **DIST-13** Multi-user scaling: more background workers or replicas (ShinyProxy); check each worker's memory on the chosen host first.
 - [ ] **DIST-14** HTTPS and a domain; then the installable web app (PWA), the Android wrapper (TWA), iOS via the PWA, a desktop wrapper.
 - [ ] **DIST-15** **[optional]** Test a real shinyapps.io deploy, if still wanted.
+- [ ] **DIST-16** **[owner]** **[next]** Turn GitHub Pages back on: Settings > Pages > Source: "GitHub Actions". The repository has no
+  Pages site (7 Dec 2026), so the docs workflow's deploy step fails on every push to `main` ("Failed to create deployment (status:
+  404) ... Ensure GitHub Pages has been enabled"), and each one sends a failure e-mail; the site and the browser build still build.
+  It last deployed on 3 Dec 2026. Then check the Pages address (DIST-08).
+- [ ] **DIST-17** **[optional]** Recheck the system-library step in the docs workflow: it installs udunits2, GDAL, GEOS and PROJ
+  itself because pak found no system requirements and `units.so` could not load (7 Dec 2026). Remove the step if a later
+  `setup-r-dependencies` finds them again.
 
 ## 8. Engineering and quality (ENG)
 
@@ -806,6 +820,12 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   the lock to R 4.6 needs a snapshot made on R 4.6 (a CI job: install the current packages, run the suite, save the lockfile); the
   sandbox has R 4.3.3 only. Only the test workflow restores from the lock (Connect records the installed versions, the Docker image
   is R 4.4.3, the browser build uses webR's own packages).
+  **Next step:** a CI job on R 4.6 that installs the current packages, runs the suite and saves a new `renv.lock` as an artifact
+  (or commits it to a branch); then switch the tests workflow to that lock.
+- [x] **ENG-12** The weekly slow-lane test run on `main` failed every Monday (9, 16 and 23 Nov 2026; 9 failures): the UI test
+  files share one app, and `test-ui_every_design.R` left every calculator on its last design for the files after it. It now uses
+  its own app; slow run on the branch: 0 failures, 13319 passed; Monday 7 Dec on `main`: passed. The docs and docker workflows no
+  longer run on every push to a work branch, only on pull requests and `main`, to cut failure e-mails (PR #59, 5 Dec 2026).
 
 ## 9. Sources not yet read (SRC)
 
