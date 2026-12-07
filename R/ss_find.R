@@ -57,6 +57,8 @@ ss_find <- function(query = "", n = 10) {
 #' A small search window (the same search as [ss_find()]); choosing a result starts the app on that calculator.
 #' It appears under *Addins* as "Find a sample size calculator".
 #' @return Called for its side effect (starts the app); returns `NULL` if the window is cancelled.
+#' @examples
+#' if (interactive()) ss_find_addin()
 #' @export
 ss_find_addin <- function() {
   tab <- .home_search_table()

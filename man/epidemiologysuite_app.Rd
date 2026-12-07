@@ -27,3 +27,8 @@ The app object itself, without running it -- for \code{shiny::runApp()}, for the
 root \code{app.R} used during development, and for deployment or testing
 (e.g. \code{shiny::testServer()}, shinytest2).
 }
+\examples{
+app <- epidemiologysuite_app()
+class(app)
+if (interactive()) shiny::runApp(app)
+}

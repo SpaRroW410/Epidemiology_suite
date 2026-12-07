@@ -12,6 +12,8 @@ Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No cha
   weighted log-rank, RMST and external-validation calculators, Dunnett's critical value, and the group sequential designs) no
   longer change the caller's random-number stream: the seed is set with an internal `.local_seed()`, which restores the stream
   when the function returns. Results are unchanged (the examples of all 15 give identical output); new test `test-rng_state.R`.
+* `run_app()`, `epidemiologysuite_app()` and `ss_find_addin()`, the three exported functions without an example, now have one
+  (`epidemiologysuite_app()` builds the app object in the check; the other two open the app only in an interactive session).
 
 # epidemiologysuite 1.1.0
 
