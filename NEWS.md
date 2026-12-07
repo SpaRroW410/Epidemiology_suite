@@ -1,4 +1,28 @@
-# epidemiologysuite (development version)
+# epidemiologysuite 1.1.1
+
+Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No calculator's result changes; the study design guide's
+free-text reader is improved (below).
+
+## CRAN resubmission
+
+* Tests that take a second or more (52 of them: app page checks, catalog consistency and the Monte Carlo coverage checks) are
+  skipped on CRAN with `skip_on_cran()`; the full check on CRAN's Windows machine took 11 minutes, over its 10-minute limit. They
+  still run locally and in CI. The cross-checks of the calculators against other packages that take under a second still run on CRAN.
+* The package workflow's `R CMD check --as-cran` now runs with `NOT_CRAN=false`, as on CRAN, so its timings match CRAN's; the full
+  suite still runs in the tests workflow.
+* DESCRIPTION: "citable source" is now "the published source it comes from" (flagged by CRAN's spelling check).
+* The 15 `calc_*()` functions that fix their own seed (Monte Carlo power in the GLMM, nonparametric, Cochran's Q, Bayes factor,
+  weighted log-rank, RMST and external-validation calculators, Dunnett's critical value, and the group sequential designs) no
+  longer change the caller's random-number stream: the seed is set with an internal `.local_seed()`, which restores the stream
+  when the function returns. Results are unchanged (the examples of all 15 give identical output); new test `test-rng_state.R`.
+* presize 0.3.14 (on CRAN 4 Dec 2026) fixed `prec_pos_lr()` / `prec_neg_lr()`, which had ignored `conf.level`. A test asserted
+  the old behaviour and failed with 0.3.14; it now passes with either version and, from 0.3.14, also checks the likelihood-ratio
+  sample sizes against presize at 80%, 90% and 99%. The method note of the likelihood-ratio calculator says which versions ignored
+  the level. The package's own results are unchanged (they already used the level, as presize 0.3.14 now does).
+* DESCRIPTION: the Description field cites the main methods with their DOIs (Lachin 1981, Schoenfeld 1983, Buderer 1996, Riley et
+  al. 2020).
+* `run_app()`, `epidemiologysuite_app()` and `ss_find_addin()`, the three exported functions without an example, now have one
+  (`epidemiologysuite_app()` builds the app object in the check; the other two open the app only in an interactive session).
 
 ## Study design guide: a design the text states comes first (4 Dec 2026)
 
@@ -21,29 +45,6 @@
 * Test against 66 published articles (`tools/guide-validation/`, `docs/guide_validation/guide_validation.xlsx`): right from the
   title 66 of 66 (was 60), from the title with the PubMed abstract 48 of 48 (was 27). The new rules were written from these
   articles, so the next batches are the real test.
-
-# epidemiologysuite 1.1.1
-
-Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No change to any result or to the app.
-
-* Tests that take a second or more (52 of them: app page checks, catalog consistency and the Monte Carlo coverage checks) are
-  skipped on CRAN with `skip_on_cran()`; the full check on CRAN's Windows machine took 11 minutes, over its 10-minute limit. They
-  still run locally and in CI. The cross-checks of the calculators against other packages that take under a second still run on CRAN.
-* The package workflow's `R CMD check --as-cran` now runs with `NOT_CRAN=false`, as on CRAN, so its timings match CRAN's; the full
-  suite still runs in the tests workflow.
-* DESCRIPTION: "citable source" is now "the published source it comes from" (flagged by CRAN's spelling check).
-* The 15 `calc_*()` functions that fix their own seed (Monte Carlo power in the GLMM, nonparametric, Cochran's Q, Bayes factor,
-  weighted log-rank, RMST and external-validation calculators, Dunnett's critical value, and the group sequential designs) no
-  longer change the caller's random-number stream: the seed is set with an internal `.local_seed()`, which restores the stream
-  when the function returns. Results are unchanged (the examples of all 15 give identical output); new test `test-rng_state.R`.
-* presize 0.3.14 (on CRAN 4 Dec 2026) fixed `prec_pos_lr()` / `prec_neg_lr()`, which had ignored `conf.level`. A test asserted
-  the old behaviour and failed with 0.3.14; it now passes with either version and, from 0.3.14, also checks the likelihood-ratio
-  sample sizes against presize at 80%, 90% and 99%. The method note of the likelihood-ratio calculator says which versions ignored
-  the level. The package's own results are unchanged (they already used the level, as presize 0.3.14 now does).
-* DESCRIPTION: the Description field cites the main methods with their DOIs (Lachin 1981, Schoenfeld 1983, Buderer 1996, Riley et
-  al. 2020).
-* `run_app()`, `epidemiologysuite_app()` and `ss_find_addin()`, the three exported functions without an example, now have one
-  (`epidemiologysuite_app()` builds the app object in the check; the other two open the app only in an interactive session).
 
 # epidemiologysuite 1.1.0
 

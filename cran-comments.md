@@ -18,6 +18,9 @@ Also in this version:
   restored on exit), and the three exported functions that had no example now have one.
 * The Description field now cites the main methods with their DOIs: Lachin (1981), Schoenfeld (1983), Buderer (1996) and Riley et
   al. (2020). "Lachin", "Schoenfeld" and "Buderer" are the authors' surnames.
+* The app's study design guide reads a pasted study title or abstract better: it looks first for the design the text states,
+  recognises a prognostic factor study, and says when a text describes a guideline or statement rather than a study. No
+  calculator's result changes.
 
 This is still a new submission: version 1.0.0 was released on GitHub and archived on Zenodo only.
 
