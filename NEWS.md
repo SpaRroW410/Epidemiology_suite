@@ -16,6 +16,9 @@
   calculators (FIND-29).
 * A practice guideline, a consensus, position or scientific statement, or an editorial is recognised, and the guide says that it is not
   a study and has no sample size to plan (FIND-30).
+* presize 0.3.14 fixed the bug reported to it (`prec_pos_lr()` / `prec_neg_lr()` ignored `conf.level`). The cross-check test, which
+  recorded the old behaviour and failed against 0.3.14, now compares the likelihood-ratio design with presize at several confidence
+  levels when 0.3.14 or later is installed. No change to the calculation, which already used the requested level.
 * "PPS" counts as probability-proportional-to-size sampling only with a sampling context, and "network" in a review only as a
   network meta-analysis.
 * Test against 66 published articles (`tools/guide-validation/`, `docs/guide_validation/guide_validation.xlsx`): right from the

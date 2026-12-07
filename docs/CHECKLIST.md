@@ -731,6 +731,8 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   the owner: r-universe, the macOS / win-builder checks, and the submission.
 - [x] **PKG-07** **[owner]** File the two upstream bug reports drafted in `docs/upstream_reports.md`: presize as an issue on its GitHub
   tracker, pmsampsize by e-mail to its maintainer (it has no tracker); both still unfixed on CRAN on 6 Nov 2026. Done by the owner (3 Dec 2026).
+  7 Dec 2026: presize 0.3.14 fixes its bug (NEWS: conf.level now passed from prec_pos_lr / prec_neg_lr to prec_lr). The test that
+  recorded the old behaviour failed in the package check against 0.3.14 (macOS, PR #60) and now checks both versions.
 - [ ] **PKG-08** **[optional]** Tell powerSurvEpi's maintainer that `powerConLogistic.con()` uses Lachin's information factor, which is too
   large for two or more cases per set (NEWS, 5 Nov 2026); Tang's 2009 comment (Stat Med 28:175-177) was not read and may say the same.
 - [ ] **PKG-09** **[optional]** Split a computation-only core package from the app (CRAN).

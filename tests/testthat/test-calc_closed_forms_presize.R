@@ -45,18 +45,29 @@ test_that("risk ratio, odds ratio and rate ratio precision equal presize (n for 
   expect_error(.cf_prec_riskratio(0.3, 0.2, conf.width = 1e-9), "too small")
 })
 
-test_that("likelihood-ratio precision equals prec_lr, and (unlike prec_pos_lr / prec_neg_lr) honours the confidence level", {
+test_that("likelihood-ratio precision equals prec_lr and honours the confidence level (as prec_pos_lr / prec_neg_lr do from presize 0.3.14)", {
   for (prev in c(0.1, 0.4)) for (se in c(0.7, 0.9)) for (sp in c(0.8, 0.95)) for (cw in c(1, 3)) {
     a <- .cf_prec_pos_lr(prev, se, sp, conf.width = cw, conf.level = 0.95)
     near(c(a$n, a$n1, a$n2, a$lr, a$lwr, a$upr), { b <- presize::prec_pos_lr(prev, se, sp, conf.width = cw); c(b$n, b$n1, b$n2, b$lr, b$lwr, b$upr) }, paste("pos", prev, se, sp, cw))
     a <- .cf_prec_neg_lr(prev, se, sp, conf.width = cw / 4, conf.level = 0.95)
     near(c(a$n, a$lwr, a$upr), { b <- presize::prec_neg_lr(prev, se, sp, conf.width = cw / 4); c(b$n, b$lwr, b$upr) }, paste("neg", prev, se, sp, cw))
   }
-  # a 90% interval is narrower, so fewer subjects are needed: prec_lr() (which does take conf.level) agrees, prec_pos_lr() does not
+  # a 90% interval is narrower, so fewer subjects are needed: prec_lr() (which does take conf.level) agrees
   a90 <- .cf_prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = 0.90)$n
   near(a90, presize::prec_lr(prev = 0.2, p1 = 0.8, p2 = 0.1, conf.width = 1, conf.level = 0.90)$n)
   expect_lt(a90, .cf_prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = 0.95)$n)
-  expect_equal(presize::prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = 0.90)$n, presize::prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1)$n)   # the package ignores the level
+  # prec_pos_lr() / prec_neg_lr() passed conf.level on only from presize 0.3.14 (its NEWS: "conf.level was not passed ... to prec_lr,
+  # so they always returned 95% intervals", the owner's report, docs/upstream_reports.md); before that they ignored it
+  if (utils::packageVersion("presize") >= "0.3.14") {
+    for (cl in c(0.8, 0.9, 0.99)) {
+      a <- .cf_prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = cl); b <- presize::prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = cl)
+      near(c(a$n, a$lwr, a$upr), c(b$n, b$lwr, b$upr), paste("pos", cl))
+      a <- .cf_prec_neg_lr(0.2, 0.8, 0.9, n = 300, conf.level = cl); b <- presize::prec_neg_lr(0.2, 0.8, 0.9, n = 300, conf.level = cl)
+      near(c(a$conf.width, a$lwr, a$upr), c(b$conf.width, b$lwr, b$upr), paste("neg", cl))
+    }
+  } else {
+    expect_equal(presize::prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1, conf.level = 0.90)$n, presize::prec_pos_lr(0.2, 0.8, 0.9, conf.width = 1)$n)
+  }
 })
 
 test_that("ICC, Cronbach's alpha and limits-of-agreement precision equal presize", {
