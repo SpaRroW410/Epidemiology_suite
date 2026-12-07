@@ -5,11 +5,10 @@
 # push, so the server version cannot drift from the code on `main`. Nothing here needs a Posit account or token.
 name: connect-bundle
 
+# On main only (it publishes the bundle the phone version runs from), when the app's code changes, and by hand.
 on:
   push:
     branches: [main]
-    paths: ["R/**", "tools/connect/**", "DESCRIPTION", ".github/workflows/connect-bundle.yml"]
-  pull_request:
     paths: ["R/**", "tools/connect/**", "DESCRIPTION", ".github/workflows/connect-bundle.yml"]
   workflow_dispatch:
 
@@ -57,7 +56,7 @@ jobs:
           path: connect_bundle
           retention-days: 14
       - name: Publish the bundle to the branch `connect`
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         run: |
           cd connect_bundle
           git init -q

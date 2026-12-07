@@ -28,7 +28,9 @@ free-text reader is improved (below).
 
 * The weekly run of the full test suite failed every Monday since 9 Nov 2026: the browser test of every design of every calculator
   shared the app with the browser tests after it and left each calculator on its last design. It now starts its own app.
-* The docs and docker workflows run on pull requests and `main` only, not on every push to a work branch.
+* Fewer automatic workflow runs (7 Dec 2026): tests run on pull requests, docs on `main`, connect-bundle on `main` when the
+  app's code changes, package and docker on a version tag; everything else (the package check, the slow suite, which no longer
+  runs weekly, the Docker image, the browser-build checks) is run by hand from the Actions tab.
 
 ## Study design guide: a design the text states comes first (4 Dec 2026)
 

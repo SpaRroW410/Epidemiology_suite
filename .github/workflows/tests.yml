@@ -1,15 +1,14 @@
 # Unit tests (docs/archive/ROADMAP.md, P0 items 4-6).
-# - Every push / pull request: the fast suite (slow Monte Carlo tests skipped).
-# - Weekly, or on demand from the Actions tab: the full suite, S2R_SLOW_TESTS=true.
+# - Every pull request: the fast suite (slow Monte Carlo tests skipped).
+# - On demand from the Actions tab: the full suite, S2R_SLOW_TESTS=true.
 # Packages are restored from renv.lock so CI runs the same versions as the
 # development environment.
 name: tests
 
+# On pull requests only (not on every push as well, which ran the same 20-minute suite twice), and by hand from the Actions tab.
+# The weekly scheduled run is off; run the full suite with the slow tests by hand ("Run workflow", slow ticked) before a release.
 on:
-  push:
   pull_request:
-  schedule:
-    - cron: "17 3 * * 1"
   workflow_dispatch:
     inputs:
       slow:
@@ -23,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      S2R_SLOW_TESTS: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.slow)) && 'true' || 'false' }}
+      S2R_SLOW_TESTS: ${{ (github.event_name == 'workflow_dispatch' && inputs.slow) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
 
