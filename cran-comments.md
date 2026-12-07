@@ -31,10 +31,11 @@ This is still a new submission: version 1.0.0 was released on GitHub and archive
 * "New submission", with "Haenszel", "RIS", "Lachin", "Schoenfeld" and "Buderer" in "Possibly misspelled words in DESCRIPTION"
   (method and format names and authors' surnames, see above).
 
-`R CMD check --as-cran` on the submitted tarball on GitHub Actions, 4 Dec 2026, with `NOT_CRAN=false` as on CRAN (remote incoming
-checks and the PDF manual left out): Ubuntu 24.04 with R 4.6.2 and with R-devel (4.7.0, r91021), Windows Server 2022 with R 4.6.2,
-and macOS 26 (arm64) with R 4.6.2: Status OK on each. On Windows the tests took 135 s (60 s to 83 s on the others), the examples
-with `--run-donttest` 60 s, and the timed steps of the check about 6 minutes together.
+`R CMD check --as-cran` on a tarball of this version on GitHub Actions, 7 Dec 2026, with `NOT_CRAN=false` as on CRAN (remote
+incoming checks and the PDF manual left out; the presize 0.3.14 now on CRAN installed): Ubuntu 24.04 with R 4.6.2 and with R-devel
+(4.7.0, r91033), Windows Server 2022 with R 4.6.2, and macOS 26 (arm64) with R 4.6.2: Status OK on each. On Windows the tests took
+130 s (61 s to 98 s on the others), the examples with `--run-donttest` 56 s, and the timed steps of the check about 5.5 minutes
+together (3.5 to 4.5 minutes on the others).
 
 ## Notes for the reviewers
 
