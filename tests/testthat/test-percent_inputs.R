@@ -36,6 +36,7 @@ test_that("Proportions, precision: 50% and +/- 5 points at 95% give 385, as 0.5 
 })
 
 test_that("Proportions, hypothesis tests: percent inputs (alpha and power too) give the fraction results", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   prop_server({
     session$setInputs(design = "single", p0 = 20, p1_single = 30, alpha = 5, power = 80, alternative = "two.sided")
     expect_equal(result()$value$n, 146)

@@ -36,6 +36,7 @@ test_that("the server sends the saved lists and writes changes only when saving 
 })
 
 test_that("the page has the star buttons, the short lists and the favourite words of the filter", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   html <- htmltools::renderTags(attr(epidemiologysuite_app(lazy = TRUE), "ui_tags"))
   page <- paste(html$head, html$html)
   expect_match(page, "es_personal_v1", fixed = TRUE)

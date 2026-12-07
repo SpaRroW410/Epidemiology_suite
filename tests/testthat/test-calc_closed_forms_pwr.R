@@ -5,6 +5,7 @@ skip_if_not_installed("pwr")
 near <- function(a, b, info = NULL) expect_equal(unname(a), unname(b), tolerance = 1e-12, info = info)
 
 test_that("t tests (one-sample, two-sample, paired; all alternatives) equal pwr.t.test: n from power and power from n", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   for (type in c("two.sample", "one.sample", "paired")) for (alt in c("two.sided", "less", "greater"))
     for (d in c(0.2, 0.5, 0.8, 1.2)) for (alpha in c(0.01, 0.05)) for (pw in c(0.8, 0.9)) {
       dd <- if (alt == "less") -d else d

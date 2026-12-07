@@ -24,6 +24,7 @@ test_that("sample sizes equal PowerTOST's sampleN.scABEL() and sampleN.RSABE()",
 })
 
 test_that("pinned results (checked against PowerTOST 1.5.7 on 28 Nov 2026): 60 of 60 sample sizes agreed", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   r <- calc_scaled_be("abel", 0.4, theta0 = 0.9, design = "2x2x4")
   expect_equal(r$n_total, 30); expect_equal(r$achieved_power, 0.80656, tolerance = 1e-6)
   expect_equal(r$n_per_sequence, c(15, 15))

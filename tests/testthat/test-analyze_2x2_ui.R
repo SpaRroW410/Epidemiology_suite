@@ -152,6 +152,7 @@ test_that("Standardisation / SMR: the SMR or the standardized rate first; ratios
 })
 
 test_that("Diagnostic test evaluation: sensitivity and specificity first; percentages to 3 figures, ratios by the rule", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   one <- analyze_text("analyze_dx", list(design = "single"))
   expect_match(one, "Sensitivity: 90.1% (87.7 to 92.1); specificity: 76.0% (73.0 to 78.9) (95% CI).", fixed = TRUE)
   expect_match(one, "Total N = 1,586; Youden's index = 0.661.", fixed = TRUE)
@@ -174,6 +175,7 @@ test_that("Vaccine efficacy: VE and its interval first; percentages, ratios and 
 })
 
 test_that("Outbreak measures: the headline measure first; percentages to 3 figures, ratios by the rule, p to 3 decimals", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   a <- analyze_text("analyze_outbreak", list(design = "attack"))
   expect_match(a, "Attack rate 25.0% (30 of 120)", fixed = TRUE)
   expect_match(a, "Wilson 18.1% to 33.4%", fixed = TRUE)

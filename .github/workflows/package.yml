@@ -103,6 +103,9 @@ jobs:
         shell: Rscript {0}
         run: |
           tb <- file.path("dist", "${{ needs.build.outputs.tarball }}")
+          # As on CRAN: setup-r sets NOT_CRAN=true, which would run the tests marked skip_on_cran() (tests.yml runs those) and
+          # make the check times here say nothing about CRAN's 10-minute limit.
+          Sys.setenv(NOT_CRAN = "false")
           res <- rcmdcheck::rcmdcheck(tb, args = c("--as-cran", "--no-manual"), check_dir = "check", error_on = "never")
           out <- c(sprintf("### %s, R %s", "${{ matrix.os }}", getRversion()),
                    sprintf("%d errors, %d warnings, %d notes", length(res$errors), length(res$warnings), length(res$notes)),

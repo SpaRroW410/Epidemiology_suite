@@ -22,6 +22,7 @@ es_example <- function(design) {
 }
 
 test_that("every link names a calculator input that exists, and its page shows the link", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   ui <- registry_ui()
   for (s in .es_link_specs) {
     label <- paste(s$module, s$input)
@@ -33,6 +34,7 @@ test_that("every link names a calculator input that exists, and its page shows t
 })
 
 test_that("no calculator shows a link that has no entry in the list", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   ui <- registry_ui()
   listed <- vapply(.es_link_specs, function(s) paste0(s$module, "-", .es_link_id(s$input)), character(1))
   expect_false(anyDuplicated(listed) > 0)
@@ -55,6 +57,7 @@ test_that("every link opens a converter design that gives the number it sends", 
 })
 
 test_that("the radios a link presets exist, on the converter page and on the calculator page", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   es_html <- as.character(mod_effect_size_ui("effect_size"))
   ui <- registry_ui()
   has_choice <- function(html, ns_id, value) grepl(sprintf('name="%s" value="%s"', ns_id, value), html, fixed = TRUE)
@@ -107,6 +110,7 @@ test_that("es_link_ui refuses an input with no entry, and the panel offers the b
 })
 
 test_that("every pre-fill copies an input the calculator has into an input the converter has", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   es_html <- as.character(mod_effect_size_ui("effect_size"))
   ui <- registry_ui()
   n <- 0
@@ -129,6 +133,7 @@ test_that("a preset given as a function follows the calculator's route", {
 })
 
 test_that("a number carried between a percent field and a fraction field is scaled by 100 (docs/ui_teal_plan.md, phase 6)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   # each prefill entry: the factor that turns the calculator's field into the converter's. The proportions sent (logrank pE and
   # pC, case-control p0, the GLMM baseline probability) are in percent on both pages, so every factor is 1 (none listed here).
   expected <- list()
