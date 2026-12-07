@@ -16,6 +16,11 @@ Description: A 'shiny' application and a set of R functions that help
     it comes from, and results can be exported as a methods-section
     paragraph, CSV, JSON, BibTeX or RIS. Calculations are closed-form or
     simulation-based and are cross-checked against established R packages.
+    The methods include those of Lachin (1981)
+    <doi:10.1016/0197-2456(81)90001-5> for proportions and means,
+    Schoenfeld (1983) <doi:10.2307/2531021> for survival, Buderer (1996)
+    <doi:10.1111/j.1553-2712.1996.tb03538.x> for diagnostic accuracy and
+    Riley et al. (2020) <doi:10.1136/bmj.m441> for prediction models.
 License: GPL (>= 3)
 Encoding: UTF-8
 Depends: R (>= 4.3.0)

@@ -16,6 +16,8 @@ Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No cha
   the old behaviour and failed with 0.3.14; it now passes with either version and, from 0.3.14, also checks the likelihood-ratio
   sample sizes against presize at 80%, 90% and 99%. The method note of the likelihood-ratio calculator says which versions ignored
   the level. The package's own results are unchanged (they already used the level, as presize 0.3.14 now does).
+* DESCRIPTION: the Description field cites the main methods with their DOIs (Lachin 1981, Schoenfeld 1983, Buderer 1996, Riley et
+  al. 2020).
 * `run_app()`, `epidemiologysuite_app()` and `ss_find_addin()`, the three exported functions without an example, now have one
   (`epidemiologysuite_app()` builds the app object in the check; the other two open the app only in an interactive session).
 
