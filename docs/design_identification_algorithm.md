@@ -162,9 +162,12 @@ tree rather than replacing it.
 
 ### §1C — PREDICTION branch
 
-**Q1C.1: Developing a new model, or validating an existing one?**
+**Q1C.1: Developing a new model, validating an existing one, or studying one prognostic factor?**
 - Development → `mod_pmsampsize_dev` (`pmsampsize`)
 - External validation → `mod_pmsampsize_val` (`pmvalsampsize`)
+- Prognostic factor study (FIND-29, 4 Dec 2026) → the outcome: time to event → Cox regression (binary or continuous covariate,
+  adjusted through its R-squared with the other covariates); an event by a fixed time → logistic regression (adjusted or not);
+  a measured value → linear regression. Not a prediction model: Riley et al.'s criteria do not apply.
 
 **Q1C.2: Outcome type?** → binary / continuous / time-to-event (all supported by `pmsampsize`)
 

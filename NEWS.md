@@ -1,3 +1,27 @@
+# epidemiologysuite (development version)
+
+## Study design guide: a design the text states comes first (4 Dec 2026)
+
+* The guide's free-text reader now looks first for the design a description states for itself ("...: a cross-sectional study",
+  "A Randomized Clinical Trial", "systematic review and meta-analysis", "nested case-control study", "nomogram", ...) and lets it
+  answer the first questions. Words found elsewhere in a long text, such as "regression", "correlated", "sensitivity analysis",
+  "ROC" or "qualitative", no longer decide the design. A design the text only mentions ("previous meta-analyses", "unlike
+  randomized trials") does not count, and a text that states two designs outright (a trial nested in a cohort study) is still
+  asked. Reviews come before the studies they include, and an umbrella review before a meta-analysis (checklist FIND-26 to
+  FIND-28).
+* "Cross-sectional study", "knowledge among", "correlated factors", "case-fatality rate" and "registry study" are recognised: with
+  nothing compared, a cross-sectional or registry study is an estimate (a proportion or a rate) (FIND-26, FIND-31).
+* A prognostic factor study has its own option under "Build or validate a prediction/prognostic model": the guide asks the outcome
+  and leads to Cox, logistic or linear regression for the factor, adjusted for the other covariates, instead of the prediction-model
+  calculators (FIND-29).
+* A practice guideline, a consensus, position or scientific statement, or an editorial is recognised, and the guide says that it is not
+  a study and has no sample size to plan (FIND-30).
+* "PPS" counts as probability-proportional-to-size sampling only with a sampling context, and "network" in a review only as a
+  network meta-analysis.
+* Test against 66 published articles (`tools/guide-validation/`, `docs/guide_validation/guide_validation.xlsx`): right from the
+  title 66 of 66 (was 60), from the title with the PubMed abstract 48 of 48 (was 27). The new rules were written from these
+  articles, so the next batches are the real test.
+
 # epidemiologysuite 1.1.1
 
 Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No change to any result or to the app.

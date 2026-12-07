@@ -58,13 +58,21 @@ design_wizard_server <- function(input, output, session) {
     state$flags <- res$flags
     # nothing recognised: say so, instead of leaving the guide as it was (a research question such as "determinants of ... among
     # youth" names no design; ROADMAP: expanding the free-text reader)
-    state$parse_note <- if (!is.null(res$flags$ambiguous)) "choose"
+    state$parse_note <- if (isTRUE(res$flags$not_a_study)) "not_a_study"
+                        else if (!is.null(res$flags$ambiguous)) "choose"
                         else if (length(res$trace) == 0 && !is.null(input$design_wizard_freetext) && nzchar(trimws(input$design_wizard_freetext))) "none"
                         else NULL
   }, ignoreInit = TRUE)
 
   output$design_wizard_trace <- renderUI({
     if (identical(state$parse_note, "choose")) return(.render_rq_choices(state$flags$ambiguous))
+    if (identical(state$parse_note, "not_a_study")) {
+      return(div(class = "alert alert-info small", role = "status",
+        p(class = "mb-1", strong("This looks like a practice guideline or a statement, not a study: it has no sample size to plan.")),
+        p(class = "mb-0", "A guideline, a consensus or position statement and an editorial summarize evidence; they do not enroll participants. ",
+          "If you are planning a study about guidelines (for example, how often they are followed), describe that study's design, ",
+          "or answer the questions below.")))
+    }
     if (identical(state$parse_note, "none")) {
       return(div(class = "alert alert-warning small", role = "status",
         p(class = "mb-1", strong("Nothing in this description could be matched to a study design yet.")),

@@ -87,6 +87,13 @@ jobs:
         with:
           use-public-rspm: true
 
+      # System libraries for units and sf (epiR's dependencies, loaded while the articles are built): pak's system-requirement
+      # lookup returned none for them on 4 Dec 2026, so units.so could not find libudunits2 (the tests workflow installs the same).
+      - name: Install system libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libudunits2-dev libgdal-dev libgeos-dev libproj-dev libsqlite3-dev
+
       # The package's hard dependencies (not Suggests: the oracle packages are only needed by the tests),
       # plus pkgdown and what it and the generator need.
       - uses: r-lib/actions/setup-r-dependencies@v2

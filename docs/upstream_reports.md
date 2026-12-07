@@ -73,3 +73,7 @@ below; the body is already in GitHub's Markdown.
 > required n is computed for 95% instead of the requested level.
 
 **In this app:** `R/calc_closed_forms_presize.R` (header comment); the app's likelihood-ratio design uses the requested level.
+
+**Fixed upstream:** presize 0.3.14 (on CRAN by 7 Dec 2026), NEWS: "bug fix: `conf.level` was not passed from `prec_pos_lr` or
+`prec_neg_lr` to `prec_lr`, so they always returned 95% intervals (see #115)". From that version the package and this app agree at
+every level (`tests/testthat/test-calc_closed_forms_presize.R`).
