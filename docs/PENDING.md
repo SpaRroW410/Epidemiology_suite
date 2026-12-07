@@ -3,7 +3,12 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**69 open** of 384 items (315 done).
+**72 open** of 388 items (316 done).
+
+## Next, in order
+
+- **PKG-06** **[owner]**  Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`. 1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**: `DESCRIPTION`, `NEWS.md` and the "Resubmission" section of `cran-comments.md` are ready on `main` (PR #61, 7 Dec 2026). Its tarball must be built from `main` as it is now, with the presize 0.3.14 test fix (PKG-07): a tarball without it fails its tests against the presize now on CRAN. The package workflow's `R CMD check --as-cran` (`NOT_CRAN=false`, as on CRAN) on 7 Dec 2026: Status OK on Ubuntu (R 4.6.2 and R-devel), Windows (R 4.6.2) and macOS (R 4.6.2, arm64). Left for the owner: publish release `v1.1.1` on `main` (the tag's workflow builds the tarball and attaches it to the release), submit that tarball with the CRAN web form and confirm the e-mail, answer the reviewers; r-universe (`docs/release.md`, section 3) is not set up yet.
+- **DIST-16** **[owner]**  Turn GitHub Pages back on: Settings > Pages > Source: "GitHub Actions". The repository has no Pages site (7 Dec 2026), so the docs workflow's deploy step fails on every push to `main` ("Failed to create deployment (status: 404) ... Ensure GitHub Pages has been enabled"), and each one sends a failure e-mail; the site and the browser build still build. It last deployed on 3 Dec 2026. Then check the Pages address (DIST-08).
 
 ## Waiting for the owner
 
@@ -12,10 +17,11 @@
 - **STUDY-06** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - **STUDY-07** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
 - **UI-13** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.) 2 Dec 2026: checked in phone-sized browser windows (360 and 390 px, light and dark, scripted; `test-phone_shell.R` at 360 px); a pass on a real phone is still the owner's. The slimmer phone-only app is not started.
-- **PKG-06** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md` (a new version number first; `v1.0.0` is the release Zenodo archived on 31 Oct 2026). 3 Dec 2026: v1.1.0 released (Zenodo 10.5281/zenodo.24798157). `R CMD check --as-cran` on the 1.1.0 tarball with every Suggests package and the PDF manual: 0 errors, 0 warnings, 2 notes (new submission; the check machine's clock); GitHub Actions on Ubuntu (R 4.6.2, R-devel) and Windows (R 4.6.2): OK; macOS not run (GitHub had no macOS runner). `cran-comments.md` updated. Left for the owner: r-universe, the macOS / win-builder checks, and the submission.
+- **PKG-06** **[next]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`. 1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**: `DESCRIPTION`, `NEWS.md` and the "Resubmission" section of `cran-comments.md` are ready on `main` (PR #61, 7 Dec 2026). Its tarball must be built from `main` as it is now, with the presize 0.3.14 test fix (PKG-07): a tarball without it fails its tests against the presize now on CRAN. The package workflow's `R CMD check --as-cran` (`NOT_CRAN=false`, as on CRAN) on 7 Dec 2026: Status OK on Ubuntu (R 4.6.2 and R-devel), Windows (R 4.6.2) and macOS (R 4.6.2, arm64). Left for the owner: publish release `v1.1.1` on `main` (the tag's workflow builds the tarball and attaches it to the release), submit that tarball with the CRAN web form and confirm the e-mail, answer the reviewers; r-universe (`docs/release.md`, section 3) is not set up yet.
 - **DIST-06** Republish on Connect Cloud after each merge; try the redirect, Find, Effect Size, the links, the server notice and dark mode on a real phone (Android and iPhone / Safari).
 - **DIST-07** Long-term hosting: check the Connect Cloud free-plan limits (apps, active hours, memory, idle sleep); decide whether a paid plan or the Docker image elsewhere is needed.
 - **DIST-08** After the repository rename: check the Pages address; rename `EPIDEMIOLOGICASUITE_OPEN` to `EPIDEMIOLOGYSUITE_OPEN` on Connect if it was set there.
+- **DIST-16** **[next]** Turn GitHub Pages back on: Settings > Pages > Source: "GitHub Actions". The repository has no Pages site (7 Dec 2026), so the docs workflow's deploy step fails on every push to `main` ("Failed to create deployment (status: 404) ... Ensure GitHub Pages has been enabled"), and each one sends a failure e-mail; the site and the browser build still build. It last deployed on 3 Dec 2026. Then check the Pages address (DIST-08).
 
 ## 1. Owner steps (OWN) -- 1 open
 
@@ -129,11 +135,13 @@
 - [ ] **FIND-24** **[optional]** Clinical codes for record-based studies (WHO ICD-10, ICD-10-CM, SNOMED CT, LOINC, RxNorm), taken only
   from the official code lists and never generated; needs a decision on which lists and their licence terms.
 
-## 4. Studies: a working record of calculations (STUDY) -- 3 open
+## 4. Studies: a working record of calculations (STUDY) -- 4 open
 
 - [ ] **STUDY-06** **[owner]** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - [ ] **STUDY-07** **[owner]** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
+- [ ] **STUDY-10** **[optional]** "Add to study" for Diagnostic Test Evaluation, Standardization and SMR, and Survey Weights: these three
+  tools never record a study entry (found during STUDY-08, 4 Dec 2026), so their results cannot be kept in a study or its Word file.
 
 ## 5. Interface and accessibility (UI) -- 3 open
 
@@ -146,19 +154,22 @@
 
 ## 6. The R package (PKG) -- 4 open
 
-- [ ] **PKG-06** **[owner]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md` (a new version number first;
-  `v1.0.0` is the release Zenodo archived on 31 Oct 2026).
-  3 Dec 2026: v1.1.0 released (Zenodo 10.5281/zenodo.24798157). `R CMD check --as-cran` on the 1.1.0 tarball with every Suggests
-  package and the PDF manual: 0 errors, 0 warnings, 2 notes (new submission; the check machine's clock); GitHub Actions on Ubuntu
-  (R 4.6.2, R-devel) and Windows (R 4.6.2): OK; macOS not run (GitHub had no macOS runner). `cran-comments.md` updated. Left for
-  the owner: r-universe, the macOS / win-builder checks, and the submission.
+- [ ] **PKG-06** **[owner]** **[next]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`.
+  1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on
+  each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**:
+  `DESCRIPTION`, `NEWS.md` and the "Resubmission" section of `cran-comments.md` are ready on `main` (PR #61, 7 Dec 2026). Its
+  tarball must be built from `main` as it is now, with the presize 0.3.14 test fix (PKG-07): a tarball without it fails its tests
+  against the presize now on CRAN. The package workflow's `R CMD check --as-cran` (`NOT_CRAN=false`, as on CRAN) on 7 Dec 2026:
+  Status OK on Ubuntu (R 4.6.2 and R-devel), Windows (R 4.6.2) and macOS (R 4.6.2, arm64). Left for the owner: publish release
+  `v1.1.1` on `main` (the tag's workflow builds the tarball and attaches it to the release), submit that tarball with the CRAN web
+  form and confirm the e-mail, answer the reviewers; r-universe (`docs/release.md`, section 3) is not set up yet.
 - [ ] **PKG-08** **[optional]** Tell powerSurvEpi's maintainer that `powerConLogistic.con()` uses Lachin's information factor, which is too
   large for two or more cases per set (NEWS, 5 Nov 2026); Tang's 2009 comment (Stat Med 28:175-177) was not read and may say the same.
 - [ ] **PKG-09** **[optional]** Split a computation-only core package from the app (CRAN).
 - [ ] **PKG-12** **[optional]** Ask epiR's maintainer about 3.0.0's population attributable fraction interval for a single 2 x 2 table:
   it is built from the limits of the two risks' intervals, where 2.0.67 reported Jewell's (2004) interval (this app keeps Jewell's).
 
-## 7. Versions, hosting and distribution (DIST) -- 9 open
+## 7. Versions, hosting and distribution (DIST) -- 11 open
 
 - [ ] **DIST-06** **[owner]** Republish on Connect Cloud after each merge; try the redirect, Find, Effect Size, the links, the server
   notice and dark mode on a real phone (Android and iPhone / Safari).
@@ -174,6 +185,13 @@
 - [ ] **DIST-13** Multi-user scaling: more background workers or replicas (ShinyProxy); check each worker's memory on the chosen host first.
 - [ ] **DIST-14** HTTPS and a domain; then the installable web app (PWA), the Android wrapper (TWA), iOS via the PWA, a desktop wrapper.
 - [ ] **DIST-15** **[optional]** Test a real shinyapps.io deploy, if still wanted.
+- [ ] **DIST-16** **[owner]** **[next]** Turn GitHub Pages back on: Settings > Pages > Source: "GitHub Actions". The repository has no
+  Pages site (7 Dec 2026), so the docs workflow's deploy step fails on every push to `main` ("Failed to create deployment (status:
+  404) ... Ensure GitHub Pages has been enabled"), and each one sends a failure e-mail; the site and the browser build still build.
+  It last deployed on 3 Dec 2026. Then check the Pages address (DIST-08).
+- [ ] **DIST-17** **[optional]** Recheck the system-library step in the docs workflow: it installs udunits2, GDAL, GEOS and PROJ
+  itself because pak found no system requirements and `units.so` could not load (7 Dec 2026). Remove the step if a later
+  `setup-r-dependencies` finds them again.
 
 ## 8. Engineering and quality (ENG) -- 1 open
 
@@ -183,6 +201,8 @@
   the lock to R 4.6 needs a snapshot made on R 4.6 (a CI job: install the current packages, run the suite, save the lockfile); the
   sandbox has R 4.3.3 only. Only the test workflow restores from the lock (Connect records the installed versions, the Docker image
   is R 4.4.3, the browser build uses webR's own packages).
+  **Next step:** a CI job on R 4.6 that installs the current packages, runs the suite and saves a new `renv.lock` as an artifact
+  (or commits it to a branch); then switch the tests workflow to that lock.
 
 ## 9. Sources not yet read (SRC) -- 5 open
 
