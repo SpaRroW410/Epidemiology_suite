@@ -180,6 +180,7 @@ test_that("calc_animal_rank_test finds a sample size close to its own simulated 
 })
 
 test_that("calc_animal_rank_test needs a smaller n for a larger odds ratio", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   res_small_or <- calc_animal_rank_test(k = 2, odds_ratio = 2, power = 0.8, nrep = 3e4)
   res_big_or <- calc_animal_rank_test(k = 2, odds_ratio = 6, power = 0.8, nrep = 3e4)
   expect_lt(res_big_or$n_per_group, res_small_or$n_per_group)

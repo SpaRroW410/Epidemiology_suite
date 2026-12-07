@@ -37,6 +37,7 @@ test_that("regression values for fixed seeds (recorded from this code under R 4.
 })
 
 test_that("within a block every permutation is equally likely (chi-square on the 6 orderings of AABB)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   set.seed(1)
   perms <- vapply(1:6000, function(s) paste(as.character(alloc(calc_randomization_list(4, c("A", "B"), c(1, 1), "block", 4, seed = s))$arm), collapse = ""), "")
   tb <- table(perms)

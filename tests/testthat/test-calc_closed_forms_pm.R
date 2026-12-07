@@ -3,6 +3,7 @@
 skip_if_not_installed("pmsampsize")
 
 test_that("binary outcome (Cox-Snell R2 given) equals pmsampsize over a grid", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   for (p in c(5, 24, 60)) for (prev in c(0.05, 0.174, 0.4)) for (r2 in c(0.05, 0.12, 0.288)) for (S in c(0.8, 0.9, 0.95)) {
     a <- tryCatch(.cf_pmsampsize_bin(p, prev, rsquared = r2, shrinkage = S), error = function(e) "error")
     b <- tryCatch(pmsampsize::pmsampsize(type = "b", parameters = p, prevalence = prev, csrsquared = r2, shrinkage = S), error = function(e) "error")
@@ -15,6 +16,7 @@ test_that("binary outcome (Cox-Snell R2 given) equals pmsampsize over a grid", {
 })
 
 test_that("the Cox-Snell R2 from a C-statistic (own Newton fit of the package's simulation) equals the package's, and so does the sample size", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   for (cs in c(0.65, 0.8, 0.9)) for (prev in c(0.1, 0.25)) {
     r2 <- .cf_cstat2rsq(cs, prev)
     expect_equal(r2, pmsampsize:::cstat2rsq(cs, prev)$R2.coxsnell, tolerance = 1e-9, info = paste(cs, prev))

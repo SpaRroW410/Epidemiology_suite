@@ -14,6 +14,7 @@ test_that("every calculator has at least one verification row", {
 })
 
 test_that("every row is complete, uses a known kind and is plain ASCII", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   for (r in verification_records) {
     expect_setequal(names(r), fields)
     expect_true(r$kind %in% names(verification_kinds), info = r$design)
@@ -49,6 +50,7 @@ test_that("each recorded app value is what the calculator gives today", {
 })
 
 test_that("every calculator shows its Verification table on the Reference tab", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   for (m in module_registry()) {
     html <- as.character(m$ui(m$id))
     expect_match(html, "verification-table", fixed = TRUE, info = m$id)

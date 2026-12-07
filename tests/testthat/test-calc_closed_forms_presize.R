@@ -17,6 +17,7 @@ test_that("rate precision equals prec_rate for every method, in both directions"
 })
 
 test_that("risk ratio, odds ratio and rate ratio precision equal presize (n for a width, and the width for n)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   for (cfg in list(c(0.3, 0.2), c(0.1, 0.05), c(0.5, 0.4))) for (r in c(1, 2)) for (cl in c(0.9, 0.95)) for (cw in c(0.5, 1)) {
     for (m in c("koopman", "katz")) {
       a <- .cf_prec_riskratio(cfg[1], cfg[2], r = r, conf.width = cw, conf.level = cl, method = m)
@@ -76,6 +77,7 @@ test_that("ICC, Cronbach's alpha and limits-of-agreement precision equal presize
 })
 
 test_that("kappa sample size equals presize::prec_kappa", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   skip_if_not_installed("presize")
   for (nc in 2:4) for (raters in c(2, 3)) for (cw in c(0.15, 0.25)) {
     props <- switch(nc - 1, c(0.4, 0.6), c(0.3, 0.3, 0.4), c(0.2, 0.3, 0.3, 0.2))
@@ -85,6 +87,7 @@ test_that("kappa sample size equals presize::prec_kappa", {
 })
 
 test_that("the re-derived kappa cell probabilities give kappaSize's sample size for 2-5 categories and 2-6 raters", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   skip_if_not_installed("kappaSize")
   fun <- list(kappaSize::CIBinary, kappaSize::CI3Cats, kappaSize::CI4Cats, kappaSize::CI5Cats)
   set.seed(4)

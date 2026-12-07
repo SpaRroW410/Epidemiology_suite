@@ -36,6 +36,7 @@ test_that("the Help page holds the guide, Browse, the glossary, the formulas and
 })
 
 test_that("the app has the Help menu and its hidden page in the navbar", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   skip_if_not_installed("htmltools")
   html <- as.character(htmltools::as.tags(attr(epidemiologysuite_app(lazy = TRUE), "ui_tags")))
   expect_match(html, 'data-value="help_menu"', fixed = TRUE)

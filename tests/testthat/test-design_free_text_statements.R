@@ -97,6 +97,7 @@ test_that("a nomogram paper that selects 'independent prognostic factors' for it
 })
 
 test_that("a guideline or a statement is not a study, and the guide says so; a study about guidelines is a study (FIND-30)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   for (t in c("2024 Guideline for the Primary Prevention of Stroke",
               "2022 AHA/ACC/HFSA Guideline for the Management of Heart Failure",
               "Cardiovascular risk in women: A Scientific Statement From the American Heart Association",

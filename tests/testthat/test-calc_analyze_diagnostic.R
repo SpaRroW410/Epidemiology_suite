@@ -154,6 +154,7 @@ test_that("a one-test strategy gives the same PPV/NPV interval as the single-tes
 })
 
 test_that("variance of the combined Se and Sp (probability scale) equals the simulated variance, even in small samples", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   set.seed(33)
   se <- c(0.9, 0.8, 0.85); sp <- c(0.7, 0.9, 0.8); n_d <- c(100, 200, 150); n_n <- c(300, 250, 200)
   for (rule in c("parallel", "serial")) {
@@ -167,6 +168,7 @@ test_that("variance of the combined Se and Sp (probability scale) equals the sim
 })
 
 test_that("combined-test intervals: delta-method SE equals the simulated SD of the combined estimates (large samples)", {
+  skip_on_cran() # over 1 s; see helper-slow.R
   set.seed(21)
   se <- c(0.9, 0.8, 0.85); sp <- c(0.7, 0.9, 0.8); n_d <- c(1000, 2000, 1500); n_n <- c(3000, 2500, 2000)
   r <- calc_analyze_dx_combined(se, sp, 0.1, n_d, n_n)
