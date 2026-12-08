@@ -4,6 +4,8 @@
 #   vignettes/articles/calculators.Rmd   the overview by workbench and group
 #   vignettes/articles/{checklist,pending,design,algorithm}.Rmd   the docs/*.md files with a header
 #   _pkgdown.yml                      tools/docs/pkgdown_template.yml plus the generated article menu
+#   pkgdown/index.md                  the home page: README.md with its links to repository files fixed for the site
+#   pkgdown/article_sources.csv       the real source of each generated article (for tools/docs/fix_source_links.R)
 # Nothing generated is committed (see .gitignore): the pages are rebuilt from the source of truth on every
 # build, so the site cannot drift from the app. Run from the repository root:
 #   Rscript tools/docs/build_site_sources.R
@@ -46,6 +48,15 @@ design_section <- function(d) {
 
 is_design <- function(x) is.list(x) && any(c("title", "formula_latex", "explanation") %in% names(x))
 
+# Where each generated article really comes from, for its "Source:" link (tools/docs/fix_source_links.R): pkgdown links the
+# generated vignettes/articles/<name>.Rmd, which is not committed, so on GitHub that link was a 404.
+content_file_of <- function(obj) {
+  hit <- Filter(function(f) any(grepl(paste0("^", obj, " *(<-|=)"), readLines(f, warn = FALSE))), list.files("R", full.names = TRUE))
+  if (length(hit)) hit[[1]] else "tools/docs/build_site_sources.R"
+}
+article_sources <- c(calculators = "tools/docs/build_site_sources.R", checklist = "docs/CHECKLIST.md", pending = "docs/PENDING.md",
+                     design = "docs/SDD.md", algorithm = "docs/design_identification_algorithm.md")
+
 overview <- c()
 n_pages <- 0L
 for (wb in module_workbenches) {
@@ -55,6 +66,7 @@ for (wb in module_workbenches) {
     for (mid in g$module_ids) {
       m <- by_id[[mid]]
       cont <- get0(paste0(mid, "_content"), envir = ns, inherits = FALSE)
+      article_sources[[mid]] <- content_file_of(paste0(mid, "_content"))
       designs <- if (is_design(cont)) list(cont) else Filter(is_design, cont)
       body <- unlist(lapply(designs, design_section), use.names = FALSE)
       if (length(body) == 0) body <- "Guidance only: see the app."
@@ -71,10 +83,54 @@ for (wb in module_workbenches) {
 write_rmd("calculators", "Calculators", "Every calculator in the app, by workbench",
           c("Each page below shows what the calculator does, its formula, a worked example, the citation and how it is computed -- the same text as the **Formula / Help** and **Reference** tabs in the app.", "", overview))
 
+# Links between the repository's markdown files (README.md -> docs/PENDING.md, docs/SDD.md -> ../NEWS.md, ...) work on GitHub
+# but not on the site, which holds only the package documentation: there they gave 404s. On the site a link to a document the
+# site has a page for goes to that page; a link to any other file of the repository goes to the file on GitHub. The markdown
+# files themselves keep their relative links, so they still work on GitHub.
+repo_url <- sub("/issues/?$", "", read.dcf("DESCRIPTION", "BugReports")[1, 1])
+site_page_of <- c("docs/PENDING.md" = "articles/pending.html", "docs/CHECKLIST.md" = "articles/checklist.html",
+                  "docs/SDD.md" = "articles/design.html", "docs/design_identification_algorithm.md" = "articles/algorithm.html",
+                  "NEWS.md" = "news/index.html")
+norm_path <- function(p) {                                   # "docs/../NEWS.md" -> "NEWS.md"
+  out <- character()
+  for (s in strsplit(p, "/", fixed = TRUE)[[1]]) {
+    if (s %in% c("", ".")) next
+    if (s == "..") out <- utils::head(out, -1) else out <- c(out, s)
+  }
+  paste(out, collapse = "/")
+}
+# src_dir: the folder of the markdown source ("" for the root, "docs"); page_dir: where its page is served ("" or "articles")
+site_links <- function(txt, src_dir, page_dir) {
+  rx <- "\\]\\(([^)[:space:]#]+)\\)"
+  m <- gregexpr(rx, txt, perl = TRUE)
+  regmatches(txt, m) <- lapply(regmatches(txt, m), function(hits) vapply(hits, function(h) {
+    target <- sub(rx, "\\1", h, perl = TRUE)
+    if (grepl("^[A-Za-z][A-Za-z0-9+.-]*:", target) || startsWith(target, "/")) return(h)     # a URL or an absolute path
+    p <- norm_path(file.path(src_dir, sub("/$", "", target)))
+    new <- if (!is.na(site_page_of[p])) {
+      page <- site_page_of[[p]]
+      if (page_dir == "") page else if (dirname(page) == page_dir) basename(page) else paste0("../", page)
+    } else if (dir.exists(p)) {
+      paste0(repo_url, "/tree/main/", p)
+    } else if (file.exists(p)) {
+      paste0(repo_url, "/blob/main/", p)
+    } else {
+      warning("link to a file that does not exist: ", target, " (in ", if (nzchar(src_dir)) src_dir else "the root", ")", call. = FALSE)
+      target
+    }
+    paste0("](", new, ")")
+  }, ""))
+  txt
+}
+
+# The home page: README.md with its links fixed for the site (pkgdown uses pkgdown/index.md before README.md).
+dir.create("pkgdown", showWarnings = FALSE)
+writeLines(site_links(readLines("README.md", warn = FALSE), "", ""), "pkgdown/index.md")
+
 doc_page <- function(src, name, title, description) {
   txt <- readLines(src, warn = FALSE)
   if (length(txt) && grepl("^# ", txt[1])) txt <- txt[-1]      # the page title replaces the first level-1 heading
-  write_rmd(name, title, description, txt)
+  write_rmd(name, title, description, site_links(txt, dirname(src), "articles"))
 }
 doc_page("docs/CHECKLIST.md", "checklist", "Checklist", "Every item of the project, done or open, with its source")
 doc_page("docs/PENDING.md", "pending", "Pending", "What is still open, generated from the checklist")
@@ -95,4 +151,6 @@ for (wb in module_workbenches) for (g in wb$groups) {
   art <- c(art, paste0("  - title: ", yq(paste0(wb$title, ": ", g$title))), "    contents:", pages(g$module_ids))
 }
 writeLines(c(tpl, "", art), "_pkgdown.yml")
+utils::write.csv(data.frame(article = names(article_sources), source = unname(article_sources)), "pkgdown/article_sources.csv",
+                 row.names = FALSE)
 cat(sprintf("Wrote %d calculator pages, the overview, 4 project pages and _pkgdown.yml\n", n_pages))

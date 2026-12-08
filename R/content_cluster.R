@@ -241,7 +241,7 @@ cluster_content <- list(
     ),
     worked_example = paste(
       "m = 20 subjects per cluster (on average), rho = 0.05, CV = 0.5 ->",
-      "DEFF = 1 + [(0.5^2 + 1)(20) - 1](0.05) = 2.2 -- versus DEFF = 1 +",
+      "DEFF = 1 + [(0.5^2 + 1)(20) - 1] x 0.05 = 2.2 -- versus DEFF = 1 +",
       "(20-1)(0.05) = 1.95 assuming equal cluster sizes, a roughly 13%",
       "larger inflation from the same average cluster size once its",
       "variability is taken into account. Applied to a simple-random-sample",

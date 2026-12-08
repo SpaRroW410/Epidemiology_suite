@@ -105,6 +105,9 @@ jobs:
       - name: Build the site
         run: Rscript -e 'pkgdown::build_site(preview = FALSE, install = FALSE, new_process = FALSE)'
 
+      - name: Point the generated articles' "Source" links to the files they come from
+        run: Rscript tools/docs/fix_source_links.R site_out
+
       - name: Add the browser build of the app under /app/
         continue-on-error: true
         uses: actions/download-artifact@v4
