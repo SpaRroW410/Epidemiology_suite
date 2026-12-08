@@ -12,10 +12,11 @@ for (i in seq_len(nrow(src))) {
   if (!file.exists(f)) next
   html <- readLines(f, warn = FALSE, encoding = "UTF-8")
   rmd <- paste0("vignettes/articles/", src$article[i], ".Rmd")
-  rx <- paste0("(https://github\\.com/[^\"]+/blob/[^/\"]+/)", gsub(".", "\\.", rmd, fixed = TRUE))
-  hit <- grepl(rx, html)
+  # the ref after blob/ can hold slashes (a branch such as claude/xyz on a pull-request build), so match up to the file itself
+  rx <- paste0("(https://github\\.com/[^\"]+?/blob/[^\"]*?/)", gsub(".", "\\.", rmd, fixed = TRUE))
+  hit <- grepl(rx, html, perl = TRUE)
   if (!any(hit)) next
-  html <- gsub(rx, paste0("\\1", src$source[i]), html)
+  html <- gsub(rx, paste0("\\1", src$source[i]), html, perl = TRUE)
   html <- gsub(paste0("<code>", rmd, "</code>"), paste0("<code>", src$source[i], "</code>"), html, fixed = TRUE)
   writeLines(html, f, useBytes = TRUE)
   n <- n + 1L
