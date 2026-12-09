@@ -63,3 +63,31 @@ test_that("calc_noninferiority_hr rejects invalid inputs", {
   expect_error(calc_noninferiority_hr(hr = -1, margin = 0.5), "positive")
   expect_error(calc_noninferiority_hr(hr = 2, margin = 0.5, p1 = 1.5), "between 0 and 1")
 })
+
+test_that("non-inferiority on a relative-risk margin equals gsDesign::nBinomial(scale = 'RR') (Farrington & Manning 1990)", {
+  skip_if_not_installed("gsDesign")
+  cfgs <- list(c(.85, .85, .9, .025, .8, 1), c(.1, .1, 1.5, .025, .9, 1), c(.7, .75, .85, .05, .8, 2), c(.2, .15, 2, .025, .8, 0.5),
+               c(.9, .88, .92, .025, .9, 1))
+  for (cf in cfgs) {
+    r <- calc_noninferiority_rr(cf[1], cf[2], cf[3], cf[4], cf[5], cf[6])
+    g <- gsDesign::nBinomial(p1 = cf[1], p2 = cf[2], delta0 = log(cf[3]), scale = "RR", alpha = cf[4], beta = 1 - cf[5],
+                             ratio = 1 / cf[6], outtype = 3)
+    expect_equal(r$n_new, ceiling(g$n1 - 1e-8), info = paste(cf, collapse = " "))
+    expect_equal(r$n_standard, ceiling(g$n2 - 1e-8), info = paste(cf, collapse = " "))
+    expect_equal(r$p_new_null, g$p10, tolerance = 1e-10)
+  }
+})
+
+test_that("non-inferiority on a relative-risk margin: worked values, direction and input checks", {
+  r <- calc_noninferiority_rr(p_new = 0.85, p_standard = 0.85, rr_margin = 0.9, alpha = 0.025, power = 0.8)
+  expect_equal(c(r$n_new, r$n_standard, r$n_total), c(264, 264, 528)); expect_equal(r$direction, "favourable")
+  # the restricted estimates lie on the null: p_new_null = margin x p_standard_null
+  expect_equal(r$p_new_null, 0.9 * r$p_standard_null)
+  h <- calc_noninferiority_rr(p_new = 0.1, p_standard = 0.1, rr_margin = 1.5, alpha = 0.025, power = 0.9)
+  expect_equal(h$n_new, 1173); expect_equal(h$direction, "unfavourable")
+  # a better new treatment needs fewer
+  expect_lt(calc_noninferiority_rr(0.88, 0.85, 0.9, 0.025, 0.8)$n_new, r$n_new)
+  expect_error(calc_noninferiority_rr(0.75, 0.85, 0.9), "above the margin")
+  expect_error(calc_noninferiority_rr(0.2, 0.1, 1.5), "below the margin")
+  expect_error(calc_noninferiority_rr(0.5, 0.5, 1), "differ from 1")
+})

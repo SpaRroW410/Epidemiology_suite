@@ -1,6 +1,6 @@
 # epidemiologysuite (development version)
 
-## New calculator
+## New calculators and designs
 
 * **Survey Sampling Plan** (Plan > Estimate: Surveys and Descriptive Studies): a multistage cluster survey planned in order on one
   page. Step 1, the sample size as if by simple random sampling (a proportion or a mean, with the reference for the expected value);
@@ -12,6 +12,9 @@
   of households per cluster is given) and the person to interview (everyone eligible, Kish grid, youngest man / oldest woman, last
   or next birthday, one at random). Each step adds to a methods paragraph, and the plan can be added to a study. New exported
   functions `calc_survey_plan_size()` and `calc_survey_plan_clusters()`; checked against `epiR::epi.ssclus2estb()`.
+* **Non-Inferiority: relative risk margin** (TRIAL-31): a margin set as a ratio of risks (the new treatment keeps at least 90% of
+  the standard's cure rate, or raises a harm by at most 50%), by the Farrington-Manning (1990) test; `calc_noninferiority_rr()`,
+  equal to `gsDesign::nBinomial(scale = "RR")`. The odds-ratio design stays as it was.
 * The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
 
 # epidemiologysuite 1.1.1

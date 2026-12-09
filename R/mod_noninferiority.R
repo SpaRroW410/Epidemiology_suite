@@ -25,6 +25,7 @@ mod_noninferiority_ui <- function(id) {
           "Two means" = "means",
           "Two proportions" = "proportions",
           "Odds ratio" = "odds_ratio",
+          "Relative risk (risk ratio) margin" = "relative_risk",
           "Hazard ratio (Cox PH)" = "hazard_ratio"
         )
       ),
@@ -55,6 +56,17 @@ mod_noninferiority_ui <- function(id) {
         numericInput(ns("k_or"), with_tip("Allocation ratio (k = n_test/n_control)", "allocation_ratio"), value = 1, min = 0.1, step = 0.1),
         pct_input(ns("alpha_or"), "Significance level, one-sided (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
         pct_input(ns("power_or"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
+      ),
+      conditionalPanel(
+        condition = design_is("relative_risk"),
+        pct_input(ns("p_new_rr"), "Expected proportion with the outcome, new treatment", 0.85, min = 0.001, max = 0.999, step = 0.01),
+        pct_input(ns("p_standard_rr"), "Expected proportion with the outcome, standard treatment", 0.85, min = 0.001, max = 0.999, step = 0.01),
+        numericInput(ns("rr_margin"), label_hint("Non-inferiority margin as a relative risk",
+                                                 "below 1 for a favourable outcome (0.9 = keeps at least 90% of the standard's rate); above 1 for an unfavourable one (1.5 = at most 50% more events)"),
+                     value = 0.9, min = 0.01, step = 0.05),
+        pct_input(ns("alpha_rr"), "Significance level, one-sided (alpha)", 0.025, min = 0.001, max = 0.5, step = 0.005),
+        pct_input(ns("power_rr"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
+        numericInput(ns("ratio_rr"), with_tip("Allocation ratio (new : standard)", "allocation_ratio"), value = 1, min = 0.1, step = 0.1)
       ),
       conditionalPanel(
         condition = design_is("hazard_ratio"),
@@ -90,6 +102,12 @@ mod_noninferiority_ui <- function(id) {
       h5("Worked example"),
       shiny::markdown(noninferiority_content$odds_ratio$worked_example),
       hr(),
+      h4(noninferiority_content$relative_risk$title),
+      render_formula_block(noninferiority_content$relative_risk$formula_latex),
+      shiny::markdown(noninferiority_content$relative_risk$explanation),
+      h5("Worked example"),
+      shiny::markdown(noninferiority_content$relative_risk$worked_example),
+      hr(),
       h4(noninferiority_content$hazard_ratio$title),
       render_formula_block(noninferiority_content$hazard_ratio$formula_latex),
       shiny::markdown(noninferiority_content$hazard_ratio$explanation),
@@ -110,6 +128,10 @@ mod_noninferiority_ui <- function(id) {
       h4(noninferiority_content$odds_ratio$title),
       p(strong("Citation: "), noninferiority_content$odds_ratio$citation),
       p(strong("Implemented via: "), code(noninferiority_content$odds_ratio$backend)),
+      hr(),
+      h4(noninferiority_content$relative_risk$title),
+      p(strong("Citation: "), noninferiority_content$relative_risk$citation),
+      p(strong("Implemented via: "), code(noninferiority_content$relative_risk$backend)),
       hr(),
       h4(noninferiority_content$hazard_ratio$title),
       p(strong("Citation: "), noninferiority_content$hazard_ratio$citation),
@@ -155,6 +177,16 @@ mod_noninferiority_server <- function(id) {
           )),
           error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
+      } else if (input$design == "relative_risk") {
+        req(pct_value(input, "p_new_rr"), pct_value(input, "p_standard_rr"), input$rr_margin, pct_value(input, "alpha_rr"),
+            pct_value(input, "power_rr"), input$ratio_rr)
+        tryCatch(
+          list(ok = TRUE, value = calc_noninferiority_rr(
+            p_new = pct_value(input, "p_new_rr"), p_standard = pct_value(input, "p_standard_rr"), rr_margin = input$rr_margin,
+            alpha = pct_value(input, "alpha_rr"), power = pct_value(input, "power_rr"), ratio = input$ratio_rr
+          )),
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
+        )
       } else {
         req(input$hr_val, input$margin_hr, pct_value(input, "p1_hr"), pct_value(input, "d_hr"), pct_value(input, "alpha_hr"), pct_value(input, "power_hr"))
         tryCatch(
@@ -174,11 +206,14 @@ mod_noninferiority_server <- function(id) {
       }
 
       v <- res$value
-      if (input$design %in% c("means", "proportions")) {
+      if (input$design %in% c("means", "proportions", "relative_risk")) {
         tagList(
           p(strong("Required sample size, new group: "), v$n_new),
           p(strong("Required sample size, standard group: "), v$n_standard),
-          p(strong("Total sample size: "), v$n_total)
+          p(strong("Total sample size: "), v$n_total),
+          if (input$design == "relative_risk")
+            p(sprintf("Expected relative risk %.4f against a margin of %s (%s outcome: non-inferior if the relative risk is %s the margin).",
+                      v$rr, format(v$inputs$rr_margin), v$direction, if (v$direction == "favourable") "above" else "below"))
         )
       } else if (input$design == "odds_ratio") {
         tagList(
@@ -225,6 +260,16 @@ mod_noninferiority_server <- function(id) {
           args = list(pt = pct_value(input, "pt_or"), pc = pct_value(input, "pc_or"), margin = input$margin_or,
                        k = input$k_or, alpha = pct_value(input, "alpha_or"), power = pct_value(input, "power_or")),
           effect = list(param = "pt", values = curve_range_proportion(), label = "pt (test/new-treatment group)"),
+          power = list(param = "power", values = curve_range_power())
+        )
+      } else if (input$design == "relative_risk") {
+        req(pct_value(input, "p_new_rr"), pct_value(input, "p_standard_rr"), input$rr_margin, pct_value(input, "alpha_rr"),
+            pct_value(input, "power_rr"), input$ratio_rr)
+        list(
+          calc_fn = calc_noninferiority_rr,
+          args = list(p_new = pct_value(input, "p_new_rr"), p_standard = pct_value(input, "p_standard_rr"), rr_margin = input$rr_margin,
+                      alpha = pct_value(input, "alpha_rr"), power = pct_value(input, "power_rr"), ratio = input$ratio_rr),
+          effect = list(param = "p_new", values = curve_range_proportion(), label = "p (new-treatment group)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else {

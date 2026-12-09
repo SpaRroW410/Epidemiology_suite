@@ -63,7 +63,7 @@
   noninferiority = c(p1 = "Proportion allocated to treatment", mean_new = "Expected mean, new treatment",
                      mean_standard = "Expected mean, standard treatment", pt = "Expected outcome, new treatment",
                      pc = "Expected outcome, standard treatment", p_new = "Expected success, new treatment",
-                     p_standard = "Expected success, standard"),
+                     p_standard = "Expected success, standard", rr_margin = "Non-inferiority margin (relative risk)"),
   rule_of_three = c(prev = "Assumed prevalence if present", se = "Test sensitivity", sp = "Test specificity",
                     interpretation = "Two tests read in series or parallel"),
   exact_tests = c(p0 = "Reference proportion", p2 = "Proportion in group 2", rate0 = "Reference rate", rate1 = "Expected rate",

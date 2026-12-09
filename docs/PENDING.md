@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**73 open** of 391 items (318 done).
+**72 open** of 391 items (319 done).
 
 ## Next, in order
 
@@ -27,7 +27,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 33 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 32 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Cross-Sectional (SVY)
 
@@ -51,8 +51,6 @@
   boundaries and inflation factors equal gsDesign to 6-7 digits (2 to 5 looks, OF- and Pocock-type), events equal gsDesign's
   for n.fix = nEvents(); the binary design was simulated (20,000 trials: power 0.793, one-sided error 0.026). Efficacy boundaries
   only (no futility).
-- [ ] **TRIAL-31** **[blocked]** Non-inferiority, open half: a true relative-risk-scale margin (`TrialSize::RelativeRisk.NIS()` is
-  odds-ratio based, so it ships as the OR design). *Unblock:* a verified RR-scale source.
 
 ### Plan, Trials and Experiments: Several Measurements per Patient (UNIT)
 

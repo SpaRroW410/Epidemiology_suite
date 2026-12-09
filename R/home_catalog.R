@@ -1917,6 +1917,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Non-Inferiority",
        module_input_id = "noninferiority-design", design_value = "odds_ratio"),
 
+  list(key = "noninferiority_rr",
+       label = "Non-inferiority trial, relative risk (risk ratio) margin",
+       answers = paste(
+         "Answers: \"How many subjects do I need to show the new treatment keeps at least, say, 90% of the standard's cure rate,",
+         "or raises the risk of a harm by no more than an agreed ratio (a margin set as a relative risk)?\""
+       ),
+       outcome_type = "noninferiority", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Non-Inferiority",
+       module_input_id = "noninferiority-design", design_value = "relative_risk"),
+
   list(key = "noninferiority_hr",
        label = "Non-inferiority trial, hazard ratio (Cox PH)",
        answers = paste(
@@ -2629,7 +2639,7 @@ study_design_families <- list(
                          "tost_means", "tost_proportions", "tost_bioequivalence",
                          "tost_assurance", "tost_scaled",
                          "noninferiority_means", "noninferiority_proportions",
-                         "noninferiority_or", "noninferiority_hr",
+                         "noninferiority_or", "noninferiority_rr", "noninferiority_hr",
                          "group_sequential_normal", "group_sequential_binary",
                          "group_sequential_survival", "lan_demets_normal", "lan_demets_k",
                          "stepped_wedge_normal", "stepped_wedge_binary")),
@@ -2821,7 +2831,7 @@ test_families <- list(
        catalog_keys = c("tost_means", "tost_proportions", "tost_bioequivalence",
                          "tost_assurance", "tost_scaled",
                          "noninferiority_means", "noninferiority_proportions",
-                         "noninferiority_or", "noninferiority_hr", "crossover_2x2")),
+                         "noninferiority_or", "noninferiority_rr", "noninferiority_hr", "crossover_2x2")),
   list(id = "nonparametric_tests", label = "Nonparametric Tests",
        hint = "Distribution-free rank-based tests: Wilcoxon rank-sum, Wilcoxon signed-rank, Kendall's tau, Kruskal-Wallis, Jonckheere-Terpstra, Friedman, Kolmogorov-Smirnov, Wald-Wolfowitz runs, and an animal/preclinical K-sample rank test (the last three via Monte Carlo).",
        catalog_keys = c("wilcoxon_rank_sum", "wilcoxon_signed_rank", "kendall_tau",

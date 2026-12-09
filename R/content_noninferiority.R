@@ -131,6 +131,44 @@ noninferiority_content <- list(
     backend = "closed form written out in the app, equal to TrialSize::RelativeRisk.NIS() (compared with the package in the tests; the package is not a dependency)"
   ),
 
+  relative_risk = list(
+    title = "Non-Inferiority Trial, Relative Risk (Risk Ratio) Margin",
+    formula_latex = paste0(
+      "$$H_0: \\frac{p_N}{p_S} = R_0 \\quad \\text{vs.} \\quad H_1: \\frac{p_N}{p_S} > R_0\\ (R_0<1)\\ \\text{or}\\ < R_0\\ (R_0>1)$$",
+      "$$N = \\left(\\frac{z_{1-\\alpha}\\,\\sigma_0 + z_{1-\\beta}\\,\\sigma_1}{p_N - R_0\\,p_S}\\right)^2,\\quad ",
+      "\\sigma^2 = (1+r)\\Big(p_N(1-p_N) + R_0^2\\,\\frac{p_S(1-p_S)}{r}\\Big)$$"
+    ),
+    explanation = paste(
+      "Use this when the margin is a **ratio of risks** rather than a difference in percentage points: for example, the new",
+      "treatment must keep at least 90% of the standard's cure rate (margin 0.9), or must not raise the infection risk by more",
+      "than half (margin 1.5).",
+      "",
+      "- **Favourable outcome** (cure, response): the margin is below 1, and non-inferiority means the relative risk new / standard",
+      "  is above it.",
+      "- **Unfavourable outcome** (failure, infection, death): the margin is above 1, and non-inferiority means the relative risk is",
+      "  below it.",
+      "- **alpha** is one-sided (2.5% one-sided matches a two-sided 95% confidence interval, the usual convention).",
+      "- **Allocation ratio**: the number in the new group divided by the number in the standard group.",
+      "",
+      "The test is Farrington and Manning's: the variance under the null, $\\sigma_0$, uses the maximum-likelihood estimates of the",
+      "two proportions restricted to $p_N = R_0 p_S$ (the root of a quadratic); $\\sigma_1$ uses the expected proportions;",
+      "$r$ is the number in the standard group per person in the new group.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Cure expected in 85% with both treatments, margin 0.9 (the new treatment keeps at least 90% of the standard's cure rate),",
+      "one-sided alpha 2.5%, power 80%, equal allocation: 264 per group, 528 in all; `gsDesign::nBinomial()` gives",
+      "263.6 per group. Infection 10% in both, margin 1.5, power 90%: 1,173 per group.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Farrington CP, Manning G. Test statistics and sample size formulae for comparative binomial trials with null hypothesis",
+      "of non-zero risk difference or non-unity relative risk. Stat Med 1990;9(12):1447-1454. doi:10.1002/sim.4780091208",
+      "(abstract read on PubMed; the method was transcribed from gsDesign's implementation)."
+    ),
+    backend = "closed form written out in the app, equal to gsDesign::nBinomial(scale = \"RR\") (compared in the tests; gsDesign is a suggested package)"
+  ),
+
   hazard_ratio = list(
     title = "Non-Inferiority Trial, Hazard Ratio (Cox PH) Outcome",
     formula_latex = paste0(

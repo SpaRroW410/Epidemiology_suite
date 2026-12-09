@@ -147,8 +147,11 @@ The guide's end points for designs not built yet are tested to be listed here (`
   Built 16 Nov 2026: an anticipated heterogeneity (diversity D-squared, or I-squared) multiplies the fixed-effect size by
   1 / (1 - D-squared); Wetterslev, Thorlund, Brok & Gluud 2009 (BMC Med Res Methodol 9:86, read in full), whose Table 2 (seven
   meta-analyses, both adjustments) the tests reproduce to within the rounding of its printed percentages.
-- [ ] **TRIAL-31** **[blocked]** Non-inferiority, open half: a true relative-risk-scale margin (`TrialSize::RelativeRisk.NIS()` is
-  odds-ratio based, so it ships as the OR design). *Unblock:* a verified RR-scale source.
+- [x] **TRIAL-31** Non-inferiority, open half: a true relative-risk-scale margin (`TrialSize::RelativeRisk.NIS()` is
+  odds-ratio based, so it ships as the OR design). Done 9 Dec 2026: `calc_noninferiority_rr()`, the Farrington & Manning (1990,
+  doi:10.1002/sim.4780091208; abstract read on PubMed) test with restricted maximum-likelihood estimates under the null, for a
+  favourable (margin < 1) or unfavourable (margin > 1) outcome; equal to `gsDesign::nBinomial(scale = "RR")` in five settings
+  (equal and unequal allocation).
 - [x] **TRIAL-32** Bioequivalence, reference-scaled designs for highly variable drugs: EMA widened limits (ABEL) and FDA RSABE, for the
   replicate designs 2x2x4, 2x3x3 and 2x2x3. Built 30 Nov 2026 as a simulation transcribed from the source of PowerTOST 1.5.7 (read in
   full), which is used only to check: with the same seed the power is identical, and 60 of 60 sample sizes (both methods, three designs,

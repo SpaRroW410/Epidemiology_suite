@@ -2525,3 +2525,15 @@
 "survey_plan",NA,"inputs.households_with_eligible",1
 "survey_plan",NA,"inputs.household_nonresponse",0.05
 "survey_plan",NA,"inputs.seed",2026
+"noninferiority","relative_risk","n_total",528
+"noninferiority","relative_risk","n_new",264
+"noninferiority","relative_risk","n_standard",264
+"noninferiority","relative_risk","rr",1
+"noninferiority","relative_risk","p_new_null",0.7938879796
+"noninferiority","relative_risk","p_standard_null",0.8820977552
+"noninferiority","relative_risk","inputs.p_new",0.85
+"noninferiority","relative_risk","inputs.p_standard",0.85
+"noninferiority","relative_risk","inputs.rr_margin",0.9
+"noninferiority","relative_risk","inputs.alpha",0.025
+"noninferiority","relative_risk","inputs.power",0.8
+"noninferiority","relative_risk","inputs.ratio",1

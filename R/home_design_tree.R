@@ -673,6 +673,7 @@ design_nodes <- list(
       list(label = "Continuous (means)", next_id = "term_noninferiority_means"),
       list(label = "Proportion", next_id = "term_noninferiority_proportions"),
       list(label = "Binary, with the margin set as an odds ratio", next_id = "term_noninferiority_or"),
+      list(label = "Binary, with the margin set as a relative risk (risk ratio)", next_id = "term_noninferiority_rr"),
       list(label = "Time-to-event, with the margin set as a hazard ratio", next_id = "term_noninferiority_hr")
     )
   ),
@@ -1086,6 +1087,7 @@ design_nodes <- list(
   term_noninferiority_means = .term("term_noninferiority_means", "Non-inferiority trial, two means", "noninferiority_means"),
   term_noninferiority_proportions = .term("term_noninferiority_proportions", "Non-inferiority trial, two proportions", "noninferiority_proportions"),
   term_noninferiority_or = .term("term_noninferiority_or", "Non-inferiority trial, odds ratio", "noninferiority_or"),
+  term_noninferiority_rr = .term("term_noninferiority_rr", "Non-inferiority trial, relative risk margin", "noninferiority_rr"),
   term_noninferiority_hr = .term("term_noninferiority_hr", "Non-inferiority trial, hazard ratio", "noninferiority_hr"),
   term_gs_normal = .term("term_gs_normal", "Group sequential design, continuous outcome", "group_sequential_normal"),
   term_gs_binary = .term("term_gs_binary", "Group sequential design, binary outcome", "group_sequential_binary"),
