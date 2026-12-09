@@ -31,6 +31,10 @@ free-text reader is improved (below).
 * Fewer automatic workflow runs (7 Dec 2026): tests run on pull requests, docs on `main`, connect-bundle on `main` when the
   app's code changes, package and docker on a version tag; everything else (the package check, the slow suite, which no longer
   runs weekly, the Docker image, the browser-build checks) is run by hand from the Actions tab.
+* Documentation site: the links on the home page and the project pages to the repository's documents (`docs/PENDING.md`,
+  `docs/CHECKLIST.md`, `NEWS.md`, ...) gave 404s on the site; they now open the site's own page for that document, or the file on
+  GitHub. Each generated article's "Source" link (also a 404) opens the file it comes from. The cluster design-effect worked example
+  wrote `[...](0.05)`, which markdown showed as a link; it now reads `[...] x 0.05`.
 
 ## Study design guide: a design the text states comes first (4 Dec 2026)
 
