@@ -86,8 +86,9 @@ close to the one it came from.
 \examples{
 # WHO EPI 30 x 7 survey: coverage 50\% +/- 10 points, design effect 2 assumed, 7 children per cluster
 calc_survey_plan_size(p = 0.5, d = 0.1, m = 7, deff = 2)
-# Prevalence 30\% +/- 5 points among women 15-49 (12,000 in the district), 15 women per cluster, ICC 0.05,
-# 10\% non-response, all eligible women in a household interviewed (1.2 per household on average)
+# Prevalence 30\% +/- 5 points among women 15-49 (12,000 in the district),
+# 15 women per cluster, ICC 0.05, 10\% non-response,
+# all eligible women in a household interviewed (1.2 per household on average)
 calc_survey_plan_size(p = 0.3, d = 0.05, m = 15, icc = 0.05, N = 12000, nonresponse = 0.1,
                       per_household = "all", eligible_per_household = 1.2)
 }
