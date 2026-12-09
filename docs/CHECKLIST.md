@@ -323,8 +323,12 @@ The guide's end points for designs not built yet are tested to be listed here (`
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
   method; partly served by Bayesian assurance and BFDA. *Unblock:* paper access or an implementation to verify against.
-- [ ] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet). The guide test battery's network
+- [x] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet). The guide test battery's network
   meta-analysis (article 49, 3 Dec 2026) reaches this end point: the one study design in batches 1 and 2 without a calculator.
+  Done 9 Dec 2026: `calc_meta_nma_power()`, Thorlund & Mills (2012, Syst Rev 1:41, doi:10.1186/2046-4053-1-41; full text read in
+  PMC via the PubMed connector): effective indirect sample size, heterogeneity penalty, information fraction and power of one
+  comparison; reproduces the paper's worked example and Table 4. A design on Meta-Analysis Power; the guide's network
+  meta-analysis end point now leads to it.
 - [ ] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation).
 - [ ] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design.
 - [x] **GEN-72** GEE marginal models, the damped-exponential correlation. Built 30 Nov 2026 in the Diggle design of Longitudinal / MMRM:

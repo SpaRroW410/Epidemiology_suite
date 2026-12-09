@@ -15,6 +15,10 @@
 * **Non-Inferiority: relative risk margin** (TRIAL-31): a margin set as a ratio of risks (the new treatment keeps at least 90% of
   the standard's cure rate, or raises a harm by at most 50%), by the Farrington-Manning (1990) test; `calc_noninferiority_rr()`,
   equal to `gsDesign::nBinomial(scale = "RR")`. The odds-ratio design stays as it was.
+* **Meta-Analysis Power: network meta-analysis** (GEN-69): how much evidence a network holds for one comparison, A vs. B -- the
+  effective sample size of the indirect evidence through each common comparator, with and without a heterogeneity penalty, the
+  information fraction and the power, by Thorlund & Mills (2012); `calc_meta_nma_power()` reproduces the paper's worked example
+  and its Table 4. The guide's network meta-analysis end point, which had no calculator, now leads here.
 * The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
 
 # epidemiologysuite 1.1.1

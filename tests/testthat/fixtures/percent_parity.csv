@@ -1532,7 +1532,7 @@
 "stepped_wedge",NA,"inputs.vart",1
 "stepped_wedge",NA,"inputs.alpha",0.05
 "stepped_wedge",NA,"inputs.power",0.8
-"meta_power",NA,"(no result)",NA
+"meta_power","pairwise","(no result)",NA
 "analyze_2x2","cohort","n_total",5530
 "analyze_2x2","cohort","risk_exposed",0.005974264706
 "analyze_2x2","cohort","risk_unexposed",0.001490757305
@@ -2537,3 +2537,22 @@
 "noninferiority","relative_risk","inputs.alpha",0.025
 "noninferiority","relative_risk","inputs.power",0.8
 "noninferiority","relative_risk","inputs.ratio",1
+"meta_power","nma","n_effective",3355.178399
+"meta_power","nma","n_effective_penalized",3141.667752
+"meta_power","nma","required_n",6303
+"meta_power","nma","information_fraction",0.5323145168
+"meta_power","nma","information_fraction_penalized",0.4984400686
+"meta_power","nma","power_achieved",0.6572767213
+"meta_power","nma","power_achieved_penalized",0.6287540932
+"meta_power","nma","n_indirect",1691.178399
+"meta_power","nma","n_indirect_penalized",1477.667752
+"meta_power","nma","inputs.n_direct",1664
+"meta_power","nma","inputs.i2_direct",0
+"meta_power","nma","inputs.n_ac",19929
+"meta_power","nma","inputs.n_bc",1848
+"meta_power","nma","inputs.i2_ac",0.63
+"meta_power","nma","inputs.i2_bc",0
+"meta_power","nma","inputs.p1",0.225
+"meta_power","nma","inputs.p2",0.26
+"meta_power","nma","inputs.alpha",0.05
+"meta_power","nma","inputs.power",0.9

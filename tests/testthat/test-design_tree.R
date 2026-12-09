@@ -404,7 +404,7 @@ test_that("every not-built terminal is an open item of docs/CHECKLIST.md", {
   # One distinctive phrase per open terminal; update both together (and tick the item when the terminal gets a calculator).
   tracked <- c(term_n_of_1 = "N-of-1", term_auc_unpaired = "Unpaired AUCs", term_mrmc = "MRMC",
                term_deming = "Deming / Passing-Bablok", term_pred_extval_tte = "time-to-event (Riley et al. 2022)",
-               term_pred_updating = "Model updating", term_nma = "Network meta-analysis",
+               term_pred_updating = "Model updating",
                term_dose_finding = "Dose-finding", term_platform = "Platform / basket",
                term_surv_one_sample = "One-sample survival", term_psm = "Propensity-score",
                term_time_varying = "Time-varying exposure", term_gwas = "GWAS",

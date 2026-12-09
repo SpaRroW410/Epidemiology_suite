@@ -1377,7 +1377,17 @@ calculator_catalog <- list(
        ),
        outcome_type = "meta_analysis", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "Meta-Analysis Power",
-       module_input_id = NA, design_value = NA),
+       module_input_id = "meta_power-design", design_value = "pairwise"),
+
+  list(key = "meta_power_nma",
+       label = "Network meta-analysis: effective sample size, information fraction and power of one comparison",
+       answers = paste(
+         "Answers: \"In my network of trials, how much evidence is there for treatment A vs. B, counting the head-to-head trials",
+         "and the indirect comparisons through placebo -- is it enough (information fraction, power)?\""
+       ),
+       outcome_type = "meta_analysis", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Meta-Analysis Power",
+       module_input_id = "meta_power-design", design_value = "nma"),
 
   list(key = "mmrm_ar1",
        label = "MMRM with dropout, AR(1) correlation (Lu, Luo & Chen)",
@@ -2693,7 +2703,7 @@ study_design_families <- list(
        catalog_keys = c("multilevel_two_level", "multilevel_three_level")),
   list(id = "meta_analysis_power", label = "Meta-Analysis Power",
        hint = "Required number of studies (or achieved power) for a planned meta-analysis, under fixed-effect or heterogeneity-adjusted random-effects models, for Cohen's d, a correlation, or an odds ratio.",
-       catalog_keys = c("meta_power_k"))
+       catalog_keys = c("meta_power_k", "meta_power_nma"))
 )
 
 # Second index over the SAME calculator_catalog entries, grouped by
