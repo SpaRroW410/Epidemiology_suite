@@ -1,3 +1,19 @@
+# epidemiologysuite (development version)
+
+## New calculator
+
+* **Survey Sampling Plan** (Plan > Estimate: Surveys and Descriptive Studies): a multistage cluster survey planned in order on one
+  page. Step 1, the sample size as if by simple random sampling (a proportion or a mean, with the reference for the expected value);
+  step 2, the design effect from the ICC, from an earlier survey's design effect and number per cluster (the ICC is worked back and
+  the design effect recalculated for the new take), or assumed; step 3, the finite population correction for a known
+  (sub)population, the number of clusters and the people to select per cluster; step 4, the clusters from a list with their
+  populations, by PPS with the same take (self-weighting), simple random or systematic selection (same or proportional take), or
+  chosen by hand (recorded as a non-probability stage); step 5, the households to visit (with the household numbers when the number
+  of households per cluster is given) and the person to interview (everyone eligible, Kish grid, youngest man / oldest woman, last
+  or next birthday, one at random). Each step adds to a methods paragraph, and the plan can be added to a study. New exported
+  functions `calc_survey_plan_size()` and `calc_survey_plan_clusters()`; checked against `epiR::epi.ssclus2estb()`.
+* The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
+
 # epidemiologysuite 1.1.1
 
 Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No calculator's result changes; the study design guide's

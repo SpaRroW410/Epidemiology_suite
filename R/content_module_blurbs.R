@@ -12,6 +12,7 @@ module_blurbs <- c(
   lqas                 = "LQAS: accept or reject an area by a decision rule",
   capture_recapture    = "Size of a hidden population (mark-recapture)",
   rule_of_three        = "Rare events: upper bound, or n to see one case",
+  survey_plan          = "Cluster survey plan: n, DEFF, clusters, households",
   survey_selection     = "Draw the sample: random, systematic, PPS, 30 x 7",
   survey_weights       = "Survey weights, non-response, effective n",
   pilot                = "How many for a pilot or feasibility study",

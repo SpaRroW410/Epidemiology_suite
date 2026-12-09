@@ -158,6 +158,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   proportion = list(pct = c("p", "conf_level", "nonresponse", "p0", "p1", "p2", "alpha", "power"), switch = "d"),
   means = list(pct = c("alpha", "power", "conf_level", "nonresponse", "fi")),
   cluster = list(pct = c("p", "conf_level", "nonresponse"), switch = "epsilon"),
+  survey_plan = list(pct = c("p", "conf_level", "nonresponse", "households_with_eligible", "household_nonresponse")),
   rate = list(pct = c("alpha", "power", "conf_level", "nonresponse", "prop_exposed", "epsilon")),
   ratio = list(pct = c("p1", "p2", "conf_level")),
   stratified = list(pct = "conf_level"),

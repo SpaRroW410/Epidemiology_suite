@@ -94,6 +94,11 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [x] **FIELD-04** WHO EPI cluster survey (30 x 7): choose the clusters from a village list -- Madow 1949
 - [x] **FIELD-05** Survey design weights and nonresponse adjustment by weighting class -- Madow 1949
 - [x] **FIELD-06** Effective sample size and design effect of a set of survey weights (Kish) -- Kish 1965
+- [x] **FIELD-07** Survey sampling plan: a multistage cluster survey step by step (sample size, design effect, clusters, PPS or random
+  or chosen clusters, households, respondent), with a methods paragraph -- Kish 1965; Bennett et al. 1991; `epiR::epi.ssclus2estb`
+  (owner's design, 9 Dec 2026)
+- [ ] **FIELD-08** Survey sampling plan, later steps: strata (a plan per stratum, then combined); save and reopen a plan; the same
+  step-by-step plan for a cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 

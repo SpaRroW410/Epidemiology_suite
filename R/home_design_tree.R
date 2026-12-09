@@ -501,6 +501,8 @@ design_nodes <- list(
     question = "What is the sampling scheme?",
     options = list(
       list(label = "Simple random sampling of individuals", next_id = "term_prop_precision"),
+      list(label = "Cluster / multistage survey, planned step by step (sample size, design effect, clusters, PPS, households, respondent)",
+           next_id = "term_survey_plan"),
       list(label = "Cluster / multistage sampling, equal cluster sizes (design effect)", next_id = "term_cluster_deff"),
       list(label = "Cluster / multistage sampling, unequal cluster sizes", next_id = "term_cluster_deff_var"),
       list(label = "Cluster sampling, and I want to calculate the design effect from the variance between clusters", next_id = "term_cluster_deff_calc"),
@@ -1038,6 +1040,7 @@ design_nodes <- list(
   term_pu_between_cont = .term("term_pu_between_cont", "Several units per patient, same treatment in all of a patient's units (two means)", "patient_units_between_continuous"),
   term_pu_between_bin = .term("term_pu_between_bin", "Several units per patient, same treatment in all of a patient's units (two proportions)", "patient_units_between_binary"),
   term_pu_within = .term("term_pu_within", "Both treatments in every patient (split-face, one eye per arm)", "patient_units_within_continuous"),
+  term_survey_plan = .term("term_survey_plan", "Multistage cluster survey: the whole sampling plan", "survey_plan"),
   term_cluster_deff = .term("term_cluster_deff", "Cluster / multistage sampling, design effect", "cluster_deff"),
   term_cluster_deff_calc = .term("term_cluster_deff_calc", "Cluster designs, design effect from the variance between clusters", "cluster_deff_calc"),
   term_cluster_deff_var = .term("term_cluster_deff_var", "Cluster sampling, variable cluster size", "cluster_deff_variable"),

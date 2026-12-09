@@ -262,6 +262,7 @@ design_wizard_server <- function(input, output, session) {
   observeEvent(input$design_wizard_jump_assoc_two, .design_wizard_go(session, .rq_assoc_keys(rq_key())[["two"]]), ignoreInit = TRUE)
   observeEvent(input$design_wizard_jump_assoc_reg, .design_wizard_go(session, .rq_assoc_keys(rq_key())[["reg"]]), ignoreInit = TRUE)
   observeEvent(input$design_wizard_jump_pop_deff, .design_wizard_go(session, "cluster_deff"), ignoreInit = TRUE)
+  observeEvent(input$design_wizard_jump_pop_plan, .design_wizard_go(session, "survey_plan"), ignoreInit = TRUE)
   observeEvent(input$design_wizard_jump_glmm, {
     .design_wizard_go(session, if (identical(state$flags$outcome, "binary")) "glmm_binary" else "glmm_lmm_continuous")
   }, ignoreInit = TRUE)
@@ -405,11 +406,13 @@ design_wizard_server <- function(input, output, session) {
         "a multiple regression", info_tip("logistic_regression"), ". Plan each, use the largest, and add each to your study."),
       actionButton("design_wizard_jump_assoc_two", paste("Go to:", catalog_entry(assoc[["two"]])$label), class = "btn-light btn-sm"), " ",
       actionButton("design_wizard_jump_assoc_reg", paste("Go to:", catalog_entry(assoc[["reg"]])$label), class = "btn-light btn-sm")),
-    if (isTRUE(flags$population) && !identical(key, "cluster_survey")) div(class = "alert alert-info small",
+    if (isTRUE(flags$population) && !key %in% c("cluster_survey", "survey_plan")) div(class = "alert alert-info small",
       p(strong("The population is named by a place or setting. "), info_tip("cluster_sampling"), " ",
         "If you will select clusters (wards, villages, schools, colleges ...) and then people within them, rather than people from one list, ",
         "multiply the sample size by the design effect (most commonly taken as 1.5 or 2 when nothing is known), or calculate the design ",
-        "effect from the variance between clusters."),
+        "effect from the variance between clusters. The Survey Sampling Plan does it in order: this sample size, the design effect, ",
+        "the number of clusters, which clusters (PPS), and the households and people to interview."),
+      actionButton("design_wizard_jump_pop_plan", "Go to: Survey Sampling Plan", class = "btn-light btn-sm"), " ",
       actionButton("design_wizard_jump_pop_deff", "Go to: Cluster / Design Effect", class = "btn-light btn-sm"))
   )
 }

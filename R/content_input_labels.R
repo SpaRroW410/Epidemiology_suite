@@ -25,6 +25,13 @@
   # STUDY-08, 4 Dec 2026: from the help pages of calc_survey_select_srs(), _systematic(), _pps() and calc_survey_epi_clusters(); n is
   # the number of units to select in every design (in the EPI design the units are clusters). The other calculators without labels
   # (Diagnostic Test Evaluation, Standardization and SMR, Survey Weights, the two guidance pages) do not record a study entry.
+  # 9 Dec 2026: from the help pages of calc_survey_plan_size() and calc_survey_plan_clusters()
+  survey_plan = c(indicator = "Main indicator", m = "People analyzed per cluster", icc = "Intracluster correlation (ICC)",
+                  deff = "Design effect (reported or assumed)", deff_m = "People per cluster in the survey that reported the design effect",
+                  N = "Size of the population surveyed", per_household = "People interviewed per household",
+                  eligible_per_household = "Eligible people per household", households_with_eligible = "Households with an eligible person",
+                  household_nonresponse = "Households not reached or refusing", method = "Choice of the clusters",
+                  allocation = "People per cluster (equal or proportional to size)", seed = "Seed"),
   survey_selection = c(n = "Number of units to select", randomize_order = "Shuffle the list before selecting (random-order systematic PPS)",
                        n_clusters = "Clusters to select", per_cluster = "Subjects per cluster"),
   # STUDY-08, 28 Nov 2026: from each calculator's own help page (man/calc_*.Rd); a name with two meanings in one calculator is left out

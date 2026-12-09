@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**72 open** of 389 items (317 done).
+**73 open** of 391 items (318 done).
 
 ## Next, in order
 
@@ -27,11 +27,16 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 32 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 33 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Cross-Sectional (SVY)
 
 - [ ] **SVY-09** **[blocked]** LQAS, open half: cluster-LQAS (heterogeneity-adjusted). *Unblock:* a citable formula with a worked example.
+
+### Plan, Estimate: Surveys and Descriptive Studies: Survey & Field Tools (FIELD)
+
+- [ ] **FIELD-08** Survey sampling plan, later steps: strata (a plan per stratum, then combined); save and reopen a plan; the same
+  step-by-step plan for a cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 
