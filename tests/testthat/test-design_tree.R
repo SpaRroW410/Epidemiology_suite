@@ -407,7 +407,7 @@ test_that("every not-built terminal is an open item of docs/CHECKLIST.md", {
                term_pred_updating = "Model updating",
                term_dose_finding = "Dose-finding", term_platform = "Platform / basket",
                term_psm = "Propensity-score",
-               term_time_varying = "Time-varying exposure", term_gwas = "GWAS",
+               term_gwas = "GWAS",
                term_gxe = "environment interaction",
                term_rdd = "Regression discontinuity")
   open_terms <- names(Filter(function(n) isTRUE(n$terminal) && is.null(n$catalog_key) && !isTRUE(n$guidance), design_nodes))

@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**68 open** of 391 items (323 done).
+**67 open** of 391 items (324 done).
 
 ## Next, in order
 
@@ -27,7 +27,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 28 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 27 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Cross-Sectional (SVY)
 
@@ -63,8 +63,6 @@
 
 - [ ] **OBS-10** **[blocked]** Propensity-score-matched designs (matching efficiency): `MatchIt` / `Matching` are analysis-only and the
   efficiency depends on each data set's overlap. *Unblock:* a published planning heuristic with a worked example.
-- [ ] **OBS-11** **[blocked]** Time-varying exposure (OPTITXS; Basagana & Spiegelman 2010, 2011): not on CRAN, papers not reachable.
-  *Unblock:* paper access or the OPTITXS source.
 - [ ] **OBS-14** Regression discontinuity, reached by FIND-16: sample size. Candidate sources, not read: Schochet 2009; Cattaneo,
   Titiunik & Vazquez-Bare 2019.
 

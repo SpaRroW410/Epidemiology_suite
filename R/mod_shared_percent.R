@@ -201,7 +201,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   rm_anova = list(pct = c("alpha", "power")),
   nonparametric = list(pct = c("alpha", "power")),
   manova = list(pct = c("alpha", "power")),
-  longitudinal = list(pct = c("alpha", "power", "allocation1")),
+  longitudinal = list(pct = c("alpha", "power", "allocation1", "prevalence")),
   multilevel = list(pct = c("alpha", "power")),
   meta_power = list(pct = c("alpha", "power", "i2", "i2_direct", "i2_ac", "i2_bc", "p1", "p2")),
   roc = list(pct = c("alpha", "power")),

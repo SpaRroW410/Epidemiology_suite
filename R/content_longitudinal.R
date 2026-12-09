@@ -293,5 +293,51 @@ longitudinal_content <- list(
       "monotone missing data. Biometrical Journal. 2021;63(4):806-824."
     ),
     backend = "closed-form reimplementation of longpower::hu.mackey.thomas.linear.power()"
+  ),
+
+  time_varying = list(
+    title = "Time-Varying Exposure in an Observational Cohort (Constant Mean Difference)",
+    formula_latex = paste0(
+      "$$\\sigma_1^2 = \\frac{\\sigma^2(1-\\rho)(1+r\\rho)}{p_e(1-p_e)(r+1)\\{1-\\rho(2-(r+1)(1-\\rho_e)-\\rho_e)\\}} ",
+      "\\;\\text{(marginal)}, \\qquad \\sigma_1^2 = \\frac{\\sigma^2(1-\\rho)}{p_e(1-p_e)\\,r\\,(1-\\rho_e)} \\;\\text{(within-person)}$$",
+      "$$N = \\frac{\\sigma_1^2\\,(z_{1-\\alpha/2}+z_{1-\\beta})^2}{\\beta_1^2}, \\qquad ",
+      "\\frac{N_{\\rho_e=1}}{N_{\\rho_e}} = \\frac{1-\\rho+r\\rho-r\\rho\\rho_e}{1-\\rho}$$"
+    ),
+    explanation = paste(
+      "For an **observational cohort** in which a binary exposure changes within people between visits (days with",
+      "and without a cleaning spray, smoking and quitting, a medicine started and stopped), and a continuous outcome",
+      "is measured at baseline and r times after. The exposure shifts the outcome by a constant amount while it is",
+      "present. Formulas that treat the exposure as fixed for each person can overstate the number needed many times.",
+      "",
+      "- **r** - follow-up measurements after baseline (r + 1 in all).",
+      "- **Correlation rho** - between two measurements of the same person (compound symmetry, as with a random",
+      "  intercept), and the **residual SD** of the outcome.",
+      "- **Proportion exposed** - the same at every visit.",
+      "- **Intraclass correlation of the exposure, rho_e** - how much each person's exposure stays the same: 1 for an",
+      "  exposure that never changes (a parallel-group design), -1/r when everyone is exposed for the same number of",
+      "  periods (a uniform crossover). Pilot data give it; otherwise try a range.",
+      "- **Analysis** - the marginal model uses differences between and within people; the within-person model",
+      "  uses only changes within a person, so anything constant in a person cannot confound it, at the cost of",
+      "  more participants (and it needs an exposure that changes, rho_e below 1).",
+      "",
+      "These are the exact formulas when the outcome's correlation is the same between any two visits; the authors",
+      "show they stay close when it fades with time. The result is the number of participants.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Basagana, Liao & Spiegelman (2011), section 4: 31 cleaning women followed for 15 days (r = 14). For vacuuming,",
+      "37% of days exposed with rho_e = 0.13; with rho = 0.8 the time-invariant formula asks for",
+      "(1 - 0.8 + 14 x 0.8 - 14 x 0.8 x 0.13) / 0.2 = 49.7 times as many participants as needed (Table 1: 49.7); for",
+      "air-freshener sprays (17%, rho_e = 0.59) 24.0 times (Table 1: 24.0). To detect a shift of 0.2 residual SDs with",
+      "the vacuuming values, two-sided alpha 5% and 80% power: sigma1^2 = 0.0702, N = 0.0702 x 7.849 / 0.04 = 13.8,",
+      "so 14 participants (685 if the exposure were treated as fixed); the within-person analysis also needs 14.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Basagana X, Liao X, Spiegelman D. Power and sample size calculations for longitudinal studies estimating a",
+      "main effect of a time-varying exposure. Stat Methods Med Res. 2011;20(5):471-487. doi:10.1177/0962280210371563",
+      "(PMC3777279)."
+    ),
+    backend = "closed form (equations 3.4-3.6), checked against the general GLS variances (3.1)-(3.2) in the tests"
   )
 )

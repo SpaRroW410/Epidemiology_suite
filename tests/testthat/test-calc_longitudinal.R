@@ -257,3 +257,53 @@ test_that("a faster fall of the correlation needs more subjects here, and gamma 
   expect_gt(n2, n1)
   expect_error(calc_longitudinal_diggle(c(0, 2, 5), 0.5, 100, 0.5, correlation = "damped_exponential", gamma = -1), "gamma")
 })
+
+# calc_time_varying_exposure(): Basagana, Liao & Spiegelman (2011), Stat Methods Med Res 20:471, PMC3777279
+test_that("time-varying exposure: Table 1, ratio of the time-invariant n to the true n under CS (r = 14)", {
+  ssr <- function(rho, pe, re) calc_time_varying_exposure(0.2, 1, rho, 14, pe, re)$ssr
+  # vacuuming, mean prevalence 0.37, rho_e = 0.13; air-freshener sprays, 0.17 and 0.59
+  expect_equal(round(ssr(0.8, 0.37, 0.13), 1), 49.7)
+  expect_equal(round(ssr(0.8, 0.17, 0.59), 1), 24.0)
+  expect_equal(round(ssr(0.5, 0.37, 0.13), 1), 13.2)
+  expect_equal(round(ssr(0.5, 0.17, 0.59), 1), 6.7)   # printed 6.76, from an unrounded rho_e
+  # equation 3.5
+  expect_equal(ssr(0.6, 0.3, 0.2), (1 - 0.6 + 14 * 0.6 - 14 * 0.6 * 0.2) / (1 - 0.6))
+})
+
+test_that("time-varying exposure: equations 3.4 and 3.6 equal the general GLS variances 3.1 and 3.2", {
+  general <- function(s2, rho, r, pe, re) {
+    k <- r + 1; S <- s2 * ((1 - rho) * diag(k) + rho); V <- solve(S)
+    EE <- re * pe * (1 - pe) * matrix(1, k, k); diag(EE) <- pe * (1 - pe); EE <- EE + pe^2
+    s31 <- sum(V) / (sum(V) * sum(V * EE) - sum(V %*% rep(pe, k))^2)
+    D <- matrix(0, r, k); for (j in seq_len(r)) { D[j, j] <- -1; D[j, j + 1] <- 1 }
+    M <- t(D) %*% solve(D %*% S %*% t(D)) %*% D
+    c(s31, 1 / sum(M * EE))
+  }
+  for (s in list(c(1, 0.5, 4, 0.3, 0.2), c(2.5, 0.8, 14, 0.37, 0.13), c(1, 0.2, 2, 0.5, -0.3), c(1, 0, 6, 0.1, 0.5))) {
+    g <- general(s[1], s[2], s[3], s[4], s[5])
+    m <- calc_time_varying_exposure(1, sqrt(s[1]), s[2], s[3], s[4], s[5])$var_effect
+    w <- calc_time_varying_exposure(1, sqrt(s[1]), s[2], s[3], s[4], s[5], model = "within")$var_effect
+    expect_equal(m, g[1], tolerance = 1e-10)
+    expect_equal(w, g[2], tolerance = 1e-10)
+  }
+})
+
+test_that("time-varying exposure: a time-invariant exposure gives the usual formula, and n follows N = sigma1^2 z^2 / b1^2", {
+  r <- calc_time_varying_exposure(0.5, 2, 0.4, 3, 0.25, 1)
+  v <- 4 * (1 + 3 * 0.4) / (0.25 * 0.75 * 4)
+  expect_equal(r$var_effect, v)
+  expect_equal(r$n_exact, v * (qnorm(0.975) + qnorm(0.8))^2 / 0.25)
+  expect_equal(r$n, ceiling(r$n_exact))
+  expect_equal(r$ssr, 1)
+  expect_equal(r$measurements, 4)
+})
+
+test_that("time-varying exposure: input checks and the lower bound of rho_exposure", {
+  # r = 1, prevalence 0.5: the bound is -1
+  expect_equal(calc_time_varying_exposure(1, 1, 0.5, 1, 0.5, 0)$rho_exposure_min, -1)
+  expect_error(calc_time_varying_exposure(1, 1, 0.5, 4, 0.3, -0.5), "lower bound")
+  expect_error(calc_time_varying_exposure(1, 1, 0.5, 4, 0.3, 1, model = "within"), "changes within")
+  expect_error(calc_time_varying_exposure(0, 1, 0.5, 4, 0.3, 0.2), "delta")
+  expect_error(calc_time_varying_exposure(1, 1, 1, 4, 0.3, 0.2), "rho")
+  expect_error(calc_time_varying_exposure(1, 1, 0.5, 2.5, 0.3, 0.2), "whole number")
+})

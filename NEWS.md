@@ -28,6 +28,10 @@
   `calc_nof1_program()`, from Cheung & Mitsumoto (2022), whose section 5 and Table 1 it reproduces.
 * **ROC / AUC: two independent (unpaired) AUCs** (DX-11): two tests each studied in its own sample, or one test in two
   populations, by Hanley & McNeil's (1982) variance; `calc_compare_two_aucs_unpaired()`, checked by simulation.
+* **Longitudinal / MMRM: time-varying exposure** (OBS-11): an observational cohort in which a binary exposure switches on
+  and off within people between repeated measurements; marginal or within-person analysis, by the exact formulas of
+  Basagana, Liao & Spiegelman (2011); `calc_time_varying_exposure()`. Treating such an exposure as fixed can ask for many
+  times the participants needed, and the result shows by how much.
 * The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
 
 # epidemiologysuite 1.1.1

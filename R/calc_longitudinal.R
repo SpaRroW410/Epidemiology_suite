@@ -510,3 +510,90 @@ calc_longitudinal_hu <- function(visit_times, p, delta, sigma2_slope, sigma2_res
                   alpha = alpha, power = power, alternative = alternative)
   ))
 }
+
+#' Participants for a longitudinal study of a time-varying binary exposure
+#'
+#' Basagana, Liao & Spiegelman (2011): an observational cohort measures a
+#' continuous outcome r + 1 times (baseline and r follow-ups) and a binary
+#' exposure that each participant may switch on and off between visits, with
+#' the same prevalence at every visit. The exposure effect is a constant mean
+#' difference. Under compound symmetry of the outcome (correlation `rho`
+#' between any two measurements of a person), the variance of the estimated
+#' effect, per participant, is
+#'
+#' marginal model y = b0 + b1 E (equation 3.4):
+#' sigma^2 (1 - rho)(1 + r rho) / [pe (1 - pe)(r + 1)(1 - rho (2 - (r + 1)(1 - rho_e) - rho_e))]
+#'
+#' within-person (change) model, free of confounding by anything constant
+#' within a person (equation 3.6): sigma^2 (1 - rho) / [pe (1 - pe) r (1 - rho_e)]
+#'
+#' and N = sigma1^2 (z_{1-alpha/2} + z_{1-beta})^2 / b1^2. `rho_exposure` is the
+#' intraclass correlation of the exposure: 1 when everyone is always or never
+#' exposed (a time-invariant exposure, which gives the usual formula), -1/r
+#' when everyone is exposed for the same number of periods (a uniform
+#' crossover).
+#'
+#' @param delta Exposure effect to detect, b1 (outcome units, != 0)
+#' @param sigma Residual SD of the outcome (> 0)
+#' @param rho Correlation between two measurements of the same person [0, 1)
+#' @param r Number of follow-up measurements after baseline (whole number >= 1)
+#' @param prevalence Proportion exposed at each visit (0,1)
+#' @param rho_exposure Intraclass correlation of the exposure, from its lower bound to 1
+#' @param model "marginal" (equation 3.4) or "within" (equation 3.6)
+#' @param alpha Two-sided significance level (0,1)
+#' @param power Desired power (0,1)
+#' @return A `ss_result` list: n (participants), measurements (r + 1 per
+#'   participant), var_effect (sigma1^2), n_time_invariant (what the
+#'   time-invariant formula would ask for; marginal model only), ssr (their
+#'   ratio, equation 3.5), rho_exposure_min, inputs.
+#' @references Basagana X, Liao X, Spiegelman D. Power and sample size
+#'   calculations for longitudinal studies estimating a main effect of a
+#'   time-varying exposure. Stat Methods Med Res 2011;20(5):471-487.
+#'   doi:10.1177/0962280210371563
+#' @examples
+#' # 15 daily measurements (r = 14), exposure on 37% of days with rho_e = 0.13
+#' calc_time_varying_exposure(delta = 0.2, sigma = 1, rho = 0.8, r = 14, prevalence = 0.37,
+#'                            rho_exposure = 0.13)
+#' calc_time_varying_exposure(delta = 0.2, sigma = 1, rho = 0.8, r = 14, prevalence = 0.37,
+#'                            rho_exposure = 0.13, model = "within")
+#' @export
+calc_time_varying_exposure <- function(delta, sigma, rho, r, prevalence, rho_exposure, model = c("marginal", "within"),
+                                       alpha = 0.05, power = 0.8) {
+  model <- match.arg(model)
+  .validate_number(delta, "delta")
+  if (delta == 0) stop("delta must differ from 0 (no effect to detect).", call. = FALSE)
+  .validate_positive(sigma, "sigma")
+  .validate_number(rho, "rho")
+  if (rho < 0 || rho >= 1) stop("rho must be at least 0 and below 1.", call. = FALSE)
+  .validate_number(r, "r")
+  if (r != round(r) || r < 1) stop("r must be a whole number, 1 or more (follow-up measurements after baseline).", call. = FALSE)
+  .validate_unit_interval(prevalence, "prevalence")
+  .validate_unit_interval(alpha, "alpha")
+  .validate_unit_interval(power, "power")
+  .validate_number(rho_exposure, "rho_exposure")
+  k <- r + 1; pe <- prevalence
+  frac <- k * pe - floor(k * pe)
+  lower <- -1 / r + frac * (1 - frac) / (r * k * pe * (1 - pe))
+  if (rho_exposure < lower - 1e-9 || rho_exposure > 1) {
+    stop(sprintf("rho_exposure must be between %s (its lower bound for %d measurements and prevalence %s) and 1.",
+                 format(signif(lower, 3)), k, format(pe)), call. = FALSE)
+  }
+  if (model == "within" && rho_exposure >= 1) {
+    stop("The within-person model needs an exposure that changes within people (rho_exposure below 1).", call. = FALSE)
+  }
+  marginal_var <- function(re) {
+    sigma^2 * (1 - rho) * (1 + r * rho) / (pe * (1 - pe) * k * (1 - rho * (2 - k * (1 - re) - re)))
+  }
+  v <- if (model == "marginal") marginal_var(rho_exposure) else sigma^2 * (1 - rho) / (pe * (1 - pe) * r * (1 - rho_exposure))
+  z2 <- (stats::qnorm(1 - alpha / 2) + stats::qnorm(power))^2
+  n <- v * z2 / delta^2
+  n_ti <- if (model == "marginal") marginal_var(1) * z2 / delta^2 else NA_real_
+  new_ss_result(list(
+    n = .ceil_tol(n), measurements = k, var_effect = v,
+    n_time_invariant = if (is.na(n_ti)) NA_real_ else .ceil_tol(n_ti),
+    ssr = if (is.na(n_ti)) NA_real_ else n_ti / n,
+    n_exact = n, rho_exposure_min = lower,
+    inputs = list(delta = delta, sigma = sigma, rho = rho, r = r, prevalence = prevalence,
+                  rho_exposure = rho_exposure, model = model, alpha = alpha, power = power)
+  ))
+}

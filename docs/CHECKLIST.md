@@ -207,8 +207,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
 
 - [ ] **OBS-10** **[blocked]** Propensity-score-matched designs (matching efficiency): `MatchIt` / `Matching` are analysis-only and the
   efficiency depends on each data set's overlap. *Unblock:* a published planning heuristic with a worked example.
-- [ ] **OBS-11** **[blocked]** Time-varying exposure (OPTITXS; Basagana & Spiegelman 2010, 2011): not on CRAN, papers not reachable.
-  *Unblock:* paper access or the OPTITXS source.
+- [x] **OBS-11** Time-varying exposure (OPTITXS; Basagana & Spiegelman 2010, 2011). Built 9 Dec 2026 from Basagana, Liao &
+  Spiegelman (2011, Stat Methods Med Res 20:471, doi:10.1177/0962280210371563, PMC3777279, read in full through the PubMed
+  connector): `calc_time_varying_exposure()`, a constant mean difference with compound-symmetric outcome and constant exposure
+  prevalence, marginal (equation 3.4) or within-person (3.6) model, on the Longitudinal / MMRM page. The tests reproduce the CS
+  column of its Table 1 (49.7, 24.0, 13.2, 6.7 for the printed 6.76) and check 3.4 and 3.6 against the general GLS variances
+  (3.1, 3.2) computed from the matrices. Open: a damped-exponential outcome, a prevalence that changes over time, the models
+  with time (2.6, 2.7), and the rate-of-change hypothesis of Basagana & Spiegelman (2010, Stat Med 29:181, PMC3772653).
 - [x] **OBS-12** Interrupted time series (segmented regression), reached by FIND-16: sample size or power. Built 14 Nov 2026
   (`R/calc_its.R`, the Interrupted Time Series calculator): time points needed, or power, for a change in level or in slope, with
   AR(1) errors, a baseline trend and both changes in the model by default. A calculation (generalised least squares variance,
