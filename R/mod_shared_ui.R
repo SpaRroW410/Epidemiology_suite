@@ -160,7 +160,8 @@ render_export_handlers <- function(output, result, content_fn, value_fn = functi
   output$justification_text <- renderText({
     build(function(v, entry) format_justification(entry$title, v, entry$citation, entry$backend,
                                                    display = .percent_display(module_id, v$inputs), source = src(),
-                                                   result_display = .percent_result_display(module_id, v)))
+                                                   result_display = .percent_result_display(module_id, v),
+                                                   headline = .study_headline_fields(module_id, names(v))))
   })
   # the result card of calculator_layout_ui() (docs/ui_teal_plan.md, phase 5), with a headline read from the result
   if (isTRUE(card)) render_result_card(output, result, content_fn,

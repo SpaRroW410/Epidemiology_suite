@@ -23,8 +23,10 @@
 # Names whose meaning depends on the calculator (registry id -> name -> label)
 .study_labels_module <- list(
   # STUDY-08, 4 Dec 2026: from the help pages of calc_survey_select_srs(), _systematic(), _pps() and calc_survey_epi_clusters(); n is
-  # the number of units to select in every design (in the EPI design the units are clusters). The other calculators without labels
-  # (Diagnostic Test Evaluation, Standardization and SMR, Survey Weights, the two guidance pages) do not record a study entry.
+  # the number of units to select in every design (in the EPI design the units are clusters). The two guidance pages record no entry.
+  # 10 Dec 2026 (STUDY-10): Diagnostic Test Evaluation, Standardization and SMR and Survey Weights do record entries (checked in a
+  # browser); their labels from the help pages of calc_analyze_dx_single() / _combined(), calc_analyze_dsr() / _indirect() / _smr(),
+  # calc_survey_weights() and calc_survey_effective_n().
   # 9 Dec 2026: from the help pages of calc_survey_plan_size() and calc_survey_plan_clusters()
   survey_plan = c(indicator = "Main indicator", m = "People analyzed per cluster", icc = "Intracluster correlation (ICC)",
                   deff = "Design effect (reported or assumed)", deff_m = "People per cluster in the survey that reported the design effect",
@@ -167,6 +169,16 @@
                     icc = "Intracluster correlation", rho_c = "Cluster autocorrelation", rho_s = "Individual autocorrelation", vart = "Total outcome variance",
                     p0 = "Risk on control", p1 = "Risk on the intervention", nsteps = "Number of steps",
                     tau = "SD of the cluster effect (log odds)", time_effect = "Change in log odds per later period"),
+  analyze_dx = c(tp = "True positives", fp = "False positives", fn = "False negatives", tn = "True negatives",
+                 ci_method = "Interval for proportions", prevalence = "Prevalence used for the predictive values",
+                 se = "Sensitivity of each test", sp = "Specificity of each test",
+                 n_diseased = "Diseased people behind each sensitivity", n_nondiseased = "Non-diseased people behind each specificity"),
+  analyze_std = c(events = "Events per stratum, study group", person_time = "Person-time per stratum, study group",
+                  standard = "Standard population per stratum", events_b = "Events per stratum, second group",
+                  person_time_b = "Person-time per stratum, second group", multiplier = "Rates per this many units of person-time",
+                  reference_rates = "Reference rates per stratum", observed = "Observed events", expected = "Expected events"),
+  survey_weights = c(population = "Population count in each weighting class", sampled = "Number sampled in each class",
+                     responded = "Respondents in each class", labels = "Class labels", weights = "Survey weights, one per respondent"),
   lqas = c(p_upper = "Proportion defining an acceptable area", p_lower = "Proportion defining an unacceptable area",
            beta = "Consumer's risk", n_max = "Largest sample size searched",
            clusters = "Clusters to sample", k_max = "Largest number per cluster searched"),

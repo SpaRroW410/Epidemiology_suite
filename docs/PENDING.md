@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**65 open** of 391 items (326 done).
+**64 open** of 391 items (327 done).
 
 ## Next, in order
 
@@ -124,13 +124,11 @@
 - [ ] **FIND-24** **[optional]** Clinical codes for record-based studies (WHO ICD-10, ICD-10-CM, SNOMED CT, LOINC, RxNorm), taken only
   from the official code lists and never generated; needs a decision on which lists and their licence terms.
 
-## 4. Studies: a working record of calculations (STUDY) -- 4 open
+## 4. Studies: a working record of calculations (STUDY) -- 3 open
 
 - [ ] **STUDY-06** **[owner]** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - [ ] **STUDY-07** **[owner]** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
-- [ ] **STUDY-10** **[optional]** "Add to study" for Diagnostic Test Evaluation, Standardization and SMR, and Survey Weights: these three
-  tools never record a study entry (found during STUDY-08, 4 Dec 2026), so their results cannot be kept in a study or its Word file.
 
 ## 5. Interface and accessibility (UI) -- 3 open
 

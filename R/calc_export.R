@@ -219,6 +219,22 @@ ss_result_to_json <- function(result) {
   do.call(c, out)
 }
 
+# The results a tool reports first, for tools that analyze data rather than plan a size: their results have no n or power to pick
+# out (Diagnostic Test Evaluation's n_total is the size of the table, not the finding), so the entry in a study, its summary and the
+# protocol paragraph lead with these instead. The first that are in the result are used, in this order.
+.study_headline_module <- list(
+  analyze_dx = c("sensitivity", "specificity", "parallel_sensitivity", "parallel_specificity", "serial_sensitivity",
+                 "serial_specificity"),
+  analyze_std = c("standardized_rate", "b_standardized_rate", "standardized_rate_ratio", "smr", "smr_exact_lower",
+                  "smr_exact_upper"),
+  survey_weights = c("effective_sample_size", "design_effect_weighting", "weighted_response_rate")
+)
+.study_headline_fields <- function(module_id, nms) {
+  pref <- .study_headline_module[[if (length(module_id) == 1 && !is.na(module_id) && nzchar(module_id)) module_id else ""]]
+  if (is.null(pref)) return(NULL)
+  intersect(pref, nms)
+}
+
 #' Sample-size justification paragraph, ready to paste into a protocol
 #'
 #' Fully generic across every design: enumerates the result's own headline
@@ -239,9 +255,11 @@ ss_result_to_json <- function(result) {
 #' @param source Optional source of the anticipated value, as typed by the user ("Source of estimate", docs/ui_teal_plan.md,
 #'   phase 7); one sentence before the reference. NULL or blank: the paragraph is exactly as without it.
 #' @param display,result_display Inputs and results the calculator shows in another unit (percent), already formatted, by name.
+#' @param headline Optional names of the results to report, for tools whose results have no n or power (`.study_headline_fields()`).
 #' @return A single character string (one paragraph, no line breaks)
 #' @noRd
-format_justification <- function(design_title, result, citation, backend = NULL, display = NULL, source = NULL, result_display = NULL) {
+format_justification <- function(design_title, result, citation, backend = NULL, display = NULL, source = NULL, result_display = NULL,
+                                 headline = NULL) {
   stopifnot(is.list(result))
   if (is.null(citation) || !nzchar(citation)) {
     stop("citation must be a non-empty string -- never omit the source a reviewer would ask for.")
@@ -260,7 +278,9 @@ format_justification <- function(design_title, result, citation, backend = NULL,
   if (length(nms) == 0) {
     stop("result has no fields besides inputs -- nothing to report.")
   }
-  headline <- Filter(.ss_result_is_headline, nms)
+  # `headline`: the fields a tool reports first (.study_headline_fields()), when it has some in this result
+  headline <- intersect(headline, nms)
+  if (length(headline) == 0) headline <- Filter(.ss_result_is_headline, nms)
   if (length(headline) == 0) headline <- nms
   headline_txt <- vapply(headline, function(nm) {
     # `result_display`: results shown in percent (R/mod_shared_percent.R, .percent_result_display()), already formatted

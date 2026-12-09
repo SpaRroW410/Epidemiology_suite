@@ -661,8 +661,11 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   Diagnostic Test Evaluation, Standardization and SMR, Survey Weights and the two guidance pages record no study entry, so they
   have no names to label.
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
-- [ ] **STUDY-10** **[optional]** "Add to study" for Diagnostic Test Evaluation, Standardization and SMR, and Survey Weights: these three
-  tools never record a study entry (found during STUDY-08, 4 Dec 2026), so their results cannot be kept in a study or its Word file.
+- [x] **STUDY-10** "Add to study" for Diagnostic Test Evaluation, Standardization and SMR, and Survey Weights. 10 Dec 2026: checked in
+  the running app (Playwright): all three do add their result to a study (the finding of 4 Dec 2026 no longer holds), but the entry
+  led with whatever came first (Diagnostic Test Evaluation's n_total, Standardization's strata and events). Now each leads its entry,
+  its summary and its protocol paragraph with its findings (sensitivity and specificity; the standardized rate, rate ratio or SMR;
+  the effective sample size and design effect), and their inputs have labels from the help pages.
 
 ## 5. Interface and accessibility (UI)
 
