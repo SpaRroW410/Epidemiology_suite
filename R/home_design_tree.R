@@ -510,6 +510,7 @@ design_nodes <- list(
       list(label = "Two-stage PPS sampling -- how many per cluster (optimal allocation)", next_id = "term_cluster_pps"),
       list(label = "Stratified sampling (allocate across strata)", next_id = "term_stratified"),
       list(label = "Lot quality assurance sampling (LQAS) -- classify areas as pass/fail", next_id = "term_lqas"),
+      list(label = "LQAS with the sample taken in clusters (C-LQAS)", next_id = "term_lqas_cluster"),
       list(label = "Estimate a population's size (capture-recapture)", next_id = "term_capture_recapture")
     )
   ),
@@ -1049,6 +1050,7 @@ design_nodes <- list(
   term_cluster_pps = .term("term_cluster_pps", "Two-stage PPS sampling, optimal take per cluster", "cluster_pps_optimal"),
   term_stratified = .term("term_stratified", "Stratified sampling", "stratified_sampling"),
   term_lqas = .term("term_lqas", "Lot quality assurance sampling (LQAS)", "lqas"),
+  term_lqas_cluster = .term("term_lqas_cluster", "Cluster LQAS (C-LQAS)", "lqas_cluster"),
 
   term_efa_cfa = .term("term_efa_cfa", "EFA / CFA sample size", "efa_cfa_guidance"),
   term_sem_rmsea = .term("term_sem_rmsea", "CFA / SEM test of close fit (RMSEA)", "sem_rmsea"),

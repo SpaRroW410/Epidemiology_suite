@@ -1545,7 +1545,19 @@ calculator_catalog <- list(
        ),
        outcome_type = "lqas", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "LQAS",
-       module_input_id = NA, design_value = NA),
+       module_input_id = "lqas-design", design_value = "standard"),
+
+  list(key = "lqas_cluster",
+       label = "Cluster LQAS (C-LQAS): clusters and people per cluster",
+       answers = paste(
+         "Answers: \"My LQAS sample will be taken as a few clusters (villages,",
+         "health workers' areas) of several people each -- how many per",
+         "cluster, and what decision rule, keep both misclassification risks",
+         "within their limits when people in a cluster are alike?\""
+       ),
+       outcome_type = "lqas", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "LQAS",
+       module_input_id = "lqas-design", design_value = "cluster"),
 
   list(key = "resource_equation",
        label = "Resource equation method (animal studies)",
@@ -2660,7 +2672,7 @@ study_design_families <- list(
        catalog_keys = c("stratified_sampling")),
   list(id = "lqas", label = "Lot Quality Assurance Sampling (LQAS)",
        hint = "Rapid program-monitoring surveys that classify an area as high- or low-performing against two coverage thresholds, rather than estimating a proportion precisely.",
-       catalog_keys = c("lqas")),
+       catalog_keys = c("lqas", "lqas_cluster")),
   list(id = "resource_equation", label = "Resource Equation (Animal Studies)",
        hint = "Small exploratory animal studies with no prior effect-size estimate to power against -- Mead's error-degrees-of-freedom rule of thumb.",
        catalog_keys = c("resource_equation")),

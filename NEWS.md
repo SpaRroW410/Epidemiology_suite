@@ -32,6 +32,9 @@
   and off within people between repeated measurements; marginal or within-person analysis, by the exact formulas of
   Basagana, Liao & Spiegelman (2011); `calc_time_varying_exposure()`. Treating such an exposure as fixed can ask for many
   times the participants needed, and the result shows by how much.
+* Cluster LQAS (C-LQAS): when the LQAS sample is taken as m clusters, `calc_lqas_cluster()` gives the number per cluster and the
+  decision rule from beta-binomial counts with an intraclass correlation (Hedt-Gauthier et al. 2013). A design on the LQAS page,
+  reproducing the paper's Table 1.
 * The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
 
 # epidemiologysuite 1.1.1

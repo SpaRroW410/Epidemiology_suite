@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**67 open** of 391 items (324 done).
+**66 open** of 391 items (325 done).
 
 ## Next, in order
 
@@ -27,11 +27,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 27 open
-
-### Plan, Estimate: Surveys and Descriptive Studies: Survey & Cross-Sectional (SVY)
-
-- [ ] **SVY-09** **[blocked]** LQAS, open half: cluster-LQAS (heterogeneity-adjusted). *Unblock:* a citable formula with a worked example.
+## 2. Calculators (Plan: Sample Size and Analyze) -- 26 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Field Tools (FIELD)
 
@@ -57,7 +53,8 @@
   and the analysis side. 24 Nov 2026: searched PubMed. Found the analysis tests only, as abstracts with no formula and no free full text:
   Obuchowski, Stat Med 1998 (PMID 9695194); Yang, Sun & Hardin, Biom J 2010 (PMID 20976694); Rosner & Milton, Biometrics 1988 (PMID
   3390508). None gives a sample-size formula. *Unblock:* a readable paper with a sample-size formula for clustered paired binary data
-  (e.g. Eliasziw & Donner 1991, not found in PubMed Central).
+  (e.g. Eliasziw & Donner 1991, not found in PubMed Central). 9 Dec 2026: found Gonen 2004 (Stat Med 23:2283,
+  doi:10.1002/sim.1768) on sample size for paired binary data in clustered designs, abstract only, no free full text.
 
 ### Plan, Observational Studies and Natural Experiments: Observational Studies (OBS)
 
@@ -88,7 +85,8 @@
 - [ ] **GEN-76** Multiplicity, open half: Holm's step-down as its own design (no single planning alpha; needs simulation).
 - [ ] **GEN-77** **[blocked]** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
   Bonferroni / Sidak). Candidate sources found 16 Nov 2026, no free full text, not read: Piegorsch 1991-type many-to-one comparisons
-  in Stat Med 1995;14:2547 (PMID 8746885) and Stat Med 2003;22:2031 (PMID 12802814). *Unblock:* paper access.
+  in Stat Med 1995;14:2547 (PMID 8746885) and Stat Med 2003;22:2031 (PMID 12802814). Searched PubMed again 10 Dec 2026 (Dunnett,
+  binary, many-to-one, sample size): no new source with a free full text. *Unblock:* paper access.
 
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Diagnostic & Screening (DX)
 
@@ -100,7 +98,9 @@
 - [ ] **AGR-06** **[blocked]** Method comparison by Deming / Passing-Bablok regression: `deming`, `mcr`, `MethComp` are analysis-only; the
   literature is simulation-based. *Unblock:* a citable simulation protocol (e.g. Linnet) to reproduce.
 - [ ] **AGR-07** **[blocked]** Agreement, open half: weighted kappa. No source with a formula and a worked example that I could read
-  (19 Nov 2026). *Unblock:* a readable paper with the sample-size formula for weighted kappa (e.g. a PMC article).
+  (19 Nov 2026). 10 Dec 2026: searched PubMed again ("sample size weighted kappa", 207 hits): Cohen 1968 (Psychol Bull 70:213,
+  doi:10.1037/h0026256) has the variance, and Sim & Wright 2005 (Phys Ther 85:257, PMID 15733050) tabulates sample sizes, but
+  neither has a free full text. *Unblock:* a readable paper with the sample-size formula for weighted kappa (e.g. a PMC article).
 
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Prediction Models (PRED)
 
