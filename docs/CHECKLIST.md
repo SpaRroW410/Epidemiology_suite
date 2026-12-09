@@ -362,7 +362,12 @@ The guide's end points for designs not built yet are tested to be listed here (`
   equals cocor's to 10 digits on random matrices and a 1,500-study simulation reaches the target power. Open: the other tests
   (Raghunathan, Silver) and the paper's text.
 - [ ] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model.
-- [ ] **GEN-76** Multiplicity, open half: Holm's step-down as its own design (no single planning alpha; needs simulation).
+- [x] **GEN-76** Multiplicity: Holm's step-down as its own design. Built 10 Dec 2026: `calc_multiplicity_holm()`, two groups on m
+  endpoints (one Cohen's d each, common correlation), two-sided t-tests simulated with common random numbers (multivariate normal
+  means, Wishart variances by the Bartlett decomposition); power to reject all, each, or at least one endpoint, with the Bonferroni
+  n beside it. Checked against exact results: one endpoint is pwr.t.test; uncorrelated endpoints match the closed forms from
+  noncentral-t powers; correlated endpoints at large n match the bivariate normal (mvtnorm); the family-wise error holds with no
+  effects. A design on the Multiplicity page. Open: binary endpoints, and Hochberg / fixed-sequence / graphical procedures.
 - [ ] **GEN-77** **[blocked]** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
   Bonferroni / Sidak). Candidate sources found 16 Nov 2026, no free full text, not read: Piegorsch 1991-type many-to-one comparisons
   in Stat Med 1995;14:2547 (PMID 8746885) and Stat Med 2003;22:2031 (PMID 12802814). Searched PubMed again 10 Dec 2026 (Dunnett,

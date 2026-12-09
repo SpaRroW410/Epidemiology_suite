@@ -32,7 +32,8 @@ mod_multiplicity_ui <- function(id) {
           "Two independent means" = "means_2s",
           "Two independent means, FDR (Benjamini-Hochberg)-controlled" = "fdr_means_2s",
           "Two-sample microarray/genomics, FDR-controlled (exact)" = "fdr_microarray",
-          "Multi-arm trial vs. common control (Dunnett)" = "dunnett"
+          "Multi-arm trial vs. common control (Dunnett)" = "dunnett",
+          "Several endpoints, Holm's step-down (simulated)" = "holm"
         ),
         selected = "proportion_2s"
       ),
@@ -83,6 +84,16 @@ mod_multiplicity_ui <- function(id) {
         effect_d_ui(ns, "d_dunnett", 0.5, label = "Cohen's d (same for every active arm vs. control)"),
         numericInput(ns("k_dunnett"), "Number of active (non-control) arms, k", value = 3, min = 2, step = 1)
       ),
+      conditionalPanel(
+        condition = design_is("holm"),
+        textInput(ns("d_holm"), "Cohen's d for each endpoint (comma-separated; one value = the same for all m)",
+                  value = "0.4, 0.5, 0.5"),
+        numericInput(ns("rho_holm"), "Correlation between the endpoints (rho)", value = 0.3, min = -0.99, max = 0.99, step = 0.1),
+        radioButtons(ns("target_holm"), "Power to",
+                     choices = c("Reject every endpoint" = "all",
+                                 "Reject each endpoint (each one's own power)" = "each",
+                                 "Reject at least one endpoint" = "any"))
+      ),
       hr(),
       conditionalPanel(
         condition = paste0("!(", design_is("dunnett", "fdr_microarray"), ")"),
@@ -93,7 +104,7 @@ mod_multiplicity_ui <- function(id) {
         pct_input(ns("alpha"), "Family-wise significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01)
       ),
       conditionalPanel(
-        condition = paste0("!(", design_is("fdr_means_2s", "fdr_microarray", "dunnett"), ")"),
+        condition = paste0("!(", design_is("fdr_means_2s", "fdr_microarray", "dunnett", "holm"), ")"),
         radioButtons(
           ns("method"), "Correction method",
           choices = c("Bonferroni (always valid)" = "bonferroni",
@@ -102,7 +113,7 @@ mod_multiplicity_ui <- function(id) {
         )
       ),
       advanced_options_ui(
-        ns, condition = paste0("!(", design_is("fdr_means_2s", "fdr_microarray", "dunnett"), ")"),
+        ns, condition = paste0("!(", design_is("fdr_means_2s", "fdr_microarray", "dunnett", "holm"), ")"),
         selectInput(
           ns("alternative"), "Alternative hypothesis",
           choices = c("Two-sided" = "two.sided", "Less" = "less", "Greater" = "greater")
@@ -140,7 +151,13 @@ mod_multiplicity_ui <- function(id) {
       render_formula_block(multiplicity_content$dunnett$formula_latex),
       shiny::markdown(multiplicity_content$dunnett$explanation),
       h5("Worked example"),
-      shiny::markdown(multiplicity_content$dunnett$worked_example)
+      shiny::markdown(multiplicity_content$dunnett$worked_example),
+      hr(),
+      h4(multiplicity_content$holm$title),
+      render_formula_block(multiplicity_content$holm$formula_latex),
+      shiny::markdown(multiplicity_content$holm$explanation),
+      h5("Worked example"),
+      shiny::markdown(multiplicity_content$holm$worked_example)
     ),
     tabPanel(
       "Reference",
@@ -160,6 +177,10 @@ mod_multiplicity_ui <- function(id) {
       h4(multiplicity_content$dunnett$title),
       p(strong("Citation: "), multiplicity_content$dunnett$citation),
       p(strong("Implemented via: "), code(multiplicity_content$dunnett$backend)),
+      hr(),
+      h4(multiplicity_content$holm$title),
+      p(strong("Citation: "), multiplicity_content$holm$citation),
+      p(strong("Implemented via: "), code(multiplicity_content$holm$backend)),
       verification_ui("multiplicity")
     )
   )
@@ -170,6 +191,14 @@ mod_multiplicity_server <- function(id) {
     es_links_server(input, session)
     effect_d_server(input, output, "d_fdr")
     effect_d_server(input, output, "d_dunnett")
+    holm_args <- function() {
+      req(input$d_holm, input$m, !is.null(input$rho_holm), !is.na(input$rho_holm), input$target_holm,
+          pct_value(input, "alpha"), pct_value(input, "power"))
+      d <- suppressWarnings(as.numeric(strsplit(trimws(input$d_holm), "[,;[:space:]]+")[[1]]))
+      if (length(d) == 0 || anyNA(d)) stop("Give Cohen's d as numbers separated by commas.")
+      list(d = d, m = if (length(d) > 1) length(d) else input$m, rho = input$rho_holm,
+           alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), target = input$target_holm)
+    }
     result <- reactive({
       req(input$design, input$m, pct_value(input, "power"))
       tryCatch(
@@ -222,6 +251,7 @@ mod_multiplicity_server <- function(id) {
               side = input$side_fdrma
             )
           },
+          holm = do.call(calc_multiplicity_holm, holm_args()),
           dunnett = {
             req(input$k_dunnett, pct_value(input, "alpha"))
             calc_multiplicity_dunnett(
@@ -252,6 +282,16 @@ mod_multiplicity_server <- function(id) {
           p(strong("Required sample size: "), v$n_per_group, " per group (", v$n_total, " total)"),
           p(sprintf("Per-test alpha* = %.5f (m = %d, m1 = %d truly non-null, m0 = %d truly null, FDR level = %.3f)",
                      v$alpha_star, v$m, v$m1, v$m0, v$inputs$fdr_level))
+        )
+      } else if (!is.null(v$n_bonferroni)) {
+        target <- c(all = "every endpoint rejected", each = "each endpoint's own power (smallest shown)",
+                    any = "at least one endpoint rejected")[[v$target]]
+        tagList(
+          p(strong("Required sample size: "), v$n_per_group, " per group (", v$n_total, " total)"),
+          p(sprintf("Simulated power (%s): %.3f, from %d simulated trials", target, v$achieved_power, v$inputs$nsim)),
+          p(sprintf("Each endpoint's power with Holm: %s", paste(sprintf("%.3f", v$marginal_power), collapse = ", "))),
+          p(class = "text-muted small", sprintf("Bonferroni (alpha / %d for every endpoint) would need %d per group.",
+                                                v$m, v$n_bonferroni))
         )
       } else if (!is.null(v$n_per_arm)) {
         tagList(
@@ -368,6 +408,20 @@ mod_multiplicity_server <- function(id) {
                         label = "Cohen's d"),
           power = list(param = "power", values = curve_range_power(n = 8)),
           gated = list(note = "Each point needs a multivariate-t quantile search (~1.4 s), so these 16 points take about 20-25 seconds.")
+        )
+      } else if (input$design == "holm") {
+        a <- holm_args()
+        holm_curve <- function(d, rho, m, alpha, power, target) {
+          calc_multiplicity_holm(d = d, m = m, rho = rho, alpha = alpha, power = power, target = target, nsim = 2000)
+        }
+        d1 <- min(a$d)
+        list(
+          calc_fn = function(d, ...) holm_curve(d = a$d * d / d1, ...),
+          args = list(d = d1, rho = a$rho, m = a$m, alpha = a$alpha, power = a$power, target = a$target),
+          effect = list(param = "d", values = curve_range_multiplicative(d1, n = 8),
+                        label = "Smallest Cohen's d (the others scaled with it)"),
+          power = list(param = "power", values = curve_range_power(n = 8)),
+          gated = list(note = "Each point is a simulation (2,000 trials per n), so these 16 points take about 20-30 seconds.")
         )
       } else {
         NULL

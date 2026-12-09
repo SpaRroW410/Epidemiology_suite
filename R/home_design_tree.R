@@ -710,7 +710,8 @@ design_nodes <- list(
       list(label = "One mean vs. a reference value", next_id = "term_mult_m1"),
       list(label = "Two independent means (family-wise error, Bonferroni / Sidak)", next_id = "term_mult_m2"),
       list(label = "Two independent means (false discovery rate, Benjamini-Hochberg)", next_id = "term_mult_fdr"),
-      list(label = "Several arms vs. one common control, means (Dunnett)", next_id = "term_dunnett")
+      list(label = "Several arms vs. one common control, means (Dunnett)", next_id = "term_dunnett"),
+      list(label = "Two independent means on several endpoints, Holm's step-down", next_id = "term_mult_holm")
     )
   ),
 
@@ -1102,6 +1103,7 @@ design_nodes <- list(
   term_mult_m2 = .term("term_mult_m2", "Multiplicity-adjusted, two means", "multiplicity_means_2s"),
   term_mult_fdr = .term("term_mult_fdr", "FDR-controlled, two means", "multiplicity_fdr_means_2s"),
   term_dunnett = .term("term_dunnett", "Multi-arm trial vs. a common control (Dunnett)", "multiplicity_dunnett"),
+  term_mult_holm = .term("term_mult_holm", "Several endpoints, Holm's step-down", "multiplicity_holm"),
   term_subgroup = .term("term_subgroup", "Subgroup / interaction testing", "subgroup_interaction"),
   term_bayes_assurance = .term("term_bayes_assurance", "Bayesian assurance, two proportions", "bayesian_assurance_or"),
   term_bfda = .term("term_bfda", "Bayes factor design analysis, two means", "bfda_ttest"),

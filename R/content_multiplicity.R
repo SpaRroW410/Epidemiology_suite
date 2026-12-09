@@ -291,5 +291,65 @@ multiplicity_content <- list(
       "treatments with a control. J Am Stat Assoc. 1955;50(272):1096-1121."
     ),
     backend = "mvtnorm::qmvt() for the exact Dunnett critical value (multivariate-t quantile), noncentral-t power search (this app's own engine)"
+  ),
+
+  holm = list(
+    title = "Several Endpoints Tested with Holm's Step-Down Procedure (Simulated)",
+    formula_latex = paste0(
+      "$$p_{(1)} \\le \\tfrac{\\alpha}{m},\\ p_{(2)} \\le \\tfrac{\\alpha}{m-1},\\ \\dots,\\ ",
+      "p_{(m)} \\le \\alpha \\quad \\text{(stop at the first that fails)}$$",
+      "$$\\text{power}(n) = \\tfrac{1}{B}\\sum_{b=1}^{B} \\mathbf{1}\\{\\text{trial } b \\text{ succeeds}\\},",
+      "\\quad \\bar{\\mathbf{D}} \\sim N_m\\!\\left(\\boldsymbol{\\delta}, \\tfrac{2}{n}\\boldsymbol{\\Sigma}\\right),",
+      "\\ \\mathbf{S} \\sim \\tfrac{1}{2n-2}W_m(2n-2, \\boldsymbol{\\Sigma})$$"
+    ),
+    explanation = paste(
+      "Use this when two groups are compared on **several endpoints** (for",
+      "example pain, function and quality of life) and the family-wise",
+      "error rate is controlled by **Holm's step-down procedure** rather",
+      "than plain Bonferroni. Holm orders the p-values and tests the",
+      "smallest at alpha / m, the next at alpha / (m - 1), and so on, so",
+      "it never rejects less than Bonferroni and usually more. Because the",
+      "level each endpoint is tested at depends on the other endpoints'",
+      "results, there is no single planning alpha to put into a formula:",
+      "the power is found by simulating the trial.",
+      "",
+      "Each simulated trial draws the m mean differences (correlated with",
+      "the **correlation rho** between endpoints) and the pooled variances",
+      "(from the matching Wishart distribution), runs the m two-sided",
+      "two-sample t-tests and applies Holm. The same random numbers are",
+      "used for every n, so the answer is reproducible and smooth in n.",
+      "",
+      "- **Cohen's d** - one per endpoint, or one value for all m.",
+      "- **rho** - the correlation between the endpoints' outcomes",
+      "  (common to every pair).",
+      "- **Power to** - *reject every endpoint* (all must succeed), *each",
+      "  endpoint* (every endpoint's own chance of being rejected reaches",
+      "  the target), or *at least one* (for this one Holm and Bonferroni",
+      "  need the same n, since both reject something exactly when the",
+      "  smallest p-value is below alpha / m).",
+      "",
+      "The Bonferroni n for the same target is shown for comparison.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Three endpoints with Cohen's d = 0.4, 0.5 and 0.5, correlation",
+      "0.3, family alpha 0.05, power 0.80 (10,000 simulated trials per n).",
+      "To reject all three, Holm needs 113 per group (226 in all) against",
+      "Bonferroni's 143. For each endpoint's own power to reach 0.80, Holm",
+      "needs 104 per group against 132. To reject at least one, both need",
+      "53. The tests check the simulation against exact results: with one",
+      "endpoint it is the t-test; with uncorrelated endpoints the",
+      "probabilities of rejecting at least one and both equal their",
+      "closed forms from noncentral-t powers; with correlated endpoints",
+      "and large n, rejecting both matches the bivariate normal",
+      "probability; and with no true effects the family-wise error stays",
+      "at alpha.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Holm S. A simple sequentially rejective multiple test procedure.",
+      "Scand J Stat. 1979;6(2):65-70."
+    ),
+    backend = "calc_multiplicity_holm(): simulated t-tests (multivariate normal means, Wishart variances by the Bartlett decomposition) with common random numbers -- base R"
   )
 )

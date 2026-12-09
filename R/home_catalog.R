@@ -2515,6 +2515,19 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Multiplicity Adjustment",
        module_input_id = "multiplicity-design", design_value = "dunnett"),
 
+  list(key = "multiplicity_holm",
+       label = "Several endpoints tested with Holm's step-down procedure (simulated)",
+       answers = paste(
+         "Answers: \"My trial compares two groups on several endpoints and",
+         "will control the family-wise error with Holm's step-down",
+         "procedure -- how many per group for all endpoints (or each, or",
+         "at least one) to succeed, and how much does Holm save over",
+         "Bonferroni?\""
+       ),
+       outcome_type = "means", groups = "2", dependency = "independent", reference_based = NA,
+       built = TRUE, nav_target = "Multiplicity Adjustment",
+       module_input_id = "multiplicity-design", design_value = "holm"),
+
   list(key = "manova_hotelling",
        label = "Two-group Hotelling's T-squared test (MANOVA, two groups)",
        answers = paste(
@@ -2741,7 +2754,8 @@ study_design_families <- list(
        hint = "Sample size for a one- or two-sample proportion or mean comparison after a Bonferroni/Sidak correction, a false-discovery-rate (FDR)-controlled two-mean comparison, or a Dunnett-adjusted multi-arm-vs-control trial, for several planned simultaneous comparisons.",
        catalog_keys = c("multiplicity_proportion_1s", "multiplicity_proportion_2s",
                          "multiplicity_means_1s", "multiplicity_means_2s",
-                         "multiplicity_fdr_means_2s", "multiplicity_fdr_microarray", "multiplicity_dunnett")),
+                         "multiplicity_fdr_means_2s", "multiplicity_fdr_microarray", "multiplicity_dunnett",
+                         "multiplicity_holm")),
   list(id = "manova", label = "MANOVA / Hotelling's T-Squared",
        hint = "Comparing two independent groups on several continuous outcome variables jointly, rather than testing each one separately.",
        catalog_keys = c("manova_hotelling")),
@@ -2915,7 +2929,8 @@ test_families <- list(
        hint = "Bonferroni or Sidak alpha correction applied to a one- or two-sample proportion or mean test, false-discovery-rate (FDR) control for a two-mean comparison, or a Dunnett-adjusted multi-arm-vs-control trial, for several planned simultaneous comparisons.",
        catalog_keys = c("multiplicity_proportion_1s", "multiplicity_proportion_2s",
                          "multiplicity_means_1s", "multiplicity_means_2s",
-                         "multiplicity_fdr_means_2s", "multiplicity_fdr_microarray", "multiplicity_dunnett")),
+                         "multiplicity_fdr_means_2s", "multiplicity_fdr_microarray", "multiplicity_dunnett",
+                         "multiplicity_holm")),
   list(id = "manova_tests", label = "MANOVA / Hotelling's T-Squared",
        hint = "Two-group Hotelling's T-squared test, comparing two independent groups on several continuous outcome variables jointly.",
        catalog_keys = c("manova_hotelling")),

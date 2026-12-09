@@ -32,6 +32,9 @@
   and off within people between repeated measurements; marginal or within-person analysis, by the exact formulas of
   Basagana, Liao & Spiegelman (2011); `calc_time_varying_exposure()`. Treating such an exposure as fixed can ask for many
   times the participants needed, and the result shows by how much.
+* Holm's step-down procedure for several endpoints: `calc_multiplicity_holm()` simulates the two-sample t-tests on m correlated
+  endpoints and gives the n per group to reject every endpoint, each endpoint, or at least one, with the Bonferroni n beside it.
+  A design on the Multiplicity page.
 * Cluster LQAS (C-LQAS): when the LQAS sample is taken as m clusters, `calc_lqas_cluster()` gives the number per cluster and the
   decision rule from beta-binomial counts with an intraclass correlation (Hedt-Gauthier et al. 2013). A design on the LQAS page,
   reproducing the paper's Table 1.
