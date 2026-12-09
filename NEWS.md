@@ -19,6 +19,15 @@
   effective sample size of the indirect evidence through each common comparator, with and without a heterogeneity penalty, the
   information fraction and the power, by Thorlund & Mills (2012); `calc_meta_nma_power()` reproduces the paper's worked example
   and its Table 4. The guide's network meta-analysis end point, which had no calculator, now leads here.
+* **Log-Rank / Survival: one group vs. a historical survival curve** (SURV-09): a single-arm (phase II) trial compared with a
+  fixed reference curve by the one-sample log-rank test, with uniform accrual, a minimum follow-up and a Weibull reference curve;
+  `calc_survival_one_sample()`, from Wu (2017), whose tables it reproduces. The study design guide's end point for it now opens it.
+* **Crossover and N-of-1 Trials** (TRIAL-27; the page was "Crossover Trial (2x2)"): the number of patients for a randomized
+  evaluation of personalized (N-of-1) trials against standard of care, driven by how much the treatment effect varies between
+  patients, and the experimentation length that is best for the patient (at most about a third of the periods);
+  `calc_nof1_program()`, from Cheung & Mitsumoto (2022), whose section 5 and Table 1 it reproduces.
+* **ROC / AUC: two independent (unpaired) AUCs** (DX-11): two tests each studied in its own sample, or one test in two
+  populations, by Hanley & McNeil's (1982) variance; `calc_compare_two_aucs_unpaired()`, checked by simulation.
 * The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
 
 # epidemiologysuite 1.1.1

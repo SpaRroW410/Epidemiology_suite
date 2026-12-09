@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**71 open** of 391 items (320 done).
+**68 open** of 391 items (323 done).
 
 ## Next, in order
 
@@ -27,7 +27,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 31 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 28 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Cross-Sectional (SVY)
 
@@ -44,8 +44,6 @@
   operating-characteristics simulator, verified against `dfcrm::crmsim()`.
 - [ ] **TRIAL-26** **[blocked]** Platform / basket / umbrella trials. *Unblock:* the same simulator framework, or a multi-arm
   group-sequential design verified against `rpact`.
-- [ ] **TRIAL-27** **[blocked]** N-of-1 trials: `nof1` / `Nof1` not reachable, no single accepted formula. *Unblock:* a citable
-  period-count formula with a worked example.
 - [ ] **TRIAL-29** Group sequential / Lan-DeMets, open half: blinded sample-size re-estimation (`spass`-style). Built 28 Nov 2026: the
   spending-function design with any number of looks, for a continuous, binary or time-to-event outcome (`calc_lan_demets_k()`):
   boundaries and inflation factors equal gsDesign to 6-7 digits (2 to 5 looks, OF- and Pocock-type), events equal gsDesign's
@@ -69,11 +67,6 @@
   *Unblock:* paper access or the OPTITXS source.
 - [ ] **OBS-14** Regression discontinuity, reached by FIND-16: sample size. Candidate sources, not read: Schochet 2009; Cattaneo,
   Titiunik & Vazquez-Bare 2019.
-
-### Plan, Survival: Survival Analysis (SURV)
-
-- [ ] **SURV-09** **[blocked]** One-sample survival vs. a historical control (Finkelstein et al. 2003; Schmidt et al. 2015): the sources
-  with the equations were not reachable. *Unblock:* the paper or the NCSS / PASS manual, and one worked example.
 
 ### Plan, Tests, Relationships and Models: General Statistical Tests (GEN)
 
@@ -103,8 +96,6 @@
 
 - [ ] **DX-10** **[blocked]** Multi-reader multi-case (MRMC) studies, Obuchowski-Rockette / DBM: `iMRMC`'s Roe-Metz model (6 fixed
   effects, 18 variance components) is too large for one batch. *Unblock:* a multi-batch effort with `iMRMC` as the reference.
-- [ ] **DX-11** **[blocked]** ROC comparison, open half: Unpaired AUCs (two independent AUCs; `pROC::power.roc.test` does not support
-  them). *Unblock:* a separately verified formula.
 
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Agreement & Reliability (AGR)
 

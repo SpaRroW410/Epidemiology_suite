@@ -132,8 +132,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
   operating-characteristics simulator, verified against `dfcrm::crmsim()`.
 - [ ] **TRIAL-26** **[blocked]** Platform / basket / umbrella trials. *Unblock:* the same simulator framework, or a multi-arm
   group-sequential design verified against `rpact`.
-- [ ] **TRIAL-27** **[blocked]** N-of-1 trials: `nof1` / `Nof1` not reachable, no single accepted formula. *Unblock:* a citable
-  period-count formula with a worked example.
+- [x] **TRIAL-27** N-of-1 trials: `nof1` / `Nof1` not reachable, no single accepted formula. Built 9 Dec 2026 from Cheung &
+  Mitsumoto (2022, Harv Data Sci Rev Special Issue 3, doi:10.1162/99608f92.e11adff0, PMC10813653, read in full through the PubMed
+  connector): `calc_nof1_program()`, the number of patients for a randomized evaluation of N-of-1 trials against standard of care
+  (equations 4.5-4.8) and the experimentation length best for the patient (equation 4.2, the period-count formula). The tests
+  reproduce its section 5.2 designs (34 and 60 per arm; 208 where the paper reads 210 off a figure; 78% power for 210 with m = 6)
+  and every row of Table 1. Senn (2019, Stat Methods Med Res 28:372, doi:10.1177/0962280217726801), on the precision of a series of
+  N-of-1 trials, has no free full text and is not built. The Crossover page is now "Crossover and N-of-1 Trials".
 - [x] **TRIAL-28** Stepped-wedge, binary outcome (logit scale, cross-sectional, constant cluster effect). Built 19 Nov 2026 from Xia et al.
   2021 (Trials 22:598, PMC8419932); the paper's equations were not readable, so the power is matched to the authors' function
   `swCRTdesign::swGlmPwr()` (10 digits over random settings, test skips without the package). Open: a conversion from ICC to tau,
@@ -240,8 +245,12 @@ The guide's end points for designs not built yet are tested to be listed here (`
   `mvtnorm::pmvnorm`
 - [x] **SURV-08** Restricted mean survival time (RMST) comparison -- Uno et al. 2014; `SSRMST::ssrmst`, `survRM2::rmst2`
 
-- [ ] **SURV-09** **[blocked]** One-sample survival vs. a historical control (Finkelstein et al. 2003; Schmidt et al. 2015): the sources
-  with the equations were not reachable. *Unblock:* the paper or the NCSS / PASS manual, and one worked example.
+- [x] **SURV-09** One-sample survival vs. a historical control (Finkelstein et al. 2003; Schmidt et al. 2015). Built 9 Dec 2026 from
+  Wu (2017, Stat Biopharm Res 9:25-34, doi:10.1080/19466315.2016.1174147, PMC5619878, read in full through the PubMed connector):
+  `calc_survival_one_sample()`, the modified one-sample log-rank test under proportional hazards with a Weibull reference curve,
+  uniform accrual and administrative censoring. The tests reproduce 20 entries of its Tables 2-4 (n to the paper's nearest-integer
+  rounding, events exactly) and the section 6 example to within the fit of its Weibull; a 20,000-trial simulation gives power 0.81
+  at the Table 3 n of 108.
 ### Plan, Tests, Relationships and Models: General Statistical Tests (GEN)
 
 - [x] **GEN-01** Two paired/dependent proportions (e.g. before-after, matched pairs) -- Chow et al. 2003; `TrialSize::McNemar.Test`
@@ -359,8 +368,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
 
 - [ ] **DX-10** **[blocked]** Multi-reader multi-case (MRMC) studies, Obuchowski-Rockette / DBM: `iMRMC`'s Roe-Metz model (6 fixed
   effects, 18 variance components) is too large for one batch. *Unblock:* a multi-batch effort with `iMRMC` as the reference.
-- [ ] **DX-11** **[blocked]** ROC comparison, open half: Unpaired AUCs (two independent AUCs; `pROC::power.roc.test` does not support
-  them). *Unblock:* a separately verified formula.
+- [x] **DX-11** ROC comparison, open half: Unpaired AUCs (two independent AUCs; `pROC::power.roc.test` does not support
+  them). Built 9 Dec 2026: `calc_compare_two_aucs_unpaired()`, a z test of the difference with Hanley & McNeil's (1982,
+  doi:10.1148/radiology.143.1.7063747; abstract only) variance and no covariance. The variance per case with the control:case ratio
+  was read in full in Emir et al. (2026, BMC Med Res Methodol, doi:10.1186/s12874-026-02768-6, PMC12924612, equations 17-18); its
+  tables are for paired AUCs whose correlation PASS converts through Hanley & McNeil's 1983 table, so they could not check the
+  unpaired case. Verified instead by simulation: at the calculated n the test has power 0.80-0.82 with binormal and exponential
+  scores across four settings, and type I error 0.04-0.05 (a seeded 2,000-run check is in the tests).
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Agreement & Reliability (AGR)
 
 - [x] **AGR-01** Cohen's kappa (categorical agreement, no gold standard) -- Donner & Eliasziw 1987; `presize::prec_kappa`

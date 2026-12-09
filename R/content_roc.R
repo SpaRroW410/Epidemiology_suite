@@ -100,5 +100,44 @@ roc_content <- list(
       "indices. Stat Med. 1997;16(13):1529-1542."
     ),
     backend = "closed form written out in the app, equal to pROC::power.roc.test() (list/binormal-parameter method) (compared with the package in the tests; the package is not a dependency)"
+  ),
+
+  unpaired = list(
+    title = "Compare Two Independent (Unpaired) ROC AUCs",
+    formula_latex = paste0(
+      "$$V(A) = \\frac{Q_1 - A^2}{\\kappa} + (Q_2 - A^2), \\qquad Q_1 = \\frac{A}{2-A}, \\quad Q_2 = \\frac{2A^2}{1+A}$$",
+      "$$n_{cases} = \\frac{\\left(z_{1-\\alpha/2}\\sqrt{2V(\\bar A)} + z_{1-\\beta}\\sqrt{V(A_1) + V(A_2)}\\right)^2}{(A_2 - A_1)^2}, ",
+      "\\qquad \\bar A = \\frac{A_1 + A_2}{2}$$"
+    ),
+    explanation = paste(
+      "Use this when the two AUCs come from **different subjects**: two tests each studied in its own sample, or one",
+      "test in two populations (for example adults and children). Each sample has its own cases and controls, so the",
+      "two AUC estimates are independent and their difference has the sum of their variances. (When both tests are",
+      "applied to the same subjects, the paired design above needs far fewer.)",
+      "",
+      "- **AUC 1, AUC 2** - the expected AUCs; the difference between them is what the study must detect.",
+      "- **kappa** - controls per case, the same in both samples.",
+      "- **alpha, power** - two-sided z test of the difference of the two empirical (Mann-Whitney) AUCs.",
+      "",
+      "The variance of an AUC is Hanley & McNeil's (1982) large-sample form, V(A) per case; Q1 and Q2 are its",
+      "approximations, exact when the scores are exponentially distributed. Under the null hypothesis both AUCs are",
+      "taken as their average. n is the number of cases in EACH sample; the controls follow from kappa.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "AUC 0.70 against 0.80, one control per case, two-sided alpha 0.05, power 80%. V(0.70) = 0.0485 + 0.0865 =",
+      "0.1349, V(0.80) = 0.0267 + 0.0711 = 0.0978, V(0.75) = 0.0375 + 0.0804 = 0.1179, so",
+      "n = (1.960 x sqrt(0.2357) + 0.8416 x sqrt(0.2327))^2 / 0.1^2 = 184.3, rounded up to 185 cases and 185 controls in",
+      "each sample, 740 subjects in all. In 2,000 simulated studies of that size with binormal scores the z test",
+      "rejected in 80-81% (the tests of this calculator), and in 80% with exponential scores.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Hanley JA, McNeil BJ. The meaning and use of the area under a receiver operating characteristic (ROC) curve.",
+      "Radiology. 1982;143(1):29-36. doi:10.1148/radiology.143.1.7063747. The variance as written (per case, with",
+      "the control:case ratio) in Emir B et al. Sample size and power analysis for ROC AUC differences in",
+      "diagnostic tests. BMC Med Res Methodol. 2026;26. doi:10.1186/s12874-026-02768-6 (PMC12924612), equations 17-18."
+    ),
+    backend = "closed form (Hanley & McNeil 1982 variance, covariance 0), checked by simulation in the tests"
   )
 )

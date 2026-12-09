@@ -1242,12 +1242,8 @@ design_nodes <- list(
   # unblock it.
   # ================================================================== #
 
-  term_n_of_1 = .term_open("term_n_of_1", "N-of-1 trial",
-    would_use = "no verified formula or reachable package yet (nof1/Nof1 not on the CRAN mirror)"),
-  term_auc_unpaired = .term_open("term_auc_unpaired", "Two independent (unpaired) ROC AUCs",
-    would_use = "pROC::power.roc.test does not support unpaired AUCs; needs a separately verified formula",
-    citation = "Hanley & McNeil (1983) Radiology 148:839-843",
-    note = "For two tests on the same subjects, go back and choose the paired option."),
+  term_n_of_1 = .term("term_n_of_1", "Personalized (N-of-1) trials, evaluated against standard of care", "nof1_program"),
+  term_auc_unpaired = .term("term_auc_unpaired", "Two independent (unpaired) ROC AUCs", "roc_compare_two_aucs_unpaired"),
   term_mrmc = .term_open("term_mrmc", "Multi-reader multi-case (MRMC) study",
     would_use = "iMRMC as a verification oracle (Obuchowski-Rockette / DBM); multi-batch effort",
     citation = "Obuchowski & Rockette (1995) Commun Stat Simul Comput 24:285-308"),
@@ -1265,9 +1261,7 @@ design_nodes <- list(
   term_platform = .term_open("term_platform", "Platform / basket / umbrella trial",
     would_use = "the same simulator framework as dose-finding, or a multi-arm group-sequential design verified against rpact",
     note = "For several arms against one shared control, the multiplicity option (Dunnett) covers the fixed-design case."),
-  term_surv_one_sample = .term_open("term_surv_one_sample", "One-sample survival vs. a historical control",
-    would_use = "closed form in Finkelstein et al. (2003) / Schmidt et al. (2015); sources not reachable to verify yet",
-    citation = "Finkelstein, Muzikansky & Schoenfeld (2003) Stat Med 22:3035-3046"),
+  term_surv_one_sample = .term("term_surv_one_sample", "One-sample survival vs. a historical control", "survival_one_sample"),
   term_psm = .term_open("term_psm", "Propensity-score-matched comparison",
     would_use = "a published planning heuristic with a worked example (MatchIt/Matching are analysis-only)",
     note = "A common interim approach: size the unmatched comparison with the matching calculator for your outcome, then inflate for the expected fraction of unmatched subjects."),

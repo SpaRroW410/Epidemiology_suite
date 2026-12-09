@@ -116,3 +116,51 @@ calc_compare_two_aucs <- function(A1, B1, A2, B2, rn, ra, delta,
                   fpr11 = fpr11, fpr12 = fpr12, fpr21 = fpr21, fpr22 = fpr22)
   ))
 }
+
+#' Sample size to compare two independent (unpaired) AUCs
+#'
+#' Two diagnostic tests (or one test in two populations) each studied in its
+#' own sample of cases and controls, compared by a two-sided z test of the
+#' difference of the two empirical AUCs. The variance of an AUC is Hanley &
+#' McNeil's (1982), with Q1 = A / (2 - A) and Q2 = 2A^2 / (1 + A); per case,
+#' with kappa controls per case,
+#' V(A) = (Q1 - A^2) / kappa + (Q2 - A^2). With independent samples the
+#' covariance term is 0, so
+#' n_cases = (z_{1-alpha/2} sqrt(2 V(Abar)) + z_{1-beta} sqrt(V(A1) + V(A2)))^2 / (A2 - A1)^2,
+#' with Abar = (A1 + A2) / 2 under the null, in each of the two samples.
+#'
+#' @param auc1,auc2 Expected AUCs of the two tests, each in (0.5, 1), different
+#' @param alpha Two-sided significance level (0,1)
+#' @param power Desired power (0,1)
+#' @param kappa Ratio of controls to cases in each sample (> 0)
+#' @return A `ss_result` list: n_cases and n_controls (in EACH sample),
+#'   n_per_sample, n_total (both samples), inputs.
+#' @references Hanley JA, McNeil BJ. The meaning and use of the area under a
+#'   receiver operating characteristic (ROC) curve. Radiology 1982;143:29-36.
+#'   doi:10.1148/radiology.143.1.7063747. The variance as written in Emir B et
+#'   al. BMC Med Res Methodol 2026;26:(equations 17-18).
+#'   doi:10.1186/s12874-026-02768-6
+#' @examples
+#' calc_compare_two_aucs_unpaired(auc1 = 0.7, auc2 = 0.8)
+#' calc_compare_two_aucs_unpaired(auc1 = 0.7, auc2 = 0.8, kappa = 2)
+#' @export
+calc_compare_two_aucs_unpaired <- function(auc1, auc2, alpha = 0.05, power = 0.8, kappa = 1) {
+  ok_auc <- function(a) is.numeric(a) && length(a) == 1 && !is.na(a) && a > 0.5 && a < 1
+  if (!ok_auc(auc1)) stop("auc1 must be a single number strictly between 0.5 and 1.", call. = FALSE)
+  if (!ok_auc(auc2)) stop("auc2 must be a single number strictly between 0.5 and 1.", call. = FALSE)
+  if (abs(auc1 - auc2) < 1e-9) stop("auc1 and auc2 must differ (no difference to detect).", call. = FALSE)
+  .validate_unit_interval(alpha, "alpha")
+  .validate_unit_interval(power, "power")
+  .validate_positive(kappa, "kappa")
+  v <- function(a) (a / (2 - a) - a^2) / kappa + (2 * a^2 / (1 + a) - a^2)
+  abar <- (auc1 + auc2) / 2
+  n <- (stats::qnorm(1 - alpha / 2) * sqrt(2 * v(abar)) + stats::qnorm(power) * sqrt(v(auc1) + v(auc2)))^2 /
+    (auc2 - auc1)^2
+  n_cases <- .ceil_tol(n)
+  n_controls <- .ceil_tol(kappa * n_cases)
+  new_ss_result(list(
+    n_cases = n_cases, n_controls = n_controls, n_per_sample = n_cases + n_controls,
+    n_total = 2 * (n_cases + n_controls), n_cases_exact = n,
+    inputs = list(auc1 = auc1, auc2 = auc2, alpha = alpha, power = power, kappa = kappa)
+  ))
+}

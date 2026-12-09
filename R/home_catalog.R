@@ -1270,6 +1270,17 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Log-Rank / Survival",
        module_input_id = "logrank-design", design_value = "weighted_logrank"),
 
+  list(key = "survival_one_sample",
+       label = "One group's survival vs. a historical control (one-sample log-rank test)",
+       answers = paste(
+         "Answers: \"How many patients does a single-arm (phase II) trial need to show that survival",
+         "on a new treatment is better than a fixed historical survival curve, e.g. 5-year survival",
+         "82% instead of 71%?\""
+       ),
+       outcome_type = "survival", groups = "1", dependency = NA, reference_based = TRUE,
+       built = TRUE, nav_target = "Log-Rank / Survival",
+       module_input_id = "logrank-design", design_value = "one_sample"),
+
   list(key = "competing_risks_joint",
        label = "Joint cause-specific/any-cause hazard test (competing risks)",
        answers = paste(
@@ -1613,8 +1624,19 @@ calculator_catalog <- list(
          "comparing mean outcomes between treatments?\""
        ),
        outcome_type = "continuous", groups = NA, dependency = NA, reference_based = NA,
-       built = TRUE, nav_target = "Crossover Trial (2x2)",
-       module_input_id = NA, design_value = NA),
+       built = TRUE, nav_target = "Crossover and N-of-1 Trials",
+       module_input_id = "crossover-design", design_value = "two_by_two"),
+
+  list(key = "nof1_program",
+       label = "Personalized (N-of-1) trials vs. standard of care -- patients needed",
+       answers = paste(
+         "Answers: \"How many patients do I need to show that offering N-of-1 trials (each patient tries both",
+         "treatments in randomized periods, then keeps the better one) improves outcomes over standard care,",
+         "and how many periods should each patient spend experimenting?\""
+       ),
+       outcome_type = "continuous", groups = "2", dependency = "independent", reference_based = NA,
+       built = TRUE, nav_target = "Crossover and N-of-1 Trials",
+       module_input_id = "crossover-design", design_value = "nof1_program"),
 
   list(key = "anova_general",
        label = "Factorial ANOVA / ANCOVA (general F-test)",
@@ -2186,6 +2208,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "ROC / AUC",
        module_input_id = "roc-design", design_value = "compare_two"),
 
+  list(key = "roc_compare_two_aucs_unpaired",
+       label = "Compare two independent (unpaired) ROC AUCs",
+       answers = paste(
+         "Answers: \"How many cases and controls do I need in each of two separate samples to detect that the",
+         "AUC of a test differs between them (two tests on different patients, or one test in two populations)?\""
+       ),
+       outcome_type = "roc", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "ROC / AUC",
+       module_input_id = "roc-design", design_value = "unpaired"),
+
   list(key = "regression_r2",
        label = "Multiple linear regression, R-squared deviation from zero",
        answers = paste(
@@ -2603,7 +2635,7 @@ study_design_families <- list(
        hint = "Log-rank, Cox regression, stratified log-rank, accrual/follow-up based survival study designs, a weighted log-rank test for non-proportional hazards, a competing-risks joint hazard test, or an RMST comparison.",
        catalog_keys = c("logrank", "cox_binary", "cox_continuous", "survival_stratified",
                          "survival_noncompliance", "weighted_logrank", "competing_risks_joint",
-                         "rmst_comparison")),
+                         "rmst_comparison", "survival_one_sample")),
   list(id = "cluster_sampling", label = "Cluster / Multistage Sampling",
        hint = "Inflating an existing sample size for cluster-sampled surveys, or solving a full cluster survey design (WHO EPI-style) directly.",
        catalog_keys = c("survey_plan", "cluster_deff", "cluster_deff_calc", "cluster_deff_variable", "cluster_survey", "cluster_pps_optimal")),
@@ -2644,8 +2676,8 @@ study_design_families <- list(
        hint = "Whole groups (villages, schools, clinics) randomized to two arms: clusters per arm from the ICC or from the between-cluster coefficient of variation, for means, proportions or rates.",
        catalog_keys = c("crt_icc", "crt_k")),
   list(id = "clinical_trials", label = "Clinical Trials",
-       hint = "Pilot/feasibility studies, Phase II designs, crossover, equivalence, non-inferiority, and group-sequential (interim-monitoring) testing.",
-       catalog_keys = c("pilot_feasibility", "simon_two_stage", "crossover_2x2",
+       hint = "Pilot/feasibility studies, Phase II designs, crossover and N-of-1 trials, equivalence, non-inferiority, and group-sequential (interim-monitoring) testing.",
+       catalog_keys = c("pilot_feasibility", "simon_two_stage", "crossover_2x2", "nof1_program",
                          "tost_means", "tost_proportions", "tost_bioequivalence",
                          "tost_assurance", "tost_scaled",
                          "noninferiority_means", "noninferiority_proportions",
@@ -2679,7 +2711,7 @@ study_design_families <- list(
                          "prediction_external_validation")),
   list(id = "roc", label = "ROC / AUC",
        hint = "Diagnostic test discrimination via the area under the ROC curve, single-curve or comparing two correlated curves.",
-       catalog_keys = c("roc_single_auc", "roc_compare_two_aucs")),
+       catalog_keys = c("roc_single_auc", "roc_compare_two_aucs", "roc_compare_two_aucs_unpaired")),
   list(id = "variance", label = "Variance Tests",
        hint = "Testing whether a population's variability differs from a reference value, whether two groups' variability differs, or planning a precision-based (no-test) estimate of an SD.",
        catalog_keys = c("variance_single", "variance_two", "variance_sd_precision")),
@@ -2831,7 +2863,7 @@ test_families <- list(
        hint = "Log-rank test, Cox proportional-hazards regression, stratified log-rank, accrual/follow-up/noncompliance-adjusted log-rank, a weighted log-rank test for non-proportional hazards, a competing-risks joint hazard test, and an RMST comparison for time-to-event outcomes.",
        catalog_keys = c("logrank", "cox_binary", "cox_continuous", "survival_stratified",
                          "survival_noncompliance", "weighted_logrank", "competing_risks_joint",
-                         "rmst_comparison")),
+                         "rmst_comparison", "survival_one_sample")),
   list(id = "agreement_statistics", label = "Agreement Statistics",
        hint = "Cohen's kappa, ICC, Cronbach's alpha, Bland-Altman limits of agreement, and Lin's CCC.",
        catalog_keys = c("agreement_kappa", "agreement_icc", "agreement_cronbach",
@@ -2841,7 +2873,7 @@ test_families <- list(
        catalog_keys = c("tost_means", "tost_proportions", "tost_bioequivalence",
                          "tost_assurance", "tost_scaled",
                          "noninferiority_means", "noninferiority_proportions",
-                         "noninferiority_or", "noninferiority_rr", "noninferiority_hr", "crossover_2x2")),
+                         "noninferiority_or", "noninferiority_rr", "noninferiority_hr", "crossover_2x2", "nof1_program")),
   list(id = "nonparametric_tests", label = "Nonparametric Tests",
        hint = "Distribution-free rank-based tests: Wilcoxon rank-sum, Wilcoxon signed-rank, Kendall's tau, Kruskal-Wallis, Jonckheere-Terpstra, Friedman, Kolmogorov-Smirnov, Wald-Wolfowitz runs, and an animal/preclinical K-sample rank test (the last three via Monte Carlo).",
        catalog_keys = c("wilcoxon_rank_sum", "wilcoxon_signed_rank", "kendall_tau",
