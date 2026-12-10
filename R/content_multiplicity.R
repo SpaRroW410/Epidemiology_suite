@@ -294,7 +294,7 @@ multiplicity_content <- list(
   ),
 
   holm = list(
-    title = "Several Endpoints Tested with Holm's Step-Down Procedure (Simulated)",
+    title = "Several Endpoints Tested with Holm, Hochberg or a Fixed Sequence (Simulated)",
     formula_latex = paste0(
       "$$p_{(1)} \\le \\tfrac{\\alpha}{m},\\ p_{(2)} \\le \\tfrac{\\alpha}{m-1},\\ \\dots,\\ ",
       "p_{(m)} \\le \\alpha \\quad \\text{(stop at the first that fails)}$$",
@@ -329,6 +329,15 @@ multiplicity_content <- list(
       "  smallest p-value is below alpha / m).",
       "",
       "The Bonferroni n for the same target is shown for comparison.",
+      "",
+      "**Other procedures** on the same simulated trials:",
+      "",
+      "- **Hochberg (step-up)** - the largest i whose i-th smallest p-value is at most alpha / (m - i + 1) rejects the i",
+      "  smallest; it rejects whatever Holm rejects, and more. It keeps the family-wise error for independent or positively",
+      "  correlated endpoints (the usual case), not for every negative correlation.",
+      "- **Fixed sequence (hierarchical)** - the endpoints in the order typed, each at the full alpha, stopping at the first",
+      "  that fails. Powerful when the first endpoints are the likeliest to succeed; *at least one* is then the first",
+      "  endpoint's own power, so the order matters.",
       sep = "\n"
     ),
     worked_example = paste(
@@ -344,11 +353,18 @@ multiplicity_content <- list(
       "and large n, rejecting both matches the bivariate normal",
       "probability; and with no true effects the family-wise error stays",
       "at alpha.",
+      "",
+      "The same three endpoints with Hochberg: 111 per group to reject all three, 103 for each endpoint's own power, 52 for",
+      "at least one. With the fixed sequence 0.4, 0.5, 0.5: 111 to reject all (and for each endpoint, the last one needing",
+      "all before it), but 99 for at least one, the first endpoint (d = 0.4) alone at alpha -- put the strongest endpoint",
+      "first. For uncorrelated endpoints the tests check both procedures against their closed forms (200,000 simulated",
+      "trials), and the family-wise error with no effects and correlated endpoints.",
       sep = "\n"
     ),
     citation = paste(
       "Holm S. A simple sequentially rejective multiple test procedure.",
-      "Scand J Stat. 1979;6(2):65-70."
+      "Scand J Stat. 1979;6(2):65-70; Hochberg Y. A sharper Bonferroni procedure for multiple tests of significance.",
+      "Biometrika. 1988;75(4):800-802. doi:10.1093/biomet/75.4.800"
     ),
     backend = "calc_multiplicity_holm(): simulated t-tests (multivariate normal means, Wishart variances by the Bartlett decomposition) with common random numbers -- base R"
   )

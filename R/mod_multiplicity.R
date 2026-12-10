@@ -33,7 +33,7 @@ mod_multiplicity_ui <- function(id) {
           "Two independent means, FDR (Benjamini-Hochberg)-controlled" = "fdr_means_2s",
           "Two-sample microarray/genomics, FDR-controlled (exact)" = "fdr_microarray",
           "Multi-arm trial vs. common control (Dunnett)" = "dunnett",
-          "Several endpoints, Holm's step-down (simulated)" = "holm"
+          "Several endpoints: Holm, Hochberg or fixed sequence (simulated)" = "holm"
         ),
         selected = "proportion_2s"
       ),
@@ -89,6 +89,9 @@ mod_multiplicity_ui <- function(id) {
         textInput(ns("d_holm"), "Cohen's d for each endpoint (comma-separated; one value = the same for all m)",
                   value = "0.4, 0.5, 0.5"),
         numericInput(ns("rho_holm"), "Correlation between the endpoints (rho)", value = 0.3, min = -0.99, max = 0.99, step = 0.1),
+        radioButtons(ns("procedure_holm"), "Procedure",
+                     choices = c("Holm (step-down)" = "holm", "Hochberg (step-up)" = "hochberg",
+                                 "Fixed sequence (in the order given, each at alpha)" = "fixed_sequence")),
         radioButtons(ns("target_holm"), "Power to",
                      choices = c("Reject every endpoint" = "all",
                                  "Reject each endpoint (each one's own power)" = "each",
@@ -197,7 +200,8 @@ mod_multiplicity_server <- function(id) {
       d <- suppressWarnings(as.numeric(strsplit(trimws(input$d_holm), "[,;[:space:]]+")[[1]]))
       if (length(d) == 0 || anyNA(d)) stop("Give Cohen's d as numbers separated by commas.")
       list(d = d, m = if (length(d) > 1) length(d) else input$m, rho = input$rho_holm,
-           alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), target = input$target_holm)
+           alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), target = input$target_holm,
+           procedure = if (is.null(input$procedure_holm)) "holm" else input$procedure_holm)
     }
     result <- reactive({
       req(input$design, input$m, pct_value(input, "power"))
@@ -289,7 +293,9 @@ mod_multiplicity_server <- function(id) {
         tagList(
           p(strong("Required sample size: "), v$n_per_group, " per group (", v$n_total, " total)"),
           p(sprintf("Simulated power (%s): %.3f, from %d simulated trials", target, v$achieved_power, v$inputs$nsim)),
-          p(sprintf("Each endpoint's power with Holm: %s", paste(sprintf("%.3f", v$marginal_power), collapse = ", "))),
+          p(sprintf("Each endpoint's power with %s: %s",
+                    c(holm = "Holm", hochberg = "Hochberg", fixed_sequence = "the fixed sequence")[[if (is.null(v$procedure)) "holm" else v$procedure]],
+                    paste(sprintf("%.3f", v$marginal_power), collapse = ", "))),
           p(class = "text-muted small", sprintf("Bonferroni (alpha / %d for every endpoint) would need %d per group.",
                                                 v$m, v$n_bonferroni))
         )
@@ -411,13 +417,14 @@ mod_multiplicity_server <- function(id) {
         )
       } else if (input$design == "holm") {
         a <- holm_args()
-        holm_curve <- function(d, rho, m, alpha, power, target) {
-          calc_multiplicity_holm(d = d, m = m, rho = rho, alpha = alpha, power = power, target = target, nsim = 2000)
+        holm_curve <- function(d, rho, m, alpha, power, target, procedure) {
+          calc_multiplicity_holm(d = d, m = m, rho = rho, alpha = alpha, power = power, target = target, nsim = 2000,
+                                 procedure = procedure)
         }
         d1 <- min(a$d)
         list(
           calc_fn = function(d, ...) holm_curve(d = a$d * d / d1, ...),
-          args = list(d = d1, rho = a$rho, m = a$m, alpha = a$alpha, power = a$power, target = a$target),
+          args = list(d = d1, rho = a$rho, m = a$m, alpha = a$alpha, power = a$power, target = a$target, procedure = a$procedure),
           effect = list(param = "d", values = curve_range_multiplicative(d1, n = 8),
                         label = "Smallest Cohen's d (the others scaled with it)"),
           power = list(param = "power", values = curve_range_power(n = 8)),

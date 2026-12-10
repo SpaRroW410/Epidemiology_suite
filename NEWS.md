@@ -2,6 +2,10 @@
 
 ## New calculators and designs
 
+* **Several endpoints with Hochberg or a fixed sequence** (Multiplicity page, `calc_multiplicity_holm(procedure =)`):
+  Hochberg's step-up procedure and the fixed-sequence (hierarchical) procedure beside Holm's step-down, on the same simulated
+  t-tests; checked against closed forms for uncorrelated endpoints.
+
 * **Multinomial logistic regression** (Logistic Regression page, `calc_multinomial_logistic()`): sample size to show that one
   predictor (two groups, or a measurement per SD) changes the mix of an outcome with three or more unordered categories,
   from the expected likelihood-ratio noncentrality (Self, Mauritsen & Ohara 1992; Shieh 2000). Checked against

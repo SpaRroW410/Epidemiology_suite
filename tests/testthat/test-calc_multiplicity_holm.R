@@ -64,3 +64,41 @@ test_that("calc_multiplicity_holm rejects invalid inputs", {
   expect_error(calc_multiplicity_holm(0.3, m = 2, rho = 1), "rho")
   expect_error(calc_multiplicity_holm(0.3, m = 2, nsim = 10), "nsim")
 })
+
+test_that("Hochberg and fixed-sequence: closed forms for uncorrelated endpoints, and the family-wise error", {
+  skip_on_cran()
+  pw <- function(n, d, a) { df <- 2 * n - 2; ncp <- d * sqrt(n / 2); q <- qt(1 - a / 2, df)
+    pt(q, df, ncp, lower.tail = FALSE) + pt(-q, df, ncp) }
+  n <- 100; nsim <- 2e5
+  draws <- .holm_draws(2, 0, nsim, 1)
+  ts <- .holm_t_stats(draws, n, c(0.5, 0.4), 0)
+  p <- 2 * pt(-abs(ts$t), ts$df)
+  a1 <- pw(n, 0.5, 0.05); b1 <- pw(n, 0.4, 0.05); a2 <- pw(n, 0.5, 0.025); b2 <- pw(n, 0.4, 0.025)
+  se <- 0.5 / sqrt(nsim)
+  r <- .holm_reject(p, 0.05, "hochberg")
+  expect_lt(abs(mean(rowSums(r) == 2) - a1 * b1), 4 * se)                              # both: the larger p at most alpha
+  expect_lt(abs(mean(rowSums(r) > 0) - (a1 * b1 + a2 * (1 - b1) + (1 - a1) * b2)), 4 * se)
+  r <- .holm_reject(p, 0.05, "fixed_sequence")
+  expect_lt(abs(mean(r[, 1]) - a1), 4 * se)
+  expect_lt(abs(mean(r[, 2]) - a1 * b1), 4 * se)
+  r <- .holm_reject(p, 0.05, "holm")
+  expect_lt(abs(mean(rowSums(r) == 2) - (a2 * b1 + a1 * b2 - a2 * b2)), 4 * se)
+  # Hochberg rejects whatever Holm rejects
+  expect_true(all(.holm_reject(p, 0.05, "hochberg") | !.holm_reject(p, 0.05, "holm")))
+  # family-wise error with no effects, positively correlated endpoints: at most alpha (within simulation error)
+  d0 <- .holm_draws(3, 0.5, nsim, 2)
+  t0 <- .holm_t_stats(d0, 30, rep(0, 3), 0.5)
+  p0 <- 2 * pt(-abs(t0$t), t0$df)
+  for (proc in c("hochberg", "fixed_sequence", "holm")) expect_lt(mean(rowSums(.holm_reject(p0, 0.05, proc)) > 0), 0.05 + 3 * sqrt(0.05 * 0.95 / nsim))
+})
+
+test_that("the procedure argument: sizes and the order of fixed-sequence", {
+  h <- calc_multiplicity_holm(d = c(0.5, 0.4), rho = 0.3, target = "all", procedure = "hochberg", nsim = 4000)
+  o <- calc_multiplicity_holm(d = c(0.5, 0.4), rho = 0.3, target = "all", procedure = "holm", nsim = 4000)
+  expect_lte(h$n_per_group, o$n_per_group)
+  expect_equal(h$procedure, "hochberg")
+  f1 <- calc_multiplicity_holm(d = c(0.5, 0.3), rho = 0, target = "any", procedure = "fixed_sequence", nsim = 4000)
+  f2 <- calc_multiplicity_holm(d = c(0.3, 0.5), rho = 0, target = "any", procedure = "fixed_sequence", nsim = 4000)
+  expect_lt(f1$n_per_group, f2$n_per_group)          # "any" is the first endpoint's power: order matters
+  expect_error(calc_multiplicity_holm(d = 0.5, procedure = "sidak"))
+})

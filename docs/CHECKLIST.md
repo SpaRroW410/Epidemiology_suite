@@ -417,7 +417,10 @@ The guide's end points for designs not built yet are tested to be listed here (`
   means, Wishart variances by the Bartlett decomposition); power to reject all, each, or at least one endpoint, with the Bonferroni
   n beside it. Checked against exact results: one endpoint is pwr.t.test; uncorrelated endpoints match the closed forms from
   noncentral-t powers; correlated endpoints at large n match the bivariate normal (mvtnorm); the family-wise error holds with no
-  effects. A design on the Multiplicity page. Open: binary endpoints, and Hochberg / fixed-sequence / graphical procedures.
+  effects. A design on the Multiplicity page. Hochberg's step-up and the fixed-sequence procedure added 11 Dec 2026
+  (`procedure =`), on the same simulated tests: equal to their closed forms for uncorrelated endpoints (200,000 trials), Hochberg
+  rejects whatever Holm rejects, family-wise error at most alpha with correlated endpoints and no effects. Open: binary endpoints,
+  graphical procedures.
 - [ ] **GEN-77** **[blocked]** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
   Bonferroni / Sidak). Candidate sources found 16 Nov 2026, no free full text, not read: Piegorsch 1991-type many-to-one comparisons
   in Stat Med 1995;14:2547 (PMID 8746885) and Stat Med 2003;22:2031 (PMID 12802814). Searched PubMed again 10 Dec 2026 (Dunnett,

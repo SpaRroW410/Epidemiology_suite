@@ -12,7 +12,8 @@ calc_multiplicity_holm(
   power = 0.8,
   target = c("all", "any", "each"),
   nsim = 10000,
-  seed = 20261210
+  seed = 20261210,
+  procedure = c("holm", "hochberg", "fixed_sequence")
 )
 }
 \arguments{
@@ -33,6 +34,9 @@ values (> 0)}
 \item{nsim}{Simulated trials per n; default 10000}
 
 \item{seed}{Random seed; default 20261210}
+
+\item{procedure}{\code{"holm"} (step-down), \code{"hochberg"} (step-up) or
+\code{"fixed_sequence"} (the endpoints in the order of \code{d}, each at alpha)}
 }
 \value{
 An \code{ss_result} list: \code{n_per_group}, \code{n_total},
@@ -58,14 +62,25 @@ Holm as for Bonferroni); \code{"each"}, every endpoint's own chance of
 being rejected reaches the target (the smallest of the m marginal
 powers). The Bonferroni n for the same target is returned for comparison.
 
+Two other procedures use the same simulated tests: Hochberg's (1988)
+step-up procedure (\code{procedure = "hochberg"}: the largest i with the
+i-th smallest p-value at most alpha / (m - i + 1) rejects the i smallest;
+at least as powerful as Holm, and it controls the family-wise error for
+positively correlated or independent tests), and the fixed-sequence
+(hierarchical) procedure (\code{"fixed_sequence"}: the endpoints in the
+order given, each at the full alpha, stopping at the first that fails).
+
 Checked in the tests: with one endpoint the power is the t-test's
 (\code{pwr::pwr.t.test}); with uncorrelated endpoints the "any" and "all"
-powers equal their closed forms from noncentral-t powers.
+powers equal their closed forms from noncentral-t powers, for all three
+procedures.
 }
 \examples{
 calc_multiplicity_holm(d = c(0.4, 0.5), rho = 0.3, target = "all", nsim = 2000)
 }
 \references{
 Holm S. A simple sequentially rejective multiple test
-procedure. Scand J Stat. 1979;6(2):65-70.
+procedure. Scand J Stat. 1979;6(2):65-70. Hochberg Y. A sharper Bonferroni
+procedure for multiple tests of significance. Biometrika. 1988;75(4):800-802.
+doi:10.1093/biomet/75.4.800
 }
