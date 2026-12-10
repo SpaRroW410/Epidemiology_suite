@@ -2,6 +2,10 @@
 
 ## New calculators and designs
 
+* **EVPPI for the effect and the cost** (Value of Information page, `calc_evppi_normal()`): what learning the incremental
+  effect, or the incremental cost, exactly would be worth when the two are uncertain and correlated, for a net benefit
+  that is linear in them (Ades, Lu & Claxton 2004). Exact; checked against `voi::evppi()` and numerical integration.
+
 * **MANOVA for k groups of unequal size** (`calc_manova_k_groups(allocation =)`, a field on the MANOVA page): relative group
   sizes; exact for one outcome (unequal-n ANOVA) and two groups (Hotelling's T-squared).
 

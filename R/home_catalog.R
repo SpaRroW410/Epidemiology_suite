@@ -1061,6 +1061,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Value of Information (EVPI/EVSI)",
        module_input_id = "evpi-design", design_value = "evsi"),
 
+  list(key = "evppi",
+       label = "Partial perfect information (EVPPI): the value of learning the effect or the cost",
+       answers = paste(
+         "Answers: \"With the incremental effect and cost both uncertain (and correlated), which is",
+         "more worth researching -- what would learning each one exactly be worth?\""
+       ),
+       outcome_type = "evpi", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Value of Information (EVPI/EVSI)",
+       module_input_id = "evpi-design", design_value = "evppi"),
+
   list(key = "correlation_pearson",
        label = "Pearson correlation",
        answers = paste(
@@ -2777,8 +2787,8 @@ study_design_families <- list(
        hint = "Subjects-per-item rule-of-thumb ratios for planning an exploratory or confirmatory factor analysis / scale validation study.",
        catalog_keys = c("efa_cfa_guidance", "sem_rmsea", "irt_calibration")),
   list(id = "evpi", label = "Health Economics / Value of Information",
-       hint = "Expected Value of Perfect/Sample Information (EVPI/EVSI) and the sample size maximizing the Expected Net Benefit of Sampling (ENBS), for a cost-effectiveness decision already summarized by an incremental net benefit mean/SD.",
-       catalog_keys = c("evpi", "evsi_enbs")),
+       hint = "Expected Value of Perfect/Sample Information (EVPI/EVSI), the sample size maximizing the Expected Net Benefit of Sampling (ENBS), and the value of learning the effect or the cost (EVPPI), for a cost-effectiveness decision.",
+       catalog_keys = c("evpi", "evsi_enbs", "evppi")),
   list(id = "glmm", label = "Monte Carlo Mixed Models",
        hint = "Cluster-randomized trials analyzed with a random-intercept (generalized) linear mixed model, or a longitudinal growth-curve model testing a group difference in slope, sized by direct Monte Carlo simulation since no closed-form formula exists.",
        catalog_keys = c("glmm_lmm_continuous", "glmm_binary", "growth_curve_lmm")),

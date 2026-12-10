@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**58 open** of 391 items (333 done).
+**58 open** of 392 items (334 done).
 
 ## Next, in order
 
@@ -99,8 +99,8 @@
 
 ### Plan, Other Designs and General Tools: Health Economics / Value of Information (HE)
 
-- [ ] **HE-03** Value of information, open half: multi-parameter EVPPI and non-normal outcomes (only the single-parameter, known-SD case
-  ships).
+- [ ] **HE-04** Value of information for non-normal outcomes or a net benefit that is not linear in its parameters (EVPPI and
+  EVSI by regression on simulated draws, as in voi).
 
 ## 3. Finding a calculator: the guide, search and Find tab (FIND) -- 3 open
 

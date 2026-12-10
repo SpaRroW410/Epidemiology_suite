@@ -25,6 +25,39 @@ evpi_content <- list(
     ),
     backend = "closed-form reimplementation (normal-normal pre-posterior variance)"
   ),
+  evppi = list(
+    title = "Partial Perfect Information (EVPPI): the Effect or the Cost",
+    formula_latex = paste0(
+      "$$\\text{INB} = \\lambda\\,\\Delta E - \\Delta C, \\quad (\\Delta E, \\Delta C) \\sim N\\big((\\mu_E, \\mu_C), \\Sigma\\big)$$",
+      "$$\\sigma_{E}^{*2} = \\text{Var}\\big(E[\\text{INB} \\mid \\Delta E]\\big) = \\frac{(\\lambda \\sigma_E^2 - \\rho \\sigma_E \\sigma_C)^2}{\\sigma_E^2}, \\quad ",
+      "EVPPI_E = \\sigma^*_E\\, \\phi(\\mu/\\sigma^*_E) - \\mu\\, \\Phi(-\\mu/\\sigma^*_E)$$"
+    ),
+    explanation = paste(
+      "Use this when the cost-effectiveness analysis gives the **incremental effect** (e.g. QALYs gained) and the",
+      "**incremental cost** separately, each uncertain, and you want to know which of the two is worth researching: the",
+      "**expected value of partial perfect information (EVPPI)** is what learning one of them exactly would be worth.",
+      "",
+      "- **Incremental effect and cost** - their means and SDs (from the PSA or the trial), and the **correlation** between",
+      "  them (often positive: a more effective treatment costs more to deliver).",
+      "- **Willingness to pay** - per unit of effect (e.g. per QALY); INB = willingness to pay x effect - cost.",
+      "- **Population** - as for EVPI.",
+      "",
+      "When the net benefit is linear in normally distributed parameters, the expected net benefit given the parameter",
+      "learnt is itself normal, with the part of the INB's variance that parameter explains; EVPPI is then the same unit",
+      "normal loss as EVPI, at that smaller SD. It is exact here (no simulation), for correlated parameters too. EVPPI of",
+      "both together is EVPI; EVPPI of either is at most EVPI, and with correlated parameters the two need not add up to it.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Incremental QALYs 0.05 (SD 0.04), incremental cost 1,500 (SD 800), correlation 0.3, willingness to pay 30,000 per QALY:",
+      "the mean INB is 0 and its SD 1,226, so EVPI = 489 per patient. Learning the effect exactly is worth **383** (78% of",
+      "EVPI), the cost **176** (36%): research on the effect is the priority. `voi::evppi()` (1.0.3; 200,000 draws, GAM",
+      "regression) gives 382.8 and 173.2, and EVPI 489.0; a one-dimensional numerical integration gives the same values to",
+      "seven digits.",
+      sep = "\n"
+    ),
+    backend = "closed form (linear-normal EVPPI, conditional variance of the net benefit); checked against voi::evppi() and numerical integration"
+  ),
   shared = list(
     explanation = paste(
       "**Value of Information (VOI)** answers a different question from",

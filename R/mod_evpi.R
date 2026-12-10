@@ -23,12 +23,25 @@ mod_evpi_ui <- function(id) {
         ns("design"), "Design",
         choices = c(
           "EVPI (value of perfect information)" = "evpi",
-          "EVSI / optimal sample size (ENBS)" = "evsi"
+          "EVSI / optimal sample size (ENBS)" = "evsi",
+          "EVPPI: the value of learning the effect or the cost" = "evppi"
         ),
         selected = "evpi"
       ),
-      numericInput(ns("mean_inb"), "Mean incremental net benefit (mean_inb)", value = 1000, step = 100),
-      numericInput(ns("sd_inb"), "SD of incremental net benefit (sd_inb)", value = 3000, min = 0.0001, step = 100),
+      conditionalPanel(
+        condition = paste0("!(", design_is("evppi"), ")"),
+        numericInput(ns("mean_inb"), "Mean incremental net benefit (mean_inb)", value = 1000, step = 100),
+        numericInput(ns("sd_inb"), "SD of incremental net benefit (sd_inb)", value = 3000, min = 0.0001, step = 100)),
+      conditionalPanel(
+        condition = design_is("evppi"),
+        fluidRow(
+          column(6, numericInput(ns("mean_effect"), "Incremental effect: mean (e.g. QALYs)", value = 0.05, step = 0.01)),
+          column(6, numericInput(ns("sd_effect"), "Incremental effect: SD", value = 0.04, min = 0.000001, step = 0.01))),
+        fluidRow(
+          column(6, numericInput(ns("mean_cost"), "Incremental cost: mean", value = 1500, step = 100)),
+          column(6, numericInput(ns("sd_cost"), "Incremental cost: SD", value = 800, min = 0.000001, step = 100))),
+        numericInput(ns("cor_ec"), "Correlation between the incremental effect and cost", value = 0.3, min = -0.99, max = 0.99, step = 0.1),
+        numericInput(ns("wtp"), "Willingness to pay per unit of effect", value = 30000, min = 0, step = 1000)),
       numericInput(ns("population"), "Population (current + future patients over the decision horizon)",
                    value = 1, min = 1, step = 1),
       conditionalPanel(
@@ -54,13 +67,20 @@ mod_evpi_ui <- function(id) {
       render_formula_block(evpi_content$evsi$formula_latex),
       hr(),
       h5("Worked example"),
-      shiny::markdown(evpi_content$shared$worked_example)
+      shiny::markdown(evpi_content$shared$worked_example),
+      hr(),
+      h4(evpi_content$evppi$title),
+      render_formula_block(evpi_content$evppi$formula_latex),
+      shiny::markdown(evpi_content$evppi$explanation),
+      h5("Worked example"),
+      shiny::markdown(evpi_content$evppi$worked_example)
     ),
     tabPanel(
       "Reference",
       br(),
       p(strong("Citation: "), evpi_content$shared$citation),
       p(strong("Implemented via: "), code(evpi_content$evpi$backend)),
+      p(strong("EVPPI, implemented via: "), code(evpi_content$evppi$backend)),
       verification_ui("evpi")
     )
   )
@@ -69,10 +89,16 @@ mod_evpi_ui <- function(id) {
 mod_evpi_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$design, input$mean_inb, input$sd_inb, input$population)
+      req(input$design, input$population)
+      if (input$design != "evppi") req(input$mean_inb, input$sd_inb)
 
       tryCatch({
-        value <- if (input$design == "evpi") {
+        value <- if (input$design == "evppi") {
+          req(!is.null(input$mean_effect), input$sd_effect, !is.null(input$mean_cost), input$sd_cost, !is.null(input$cor_ec),
+              !is.null(input$wtp))
+          calc_evppi_normal(mean_effect = input$mean_effect, sd_effect = input$sd_effect, mean_cost = input$mean_cost,
+                            sd_cost = input$sd_cost, cor = input$cor_ec, wtp = input$wtp, population = input$population)
+        } else if (input$design == "evpi") {
           calc_evpi_normal(mean_inb = input$mean_inb, sd_inb = input$sd_inb, population = input$population)
         } else {
           req(input$sampling_sd, input$cost_per_patient, input$fixed_cost, input$n_max)
@@ -93,6 +119,17 @@ mod_evpi_server <- function(id) {
       }
 
       v <- res$value
+      money <- function(x) format(round(x, 2), nsmall = 2, big.mark = ",", trim = TRUE)
+      if (res$design == "evppi") {
+        return(tagList(
+          p(strong("EVPPI of the effect: "), money(v$evppi_effect), sprintf(" per patient (%.0f%% of EVPI); %s for the population",
+                                                                              v$share_effect * 100, money(v$evppi_effect_population))),
+          p(strong("EVPPI of the cost: "), money(v$evppi_cost), sprintf(" per patient (%.0f%% of EVPI); %s for the population",
+                                                                          v$share_cost * 100, money(v$evppi_cost_population))),
+          p(strong("EVPI (both): "), money(v$evpi), sprintf(" per patient; %s for the population", money(v$evpi_population))),
+          p(class = "text-muted", sprintf("Incremental net benefit: mean %s, SD %s.", money(v$mean_inb), money(v$sd_inb)))
+        ))
+      }
       if (res$design == "evpi") {
         tagList(
           p(strong("EVPI per patient: "), signif(v$evpi_per_patient, 4)),
@@ -130,6 +167,8 @@ mod_evpi_server <- function(id) {
       # EVPI is a monetary value, shown to two decimals; the EVSI design gives the sample size that maximizes the net benefit
       if (!is.null(v$evpi_per_patient)) return(list(label = "EVPI per patient", value = money(v$evpi_per_patient),
                                                     sub = sprintf("%s for the population", money(v$evpi_population))))
+      if (!is.null(v$evppi_effect)) return(list(label = "EVPPI of the effect, per patient", value = money(v$evppi_effect),
+                                                sub = sprintf("cost %s; EVPI %s", money(v$evppi_cost), money(v$evpi))))
       .generic_headline(res)
     })
 

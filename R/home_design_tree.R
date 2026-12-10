@@ -555,7 +555,8 @@ design_nodes <- list(
     question = "Which value-of-information quantity?",
     options = list(
       list(label = "Expected value of perfect information (EVPI) -- is more research worth it at all?", next_id = "term_evpi"),
-      list(label = "Expected value of sample information (EVSI) and the optimal study size (ENBS)", next_id = "term_evsi")
+      list(label = "Expected value of sample information (EVSI) and the optimal study size (ENBS)", next_id = "term_evsi"),
+      list(label = "Which parameter is worth researching -- the effect or the cost (EVPPI)", next_id = "term_evppi")
     )
   ),
 
@@ -1073,6 +1074,7 @@ design_nodes <- list(
   term_pilot = .term("term_pilot", "Pilot / feasibility study", "pilot_feasibility"),
   term_evpi = .term("term_evpi", "Expected value of perfect information (EVPI)", "evpi"),
   term_evsi = .term("term_evsi", "Expected value of sample information (EVSI) / optimal n", "evsi_enbs"),
+  term_evppi = .term("term_evppi", "Partial perfect information (EVPPI) for the effect or the cost", "evppi"),
   term_microarray = .term("term_microarray", "Two-sample microarray study, FDR-controlled", "multiplicity_fdr_microarray",
     note = "Bioconductor tools for RNA-seq designs (RNASeqPower, PROPER, ssize) are not available here -- this is the exact Liu & Hwang FDR design for two-group expression studies."),
 

@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 244 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 245 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -495,8 +495,11 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [x] **HE-01** Value of information (EVPI) for a cost-effectiveness decision
 - [x] **HE-02** Value of sample information (EVSI) and optimal sample size (ENBS)
 
-- [ ] **HE-03** Value of information, open half: multi-parameter EVPPI and non-normal outcomes (only the single-parameter, known-SD case
-  ships).
+- [x] **HE-03** Value of information, open half: multi-parameter EVPPI. Built 11 Dec 2026: `calc_evppi_normal()`, a design of the
+  Value of Information page -- the value of learning the incremental effect or the incremental cost, correlated, when the net
+  benefit is linear in normal parameters (exact; checked against voi::evppi() and numerical integration).
+- [ ] **HE-04** Value of information for non-normal outcomes or a net benefit that is not linear in its parameters (EVPPI and
+  EVSI by regression on simulated draws, as in voi).
 ### Plan, Other Designs and General Tools: Infectious Disease Models (IDM)
 
 - [x] **IDM-01** Herd-immunity threshold and vaccination coverage needed (with imperfect vaccine efficacy) -- Kermack & McKendrick 1927;
