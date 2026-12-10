@@ -219,8 +219,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
   connector): `calc_time_varying_exposure()`, a constant mean difference with compound-symmetric outcome and constant exposure
   prevalence, marginal (equation 3.4) or within-person (3.6) model, on the Longitudinal / MMRM page. The tests reproduce the CS
   column of its Table 1 (49.7, 24.0, 13.2, 6.7 for the printed 6.76) and check 3.4 and 3.6 against the general GLS variances
-  (3.1, 3.2) computed from the matrices. Open: a damped-exponential outcome, a prevalence that changes over time, the models
-  with time (2.6, 2.7), and the rate-of-change hypothesis of Basagana & Spiegelman (2010, Stat Med 29:181, PMC3772653).
+  (3.1, 3.2) computed from the matrices. Rates of change built 10 Dec 2026 from Basagana & Spiegelman (2010, Stat Med 29:181,
+  doi:10.1002/sim.3772, PMC3772653, read in full through the PubMed connector): `calc_time_varying_slope()`, models 3 to 6
+  (cumulative or acute exposure, fitted to the levels or to the changes), as the generalized least-squares variance of its
+  equation (1) averaged over the exposure process, with compound symmetry or a damped-exponential outcome correlation and any
+  spacing of visits. The tests reproduce its Table I closed forms for all four models (model 3 as printed counts cumulative
+  exposure in periods, so it is checked at unit spacing). Open: a prevalence that changes over time, a random-slope outcome
+  covariance, and the models with time (2.6, 2.7) of the 2011 paper.
 - [x] **OBS-12** Interrupted time series (segmented regression), reached by FIND-16: sample size or power. Built 14 Nov 2026
   (`R/calc_its.R`, the Interrupted Time Series calculator): time points needed, or power, for a change in level or in slope, with
   AR(1) errors, a baseline trend and both changes in the model by default. A calculation (generalised least squares variance,

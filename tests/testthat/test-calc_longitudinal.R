@@ -307,3 +307,59 @@ test_that("time-varying exposure: input checks and the lower bound of rho_exposu
   expect_error(calc_time_varying_exposure(1, 1, 1, 4, 0.3, 0.2), "rho")
   expect_error(calc_time_varying_exposure(1, 1, 0.5, 2.5, 0.3, 0.2), "whole number")
 })
+
+test_that("rate of change with a time-varying exposure: the GLS variance equals Table I of Basagana & Spiegelman (2010)", {
+  table1 <- function(model, r, s, sigma, rho, pe, re) {
+    v <- pe * (1 - pe)
+    switch(model,
+      cumulative = 12 * sigma^2 * (1 - rho) * (1 + r * rho) /
+        (v * (r + 1) * (r + 2) * (6 + 2 * (r - 3) * rho + r * (4 + (r - 5) * rho) * re)),
+      cumulative_change = 12 * sigma^2 * (1 - rho) / (v * s^2 * r * (r + 2) * (2 + (r - 1) * re)),
+      acute = 12 * sigma^2 * (1 - rho) * (1 + r * rho) / (v * s^2 * r * (r + 1) * (r + 2) * (1 + r * rho - rho * (1 - re))),
+      acute_change = 12 * sigma^2 * (1 - rho) / (v * s^2 * r * (r + re) * (r + 2)))
+  }
+  cases <- list(c(5, 0.5, 0.3, 0.2, 1.3), c(3, 0.8, 0.2, 0.6, 0.7), c(10, 0.2, 0.5, 0, 2), c(27, 0.5, 0.13, 0.1, 1.1))
+  for (m in c("cumulative", "cumulative_change", "acute", "acute_change")) for (cs in cases) {
+    r <- cs[1]; rho <- cs[2]; pe <- cs[3]; re <- cs[4]; sg <- cs[5]
+    for (s in if (m == "cumulative") 1 else c(1, 2.5)) {
+      expect_equal(.tv_slope_variance(m, r, s, sg, rho, pe, re, theta = 0), table1(m, r, s, sg, rho, pe, re),
+                   tolerance = 1e-9, info = paste(m, r, s))
+    }
+  }
+  # model 3 as printed counts cumulative exposure in periods: in time units it carries 1 / s^2 like the others
+  expect_equal(.tv_slope_variance("cumulative", 5, 2, 1, 0.5, 0.3, 0.2, 0), table1("cumulative", 5, 1, 1, 0.5, 0.3, 0.2) / 4,
+               tolerance = 1e-9)
+  # model 6 with an exposure that never changes: the limit of its Table I form
+  expect_equal(.tv_slope_variance("acute_change", 5, 1, 1, 0.5, 0.3, 1, 0), table1("acute_change", 5, 1, 1, 0.5, 0.3, 1),
+               tolerance = 1e-9)
+})
+
+test_that("rate of change with a time-varying exposure: n, and the sample-size ratios of section 4.3", {
+  x <- calc_time_varying_slope(gamma = 0.1, sigma = 1, rho = 0.5, r = 5, prevalence = 0.3, rho_exposure = 0.6)
+  z2 <- (qnorm(0.975) + qnorm(0.8))^2
+  expect_equal(x$n_exact, x$var_effect * z2 / 0.1^2)
+  expect_equal(x$n, ceiling(x$n_exact))
+  expect_equal(x$measurements, 6)
+  # SSR = (r + 1) / (2 + (r - 1) rho_e) for the cumulative model, (1 + r rho) / (1 + r rho - rho (1 - rho_e)) for the acute one
+  expect_equal(x$ssr, 6 / (2 + 4 * 0.6), tolerance = 1e-9)
+  a <- calc_time_varying_slope(0.1, 1, 0.5, 5, 0.3, 0.6, model = "acute")
+  expect_equal(a$ssr, 3.5 / (3.5 - 0.5 * 0.4), tolerance = 1e-9)
+  # a time-varying exposure costs efficiency under compound symmetry ...
+  expect_gt(x$n, x$n_time_invariant)
+  # ... a damped-exponential outcome needs more for the cumulative model (Figure 3) ...
+  expect_gt(calc_time_varying_slope(0.1, 1, 0.5, 5, 0.3, 0.6, theta = 0.5)$n, x$n)
+  # ... and with an autoregressive outcome the acute model can need fewer than a time-invariant exposure (section 4.3)
+  ar <- calc_time_varying_slope(0.1, 1, 0.5, 5, 0.3, 0.6, model = "acute", theta = 1)
+  expect_lt(ar$n, ar$n_time_invariant)
+  # the change models never beat the level models they come from
+  expect_gte(x$n, calc_time_varying_slope(0.1, 1, 0.5, 5, 0.3, 0.6, model = "cumulative")$n)
+})
+
+test_that("rate of change with a time-varying exposure: input checks", {
+  expect_error(calc_time_varying_slope(0, 1, 0.5, 5, 0.3, 0.6), "gamma")
+  expect_error(calc_time_varying_slope(0.1, 1, 1, 5, 0.3, 0.6), "rho")
+  expect_error(calc_time_varying_slope(0.1, 1, 0.5, 2.5, 0.3, 0.6), "whole number")
+  expect_error(calc_time_varying_slope(0.1, 1, 0.5, 5, 0.3, -0.5), "lower bound")
+  expect_error(calc_time_varying_slope(0.1, 1, 0.5, 5, 0.3, 0.6, theta = 2), "theta")
+  expect_error(calc_time_varying_slope(0.1, 1, 0.5, 5, 0.3, 0.6, spacing = 0), "spacing")
+})

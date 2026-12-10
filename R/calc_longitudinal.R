@@ -597,3 +597,158 @@ calc_time_varying_exposure <- function(delta, sigma, rho, r, prevalence, rho_exp
                   rho_exposure = rho_exposure, model = model, alpha = alpha, power = power)
   ))
 }
+
+# Design of one participant for the rate-of-change models of Basagana & Spiegelman (2010), as a linear map of the exposure vector
+# (1, E_0, ..., E_r): B[j, c, k] is the coefficient of element k in covariate c of observation j. Models 3 and 5 use the r + 1
+# measurements, 4 and 6 their r first differences (the differenced intercept drops out). The parameter of interest is the last column.
+# Cumulative exposure E*_j = s (E_0 + ... + E_j) is in units of time, so its coefficient is a difference in the rate of change.
+.tv_slope_design <- function(model, r, s) {
+  K <- r + 2
+  tt <- s * (0:r)
+  if (model %in% c("cumulative", "acute")) {
+    q <- if (model == "cumulative") 3 else 4
+    B <- array(0, c(r + 1, q, K))
+    for (j in 0:r) {
+      B[j + 1, 1, 1] <- 1
+      B[j + 1, 2, 1] <- tt[j + 1]
+      if (model == "cumulative") for (k in 0:j) B[j + 1, 3, k + 2] <- s
+      if (model == "acute") {
+        B[j + 1, 3, j + 2] <- 1
+        B[j + 1, 4, j + 2] <- tt[j + 1]
+      }
+    }
+    return(B)
+  }
+  full <- .tv_slope_design(if (model == "cumulative_change") "cumulative" else "acute", r, s)
+  B <- array(0, c(r, dim(full)[2], K))
+  for (j in seq_len(r)) B[j, , ] <- full[j + 1, , ] - full[j, , ]
+  B[, -1, , drop = FALSE]
+}
+
+# sigma-tilde^2 of equation (1): the last diagonal element of E_X[X' Sigma^-1 X]^-1, the expectation taken over an exposure with
+# prevalence pe at every visit and compound-symmetric correlation rho_e; the outcome is damped exponential (theta = 0: compound symmetry).
+.tv_slope_variance <- function(model, r, s, sigma, rho, pe, rho_e, theta) {
+  d <- abs(outer(0:r, 0:r, "-"))
+  Sig <- sigma^2 * ifelse(d == 0, 1, rho^(d^theta))
+  if (model %in% c("cumulative_change", "acute_change")) {
+    D <- matrix(0, r, r + 1)
+    for (j in seq_len(r)) D[j, j:(j + 1)] <- c(-1, 1)
+    Sig <- D %*% Sig %*% t(D)
+  }
+  W <- .solve_safe(Sig)
+  K <- r + 2
+  M <- matrix(pe^2 + rho_e * pe * (1 - pe), K, K)
+  diag(M) <- pe
+  M[1, ] <- pe
+  M[, 1] <- pe
+  M[1, 1] <- 1
+  B <- .tv_slope_design(model, r, s)
+  q <- dim(B)[2]
+  A <- matrix(0, q, q)
+  for (j in seq_len(dim(B)[1])) for (jj in seq_len(dim(B)[1])) {
+    if (W[j, jj] != 0) A <- A + W[j, jj] * (B[j, , ] %*% M %*% t(B[jj, , ]))
+  }
+  # a covariate that is identically zero (the change in exposure when the exposure never changes, model 6 with rho_e = 1) has
+  # nothing to estimate: leave it out
+  keep <- diag(A) > 1e-12 * max(diag(A))
+  keep[q] <- TRUE
+  A <- A[keep, keep, drop = FALSE]
+  .solve_safe(A)[nrow(A), nrow(A)]
+}
+
+#' Participants for a longitudinal study comparing rates of change by a time-varying exposure
+#'
+#' Basagana & Spiegelman (2010): an observational cohort measures a continuous
+#' outcome r + 1 times, every `spacing` time units, and a binary exposure that
+#' a participant may switch on and off, with the same prevalence at every
+#' visit and intraclass correlation `rho_exposure`. The question is whether
+#' the outcome changes at a different rate while exposed. Four models:
+#'
+#' * `"cumulative_change"` (model 4, the default): the outcome changes faster
+#'   or slower by `gamma` per unit of time spent exposed, fitted to the
+#'   changes between visits, so that nothing constant within a person can
+#'   confound it.
+#' * `"cumulative"` (model 3): the same effect, fitted to the levels; more
+#'   efficient, but assumes no between-person confounding.
+#' * `"acute"` (model 5): exposure moves a person onto a trajectory whose
+#'   slope differs by `gamma` (an exposure-by-time interaction).
+#' * `"acute_change"` (model 6): the same, fitted to the changes.
+#'
+#' The variance of the estimated effect per participant, sigma-tilde^2, is
+#' computed from the paper's equation (1) by generalized least squares,
+#' taking the expectation over the exposure process; the outcome has
+#' compound symmetry (`theta = 0`) or the damped-exponential correlation
+#' rho^(|j - j'|^theta) of section 4.1. Then N = sigma-tilde^2 (z_{1-alpha/2} +
+#' z_{1-beta})^2 / gamma^2.
+#'
+#' Under compound symmetry this equals the closed forms of the paper's
+#' Table I, which the tests reproduce: models 4 to 6 for any spacing, model 3
+#' with spacing 1 (its printed form leaves out the 1 / s^2 the others carry,
+#' that is, it counts cumulative exposure in periods rather than in time).
+#'
+#' @param gamma Difference in the rate of change to detect (outcome units per
+#'   unit of time, != 0)
+#' @param sigma Residual SD of the outcome (> 0)
+#' @param rho Correlation between two measurements of a person [0, 1)
+#' @param r Number of follow-up measurements after baseline (whole number >= 1)
+#' @param prevalence Proportion exposed in each period (0, 1)
+#' @param rho_exposure Intraclass correlation of the exposure, from its lower
+#'   bound to 1 (1: an exposure that never changes)
+#' @param model `"cumulative_change"`, `"cumulative"`, `"acute"` or
+#'   `"acute_change"` (models 4, 3, 5 and 6 of the paper)
+#' @param spacing Time between measurements (> 0), in the units of `gamma`
+#' @param theta Damping of the outcome correlation, 0 (compound symmetry) to 1
+#'   (first-order autoregressive)
+#' @param alpha Two-sided significance level (0, 1)
+#' @param power Desired power (0, 1)
+#' @return A `ss_result` list: n (participants), measurements (r + 1),
+#'   var_effect (sigma-tilde^2), n_time_invariant (the same model with an
+#'   exposure that never changes), ssr (n over n_time_invariant), n_exact,
+#'   rho_exposure_min, inputs.
+#' @references Basagana X, Spiegelman D. Power and sample size calculations
+#'   for longitudinal studies comparing rates of change with a time-varying
+#'   exposure. Stat Med. 2010;29(2):181-192. doi:10.1002/sim.3772
+#' @examples
+#' # yearly visits for 5 years; smoking in 30% of years, rho_e = 0.6
+#' calc_time_varying_slope(gamma = 0.1, sigma = 1, rho = 0.5, r = 5, prevalence = 0.3,
+#'                         rho_exposure = 0.6)
+#' @export
+calc_time_varying_slope <- function(gamma, sigma, rho, r, prevalence, rho_exposure,
+                                    model = c("cumulative_change", "cumulative", "acute", "acute_change"),
+                                    spacing = 1, theta = 0, alpha = 0.05, power = 0.8) {
+  model <- match.arg(model)
+  .validate_number(gamma, "gamma")
+  if (gamma == 0) stop("gamma must differ from 0 (no effect to detect).", call. = FALSE)
+  .validate_positive(sigma, "sigma")
+  .validate_number(rho, "rho")
+  if (rho < 0 || rho >= 1) stop("rho must be at least 0 and below 1.", call. = FALSE)
+  .validate_number(r, "r")
+  if (r != round(r) || r < 1 || r > 60) stop("r must be a whole number from 1 to 60 (follow-up measurements after baseline).",
+                                             call. = FALSE)
+  .validate_unit_interval(prevalence, "prevalence")
+  .validate_positive(spacing, "spacing")
+  .validate_number(theta, "theta")
+  if (theta < 0 || theta > 1) stop("theta must be between 0 (compound symmetry) and 1 (autoregressive).", call. = FALSE)
+  .validate_unit_interval(alpha, "alpha")
+  .validate_unit_interval(power, "power")
+  .validate_number(rho_exposure, "rho_exposure")
+  k <- r + 1; pe <- prevalence
+  frac <- k * pe - floor(k * pe)
+  lower <- -1 / r + frac * (1 - frac) / (r * k * pe * (1 - pe))
+  if (rho_exposure < lower - 1e-9 || rho_exposure > 1) {
+    stop(sprintf("rho_exposure must be between %s (its lower bound for %d periods and prevalence %s) and 1.",
+                 format(signif(lower, 3)), k, format(pe)), call. = FALSE)
+  }
+  variance <- function(re) .tv_slope_variance(model, r, spacing, sigma, rho, pe, re, theta)
+  v <- variance(rho_exposure)
+  z2 <- (stats::qnorm(1 - alpha / 2) + stats::qnorm(power))^2
+  n <- v * z2 / gamma^2
+  n_ti <- variance(1) * z2 / gamma^2
+  new_ss_result(list(
+    n = .ceil_tol(n), measurements = k, var_effect = v,
+    n_time_invariant = .ceil_tol(n_ti), ssr = n / n_ti,
+    n_exact = n, rho_exposure_min = lower,
+    inputs = list(gamma = gamma, sigma = sigma, rho = rho, r = r, prevalence = prevalence, rho_exposure = rho_exposure,
+                  model = model, spacing = spacing, theta = theta, alpha = alpha, power = power)
+  ))
+}

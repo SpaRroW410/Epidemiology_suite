@@ -1363,6 +1363,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Longitudinal / MMRM",
        module_input_id = "longitudinal-design", design_value = "time_varying"),
 
+  list(key = "time_varying_slope",
+       label = "Time-varying exposure and rates of change in an observational cohort (Basagana & Spiegelman)",
+       answers = paste(
+         "Answers: \"How many participants do I need to show that a continuous outcome changes faster or slower while",
+         "an exposure that switches on and off is present (an observational cohort with repeated measurements)?\""
+       ),
+       outcome_type = "means", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Longitudinal / MMRM",
+       module_input_id = "longitudinal-design", design_value = "time_varying_slope"),
+
   list(key = "multilevel_two_level",
        label = "Multilevel model, two-level (subjects, repeated measures)",
        answers = paste(
@@ -2765,7 +2775,8 @@ study_design_families <- list(
   list(id = "longitudinal", label = "Longitudinal / MMRM",
        hint = "Comparing two groups' rate of change (slope) over repeated visits, under a random-intercept/random-slope covariance structure (GEE/GLS framework), or a mixed model of repeated measures (MMRM) with dropout and AR(1) correlation.",
        catalog_keys = c("longitudinal_slope_diff", "longitudinal_diggle", "longitudinal_edland",
-                         "longitudinal_hu", "mmrm_ar1", "time_varying_exposure")),
+                         "longitudinal_hu", "mmrm_ar1", "time_varying_exposure",
+                         "time_varying_slope")),
   list(id = "multilevel_models", label = "Multilevel / Hierarchical Models",
        hint = "Two- and three-level hierarchical (mixed) models for a longitudinal trial, decomposing slope variance into subject- and (for 3-level) cluster-level components.",
        catalog_keys = c("multilevel_two_level", "multilevel_three_level")),
@@ -2940,7 +2951,8 @@ test_families <- list(
   list(id = "longitudinal_tests", label = "Longitudinal / GEE Tests",
        hint = "Comparing two groups' rate of change (slope) over repeated visits, under a random-intercept/random-slope covariance structure (the GLS/GEE framework of Liu & Liang 1997), or a mixed model of repeated measures (MMRM) with dropout and AR(1) correlation (Lu, Luo & Chen 2008).",
        catalog_keys = c("longitudinal_slope_diff", "longitudinal_diggle", "longitudinal_edland",
-                         "longitudinal_hu", "mmrm_ar1", "time_varying_exposure")),
+                         "longitudinal_hu", "mmrm_ar1", "time_varying_exposure",
+                         "time_varying_slope")),
   list(id = "multilevel_model_tests", label = "Multilevel / Hierarchical Model Tests",
        hint = "Testing a treatment-group slope difference under a 2- or 3-level hierarchical mixed model (extends Galbraith & Marschner 2002).",
        catalog_keys = c("multilevel_two_level", "multilevel_three_level"))

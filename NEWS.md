@@ -2,6 +2,12 @@
 
 ## New calculators and designs
 
+* **Time-varying exposure and rates of change** (Longitudinal / MMRM, `calc_time_varying_slope()`): participants for an
+  observational cohort that asks whether a continuous outcome changes faster or slower while an exposure that switches on and off
+  is present (Basagana & Spiegelman 2010). Cumulative or acute exposure, fitted to the levels or to the changes between visits;
+  constant or fading outcome correlation; any spacing of visits. Shows the number an exposure that never changed would need. The
+  tests reproduce the paper's Table I.
+
 * **Survey Sampling Plan** (Plan > Estimate: Surveys and Descriptive Studies): a multistage cluster survey planned in order on one
   page. Step 1, the sample size as if by simple random sampling (a proportion or a mean, with the reference for the expected value);
   step 2, the design effect from the ICC, from an earlier survey's design effect and number per cluster (the ICC is worked back and

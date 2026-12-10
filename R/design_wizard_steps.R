@@ -160,7 +160,7 @@
     if (is.na(s)) return(path)
     if (s == 8L) return(path)   # ecological: groups, not people
     path <- c(path, "analytical")
-    if (s %in% c(1L, 5L, 9L, 10L)) path <- c(path, "cohort")
+    if (s %in% c(1L, 5L, 9L, 10L, 12L)) path <- c(path, "cohort")
     else if (s %in% c(2L, 4L)) path <- c(path, "case_control")
     else if (s == 3L) path <- c(path, "cross_sectional")
   }

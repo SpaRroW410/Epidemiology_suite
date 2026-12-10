@@ -339,5 +339,58 @@ longitudinal_content <- list(
       "(PMC3777279)."
     ),
     backend = "closed form (equations 3.4-3.6), checked against the general GLS variances (3.1)-(3.2) in the tests"
+  ),
+
+  time_varying_slope = list(
+    title = "Time-Varying Exposure in an Observational Cohort (Difference in Rates of Change)",
+    formula_latex = paste0(
+      "$$\\tilde\\sigma^2 = \\frac{12\\,\\sigma^2(1-\\rho)}{p_e(1-p_e)\\,s^2\\,r(r+2)\\{2+(r-1)\\rho_e\\}} ",
+      "\\;\\text{(cumulative exposure, changes)}, \\qquad ",
+      "\\tilde\\sigma^2 = \\frac{12\\,\\sigma^2(1-\\rho)(1+r\\rho)}{p_e(1-p_e)\\,s^2\\,r(r+1)(r+2)\\{1+r\\rho-\\rho(1-\\rho_e)\\}} ",
+      "\\;\\text{(acute)}$$",
+      "$$N = \\frac{\\tilde\\sigma^2\\,(z_{1-\\alpha/2}+z_{1-\\beta})^2}{\\gamma^2}$$"
+    ),
+    explanation = paste(
+      "For an **observational cohort** that asks whether a continuous outcome **changes at a different rate** while",
+      "a binary exposure is present (lung function declining faster in the years a person smokes), when the exposure",
+      "can switch on and off between visits. The outcome is measured at baseline and r times after, every s units of",
+      "time; gamma is the difference in slope, in outcome units per unit of time.",
+      "",
+      "- **Model** -",
+      "  - *Cumulative exposure, fitted to the changes* (the default): the outcome drifts by gamma for every unit of",
+      "    time spent exposed; using the changes between visits removes confounding by anything constant in a person.",
+      "  - *Cumulative exposure, fitted to the levels*: the same effect, more efficient, but it assumes no confounding",
+      "    between people.",
+      "  - *Acute*: while exposed a person follows a slope that differs by gamma (an exposure-by-time interaction).",
+      "  - *Acute, fitted to the changes*: the same, using the changes between visits.",
+      "- **Correlation rho**, the **residual SD**, the **proportion exposed** and the **intraclass correlation of the",
+      "  exposure rho_e** have the same meaning as for the constant-difference design above (rho_e = 1 for an exposure",
+      "  that never changes).",
+      "- **Damping theta** - 0 keeps the same correlation between any two visits (compound symmetry); values up to 1",
+      "  let it fade with the distance between visits, rho^(|j - j'|^theta), 1 being first-order autoregressive.",
+      "",
+      "The variance is the generalized least-squares variance of the paper's model, averaged over the exposure process,",
+      "and equals the closed forms of its Table I under compound symmetry. The page also shows how many participants",
+      "an exposure that never changed would need: under compound symmetry a changing exposure costs efficiency, while",
+      "with a correlation that fades in time the acute model can need fewer. The result is the number of participants.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Yearly visits for 5 years after baseline (r = 5, s = 1), rho = 0.5, residual SD 1, 30% exposed in each year",
+      "with rho_e = 0.6; detect a slope difference of 0.1 per year, two-sided alpha 5% and 80% power. Cumulative",
+      "exposure fitted to the changes: sigma-tilde^2 = 12 x 0.5 / (0.21 x 5 x 7 x (2 + 4 x 0.6)) = 0.1855, so",
+      "N = 0.1855 x 7.849 / 0.01 = 145.6, that is 146 participants. An exposure that never changed (rho_e = 1) would",
+      "need 107; the ratio (2 + 4) / (2 + 4 x 0.6) = 1.36 is the cost of the changing exposure. The same inputs give",
+      "94 for the levels model, 114 for the acute model and 115 for the acute model fitted to the changes.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Basagana X, Spiegelman D. Power and sample size calculations for longitudinal studies comparing rates of",
+      "change with a time-varying exposure. Stat Med. 2010;29(2):181-192. doi:10.1002/sim.3772 (PMC3772653)."
+    ),
+    backend = paste(
+      "generalized least-squares variance of equation (1) averaged over the exposure process (any damping theta);",
+      "checked against the closed forms of Table I in the tests"
+    )
   )
 )

@@ -747,7 +747,9 @@ design_nodes <- list(
       list(label = "The unit of observation is a group/area, not a person (ecological)", next_id = "eco_time"),
       list(label = "Exposed and unexposed matched on a propensity score", next_id = "term_psm"),
       list(label = "Exposure changes over time within the same people (time-varying exposure)", next_id = "term_time_varying"),
-      list(label = "Genetic variants stand in for the exposure (Mendelian randomization)", next_id = "mr_outcome")
+      list(label = "Genetic variants stand in for the exposure (Mendelian randomization)", next_id = "mr_outcome"),
+      list(label = "Exposure changes over time within the same people, and the question is the outcome's rate of change",
+           next_id = "term_time_varying_slope")
     )
   ),
 
@@ -1270,6 +1272,8 @@ design_nodes <- list(
     would_use = "a published planning heuristic with a worked example (MatchIt/Matching are analysis-only)",
     note = "A common interim approach: size the unmatched comparison with the matching calculator for your outcome, then inflate for the expected fraction of unmatched subjects."),
   term_time_varying = .term("term_time_varying", "Time-varying exposure, observational cohort", "time_varying_exposure"),
+  term_time_varying_slope = .term("term_time_varying_slope", "Time-varying exposure and rates of change, observational cohort",
+                                  "time_varying_slope"),
   term_gwas = .term_open("term_gwas", "Genome-wide / candidate-gene association study",
     would_use = "genpwr as a verification oracle (numerical-MLE engine); multi-batch effort"),
   term_gxe = .term_open("term_gxe", "Gene-environment interaction",
@@ -1521,6 +1525,7 @@ design_nodes <- list(
   term_pred_binary = "prediction", term_pred_continuous = "prediction", term_pred_survival = "prediction",
   term_pred_extval = "prediction", term_pred_extval_tte = "prediction", term_pred_updating = "prediction",
   term_sccs = "sccs", term_case_cohort = "case_cohort", term_psm = "psm", term_time_varying = "time_varying",
+  term_time_varying_slope = "time_varying",
   term_simon = "phase2", term_dose_finding = "dose_finding")
 for (.id in names(.terminal_cards)) design_nodes[[.id]]$card <- .terminal_cards[[.id]]
 rm(.id)

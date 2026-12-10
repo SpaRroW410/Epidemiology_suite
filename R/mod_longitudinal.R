@@ -35,7 +35,8 @@ mod_longitudinal_ui <- function(id) {
           "Group-slope difference (Diggle et al)" = "diggle",
           "Group-slope difference (Ard & Edland)" = "edland",
           "Group-slope difference under attrition (Hu, Mackey & Thomas)" = "hu",
-          "Time-varying exposure, observational cohort (Basagana, Liao & Spiegelman)" = "time_varying"
+          "Time-varying exposure, observational cohort (Basagana, Liao & Spiegelman)" = "time_varying",
+          "Time-varying exposure and rates of change, observational cohort (Basagana & Spiegelman)" = "time_varying_slope"
         )
       ),
       conditionalPanel(
@@ -130,6 +131,37 @@ mod_longitudinal_ui <- function(id) {
         pct_input(ns("alpha_tv"), "Significance level (alpha, two-sided)", 0.05, min = 0.001, max = 0.5, step = 0.01),
         pct_input(ns("power_tv"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
+      conditionalPanel(
+        condition = design_is("time_varying_slope"),
+        fluidRow(
+          column(6, numericInput(ns("gamma_tvs"), "Difference in rate of change to detect (per unit of time)",
+                                 value = 0.1, step = 0.05)),
+          column(6, numericInput(ns("sigma_tvs"), "Residual SD of the outcome", value = 1, min = 0.0001, step = 0.1))
+        ),
+        fluidRow(
+          column(6, numericInput(ns("r_tvs"), "Follow-up measurements after baseline (r)", value = 5, min = 1, max = 60, step = 1)),
+          column(6, numericInput(ns("spacing_tvs"), "Time between measurements (same unit as the rate)", value = 1,
+                                 min = 0.0001, step = 0.5))
+        ),
+        fluidRow(
+          column(6, numericInput(ns("rho_tvs"), "Correlation between two measurements of a person", value = 0.5,
+                                 min = 0, max = 0.99, step = 0.05)),
+          column(6, numericInput(ns("theta_tvs"), "Damping of that correlation (0 = constant, 1 = autoregressive)",
+                                 value = 0, min = 0, max = 1, step = 0.1))
+        ),
+        fluidRow(
+          column(6, pct_input(ns("prevalence_tvs"), "Proportion exposed at each visit", 0.3, min = 0.001, max = 0.999, step = 0.01)),
+          column(6, numericInput(ns("rho_e_tvs"), "Intraclass correlation of the exposure (1 = never changes)", value = 0.6,
+                                 min = -1, max = 1, step = 0.05))
+        ),
+        radioButtons(ns("model_tvs"), "Model",
+                     choices = c("Cumulative exposure, fitted to the changes between visits" = "cumulative_change",
+                                 "Cumulative exposure, fitted to the levels" = "cumulative",
+                                 "Acute: a different slope while exposed" = "acute",
+                                 "Acute, fitted to the changes between visits" = "acute_change")),
+        pct_input(ns("alpha_tvs"), "Significance level (alpha, two-sided)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_tvs"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
+      ),
       after_result = NULL
       )
     ),
@@ -170,7 +202,13 @@ mod_longitudinal_ui <- function(id) {
       render_formula_block(longitudinal_content$time_varying$formula_latex),
       shiny::markdown(longitudinal_content$time_varying$explanation),
       h5("Worked example"),
-      shiny::markdown(longitudinal_content$time_varying$worked_example)
+      shiny::markdown(longitudinal_content$time_varying$worked_example),
+      hr(),
+      h4(longitudinal_content$time_varying_slope$title),
+      render_formula_block(longitudinal_content$time_varying_slope$formula_latex),
+      shiny::markdown(longitudinal_content$time_varying_slope$explanation),
+      h5("Worked example"),
+      shiny::markdown(longitudinal_content$time_varying_slope$worked_example)
     ),
     tabPanel(
       "Reference",
@@ -198,6 +236,10 @@ mod_longitudinal_ui <- function(id) {
       h4(longitudinal_content$time_varying$title),
       p(strong("Citation: "), longitudinal_content$time_varying$citation),
       p(strong("Implemented via: "), code(longitudinal_content$time_varying$backend)),
+      hr(),
+      h4(longitudinal_content$time_varying_slope$title),
+      p(strong("Citation: "), longitudinal_content$time_varying_slope$citation),
+      p(strong("Implemented via: "), code(longitudinal_content$time_varying_slope$backend)),
       verification_ui("longitudinal")
     )
   )
@@ -214,8 +256,25 @@ mod_longitudinal_server <- function(id) {
            alpha = pct_value(input, "alpha_tv"), power = pct_value(input, "power_tv"))
     }
 
+    tvs_args <- function() {
+      req(input$gamma_tvs, input$sigma_tvs, input$r_tvs, input$spacing_tvs, !is.null(input$rho_tvs), !is.na(input$rho_tvs),
+          !is.null(input$theta_tvs), !is.na(input$theta_tvs), pct_value(input, "prevalence_tvs"),
+          !is.null(input$rho_e_tvs), !is.na(input$rho_e_tvs), input$model_tvs,
+          pct_value(input, "alpha_tvs"), pct_value(input, "power_tvs"))
+      list(gamma = input$gamma_tvs, sigma = input$sigma_tvs, rho = input$rho_tvs, r = input$r_tvs,
+           prevalence = pct_value(input, "prevalence_tvs"), rho_exposure = input$rho_e_tvs, model = input$model_tvs,
+           spacing = input$spacing_tvs, theta = input$theta_tvs,
+           alpha = pct_value(input, "alpha_tvs"), power = pct_value(input, "power_tvs"))
+    }
+
     result <- reactive({
       req(input$design)
+
+      if (input$design == "time_varying_slope") {
+        args <- tvs_args()
+        return(tryCatch(list(ok = TRUE, value = do.call(calc_time_varying_slope, args)),
+                        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))))
+      }
 
       if (input$design == "time_varying") {
         args <- tv_args()
@@ -316,6 +375,17 @@ mod_longitudinal_server <- function(id) {
       }
 
       v <- res$value
+      if (input$design == "time_varying_slope") {
+        return(tagList(
+          p(strong("Participants: "), v$n),
+          p(sprintf("Each measured %d times (%d measurements in all).", v$measurements, v$n * v$measurements)),
+          p(class = "text-muted small", sprintf(
+            "An exposure that never changed (intraclass correlation 1) would ask for %d participants with this model (ratio %.2f).",
+            v$n_time_invariant, v$ssr)),
+          p(class = "text-muted small", sprintf("Lowest possible intraclass correlation of the exposure here: %.3f.",
+                                                v$rho_exposure_min))
+        ))
+      }
       if (input$design == "time_varying") {
         return(tagList(
           p(strong("Participants: "), v$n),
@@ -356,6 +426,13 @@ mod_longitudinal_server <- function(id) {
         list(param = "delta", values = curve_range_around(0, 3 * abs(delta)), label = "delta (treatment effect)")
       }
       parse_or_null <- function(expr) tryCatch(expr, error = function(e) NULL)
+      if (input$design == "time_varying_slope") {
+        args <- tvs_args()
+        return(list(calc_fn = calc_time_varying_slope, args = args,
+                    effect = list(param = "gamma", values = curve_range_around(0, 3 * abs(args$gamma)),
+                                  label = "gamma (difference in rate of change)"),
+                    power = axis_power))
+      }
       if (input$design == "time_varying") {
         args <- tv_args()
         return(list(calc_fn = calc_time_varying_exposure, args = args, effect = delta_axis(args$delta), power = axis_power))

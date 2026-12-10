@@ -369,6 +369,8 @@ free_text_rules <- list(
     list(pattern = "self.?controlled case|\\bsccs\\b",                      option_index = 7, confidence = "High"),
     list(pattern = "ecological",                                          option_index = 8, confidence = "High"),
     list(pattern = "propensity",                                          option_index = 9, confidence = "High"),
+    list(pattern = "time.?varying exposure.{0,80}(rate of (change|decline)|slope|faster|slower|trajector)|(rate of (change|decline)|slope|faster|slower|trajector).{0,80}time.?varying exposure",
+         option_index = 12, confidence = "High"),
     list(pattern = "time.?varying exposure",                              option_index = 10, confidence = "High"),
     list(pattern = "cases and controls|case.?control|patients with .* and without",
          option_index = 2, confidence = "High"),
