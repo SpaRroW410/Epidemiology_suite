@@ -35,6 +35,7 @@ module_blurbs <- c(
   mendelian            = "Mendelian randomization with a genetic instrument",
   its                  = "Interrupted time series: change in level or slope",
   did                  = "Before-after with a comparison group (DiD)",
+  rdd                  = "A cut-off on a score decided who received it",
   ecological           = "Ecological (group-level) study: guidance",
   logrank              = "Compare survival curves; Cox regression",
   competing_risks      = "Survival with competing risks",

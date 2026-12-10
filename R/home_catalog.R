@@ -923,6 +923,26 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Difference-in-Differences",
        module_input_id = NA, design_value = NA),
 
+  list(key = "rdd_individual",
+       label = "Regression discontinuity, people assigned by a cut-off on a score (Pennell et al.)",
+       answers = paste(
+         "Answers: \"A cut-off on a score, an age or a test result decides who receives the intervention -- how many participants",
+         "do I need to detect the jump in the outcome at the cut-off, or what power do I have?\""
+       ),
+       outcome_type = "rdd", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Regression Discontinuity",
+       module_input_id = "rdd-design", design_value = "individual"),
+
+  list(key = "rdd_cluster",
+       label = "Regression discontinuity, groups assigned by their pretest mean (Pennell et al.)",
+       answers = paste(
+         "Answers: \"Schools, clinics or villages whose pretest mean is below a cut-off receive the program -- how many groups per",
+         "arm do I need, or what power do I have, and how much does randomizing a middle band of them help?\""
+       ),
+       outcome_type = "rdd", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Regression Discontinuity",
+       module_input_id = "rdd-design", design_value = "cluster"),
+
   list(key = "patient_units_between_continuous",
        label = "Several units per patient (eyes, lesions, patches), same treatment in all of a patient's units -- two means",
        answers = paste(
@@ -2640,6 +2660,9 @@ study_design_families <- list(
   list(id = "did", label = "Difference-in-Differences",
        hint = "An intervention group and a comparison group, each measured before and after: units needed or power, from the correlation between a unit's repeated measurements.",
        catalog_keys = c("did_repeated")),
+  list(id = "rdd", label = "Regression Discontinuity",
+       hint = "A cut-off on a score (or on groups' pretest means) decides who receives an intervention: participants or groups needed, or power, with an optional randomized middle band.",
+       catalog_keys = c("rdd_individual", "rdd_cluster")),
   list(id = "diagnostic", label = "Diagnostic Accuracy",
        hint = "Estimating sensitivity/specificity given expected prevalence.",
        catalog_keys = c("diagnostic_precision", "diagnostic_vs_reference",

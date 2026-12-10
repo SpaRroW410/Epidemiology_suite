@@ -1340,7 +1340,7 @@ design_nodes <- list(
     options = list(
       list(label = "Many measurements before and after a start date, e.g. monthly counts for two years either side (interrupted time series)", next_id = "its_effect"),
       list(label = "Before and after, in the group that received it and in a comparison group that did not (controlled before-after / difference-in-differences)", next_id = "term_did"),
-      list(label = "A cut-off on a score, an age or a date decided who received it (regression discontinuity)", next_id = "term_rdd"),
+      list(label = "A cut-off on a score, an age or a date decided who received it (regression discontinuity)", next_id = "rdd_unit"),
       list(label = "One group, measured before and after, with no comparison group (single-arm pre-post)", next_id = "prepost_outcome")
     )
   ),
@@ -1386,8 +1386,18 @@ design_nodes <- list(
     note = paste(
       "The calculator is for a continuous outcome measured on the same units before and after (people, clinics, districts). For a",
       "yes/no outcome, or when different people are sampled each time, it gives only a rough guide.")),
-  term_rdd = .term_open("term_rdd", "Regression discontinuity design",
-    would_use = "a power calculation for regression discontinuity (Schochet 2009; Cattaneo, Titiunik & Vazquez-Bare 2019, not yet read)"),
+  # Regression discontinuity (OBS-14, built 10 Dec 2026): one question, who the cut-off assigns, decides between the two designs
+  rdd_unit = list(
+    id = "rdd_unit", stage = 3,
+    question = "What does the cut-off assign: individual people, or whole groups?",
+    help = "People are assigned by their own score (a severity score, a test result, an age). Groups such as schools, clinics or villages are assigned by their mean on a baseline measurement, so that those most in need receive the program.",
+    options = list(
+      list(label = "Individual people, by a score measured on each of them", next_id = "term_rdd_individual"),
+      list(label = "Groups (schools, clinics, villages), by their mean at baseline", next_id = "term_rdd_cluster")
+    )
+  ),
+  term_rdd_individual = .term("term_rdd_individual", "Regression discontinuity, people assigned by a cut-off on a score", "rdd_individual"),
+  term_rdd_cluster = .term("term_rdd_cluster", "Regression discontinuity, groups assigned by their pretest mean", "rdd_cluster"),
   # Mendelian randomisation (OBS-15, built 14 Nov 2026): one question, the outcome, decides between the two designs of the calculator
   mr_outcome = list(
     id = "mr_outcome", stage = 3,
@@ -1512,7 +1522,7 @@ design_nodes <- list(
   term_ecological_trend = "ecological_trend",
   term_its = "its", term_its_slope = "its",
   term_did = "did",
-  term_rdd = "rdd",
+  term_rdd_individual = "rdd", term_rdd_cluster = "rdd",
   term_prepost_means = "prepost",
   term_prepost_props = "prepost",
   term_mr = "mr", term_mr_binary = "mr",

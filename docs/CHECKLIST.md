@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 228 designs of the app's catalog are built (17 Nov 2026); the open items are designs not built yet, or the open half of a built one.
+All 240 designs of the app's catalog are built (10 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -241,8 +241,15 @@ The guide's end points for designs not built yet are tested to be listed here (`
   simulation of 20 000 studies per setting agrees with equation 6 and the calculator (its 19 per group give 49% power, not 80%; 39
   are needed), and the calculator equals `power.t.test()` on the units' changes. The help text states the correction. Not covered:
   clusters sampled afresh each time, covariates, binary outcomes.
-- [ ] **OBS-14** Regression discontinuity, reached by FIND-16: sample size. Candidate sources, not read: Schochet 2009; Cattaneo,
-  Titiunik & Vazquez-Bare 2019.
+- [x] **OBS-14** Regression discontinuity, reached by FIND-16: sample size. Built 10 Dec 2026 (`R/calc_rdd.R`, the Regression
+  Discontinuity calculator) from Pennell, Hade, Murray & Rhoda (2011, Stat Med 30:1865, doi:10.1002/sim.4237, PMC3127461, read in
+  full through the PubMed connector): `calc_rdd()`, people assigned by a cut-off on a score (equation 16: the ANCOVA variance over
+  1 - r^2, r^2 = 2/pi for a normal score at the median, 3/4 for a uniform one, any cut-off position, or a randomized middle band),
+  and `calc_rdd_cluster()`, groups assigned by their pretest mean, nested cross-sectional or cohort (equations 17-22), each for the
+  number needed or the power. The tests reproduce the group counts of its section 5 (14 and 15, 9 and 12, 23 and 20; its 14 for
+  the cohort GRT gives 79.8%, so 15 here), and a simulation of the regression checks the individual design (power 0.578 simulated,
+  0.577 by formula). The guide asks whether people or groups are assigned. Open: local-linear (bandwidth-based) analysis
+  (Cattaneo, Titiunik & Vazquez-Bare 2019, not read) and fuzzy designs.
 - [x] **OBS-15** Mendelian randomisation, reached by FIND-16: power. Built 14 Nov 2026 (`R/calc_mendelian.R`, the Mendelian
   Randomisation calculator): sample size or power with a single genetic instrument, for a continuous and for a binary outcome, from
   Burgess 2014 (Int J Epidemiol 43:922-929; read in full, equations 4-6 and 9-12 from the article's equation images). Reproduces

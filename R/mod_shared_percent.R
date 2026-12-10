@@ -190,6 +190,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   mendelian = list(pct = c("alpha", "power")),
   its = list(pct = c("alpha", "power")),
   did = list(pct = c("alpha", "power")),
+  rdd = list(pct = c("alpha", "power", "treated", "random_band")),
   logrank = list(pct = c("alpha", "power", "allocation1", "mc", "p", "pC", "pE", "psi", "gVec", "pVec", "s0", "s1")),
   competing_risks = list(pct = c("alpha", "power", "a1", "attrition")),
   rmst = list(pct = c("alpha", "power", "allocation1")),

@@ -2,6 +2,13 @@
 
 ## New calculators and designs
 
+* **Regression Discontinuity** (Plan > Observational Studies and Natural Experiments, `calc_rdd()`, `calc_rdd_cluster()`):
+  participants, or groups, needed (or the power) when a cut-off decides who receives an intervention, from Pennell, Hade, Murray
+  & Rhoda (2011). People assigned by a cut-off on their own score (normal or uniform score, any cut-off position), or schools,
+  clinics and villages assigned by their pretest mean (nested cross-sectional or cohort), each with an optional randomized middle
+  band. Shows the randomized trial analyzed the same way for comparison (2.75 times fewer at a median cut-off). The tests
+  reproduce the group counts of the paper's section 5. The design guide's regression discontinuity end point now opens it.
+
 * **Time-varying exposure and rates of change** (Longitudinal / MMRM, `calc_time_varying_slope()`): participants for an
   observational cohort that asks whether a continuous outcome changes faster or slower while an exposure that switches on and off
   is present (Basagana & Spiegelman 2010). Cumulative or acute exposure, fitted to the levels or to the changes between visits;
