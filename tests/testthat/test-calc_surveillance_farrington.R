@@ -60,3 +60,30 @@ test_that("Farrington checks its inputs", {
   expect_error(calc_surveillance_farrington(rep(1, 300), alpha = 0.7), "alpha")
   expect_error(calc_surveillance_farrington(rep(1, 300), w = 20), "too wide")
 })
+
+test_that("the improved method gives the recorded limits and equals surveillance::farringtonFlexible() (Noufaily 2013 settings)", {
+  y <- .farr_default()
+  r <- calc_surveillance_farrington(y, method = "improved"); s <- attr(r, "series")
+  expect_equal(s$time[s$signal], 286:288); expect_equal(s$upper[23:25], c(16, 16, 15))
+  expect_equal(s$expected[23:25], c(10.319149, 10.393676, 9.662618), tolerance = 1e-6)
+  # the seasonal blocks: 10 levels, the windows at level 10, each year's remaining 45 weeks cut into 9 blocks of 5
+  bl <- .farr_blocks(280, 52, 5, 3, 10)
+  expect_equal(sum(bl == 10, na.rm = TRUE), 5 * 7 + 4); expect_equal(as.integer(table(bl[bl < 10])), rep(25L, 9))
+  skip_if_not_installed("surveillance")
+  cmp <- function(y, freq = 52, b = 5, w = 3, alpha = 0.05, np = 10, past = 26, trend = TRUE, reweight = TRUE) {
+    r <- calc_surveillance_farrington(y, freq = freq, b = b, w = w, alpha = alpha, method = "improved", n_periods = np,
+                                      past_excluded = past, trend = trend, reweight = reweight); s <- attr(r, "series")
+    f <- suppressWarnings(surveillance::farringtonFlexible(surveillance::sts(observed = y, frequency = freq), control = list(
+      range = s$time, b = b, w = w, alpha = alpha, noPeriods = np, pastWeeksNotIncluded = past, weightsThreshold = 2.58,
+      pThresholdTrend = 1, thresholdMethod = "nbPlugin", trend = trend, reweight = reweight, glmWarnings = FALSE)))
+    ub <- as.numeric(surveillance::upperbound(f)); ok <- !is.na(ub)
+    expect_equal(s$upper[ok], ub[ok]); expect_equal(s$expected[ok], f@control$expected[ok, 1], tolerance = 1e-10)
+    expect_equal(s$signal, surveillance::alarms(f)[, 1] %in% TRUE)
+    expect_equal(s$trend_used, f@control$trend[, 1] == 1)
+  }
+  cmp(.farr_default())
+  set.seed(2); wk <- 1:(52 * 8); y <- rpois(length(wk), exp(1.5 + 0.004 * wk + 0.8 * sin(2 * pi * wk / 52))); y[400:404] <- y[400:404] + c(6, 10, 14, 9, 5)
+  cmp(y); cmp(y, b = 3, np = 5, past = 13, alpha = 0.01); cmp(y, trend = FALSE, reweight = FALSE)
+  set.seed(5); m <- 1:(12 * 9); cmp(rnbinom(length(m), mu = exp(2.5 + 0.5 * cos(2 * pi * m / 12)), size = 3), freq = 12, b = 4, w = 1, np = 4, past = 6)
+  e <- new.env(); utils::data("salmonella.agona", package = "surveillance", envir = e); cmp(e$salmonella.agona$observed)
+})

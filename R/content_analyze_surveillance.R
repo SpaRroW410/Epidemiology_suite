@@ -134,15 +134,22 @@ analyze_surveillance_content <- list(
       "",
       "The default $\\alpha=0.05$ is the 97.5% upper limit. Give at least $b$ years plus $w+1$ weeks of counts; only the",
       "observations with a full baseline are checked. Signals in past years remain in the baseline (down-weighted), so a large",
-      "earlier outbreak can still raise later limits. This is the original algorithm used by the UK Health Protection Agency;",
-      "the later improved version (Noufaily et al. 2013: seasonal factors over the whole year, negative-binomial limits, the",
-      "most recent 26 weeks left out of the baseline) is not computed here.",
+      "earlier outbreak can still raise later limits. This is the original algorithm used by the UK Health Protection Agency.",
+      "",
+      "**Improved version** (Noufaily et al. 2013, used in England since): the **whole** of the past years enters the baseline,",
+      "with a seasonal factor of 10 periods (the same-time-of-year windows form one, the rest of each year is cut into 9); the",
+      "**last 26 weeks** are left out (a current outbreak cannot inflate its own baseline); only weeks with Anscombe residuals",
+      "above 2.58 are down-weighted; the trend is kept unless the prediction extrapolates; and the limit is the $(1-\\alpha)$",
+      "quantile of a **negative binomial** with the predicted mean and variance $\\phi\\mu_0$ (a one-sided limit, so",
+      "$\\alpha = 0.05$ gives the 95% quantile). It signals less often at random and handles long baselines better. For monthly",
+      "counts the page uses 4 periods and leaves out the last 6 months.",
       sep = "\n"
     ),
     worked_example = paste(
       "The default series (5 years and 30 weeks of simulated seasonal weekly counts, with an outbreak at the end): 27 weeks",
       "checked, signals in weeks 286 to 289 (22, 24, 21 and 13 cases against upper limits of 14.1, 17.0, 16.5 and 12.7). The",
-      "upper limits, the trend decisions and the signals equal surveillance::algo.farrington() on this and other series.",
+      "upper limits, the trend decisions and the signals equal surveillance::algo.farrington() on this and other series. The",
+      "improved version signals in weeks 286 to 288 (limits 16, 16 and 15), as surveillance::farringtonFlexible() does.",
       sep = "\n"
     ),
     citation = paste(
@@ -155,6 +162,6 @@ analyze_surveillance_content <- list(
       "(Hoehle M. surveillance: an R package for the monitoring of infectious diseases. Comput Stat 2007;22:571-582), its source",
       "read for this implementation."
     ),
-    backend = "quasi-Poisson glm.fit() in base R, reweighting and 2/3-power limits; equal to surveillance::algo.farrington() (1.27.0) to 1e-12"
+    backend = "quasi-Poisson glm.fit() in base R, reweighting and 2/3-power or negative-binomial limits; equal to surveillance::algo.farrington() and farringtonFlexible() (1.27.0)"
   )
 )

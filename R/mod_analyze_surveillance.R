@@ -34,6 +34,9 @@ mod_analyze_surveillance_ui <- function(id) {
         condition = design_is("farrington"),
         textAreaInput(ns("farr_counts"), "Counts in time order, several years of them (spaces, commas or new lines)", value = .surv_farrington_counts,
                       rows = 5, width = "100%"),
+        radioButtons(ns("farr_method"), "Version", choices = c("Original (Farrington et al. 1996)" = "original",
+                                                              "Improved (Noufaily et al. 2013: whole past years, negative-binomial limit)" = "improved"),
+                     selected = "original"),
         fluidRow(
           column(4, selectInput(ns("farr_freq"), "Counts per year", choices = c("Weekly (52)" = "52", "Monthly (12)" = "12", "Daily (365)" = "365"))),
           column(4, numericInput(ns("farr_b"), "Past years in the baseline (b)", value = 5, min = 1, max = 20, step = 1)),
@@ -154,7 +157,10 @@ mod_analyze_surveillance_server <- function(id) {
           nc <- if (is.null(input$farr_n_check) || is.na(input$farr_n_check)) NULL else input$farr_n_check
           value <- calc_surveillance_farrington(x, freq = as.numeric(input$farr_freq), b = input$farr_b, w = input$farr_w,
                                                 alpha = input$farr_alpha, n_check = nc, trend = isTRUE(input$farr_trend),
-                                                reweight = isTRUE(input$farr_reweight))
+                                                reweight = isTRUE(input$farr_reweight),
+                                                method = if (is.null(input$farr_method)) "original" else input$farr_method,
+                                                n_periods = if (as.numeric(input$farr_freq) == 12) 4 else 10,
+                                                past_excluded = if (as.numeric(input$farr_freq) == 12) 6 else if (as.numeric(input$farr_freq) == 365) 182 else 26)
           list(ok = TRUE, design = "farrington", value = value)
         }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))))
       }
@@ -199,17 +205,21 @@ mod_analyze_surveillance_server <- function(id) {
       }
       if (res$design == "farrington") {
         s <- attr(v, "series"); sig <- s[s$signal, ]
+        gu <- function(x) if (identical(v$method, "improved")) format(x) else g(x)    # the improved limit is a whole-number quantile
         return(tagList(
-          h5(sprintf("Farrington: %d signal%s in %d checked observations (%d to %d)", v$n_signals, if (v$n_signals == 1) "" else "s",
+          h5(sprintf("Farrington%s: %d signal%s in %d checked observations (%d to %d)", if (v$method == "improved") " (improved)" else "", v$n_signals, if (v$n_signals == 1) "" else "s",
                      v$n_checked, v$first_checked, v$n_observations)),
           p(sprintf("Latest observation (%d): count %s, expected %s, upper limit %s -- %s.", v$n_observations, v$last_count, g(v$last_expected),
-                    g(v$last_upper), if (v$last_signal == 1) "a signal" else "no signal")),
+                    gu(v$last_upper), if (v$last_signal == 1) "a signal" else "no signal")),
           if (nrow(sig) > 0) tags$table(class = "table table-sm",
             tags$thead(tags$tr(lapply(c("Observation", "Count", "Expected", "Upper limit", "Trend used"), tags$th))),
             tags$tbody(lapply(seq_len(min(nrow(sig), 30)), function(i) tags$tr(tags$td(sig$time[i]), tags$td(sig$count[i]), tags$td(g(sig$expected[i])),
-                                                                         tags$td(g(sig$upper[i])), tags$td(if (sig$trend_used[i]) "yes" else "no"))))),
-          p(sprintf("Baseline: the %d observations around the same time of year in each of the %d previous years; a trend was used for %d of the %d checks.",
-                    2 * v$w + 1, v$b, sum(s$trend_used), nrow(s))),
+                                                                         tags$td(gu(sig$upper[i])), tags$td(if (sig$trend_used[i]) "yes" else "no"))))),
+          p(if (v$method == "improved")
+              sprintf("Baseline: the whole of the %d previous years, in %d seasonal periods, leaving out the last %d observations; upper limit = the %s%% quantile of a negative binomial; a trend was used for %d of the %d checks.",
+                      v$b, v$inputs$n_periods, v$inputs$past_excluded, format(100 * (1 - v$alpha)), sum(s$trend_used, na.rm = TRUE), nrow(s))
+            else sprintf("Baseline: the %d observations around the same time of year in each of the %d previous years; a trend was used for %d of the %d checks.",
+                         2 * v$w + 1, v$b, sum(s$trend_used), nrow(s))),
           div(class = "text-muted", "A signal also needs at least 5 cases in the last 4 observations. It is a prompt to look at the data, not a finding.")
         ))
       }

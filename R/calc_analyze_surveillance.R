@@ -328,6 +328,12 @@ calc_cusum_arl <- function(type = c("normal", "poisson"), k = 0.5, h = 4, shift 
 #' @param reweight Down-weight past outbreaks in the baseline.
 #' @param min_cases,min_period No signal unless at least `min_cases` cases fell in the last `min_period` observations
 #'   (default 5 in 4).
+#' @param method "original" (Farrington et al. 1996; surveillance::algo.farrington()) or "improved" (Noufaily et al. 2013;
+#'   surveillance::farringtonFlexible() with the improvements: a seasonal factor over the whole past years, the last
+#'   `past_excluded` observations left out, reweighting above 2.58, the trend kept unless it extrapolates, and a
+#'   negative-binomial (1 - alpha) quantile as the limit).
+#' @param n_periods,past_excluded Improved method: levels of the seasonal factor (10) and recent observations left out of
+#'   the baseline (26).
 #' @return An `ss_result` with `n_checked`, `n_signals`, the last observation's `last_count`, `last_expected`, `last_upper`,
 #'   `last_signal`, and `inputs`; the per-observation table (expected, upper limit, signal, trend used, dispersion) is
 #'   `attr(result, "series")`.
@@ -340,7 +346,9 @@ calc_cusum_arl <- function(type = c("normal", "poisson"), k = 0.5, h = 4, shift 
 #' r$n_signals
 #' @export
 calc_surveillance_farrington <- function(counts, freq = 52, b = 5, w = 3, alpha = 0.05, n_check = NULL, trend = TRUE,
-                                         reweight = TRUE, min_cases = 5, min_period = 4) {
+                                         reweight = TRUE, min_cases = 5, min_period = 4, method = c("original", "improved"),
+                                         n_periods = 10, past_excluded = 26) {
+  method <- match.arg(method)
   if (!is.numeric(freq) || length(freq) != 1 || !freq %in% c(12, 52, 365)) stop("The frequency must be 12 (monthly), 52 (weekly) or 365 (daily).")
   for (a in list(list(b, "The number of past years"), list(w, "The window half-width"))) {
     if (!is.numeric(a[[1]]) || length(a[[1]]) != 1 || is.na(a[[1]]) || a[[1]] != round(a[[1]]) || a[[1]] < 0) stop(sprintf("%s must be a whole number.", a[[2]]))
@@ -358,6 +366,30 @@ calc_surveillance_farrington <- function(counts, freq = 52, b = 5, w = 3, alpha 
   rng <- if (is.null(n_check)) first:N else {
     if (!is.numeric(n_check) || length(n_check) != 1 || is.na(n_check) || n_check < 1 || n_check != round(n_check)) stop("n_check must be a whole number >= 1.")
     max(first, N - n_check + 1):N
+  }
+  if (method == "improved") {
+    if (!is.numeric(n_periods) || length(n_periods) != 1 || is.na(n_periods) || n_periods < 1 || n_periods != round(n_periods) ||
+        (n_periods > 1 && freq - 2 * w - 1 < n_periods - 1)) stop("The number of seasonal periods must be a whole number that fits in a year.")
+    if (!is.numeric(past_excluded) || length(past_excluded) != 1 || is.na(past_excluded) || past_excluded < 0 ||
+        past_excluded != round(past_excluded) || past_excluded >= freq) stop("The recent observations left out must be a whole number less than a year.")
+    ser <- do.call(rbind, lapply(rng, function(k) {
+      enough <- sum(counts[max(1, k - min_period + 1):k]) >= min_cases
+      pt <- .farr_improved_point(counts, k, freq, b, w, n_periods, past_excluded, 2.58, 1, alpha, trend, reweight)
+      if (is.null(pt)) return(data.frame(time = k, count = counts[k], expected = NA_real_, upper = NA_real_, signal = FALSE,
+                                         trend_used = NA, dispersion = NA_real_, score = NA_real_))
+      score <- (counts[k] - pt$eta0) / (pt$upper - pt$eta0)
+      data.frame(time = k, count = counts[k], expected = pt$expected, upper = pt$upper,
+                 signal = enough && counts[k] != 0 && score > 1, trend_used = pt$trend, dispersion = pt$phi,
+                 score = if (enough) score else NA_real_)
+    }))
+    last <- ser[nrow(ser), ]
+    return(.sv_result(list(n_observations = N, n_checked = nrow(ser), n_signals = sum(ser$signal), first_checked = min(rng),
+                           last_count = last$count, last_expected = last$expected, last_upper = last$upper, last_signal = as.numeric(last$signal),
+                           freq = freq, b = b, w = w, alpha = alpha, method = method),
+                      ser,
+                      list(n = N, freq = freq, b = b, w = w, alpha = alpha, n_check = if (is.null(n_check)) "all" else n_check,
+                           trend = trend, reweight = reweight, min_cases = min_cases, min_period = min_period, method = method,
+                           n_periods = n_periods, past_excluded = past_excluded)))
   }
   ser <- lapply(rng, function(k) {
     wt <- unlist(lapply(b:1, function(i) (k - freq * i - w):(k - freq * i + w)))
@@ -387,8 +419,75 @@ calc_surveillance_farrington <- function(counts, freq = 52, b = 5, w = 3, alpha 
   last <- ser[nrow(ser), ]
   .sv_result(list(n_observations = N, n_checked = nrow(ser), n_signals = sum(ser$signal), first_checked = min(rng),
                   last_count = last$count, last_expected = last$expected, last_upper = last$upper, last_signal = as.numeric(last$signal),
-                  freq = freq, b = b, w = w, alpha = alpha),
+                  freq = freq, b = b, w = w, alpha = alpha, method = method),
              ser,
              list(n = N, freq = freq, b = b, w = w, alpha = alpha, n_check = if (is.null(n_check)) "all" else n_check,
-                  trend = trend, reweight = reweight, min_cases = min_cases, min_period = min_period))
+                  trend = trend, reweight = reweight, min_cases = min_cases, min_period = min_period, method = method))
+}
+
+# Improved Farrington (Noufaily A, Enki DG, Farrington P, Garthwaite P, Andrews N, Charlett A. An improved algorithm for
+# outbreak detection in multiple surveillance systems. Stat Med 2013;32:1206-1222), as surveillance::farringtonFlexible()
+# with noPeriods = 10, pastWeeksNotIncluded = 26, weightsThreshold = 2.58, pThresholdTrend = 1, thresholdMethod = "nbPlugin":
+# the whole of the past b years is used, with a seasonal factor of `n_periods` levels (the same-time-of-year windows form one
+# level, the rest of each year is cut into n_periods - 1 blocks); the last `past_excluded` observations before t0 are left
+# out; reweighting only above an Anscombe residual of 2.58; the trend is kept unless the prediction extrapolates beyond the
+# largest baseline count; the limit is the (1 - alpha) quantile of a negative binomial with mean mu0 and variance phi mu0
+# (Poisson if phi = 1). A signal needs y > limit, y > 0 and 5 cases in the last 4 observations.
+.farr_blocks <- function(k, freq, b, w, p) {
+  v <- rep(NA_real_, k)
+  v[(k - w):k] <- p
+  for (i in seq_len(b)) {
+    ref <- k - freq * i
+    v[(ref - w):(ref + w)] <- p
+    if (p != 1) {
+      period <- (k - freq * (i - 1)) - 2 * w - 1 - ref
+      if (period < p - (2 * w + 1)) stop("Too many seasonal periods for this window.")
+      len <- rep(period %/% (p - 1), p - 1)
+      rest <- period %% (p - 1)
+      if (rest > 0) len[seq_len(rest)] <- len[seq_len(rest)] + 1
+      cs <- c(0, cumsum(len))
+      for (j in seq_len(p - 1)) v[(ref + w + 1 + cs[j]):(ref + w + cs[j + 1])] <- j
+    }
+  }
+  v
+}
+
+.farr_improved_point <- function(counts, k, freq, b, w, p, past, thr, ptrend, alpha, trend, reweight) {
+  bl <- .farr_blocks(k, freq, b, w, p)
+  bl[max(1, k - past):k] <- NA
+  idx <- which(!is.na(bl))
+  y <- counts[idx]; tt <- idx; g <- factor(bl[idx])
+  lev <- levels(g)
+  fit <- function(use_trend) {
+    X <- cbind(1, if (use_trend) tt, if (p > 1 && length(lev) > 1) stats::model.matrix(~ g)[, -1, drop = FALSE])
+    one <- function(wt) suppressWarnings(stats::glm.fit(X, y, weights = wt, family = stats::quasipoisson()))
+    f <- one(rep(1, length(y)))
+    if (!f$converged && use_trend) return(fit(FALSE))
+    if (!f$converged) return(NULL)
+    W <- f$weights; V <- tryCatch(solve(crossprod(X * sqrt(W))), error = function(e) NULL)
+    if (is.null(V)) return(if (use_trend) fit(FALSE) else NULL)
+    phi <- max(1, sum(W * f$residuals^2) / f$df.residual)
+    if (reweight) {
+      mu <- f$fitted.values; h <- W * rowSums((X %*% V) * X)
+      s <- 1.5 * (y^(2 / 3) * mu^(-1 / 6) - mu^(1 / 2)) / sqrt(phi * (1 - h))
+      big <- s > thr
+      gam <- length(s) / sum(ifelse(big, s^-2, 1))
+      f <- one(ifelse(big, gam * s^-2, gam))
+      W <- f$weights; V <- solve(crossprod(X * sqrt(W)))
+      phi <- max(1, sum(W * f$residuals^2) / f$df.residual)
+    }
+    x0 <- c(1, if (use_trend) k, if (p > 1 && length(lev) > 1) as.numeric(lev[-1] == as.character(p)))
+    list(f = f, V = V, phi = phi, trend = use_trend, eta0 = sum(x0 * f$coefficients),
+         disp = sum((W * f$residuals^2)[W > 0]) / f$df.residual)
+  }
+  m <- fit(trend)
+  if (is.null(m)) return(NULL)
+  if (m$trend) {
+    pval <- 2 * stats::pt(-abs(m$f$coefficients[2] / sqrt(m$disp * m$V[2, 2])), m$f$df.residual)
+    if (!(b >= 3 && pval < ptrend && exp(m$eta0) <= max(y))) m <- fit(FALSE)
+    if (is.null(m)) return(NULL)
+  }
+  mu0 <- exp(m$eta0)
+  U <- if (m$phi > 1) stats::qnbinom(1 - alpha, mu0 / (m$phi - 1), 1 / m$phi) else stats::qpois(1 - alpha, mu0)
+  list(expected = mu0, upper = U, eta0 = m$eta0, trend = m$trend, phi = m$phi)
 }

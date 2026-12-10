@@ -995,8 +995,13 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   Built 11 Dec 2026: `calc_surveillance_farrington()`, a design of Aberration Detection -- the Farrington et al. (1996) algorithm
   (same weeks of past years, quasi-Poisson with trend, down-weighting of past outbreaks, 2/3-power limits); limits, trend
   decisions and alarms equal surveillance::algo.farrington() (1.27.0) on its data and on simulated weekly and monthly series.
-- [ ] **WB-14** **[optional]** Surveillance extras, open half of WB-10: the improved Farrington algorithm (Noufaily et al. 2013,
-  negative-binomial limits) and day-of-week baselines for daily data.
+- [x] **WB-14** **[optional]** Surveillance extras, open half of WB-10: the improved Farrington algorithm (Noufaily et al. 2013,
+  negative-binomial limits) and day-of-week baselines for daily data. Built 11 Dec 2026 (the improved half):
+  `calc_surveillance_farrington(method = "improved")`, a choice on the Farrington design; equal to
+  surveillance::farringtonFlexible() with the improvements (noPeriods 10, pastWeeksNotIncluded 26, weightsThreshold 2.58,
+  pThresholdTrend 1, nbPlugin).
+- [ ] **WB-16** **[optional]** Surveillance extras, open half of WB-14: day-of-week baselines for daily counts (a regression with
+  day-of-week and seasonal terms).
 - [x] **WB-05** **[optional]** Model extras: waning immunity, births and deaths (endemic SIRS). Built 11 Dec 2026: `calc_endemic_model()`,
   a design of the epidemic-model page -- equilibrium, infections a year, mean age at infection, the newborn share to immunize,
   the cycle period (Jacobian), and a simulation equal to deSolve::ode().

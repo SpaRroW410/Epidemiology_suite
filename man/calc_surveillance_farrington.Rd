@@ -14,7 +14,10 @@ calc_surveillance_farrington(
   trend = TRUE,
   reweight = TRUE,
   min_cases = 5,
-  min_period = 4
+  min_period = 4,
+  method = c("original", "improved"),
+  n_periods = 10,
+  past_excluded = 26
 )
 }
 \arguments{
@@ -36,6 +39,14 @@ calc_surveillance_farrington(
 
 \item{min_cases, min_period}{No signal unless at least \code{min_cases} cases fell in the last \code{min_period} observations
 (default 5 in 4).}
+
+\item{method}{"original" (Farrington et al. 1996; surveillance::algo.farrington()) or "improved" (Noufaily et al. 2013;
+surveillance::farringtonFlexible() with the improvements: a seasonal factor over the whole past years, the last
+\code{past_excluded} observations left out, reweighting above 2.58, the trend kept unless it extrapolates, and a
+negative-binomial (1 - alpha) quantile as the limit).}
+
+\item{n_periods, past_excluded}{Improved method: levels of the seasonal factor (10) and recent observations left out of
+the baseline (26).}
 }
 \value{
 An \code{ss_result} with \code{n_checked}, \code{n_signals}, the last observation's \code{last_count}, \code{last_expected}, \code{last_upper},

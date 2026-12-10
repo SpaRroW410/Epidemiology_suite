@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**56 open** of 398 items (342 done).
+**56 open** of 399 items (343 done).
 
 ## Next, in order
 
@@ -195,8 +195,8 @@
 ## 10. Bigger workbenches and extensions (WB) -- 6 open
 
 - [ ] **WB-02** Teaching mode: interactive power curves, sampling-distribution and CI-coverage demos.
-- [ ] **WB-14** **[optional]** Surveillance extras, open half of WB-10: the improved Farrington algorithm (Noufaily et al. 2013,
-  negative-binomial limits) and day-of-week baselines for daily data.
+- [ ] **WB-16** **[optional]** Surveillance extras, open half of WB-14: day-of-week baselines for daily counts (a regression with
+  day-of-week and seasonal terms).
 - [ ] **WB-15** **[optional]** Model extras, open half of WB-11: age structure (contact matrices) and a delay from dose to
   protection.
 - [ ] **WB-13** **[optional]** Planning extras, open half of WB-06: a downloadable protocol section (partly covered by Studies), and

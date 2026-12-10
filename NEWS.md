@@ -10,6 +10,8 @@
 * **Seasonal outbreak detection: the Farrington algorithm** (Aberration Detection page, `calc_surveillance_farrington()`):
   each week (or month) is compared with the same time of year in the past years, with a quasi-Poisson baseline, an optional
   trend and down-weighting of past outbreaks. The limits, trend decisions and signals equal `surveillance::algo.farrington()`.
+  `method = "improved"` is the Noufaily et al. (2013) version (whole past years with a seasonal factor, the last 26 weeks
+  left out, negative-binomial limits), equal to `surveillance::farringtonFlexible()`.
 
 * **Survey estimates with their standard error, and two-stage selection**: `calc_survey_estimate()` (Survey Weights page)
   gives a mean or proportion from respondent data with its design-based standard error (Taylor linearization with weights,
