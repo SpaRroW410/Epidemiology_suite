@@ -266,3 +266,129 @@ calc_cusum_arl <- function(type = c("normal", "poisson"), k = 0.5, h = 4, shift 
                   target_arl0 = target_arl0)
   ))
 }
+
+# ---- WB-10: seasonal baselines (Farrington et al. 1996) -------------------------------------------------------------
+# Farrington CP, Andrews NJ, Beale AD, Catchpole MA. A statistical algorithm for the early detection of outbreaks of
+# infectious disease. J R Stat Soc A 1996;159:547-563. For each week t0 to check, the reference values are the counts of
+# the 2w + 1 weeks centred on the same week in each of the b previous years (t0 - i * freq + (-w..w), i = 1..b), so the
+# baseline follows the season without a seasonal model. On them a quasi-Poisson log-linear model with a linear time trend
+# is fitted; the dispersion phi = max(1, Pearson X^2 / (n - p)). Past outbreaks in the reference values are down-weighted:
+# Anscombe residuals s_i = 3/2 (y^(2/3) mu^(-1/6) - mu^(1/2)) / sqrt(phi (1 - h_ii)); weights gamma s_i^-2 for s_i > 1, gamma
+# otherwise, gamma making them average 1; the model is refitted with these weights and phi recomputed. The trend is kept
+# only if it is significant (t test, p < 0.05, b >= 3) and the prediction does not exceed the largest reference value;
+# otherwise the model is refitted without it. The prediction mu0 at t0 and its standard error give the threshold on the
+# 2/3-power scale: U = (mu0^(2/3) + z_(1 - alpha/2) sqrt(4/9 mu0^(1/3) (phi + se^2 / mu0)))^(3/2). A signal needs
+# y_t0 > U and at least 5 cases in the last 4 weeks (t0 included). This is surveillance::algo.farrington() (the R package
+# surveillance, 1.27.0, its "fast" fit) step by step; its defaults b = 5, w = 3, alpha = 0.05 are used here.
+
+.farr_fit <- function(y, t, trend, reweight) {
+  X <- if (trend) cbind(1, t) else matrix(1, length(y), 1)
+  fit1 <- function(w) {
+    f <- suppressWarnings(stats::glm.fit(X, y, weights = w, family = stats::quasipoisson()))
+    W <- f$weights
+    V <- tryCatch(solve(crossprod(X * sqrt(W))), error = function(e) NULL)
+    list(f = f, W = W, V = V, phi = max(1, sum(W * f$residuals^2) / f$df.residual),
+         disp = sum((W * f$residuals^2)[W > 0]) / f$df.residual)
+  }
+  m <- fit1(rep(1, length(y)))
+  if (trend && (!m$f$converged || is.null(m$V))) return(.farr_fit(y, t, FALSE, reweight))
+  if (reweight && !is.null(m$V)) {
+    mu <- m$f$fitted.values
+    h <- m$W * rowSums((X %*% m$V) * X)
+    s <- 1.5 * (y^(2 / 3) * mu^(-1 / 6) - mu^(1 / 2)) / sqrt(m$phi * (1 - h))
+    big <- s > 1
+    gam <- length(s) / sum(ifelse(big, s^-2, 1))
+    m <- fit1(ifelse(big, gam * s^-2, gam))
+  }
+  m$X <- X; m$trend <- trend
+  m
+}
+
+.farr_predict <- function(m, t0) {
+  x0 <- if (m$trend) c(1, t0) else 1
+  eta <- sum(x0 * m$f$coefficients)
+  mu0 <- exp(eta)
+  se <- sqrt(m$phi * sum(x0 * (m$V %*% x0))) * mu0
+  list(mu0 = mu0, se = se)
+}
+
+#' Seasonal outbreak detection: the Farrington algorithm
+#'
+#' For each week (or month) to check, the expected count is predicted from the same time of year in the previous `b` years
+#' (a window of 2w + 1 weeks around it), with a quasi-Poisson model, an optional time trend and down-weighting of past
+#' outbreaks; a signal is raised when the count exceeds the upper limit. It is surveillance::algo.farrington() in base R.
+#'
+#' @param counts Counts in time order (weekly, monthly or daily), at least `b` years plus `w` + 1 observations.
+#' @param freq Observations per year: 52 (weekly), 12 (monthly) or 365 (daily).
+#' @param b Number of past years used (default 5).
+#' @param w Half-width of the window around the same time of year (default 3).
+#' @param alpha The upper limit is the 1 - alpha/2 prediction limit (default 0.05).
+#' @param n_check How many of the most recent observations to check (default: every one with a full baseline).
+#' @param trend Allow a linear time trend (kept only when significant).
+#' @param reweight Down-weight past outbreaks in the baseline.
+#' @param min_cases,min_period No signal unless at least `min_cases` cases fell in the last `min_period` observations
+#'   (default 5 in 4).
+#' @return An `ss_result` with `n_checked`, `n_signals`, the last observation's `last_count`, `last_expected`, `last_upper`,
+#'   `last_signal`, and `inputs`; the per-observation table (expected, upper limit, signal, trend used, dispersion) is
+#'   `attr(result, "series")`.
+#' @examples
+#' set.seed(2)
+#' wk <- 1:(52 * 6)
+#' y <- rpois(length(wk), exp(1.5 + 0.8 * sin(2 * pi * wk / 52)))
+#' y[300:304] <- y[300:304] + c(6, 10, 14, 9, 5)
+#' r <- calc_surveillance_farrington(y, n_check = 20)
+#' r$n_signals
+#' @export
+calc_surveillance_farrington <- function(counts, freq = 52, b = 5, w = 3, alpha = 0.05, n_check = NULL, trend = TRUE,
+                                         reweight = TRUE, min_cases = 5, min_period = 4) {
+  if (!is.numeric(freq) || length(freq) != 1 || !freq %in% c(12, 52, 365)) stop("The frequency must be 12 (monthly), 52 (weekly) or 365 (daily).")
+  for (a in list(list(b, "The number of past years"), list(w, "The window half-width"))) {
+    if (!is.numeric(a[[1]]) || length(a[[1]]) != 1 || is.na(a[[1]]) || a[[1]] != round(a[[1]]) || a[[1]] < 0) stop(sprintf("%s must be a whole number.", a[[2]]))
+  }
+  if (b < 1 || b > 20) stop("Use 1 to 20 past years.")
+  if (w > freq / 4) stop("The window is too wide for the frequency.")
+  if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha <= 0 || alpha >= 0.5) stop("alpha must be between 0 and 0.5.")
+  first <- freq * b + w + 1
+  if (!is.numeric(counts) || anyNA(counts) || any(!is.finite(counts)) || any(counts < 0) || any(counts != round(counts)))
+    stop("Counts must be whole numbers, 0 or more.")
+  if (length(counts) < first) stop(sprintf("With %d past years of %d observations and a window of %d, give at least %d observations (%d given).",
+                                           b, freq, w, first, length(counts)))
+  if (length(counts) > 20000) stop("At most 20,000 observations are supported.")
+  N <- length(counts)
+  rng <- if (is.null(n_check)) first:N else {
+    if (!is.numeric(n_check) || length(n_check) != 1 || is.na(n_check) || n_check < 1 || n_check != round(n_check)) stop("n_check must be a whole number >= 1.")
+    max(first, N - n_check + 1):N
+  }
+  ser <- lapply(rng, function(k) {
+    wt <- unlist(lapply(b:1, function(i) (k - freq * i - w):(k - freq * i + w)))
+    y <- counts[wt]
+    enough <- sum(counts[max(1, k - min_period + 1):k]) >= min_cases
+    if (sum(y) == 0) {
+      return(data.frame(time = k, count = counts[k], expected = 0, upper = 0, signal = enough && counts[k] > 0,
+                        trend_used = FALSE, dispersion = NA_real_, score = NA_real_))
+    }
+    m <- .farr_fit(y, wt, trend, reweight)
+    used <- m$trend
+    if (used) {
+      se_b <- sqrt(m$disp * m$V[2, 2])
+      p <- 2 * stats::pt(-abs(m$f$coefficients[2] / se_b), m$f$df.residual)
+      mu_hat <- exp(sum(c(1, k) * m$f$coefficients))
+      if (!(b >= 3 && p < 0.05 && mu_hat <= max(y))) { m <- .farr_fit(y, wt, FALSE, reweight); used <- FALSE }
+    }
+    pr <- .farr_predict(m, k)
+    tau <- m$phi + pr$se^2 / pr$mu0
+    sd23 <- sqrt(4 / 9 * pr$mu0^(1 / 3) * tau)
+    U <- (pr$mu0^(2 / 3) + stats::qnorm(1 - alpha / 2) * sd23)^(3 / 2)
+    score <- if (enough) (counts[k] - pr$mu0) / (U - pr$mu0) else 0
+    data.frame(time = k, count = counts[k], expected = pr$mu0, upper = U, signal = score > 1, trend_used = used,
+               dispersion = m$phi, score = score)
+  })
+  ser <- do.call(rbind, ser)
+  last <- ser[nrow(ser), ]
+  .sv_result(list(n_observations = N, n_checked = nrow(ser), n_signals = sum(ser$signal), first_checked = min(rng),
+                  last_count = last$count, last_expected = last$expected, last_upper = last$upper, last_signal = as.numeric(last$signal),
+                  freq = freq, b = b, w = w, alpha = alpha),
+             ser,
+             list(n = N, freq = freq, b = b, w = w, alpha = alpha, n_check = if (is.null(n_check)) "all" else n_check,
+                  trend = trend, reweight = reweight, min_cases = min_cases, min_period = min_period))
+}

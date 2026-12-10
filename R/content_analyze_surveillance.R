@@ -105,5 +105,56 @@ analyze_surveillance_content <- list(
       "J Qual Technol 1986;18:189-193 (the integral equation numerically). Not read here; the values are checked against the packages."
     ),
     backend = "integral equation (Gauss-Legendre) and exact Markov chain; equal to spc::xcusum.arl() / xcusum.crit() and surveillance::arlCusum(); two-sided checked by simulation"
+  ),
+  farrington = list(
+    title = "Seasonal baseline: the Farrington algorithm",
+    formula_latex = paste0(
+      "$$\\log \\mu_t=\\alpha+\\beta t\\ \\text{(quasi-Poisson, fitted to } y_{t_0-i f+j},\\ i=1..b,\\ j=-w..w),\\quad ",
+      "\\phi=\\max\\!\\left(1,\\tfrac{X^2}{n-p}\\right)$$",
+      "$$U=\\left(\\hat\\mu_0^{2/3}+z_{1-\\alpha/2}\\sqrt{\\tfrac49\\hat\\mu_0^{1/3}\\left(\\phi+\\tfrac{\\operatorname{se}(\\hat\\mu_0)^2}{\\hat\\mu_0}\\right)}\\right)^{3/2},",
+      "\\qquad \\text{signal if } y_{t_0}>U \\text{ and } \\textstyle\\sum_{\\text{last }4} y\\ge 5$$"
+    ),
+    explanation = paste(
+      "Use this for **seasonal** counts with several years of history (weekly or monthly notifications). EARS and CUSUM compare",
+      "with the last few observations, so a seasonal rise looks like an outbreak; Farrington compares each week with **the same",
+      "time of year in past years**.",
+      "",
+      "For each week $t_0$ to check, the reference values are the $2w+1$ weeks centred on the same week in each of the $b$",
+      "previous years (default 5 years, 7 weeks each). On them:",
+      "",
+      "1. a **quasi-Poisson** regression with a **linear trend** gives the expected count and the overdispersion $\\phi$;",
+      "2. **past outbreaks are down-weighted**: reference weeks with large Anscombe residuals ($s_i>1$) get weight",
+      "   proportional to $s_i^{-2}$, and the model is refitted;",
+      "3. the **trend is kept** only if it is significant ($p<0.05$, with at least 3 years) and the prediction does not exceed",
+      "   the largest reference count; otherwise it is dropped;",
+      "4. the **upper limit** $U$ is a prediction limit computed on the 2/3-power scale, which makes skewed counts nearly",
+      "   normal; it includes both the overdispersion and the uncertainty of the prediction;",
+      "5. a **signal** needs the count above $U$ **and** at least 5 cases in the last 4 weeks (so isolated single cases of a",
+      "   rare disease do not signal).",
+      "",
+      "The default $\\alpha=0.05$ is the 97.5% upper limit. Give at least $b$ years plus $w+1$ weeks of counts; only the",
+      "observations with a full baseline are checked. Signals in past years remain in the baseline (down-weighted), so a large",
+      "earlier outbreak can still raise later limits. This is the original algorithm used by the UK Health Protection Agency;",
+      "the later improved version (Noufaily et al. 2013: seasonal factors over the whole year, negative-binomial limits, the",
+      "most recent 26 weeks left out of the baseline) is not computed here.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "The default series (5 years and 30 weeks of simulated seasonal weekly counts, with an outbreak at the end): 27 weeks",
+      "checked, signals in weeks 286 to 289 (22, 24, 21 and 13 cases against upper limits of 14.1, 17.0, 16.5 and 12.7). The",
+      "upper limits, the trend decisions and the signals equal surveillance::algo.farrington() on this and other series.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Farrington CP, Andrews NJ, Beale AD, Catchpole MA. A statistical algorithm for the early detection of outbreaks of",
+      "infectious disease. J R Stat Soc A 1996;159:547-563 (doi:10.2307/2983331; not indexed in PubMed and not read here);",
+      "Noufaily A, Enki DG, Farrington P, Garthwaite P, Andrews N, Charlett A. An improved algorithm for outbreak detection in",
+      "multiple surveillance systems. Stat Med 2013;32:1206-1222 (doi:10.1002/sim.5595; PMID 22941770); Enki DG et al.",
+      "Comparison of statistical algorithms for the detection of infectious disease outbreaks in large multiple surveillance",
+      "systems. PLoS One 2016;11:e0160759 (doi:10.1371/journal.pone.0160759). The steps follow surveillance::algo.farrington()",
+      "(Hoehle M. surveillance: an R package for the monitoring of infectious diseases. Comput Stat 2007;22:571-582), its source",
+      "read for this implementation."
+    ),
+    backend = "quasi-Poisson glm.fit() in base R, reweighting and 2/3-power limits; equal to surveillance::algo.farrington() (1.27.0) to 1e-12"
   )
 )
