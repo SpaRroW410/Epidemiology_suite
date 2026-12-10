@@ -987,8 +987,9 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   structure.
 - [ ] **WB-06** **[optional]** Planning: minimization / covariate-adaptive allocation, cluster- and stepped-wedge randomization lists, a
   downloadable protocol section (partly covered by Studies).
-- [ ] **WB-07** **[optional]** Analyze: exact (conditional) intervals for the stratified rate ratio (only the Mantel-Haenszel Wald interval
-  is offered).
+- [x] **WB-07** **[optional]** Analyze: exact (conditional) intervals for the stratified rate ratio. Built 11 Dec 2026: the conditional
+  MLE, exact and mid-P limits and the exact test (Martin & Austin 1996), on the stratified-rates design; one stratum equals
+  binom.test(), the estimate equals stratified Poisson regression, tails equal brute-force enumeration.
 - [ ] **WB-08** **[blocked]** Analyze: Ury-Wiggins (1985) SMR limits (epiR's own comment says its reference code was wrong). *Unblock:*
   paper
   access.

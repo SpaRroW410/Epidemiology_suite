@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **Exact rate ratio across strata** (Analyze rates, stratified design; `calc_analyze_rate_stratified()` gains
+  `exact_rate_ratio` and its exact and mid-P limits and tests): the conditional maximum-likelihood rate ratio with exact
+  limits from the convolution of the stratum binomials (Martin & Austin 1996), for small counts where the Mantel-Haenszel
+  Wald interval is unreliable.
+
 * **EVPPI for the effect and the cost** (Value of Information page, `calc_evppi_normal()`): what learning the incremental
   effect, or the incremental cost, exactly would be worth when the two are uncertain and correlated, for a net benefit
   that is linear in them (Ades, Lu & Claxton 2004). Exact; checked against `voi::evppi()` and numerical integration.

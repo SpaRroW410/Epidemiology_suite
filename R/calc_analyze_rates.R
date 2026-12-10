@@ -223,13 +223,100 @@ analyze_rate_single_table <- function(result) {
   m
 }
 
+# Exact conditional inference on the common rate ratio of stratified person-time data
+# (WB-07; Martin & Austin 1996, doi:10.1097/00001648-199601000-00006). Given each stratum's
+# total events D_i, the exposed events are d_1i ~ Binomial(D_i, p_i) with
+# p_i = theta T_1i / (theta T_1i + T_0i), independent over strata; S = sum d_1i is
+# sufficient for theta and its distribution is the convolution of the stratum binomials.
+#   exact limits: P(S >= s; theta_L) = alpha/2, P(S <= s; theta_U) = alpha/2
+#   mid-P limits: the same with half the probability of S = s;
+#   conditional MLE: sum_i D_i p_i(theta) = s;
+#   exact test of theta = 1: the sum of the probabilities no larger than that of s (the
+#   binom.test convention), and the mid-P test twice the smaller mid-P tail.
+# With one stratum these are binom.test() / the two-group tool's limits exactly.
+# The pmf of S as list(off, p): p[1] is P(S = off). Each stratum's binomial, and each partial
+# convolution, is trimmed to where its probability is above exp(-50) of its largest one (the mass
+# dropped is below 1e-19), which keeps the convolution short for large counts.
+.rate_trim <- function(off, p) {
+  keep <- which(p > max(p) * exp(-50))
+  list(off = off + keep[1] - 1L, p = p[keep[1]:keep[length(keep)]])
+}
+.rate_exact_pmf <- function(D, t1, t0, theta) {
+  f <- list(off = 0L, p = 1)
+  for (i in seq_along(D)) {
+    g <- .rate_trim(0L, stats::dbinom(0:D[i], D[i], theta * t1[i] / (theta * t1[i] + t0[i])))
+    a <- f$p; b <- g$p
+    out <- if (length(a) * length(b) <= 4e6) {
+      if (length(b) > length(a)) { tmp <- a; a <- b; b <- tmp }
+      o <- numeric(length(a) + length(b) - 1L)
+      for (j in seq_along(b)) {
+        idx <- j:(j + length(a) - 1L)
+        o[idx] <- o[idx] + b[j] * a
+      }
+      o
+    } else {
+      pmax(Re(stats::convolve(a, rev(b), type = "open")), 0)
+    }
+    f <- .rate_trim(f$off + g$off, out)
+  }
+  f$p <- f$p / sum(f$p)
+  f
+}
+
+.rate_exact_stratified <- function(d1, t1, d0, t0, conf_level) {
+  keep <- (d1 + d0) > 0
+  d1 <- d1[keep]; t1 <- t1[keep]; t0 <- t0[keep]; D <- d1 + d0[keep]
+  s <- sum(d1); N <- sum(D); alpha <- 1 - conf_level
+  probs <- function(theta) {
+    f <- .rate_exact_pmf(D, t1, t0, theta)
+    x <- f$off + seq_along(f$p) - 1L
+    c(ge = sum(f$p[x >= s]), le = sum(f$p[x <= s]), eq = sum(f$p[x == s]))
+  }
+  # conditional MLE: sum_i D_i p_i(theta) = s (monotone in log theta), by Newton's method
+  mle <- if (s == 0) 0 else if (s == N) Inf else {
+    lt <- log(max(sum(d1 * t0 / (t1 + t0)), 1e-8) / max(sum(d0[keep] * t1 / (t1 + t0)), 1e-8))
+    for (it in 1:100) {
+      p <- exp(lt) * t1 / (exp(lt) * t1 + t0)
+      step <- (s - sum(D * p)) / sum(D * p * (1 - p))
+      lt <- lt + step
+      if (abs(step) < 1e-12) break
+    }
+    exp(lt)
+  }
+  # limits: search in log theta from a bracket around the conditional MLE, widened as needed
+  se <- if (is.finite(mle) && mle > 0) {
+    p <- mle * t1 / (mle * t1 + t0); 1 / sqrt(sum(D * p * (1 - p)))
+  } else 1
+  centre <- if (is.finite(mle) && mle > 0) log(mle) else if (s == 0) log(1e-3) else log(1e3)
+  solve_lt <- function(fn, from, to) {
+    lo <- from; hi <- to
+    while (fn(lo) > 0) lo <- lo - 2 * (to - from)
+    while (fn(hi) < 0) hi <- hi + 2 * (to - from)
+    exp(stats::uniroot(fn, c(lo, hi), tol = 1e-9)$root)
+  }
+  zq <- stats::qnorm(1 - alpha / 2)
+  low_br <- c(centre - (zq + 2) * se, centre); up_br <- c(centre, centre + (zq + 2) * se)
+  # P(S >= s) increases with theta; P(S <= s) decreases.
+  ex_lo <- if (s == 0) 0 else solve_lt(function(lt) probs(exp(lt))[["ge"]] - alpha / 2, low_br[1], low_br[2])
+  ex_hi <- if (s == N) Inf else solve_lt(function(lt) alpha / 2 - probs(exp(lt))[["le"]], up_br[1], up_br[2])
+  mp_lo <- if (s == 0) 0 else solve_lt(function(lt) { x <- probs(exp(lt)); x[["ge"]] - x[["eq"]] / 2 - alpha / 2 }, low_br[1], low_br[2])
+  mp_hi <- if (s == N) Inf else solve_lt(function(lt) { x <- probs(exp(lt)); alpha / 2 - (x[["le"]] - x[["eq"]] / 2) }, up_br[1], up_br[2])
+  f1 <- .rate_exact_pmf(D, t1, t0, 1)
+  x1 <- f1$off + seq_along(f1$p) - 1L
+  ps <- sum(f1$p[x1 == s])
+  p_exact <- min(1, sum(f1$p[f1$p <= ps * (1 + 1e-7)]))
+  p_mid <- min(1, 2 * min(sum(f1$p[x1 >= s]) - ps / 2, sum(f1$p[x1 <= s]) - ps / 2))
+  list(cmle = mle, exact_lower = ex_lo, exact_upper = ex_hi, mid_p_lower = mp_lo, mid_p_upper = mp_hi,
+       exact_p = p_exact, mid_p_p = p_mid)
+}
+
 #' Mantel-Haenszel analysis of stratified person-time data
 #'
 #' @param strata Matrix or data frame, one row per stratum, columns d1, t1, d0, t0 (events and
 #'   person-time in the exposed group, then in the unexposed group).
 #' @param multiplier Rate differences are reported per this many person-time units.
 #' @param conf_level Confidence level.
-#' @return A named list of class `ss_result` (printed by `print()`) with the components `n_strata`, `events_total`, `person_time_total`, `crude_rate_ratio`, `crude_rate_ratio_lower`, `crude_rate_ratio_upper`, `mh_rate_ratio`, `mh_rate_ratio_lower`, `mh_rate_ratio_upper`, `rate_ratio_change_percent`, `crude_rate_difference`, `crude_rate_difference_lower`, `crude_rate_difference_upper`, `mh_rate_difference`, `mh_rate_difference_lower`, `mh_rate_difference_upper`, `cmh_chisq`, `cmh_p`, `woolf_chisq`, `woolf_df`, `woolf_p`, `breslow_day_type_chisq`, `breslow_day_type_df`, `breslow_day_type_p`, `zero_count_strata`, `multiplier` and `inputs`, the arguments the result was calculated from.
+#' @return A named list of class `ss_result` (printed by `print()`) with the components `n_strata`, `events_total`, `person_time_total`, `crude_rate_ratio`, `crude_rate_ratio_lower`, `crude_rate_ratio_upper`, `mh_rate_ratio`, `mh_rate_ratio_lower`, `mh_rate_ratio_upper`, `exact_rate_ratio` (the conditional maximum-likelihood estimate), `exact_rate_ratio_lower`, `exact_rate_ratio_upper`, `mid_p_rate_ratio_lower`, `mid_p_rate_ratio_upper`, `exact_test_p`, `mid_p_test_p`, `rate_ratio_change_percent`, `crude_rate_difference`, `crude_rate_difference_lower`, `crude_rate_difference_upper`, `mh_rate_difference`, `mh_rate_difference_lower`, `mh_rate_difference_upper`, `cmh_chisq`, `cmh_p`, `woolf_chisq`, `woolf_df`, `woolf_p`, `breslow_day_type_chisq`, `breslow_day_type_df`, `breslow_day_type_p`, `zero_count_strata`, `multiplier` and `inputs`, the arguments the result was calculated from.
 #' @examples
 #' calc_analyze_rate_stratified(rbind(c(60, 1000, 10, 1000), c(10, 1000, 60, 1000), 
 #'     c(30, 1000, 30, 1000)))
@@ -263,6 +350,8 @@ calc_analyze_rate_stratified <- function(strata, multiplier = 1000, conf_level =
     v_ln <- sum(dd * t1 * t0 / tt^2) / (num * den)
     mh_ci <- exp(log(mh_irr) + c(-1, 1) * z * sqrt(v_ln))
   }
+  # Exact conditional inference on the common rate ratio (Martin & Austin 1996)
+  ex <- .rate_exact_stratified(d1, t1, d0, t0, conf_level)
   # Mantel-Haenszel rate difference
   w <- t1 * t0 / tt
   mh_rd <- sum((d1 * t0 - d0 * t1) / tt) / sum(w) * multiplier
@@ -301,6 +390,9 @@ calc_analyze_rate_stratified <- function(strata, multiplier = 1000, conf_level =
     n_strata = k, events_total = sum(dd), person_time_total = sum(tt),
     crude_rate_ratio = crude_irr, crude_rate_ratio_lower = crude_ci[1], crude_rate_ratio_upper = crude_ci[2],
     mh_rate_ratio = mh_irr, mh_rate_ratio_lower = mh_ci[1], mh_rate_ratio_upper = mh_ci[2],
+    exact_rate_ratio = ex$cmle, exact_rate_ratio_lower = ex$exact_lower, exact_rate_ratio_upper = ex$exact_upper,
+    mid_p_rate_ratio_lower = ex$mid_p_lower, mid_p_rate_ratio_upper = ex$mid_p_upper,
+    exact_test_p = ex$exact_p, mid_p_test_p = ex$mid_p_p,
     rate_ratio_change_percent = if (is.na(mh_irr) || is.na(crude_irr)) NA_real_ else 100 * (crude_irr - mh_irr) / mh_irr,
     crude_rate_difference = crude_rd, crude_rate_difference_lower = crude_rd - z * crude_rd_se,
     crude_rate_difference_upper = crude_rd + z * crude_rd_se,

@@ -98,7 +98,9 @@ analyze_rates_content <- list(
       "\\operatorname{Var}\\{\\ln\\widehat{IRR}_{MH}\\}=\\frac{\\sum_i D_iT_{1i}T_{0i}/T_i^2}",
       "{\\left(\\sum_i d_{1i}T_{0i}/T_i\\right)\\left(\\sum_i d_{0i}T_{1i}/T_i\\right)}$$",
       "$$\\widehat{RD}_{MH}=\\frac{\\sum_i (d_{1i}T_{0i}-d_{0i}T_{1i})/T_i}{\\sum_i T_{1i}T_{0i}/T_i},\\qquad ",
-      "\\chi^2_{MH}=\\frac{\\{\\sum_i (d_{1i}-D_iT_{1i}/T_i)\\}^2}{\\sum_i D_iT_{1i}T_{0i}/T_i^2}\\ \\ (1\\text{ df})$$"
+      "\\chi^2_{MH}=\\frac{\\{\\sum_i (d_{1i}-D_iT_{1i}/T_i)\\}^2}{\\sum_i D_iT_{1i}T_{0i}/T_i^2}\\ \\ (1\\text{ df})$$",
+      "$$d_{1i}\\mid D_i \\sim \\text{Bin}\\Big(D_i,\\ \\frac{\\theta T_{1i}}{\\theta T_{1i}+T_{0i}}\\Big),\\quad S=\\sum_i d_{1i}:\\ ",
+      "P(S\\ge s;\\theta_L)=\\tfrac{\\alpha}{2},\\ \\ P(S\\le s;\\theta_U)=\\tfrac{\\alpha}{2}$$"
     ),
     explanation = paste(
       "Enter events and person-time for the **exposed** and the **unexposed** group in each **stratum** (2-8 levels of a",
@@ -113,14 +115,21 @@ analyze_rates_content <- list(
       "  each stratum's exposed events with the number expected under the Mantel-Haenszel rate ratio. Both are checked by",
       "  simulation in the unit tests (about 5% rejections when the rate ratio really is common).",
       "- If a homogeneity test is significant, report the stratum-specific rate ratios instead of (or beside) the pooled one.",
-      "- The crude interval is the exact conditional one; the adjusted interval is a Wald interval on the log scale, so the",
-      "  two differ in method as well as in adjustment. A stratum with no events at all contributes nothing.",
+      "- The crude interval is the exact conditional one; the Mantel-Haenszel interval is a Wald interval on the log scale, so",
+      "  the two differ in method as well as in adjustment. A stratum with no events at all contributes nothing.",
+      "- The **exact conditional** rate ratio (Martin & Austin 1996) suits small counts: given each stratum's total events,",
+      "  the exposed events are binomial, so their sum has a known distribution for any common rate ratio. Its estimate is the",
+      "  conditional maximum-likelihood one (the same as stratified Poisson regression), its limits are the exact (and mid-P)",
+      "  ones from that distribution, and the exact test of a rate ratio of 1 comes with them. With one stratum they are the",
+      "  two-group tool's exact limits.",
       sep = "\n"
     ),
     worked_example = paste(
       "Three strata of exposed vs unexposed (events / person-time): 20/3000 vs 10/4000, 12/2000 vs 8/2500 and 5/1000 vs",
       "9/3000. Crude rate ratio 2.17 (exact 95% CI 1.29 to 3.71); **Mantel-Haenszel rate ratio 2.16 (1.30 to 3.60)**; the",
       "rate difference is 3.29 per 1000 person-years (1.03 to 5.55). These equal `epiR::epi.2by2(method = \"cohort.time\")`.",
+      "The exact conditional rate ratio is 2.15 (exact 95% CI 1.26 to 3.70; mid-P 1.30 to 3.59), exact p = 0.003; the",
+      "estimate equals stratified Poisson regression.",
       "The data are illustrative (they are the example used to check the code), not from a published study.",
       sep = "\n"
     ),
@@ -130,10 +139,13 @@ analyze_rates_content <- list(
       "effect parameter from sparse follow-up data. Biometrics 1985;41:55-68 (variance of the log rate ratio);",
       "Rothman KJ, Greenland S, Lash TL. Modern Epidemiology. 3rd ed. Lippincott Williams & Wilkins; 2008 (stratified analysis of rates; the book could not be consulted, so no chapter is cited);",
       "Woolf B. Ann Hum Genet 1955;19:251-253",
-      "(inverse-variance homogeneity test). The variance and test forms were verified numerically against",
+      "(inverse-variance homogeneity test); Martin DO, Austin H. Exact estimates for a rate ratio. Epidemiology",
+      "1996;7(1):29-33, doi:10.1097/00001648-199601000-00006 (exact conditional limits by convolution; the abstract was read,",
+      "the method follows from the conditional binomial model and is checked against binom.test() and brute-force enumeration).",
+      "The variance and test forms were verified numerically against",
       "epiR::epi.2by2(method = 'cohort.time') and by simulation; the originals could not be read, and the",
       "Breslow-Day-type rate test is derived, not cited."
     ),
-    backend = "closed forms; Mantel-Haenszel rate ratio / rate difference and limits verified against epiR::epi.2by2(method = 'cohort.time'); homogeneity tests by simulation"
+    backend = "closed forms; Mantel-Haenszel rate ratio / rate difference and limits verified against epiR::epi.2by2(method = 'cohort.time'); homogeneity tests by simulation; exact conditional limits by convolution of the stratum binomials"
   )
 )
