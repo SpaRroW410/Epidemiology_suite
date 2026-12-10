@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **One-way MANOVA for three or more groups** (MANOVA page, `calc_manova_k_groups()`): subjects per group for the overall test
+  that k groups share the same mean vector, from the expected means and the outcomes' SDs and correlation, with Pillai's trace,
+  Wilks' lambda or the Hotelling-Lawley trace. Exact for one outcome (ANOVA) and two groups (Hotelling's T-squared); checked by
+  simulation otherwise. The design guide asks how many groups.
+
 * **Regression Discontinuity** (Plan > Observational Studies and Natural Experiments, `calc_rdd()`, `calc_rdd_cluster()`):
   participants, or groups, needed (or the power) when a cut-off decides who receives an intervention, from Pennell, Hade, Murray
   & Rhoda (2011). People assigned by a cut-off on their own score (normal or uniform score, any cut-off position), or schools,

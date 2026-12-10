@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 240 designs of the app's catalog are built (10 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 241 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -368,7 +368,14 @@ The guide's end points for designs not built yet are tested to be listed here (`
   correlation rho^(|lag|^gamma) (Munoz et al. 1992, not read; the form is checked): gamma = 0 reproduces the exchangeable case
   (Diggle et al. p. 29, n = 313), gamma = 1 the continuous-time AR(1), and a simulation of the GLS slope estimate matches the variance
   used.
-- [ ] **GEN-73** MANOVA, open half: the global test for k > 2 groups and special-effect contrasts.
+- [x] **GEN-73** MANOVA: the global test for k > 2 groups. Built 11 Dec 2026: `calc_manova_k_groups()`, a design of the MANOVA
+  page, from expected mean vectors and a common covariance (or SDs and a common correlation), with Pillai's trace, Wilks' lambda
+  or the Hotelling-Lawley trace; noncentral F with the O'Brien-Shieh noncentrality N x s x f^2 (as G*Power; Shieh 2003,
+  Multivariate Behav Res 38:285, doi:10.1207/S15327906MBR3803_01, found through the PubMed connector but not read). Exact
+  against pwr.anova.test() for one outcome and Hotelling's T-squared for two groups (all three statistics); simulations of the
+  MANOVA test agree within 0.03 (R's manova() at the worked example's 48 per group: 0.802 against 0.807). Muller & Peterson's
+  (1984) df2-based noncentrality was compared and was further from the simulations. Open: special-effect contrasts and unequal
+  group sizes.
 - [x] **GEN-74** Two dependent correlations, non-overlapping case (four variables, six correlations). Built 24 Nov 2026 from Steiger's
   (1980) form as implemented in the R package cocor (formula read from its code; the paper itself was not read): the Z statistic
   equals cocor's to 10 digits on random matrices and a 1,500-study simulation reaches the target power. Open: the other tests

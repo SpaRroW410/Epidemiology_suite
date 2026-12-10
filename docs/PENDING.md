@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**63 open** of 391 items (328 done).
+**62 open** of 391 items (329 done).
 
 ## Next, in order
 
@@ -27,7 +27,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 24 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 23 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Field Tools (FIELD)
 
@@ -78,7 +78,6 @@
   method; partly served by Bayesian assurance and BFDA. *Unblock:* paper access or an implementation to verify against.
 - [ ] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation).
 - [ ] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design.
-- [ ] **GEN-73** MANOVA, open half: the global test for k > 2 groups and special-effect contrasts.
 - [ ] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model.
 - [ ] **GEN-77** **[blocked]** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
   Bonferroni / Sidak). Candidate sources found 16 Nov 2026, no free full text, not read: Piegorsch 1991-type many-to-one comparisons

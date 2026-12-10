@@ -74,5 +74,49 @@ manova_content <- list(
       "for the MANOVA checklist item)."
     ),
     backend = "closed-form (noncentral F distribution, Rencher 2002)"
+  ),
+
+  k_groups = list(
+    title = "One-Way MANOVA, k Groups (Global Test)",
+    formula_latex = paste0(
+      "$$B = \\frac{1}{k}\\sum_{g=1}^{k} (\\mu_g - \\bar\\mu)(\\mu_g - \\bar\\mu)', \\qquad \\phi_1, \\dots, \\phi_s ",
+      "\\text{ eigenvalues of } \\Sigma^{-1}B,\\ s = \\min(p, k-1)$$",
+      "$$V = \\sum_i \\frac{\\phi_i}{1+\\phi_i}, \\quad f^2 = \\frac{V}{s - V}, \\quad ",
+      "F \\sim F'\\!\\left(p(k-1),\\ s(N-k-p+s),\\ \\lambda = N\\,s\\,f^2\\right)\\ \\text{(Pillai's trace)}$$"
+    ),
+    explanation = paste(
+      "Use this to compare **three or more** independent groups on several continuous outcomes at once, with the overall",
+      "MANOVA test that all the groups have the same mean vector (for two groups it gives the same answer as Hotelling's",
+      "T-squared above).",
+      "",
+      "- **Expected means** - one row per group, one value per outcome in each row (rows on separate lines or separated by",
+      "  semicolons). Only the differences between the groups matter.",
+      "- **SDs of the outcomes** - one value for all of them, or one per outcome, and the **correlation** between two outcomes",
+      "  in the same person (assumed the same for every pair).",
+      "- **Test** - Pillai's trace (the default, the most robust), Wilks' lambda or the Hotelling-Lawley trace. They differ",
+      "  little unless the group differences lie along more than one direction.",
+      "",
+      "The population means and covariance matrix give the value each statistic would take in the population; it is turned",
+      "into an effect size f-squared and power comes from the noncentral F distribution of the usual F approximation, with",
+      "noncentrality N x s x f-squared (the O'Brien-Shieh form, also used by G*Power). This is exact for one outcome (the",
+      "one-way ANOVA F test) and for two groups (Hotelling's T-squared); for the cases in between, simulations of the MANOVA",
+      "test agree with it within a few percentage points. Equal group sizes are assumed.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Four groups, three outcomes with SD 1 and correlation 0.4, expected means (0, 0, 0), (0.3, 0.2, 0.1), (0.5, 0.1, 0.4)",
+      "and (0.1, 0.4, 0.2); alpha 5%, 80% power. The eigenvalues of Sigma^-1 B are 0.0600, 0.0191 and 0.0064, so Pillai's V =",
+      "0.0817 and f-squared = 0.0817 / (3 - 0.0817) = 0.0280. With 48 per group (N = 192) the noncentrality is 192 x 3 x 0.0280",
+      "= 16.1 on 9 and 564 degrees of freedom: power 80.7%, so **48 per group** (192 in all); 47 per group with Wilks' lambda or",
+      "the Hotelling-Lawley trace. R's own manova() on 3,000 simulated data sets of that size rejected 80.2% of the time.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Shieh G. A comparative study of power and sample size calculations for multivariate general linear models.",
+      "Multivariate Behav Res. 2003;38(3):285-307. doi:10.1207/S15327906MBR3803_01 (not read: the form is checked by the",
+      "exact special cases and by simulation). Muller KE, Peterson BL. Practical methods for computing power in testing the",
+      "multivariate general linear hypothesis. Comput Stat Data Anal. 1984;2:143-158."
+    ),
+    backend = "closed form (noncentral F, O'Brien-Shieh noncentrality); exact against pwr.anova.test and Hotelling, simulated otherwise"
   )
 )

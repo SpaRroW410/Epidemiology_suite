@@ -2568,7 +2568,18 @@ calculator_catalog <- list(
        ),
        outcome_type = "means", groups = "2", dependency = "independent", reference_based = NA,
        built = TRUE, nav_target = "MANOVA / Hotelling's T-squared",
-       module_input_id = NA, design_value = NA),
+       module_input_id = "manova-design", design_value = "hotelling"),
+
+  list(key = "manova_k_groups",
+       label = "One-way MANOVA, three or more groups (global test)",
+       answers = paste(
+         "Answers: \"How many subjects per group do I need to compare three or more independent groups on several",
+         "continuous outcomes jointly, with the overall MANOVA test (Pillai's trace, Wilks' lambda or the Hotelling-Lawley",
+         "trace)?\""
+       ),
+       outcome_type = "means", groups = "3plus", dependency = "independent", reference_based = NA,
+       built = TRUE, nav_target = "MANOVA / Hotelling's T-squared",
+       module_input_id = "manova-design", design_value = "k_groups"),
 
   list(key = "bayesian_assurance_or",
        label = "Bayesian assurance, two-arm proportions trial (log odds ratio)",
@@ -2791,7 +2802,7 @@ study_design_families <- list(
                          "multiplicity_holm")),
   list(id = "manova", label = "MANOVA / Hotelling's T-Squared",
        hint = "Comparing two independent groups on several continuous outcome variables jointly, rather than testing each one separately.",
-       catalog_keys = c("manova_hotelling")),
+       catalog_keys = c("manova_hotelling", "manova_k_groups")),
   list(id = "bayesian", label = "Bayesian Design Analysis",
        hint = "Sample size for a target prior-averaged power (assurance) when the true treatment effect is itself uncertain, rather than fixed at one assumed value, or a target probability that the actual Bayes factor reaches a chosen evidence threshold.",
        catalog_keys = c("bayesian_assurance_or", "bfda_ttest")),
@@ -2967,7 +2978,7 @@ test_families <- list(
                          "multiplicity_holm")),
   list(id = "manova_tests", label = "MANOVA / Hotelling's T-Squared",
        hint = "Two-group Hotelling's T-squared test, comparing two independent groups on several continuous outcome variables jointly.",
-       catalog_keys = c("manova_hotelling")),
+       catalog_keys = c("manova_hotelling", "manova_k_groups")),
   list(id = "bayesian_tests", label = "Bayesian Design Analysis",
        hint = "Prior-averaged power (assurance) for a two-arm proportions trial when the true log odds ratio is itself uncertain, or Bayes Factor Design Analysis for a two-sample means comparison.",
        catalog_keys = c("bayesian_assurance_or", "bfda_ttest")),

@@ -841,7 +841,7 @@ design_nodes <- list(
       list(label = "Count / rate (e.g. episodes per person-time)", next_id = "rate_type"),
       list(label = "Time-to-event (e.g. survival, time to recurrence)", next_id = "surv_type"),
       list(label = "Repeated measurements over time on the same subjects (longitudinal)", next_id = "long_type"),
-      list(label = "Several continuous outcomes analyzed jointly (multivariate)", next_id = "term_manova"),
+      list(label = "Several continuous outcomes analyzed jointly (multivariate)", next_id = "manova_groups"),
       list(label = "Continuous but clearly non-normal -- a rank-based (nonparametric) test", next_id = "np_type")
     )
   ),
@@ -1186,7 +1186,7 @@ design_nodes <- list(
 
   term_chisq_independence_direct = .term("term_chisq_independence_direct", "Chi-square test of independence/association", "chisq_independence"),
   term_ordinal = .term("term_ordinal", "Ordinal outcome, two groups (proportional odds)", "logistic_ordinal",
-    note = "For an ordinal outcome across 3+ groups, a rank-based test (Kruskal-Wallis, or Jonckheere-Terpstra for ordered groups) in Nonparametric Tests is the usual alternative."),
+    note = "For an ordinal outcome across 3+ groups, a rank-based test (Kruskal-Wallis, or Jonckheere-Terpstra for ordered groups) in Nonparametric Tests is the usual alternative. An unordered outcome with three or more categories needs a multinomial model, which is not built yet (docs/PENDING.md, GEN-75)."),
   term_count_rate = .term("term_count_rate", "Comparison of two incidence rates", "rate_comparison"),
   term_nb_rates = .term("term_nb_rates", "Two negative binomial rates", "negative_binomial_rates"),
   term_logrank = .term("term_logrank", "Log-rank test (two survival curves)", "logrank"),
@@ -1208,8 +1208,18 @@ design_nodes <- list(
   term_growth_curve = .term("term_growth_curve", "Growth-curve mixed model (Monte Carlo)", "growth_curve_lmm"),
   term_cochran_q = .term("term_cochran_q", "Cochran's Q test", "cochran_q"),
   term_friedman = .term("term_friedman", "Friedman test", "friedman"),
-  term_manova = .term("term_manova", "Two-group Hotelling's T-squared (MANOVA)", "manova_hotelling",
-    note = "Two groups only; the k > 2 group global test is still open (docs/PENDING.md, GEN-73)."),
+  # MANOVA (GEN-73, k groups built 11 Dec 2026): one question, the number of groups, decides between the module's two designs
+  manova_groups = list(
+    id = "manova_groups", stage = 3,
+    question = "How many groups are compared on the outcomes?",
+    help = "Two groups are compared with Hotelling's T-squared; three or more with the overall one-way MANOVA test.",
+    options = list(
+      list(label = "Two groups", next_id = "term_manova"),
+      list(label = "Three or more groups", next_id = "term_manova_k")
+    )
+  ),
+  term_manova = .term("term_manova", "Two-group Hotelling's T-squared (MANOVA)", "manova_hotelling"),
+  term_manova_k = .term("term_manova_k", "One-way MANOVA, three or more groups (global test)", "manova_k_groups"),
   term_wilcoxon_rs = .term("term_wilcoxon_rs", "Wilcoxon rank-sum (Mann-Whitney) test", "wilcoxon_rank_sum"),
   term_wilcoxon_sr = .term("term_wilcoxon_sr", "Wilcoxon signed-rank test", "wilcoxon_signed_rank"),
   term_sign_test = .term("term_sign_test", "Sign test", "sign_test"),

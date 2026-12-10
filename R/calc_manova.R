@@ -76,3 +76,100 @@ calc_manova_hotelling <- function(p, d2, alpha = 0.05, power = 0.8) {
     inputs = list(p = p, d2 = d2, alpha = alpha, power = power)
   ))
 }
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# k groups: the global MANOVA test (GEN-73). The population matrices stand in for the sample ones: B is the between-group
+# covariance of the means (equal group shares) and Sigma the within-group covariance, and phi_1..phi_s are the eigenvalues of
+# Sigma^-1 B (s = min(p, k - 1)). The chosen statistic gives an effect size f^2 (Pillai's trace V: V / (s - V); Wilks' lambda:
+# Lambda^(-1/g) - 1 with Rao's g; the Hotelling-Lawley trace: T / s) and power comes from the noncentral F distribution of the
+# usual F approximation, with noncentrality N x s x f^2 (N x g x f^2 for Wilks): the "O'Brien-Shieh" form of G*Power and Shieh
+# (2003), which multiplies by the total N rather than by df2 as Muller & Peterson (1984) did. It is exact in the two special
+# cases: one outcome gives the one-way ANOVA F test (lambda = N f^2), two groups Hotelling's T^2 (lambda = n D^2 / 2). Simulations
+# of the MANOVA test (tests/testthat/test-calc_manova_k.R) agree within a few percentage points; Muller & Peterson's form was a
+# little further off in them.
+
+.manova_k_power <- function(phi, p, k, n, test, alpha) {
+  N <- n * k; q <- k - 1; s <- min(p, q)
+  df1 <- p * q
+  if (test == "pillai") {
+    v <- sum(phi / (1 + phi)); f2 <- v / (s - v); df2 <- s * (N - k - p + s); mult <- s
+  } else if (test == "wilks") {
+    g <- if (p^2 + q^2 - 5 > 0) sqrt((p^2 * q^2 - 4) / (p^2 + q^2 - 5)) else 1
+    f2 <- prod(1 / (1 + phi))^(-1 / g) - 1; df2 <- g * ((N - k) - (p - q + 1) / 2) - (p * q - 2) / 2; mult <- g
+  } else {
+    f2 <- sum(phi) / s; df2 <- s * (N - k - p - 1) + 2; mult <- s
+  }
+  if (!is.finite(df2) || df2 <= 0) return(list(power = NA_real_, df1 = df1, df2 = df2, ncp = NA_real_))
+  ncp <- f2 * N * mult
+  list(power = stats::pf(stats::qf(1 - alpha, df1, df2), df1, df2, ncp = ncp, lower.tail = FALSE), df1 = df1, df2 = df2, ncp = ncp)
+}
+
+#' Sample size for a one-way MANOVA comparing k groups on p outcomes (global test)
+#'
+#' The power of the overall test that k group mean vectors are equal. The population means and covariance matrix give the
+#' population value of the chosen statistic (Pillai's trace, Wilks' lambda or the Hotelling-Lawley trace), turned into an effect
+#' size f^2; power comes from the noncentral F distribution of the usual F approximation with noncentrality N x s x f^2 (the
+#' O'Brien-Shieh form used by G*Power; Shieh 2003). It reduces exactly to the one-way ANOVA F test for one outcome and to
+#' Hotelling's T-squared for two groups; simulations of the MANOVA test agree within a few percentage points (see the tests).
+#'
+#' @param means Matrix of expected means, one row per group (k >= 2 rows) and one column per outcome (p >= 1 columns)
+#' @param sd Standard deviations of the outcomes: one value for all, or one per outcome (> 0)
+#' @param rho Common correlation between two outcomes in a person, above -1 / (p - 1) and below 1; ignored when `sigma` is given
+#' @param sigma Optional p x p covariance matrix of the outcomes within a group (replaces `sd` and `rho`)
+#' @param test `"pillai"` (default), `"wilks"` or `"hotelling_lawley"`
+#' @param alpha Significance level (0, 1)
+#' @param power Desired power (0, 1)
+#' @return A `ss_result` list: n_per_group, n_total, achieved_power, df1, df2, pillai_v (population Pillai's trace),
+#'   eigenvalues (of Sigma^-1 B), inputs.
+#' @references Shieh G. A comparative study of power and sample size calculations for multivariate general linear models.
+#'   Multivariate Behav Res. 2003;38(3):285-307. doi:10.1207/S15327906MBR3803_01. Muller KE, Peterson BL. Practical methods for
+#'   computing power in testing the multivariate general linear hypothesis. Comput Stat Data Anal. 1984;2:143-158.
+#' @examples
+#' m <- rbind(c(0, 0, 0), c(0.3, 0.2, 0.1), c(0.5, 0.1, 0.4), c(0.1, 0.4, 0.2))
+#' calc_manova_k_groups(m, sd = 1, rho = 0.4)
+#' @export
+calc_manova_k_groups <- function(means, sd = 1, rho = 0, sigma = NULL, test = c("pillai", "wilks", "hotelling_lawley"),
+                                 alpha = 0.05, power = 0.8) {
+  test <- match.arg(test)
+  if (!is.numeric(means) || !is.matrix(means) || anyNA(means)) {
+    stop("means must be a numeric matrix: one row per group, one column per outcome.", call. = FALSE)
+  }
+  k <- nrow(means); p <- ncol(means)
+  if (k < 2) stop("means needs at least two rows (groups).", call. = FALSE)
+  if (is.null(sigma)) {
+    if (!is.numeric(sd) || anyNA(sd) || any(sd <= 0) || !(length(sd) %in% c(1, p))) {
+      stop(sprintf("sd must be positive: one value, or one for each of the %d outcomes.", p), call. = FALSE)
+    }
+    .validate_number(rho, "rho")
+    if (p > 1 && (rho <= -1 / (p - 1) || rho >= 1)) {
+      stop(sprintf("rho must be above %s and below 1 for %d outcomes.", format(signif(-1 / (p - 1), 3)), p), call. = FALSE)
+    }
+    sd <- rep_len(sd, p)
+    r <- matrix(rho, p, p); diag(r) <- 1
+    sigma <- r * outer(sd, sd)
+  } else if (!is.matrix(sigma) || any(dim(sigma) != p) || anyNA(sigma) || max(abs(sigma - t(sigma))) > 1e-9) {
+    stop(sprintf("sigma must be a symmetric %d x %d covariance matrix.", p, p), call. = FALSE)
+  }
+  ev <- eigen(sigma, symmetric = TRUE, only.values = TRUE)$values
+  if (min(ev) <= 1e-10 * max(ev)) stop("The covariance matrix of the outcomes must be positive definite.", call. = FALSE)
+  .validate_unit_interval(alpha, "alpha")
+  .validate_unit_interval(power, "power")
+  b <- crossprod(sweep(means, 2, colMeans(means))) / k
+  s <- min(p, k - 1)
+  phi <- sort(Re(eigen(solve(sigma, b), only.values = TRUE)$values), decreasing = TRUE)[seq_len(s)]
+  phi[phi < 0] <- 0
+  if (sum(phi) < 1e-12) stop("The group means are all equal: there is no difference to detect.", call. = FALSE)
+  key <- if (test == "hotelling_lawley") "hl" else test
+  pw <- function(n) .manova_k_power(phi, p, k, n, key, alpha)$power
+  lo <- 1
+  while (is.na(pw(lo + 1))) lo <- lo + 1   # smallest n with positive error degrees of freedom is lo + 1
+  hi <- lo + 1
+  while (pw(hi) < power) { lo <- hi; hi <- hi * 2; if (hi > 1e7) stop("More than 10 million per group would be needed.", call. = FALSE) }
+  while (hi - lo > 1) { mid <- (lo + hi) %/% 2; if (pw(mid) >= power) hi <- mid else lo <- mid }
+  out <- .manova_k_power(phi, p, k, hi, key, alpha)
+  new_ss_result(list(
+    n_per_group = hi, n_total = hi * k, achieved_power = out$power, df1 = out$df1, df2 = out$df2,
+    pillai_v = sum(phi / (1 + phi)), eigenvalues = phi,
+    inputs = list(means = means, sigma = sigma, test = test, alpha = alpha, power = power)
+  ))
+}
