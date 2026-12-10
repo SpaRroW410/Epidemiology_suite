@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 242 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 243 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -366,8 +366,19 @@ The guide's end points for designs not built yet are tested to be listed here (`
   PMC via the PubMed connector): effective indirect sample size, heterogeneity penalty, information fraction and power of one
   comparison; reproduces the paper's worked example and Table 4. A design on Meta-Analysis Power; the guide's network
   meta-analysis end point now leads to it.
-- [ ] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation).
-- [ ] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design.
+- [x] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation). Built 11 Dec 2026: the
+  `dropout` argument of `calc_multilevel_two_level()` / `calc_multilevel_three_level()` (cumulative dropout per occasion, or
+  `multilevel_dropout_weibull()`), the expected GLS information over the dropout patterns. Two levels: standard errors equal
+  powerlmm 0.4.0's matrix calculation to 8 digits (three settings, and a different dropout per arm); simulated with lme4::lmer()
+  (3,000 trials at the computed 156 per arm: power 0.795 for 0.801, type I error 0.046, lmer's SE within 0.2% of the formula).
+  Three levels: every cluster with the expected mix of dropouts, standard errors 0.1-0.8% below powerlmm's (which spreads the
+  dropouts over the clusters at random). Open: unequal cluster sizes.
+- [x] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design. Built 11 Dec 2026:
+  `calc_mmrm_patterns()`, any correlation (unstructured, compound symmetry, AR(1), Toeplitz; `mmrm_correlation()`), an SD per
+  visit, dropout per arm or any patterns of missed visits with their shares, the last-visit or average contrast (Lu, Luo & Chen
+  2008, generalized). Equals longpower::power.mmrm() 1.0.27 for dropout (four correlations, to 1e-6); intermittent patterns
+  checked by a simulation of the known-covariance GLS estimate (4,000 trials, variance within 6%). Open: a t-distribution correction for
+  small trials.
 - [x] **GEN-72** GEE marginal models, the damped-exponential correlation. Built 30 Nov 2026 in the Diggle design of Longitudinal / MMRM:
   correlation rho^(|lag|^gamma) (Munoz et al. 1992, not read; the form is checked): gamma = 0 reproduces the exchangeable case
   (Diggle et al. p. 29, n = 313), gamma = 1 the continuous-time AR(1), and a simulation of the GLS slope estimate matches the variance

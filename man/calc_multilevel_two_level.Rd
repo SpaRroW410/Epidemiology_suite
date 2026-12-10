@@ -11,7 +11,11 @@ calc_multilevel_two_level(
   delta,
   sigma_error = 10,
   alpha = 0.05,
-  power = 0.8
+  power = 0.8,
+  dropout = NULL,
+  dropout_b = dropout,
+  icc_pre_subject = 0.5,
+  cor_subject = 0
 )
 }
 \arguments{
@@ -28,9 +32,19 @@ calc_multilevel_two_level(
 \item{alpha}{Significance level (type I error rate), strictly between 0 and 1.}
 
 \item{power}{Desired power, strictly between 0 and 1.}
+
+\item{dropout}{Cumulative share of subjects who have dropped out by each occasion (length \code{n1}, starting at 0, never
+falling; see \code{\link[=multilevel_dropout_weibull]{multilevel_dropout_weibull()}}), or NULL for no dropout. Dropouts are missing from then on; the analysis
+uses all their earlier measurements (missing at random).}
+
+\item{dropout_b}{Dropout in the treatment arm, if it differs; defaults to \code{dropout}.}
+
+\item{icc_pre_subject}{With dropout: the share of the variance at baseline that lies between subjects, in [0, 1).}
+
+\item{cor_subject}{With dropout: correlation of a subject's random intercept and slope, in (-1, 1).}
 }
 \value{
-A named list of class \code{ss_result} (printed by \code{print()}) with the components \code{n_per_arm}, \code{n_total}, \code{achieved_power} and \code{inputs}, the arguments the result was calculated from.
+A named list of class \code{ss_result} (printed by \code{print()}) with the components \code{n_per_arm}, \code{n_total}, \code{achieved_power} and \code{inputs}, the arguments the result was calculated from; with dropout also \code{n_per_arm_no_dropout}.
 }
 \description{
 Power of the test of a difference in slopes between two arms when each subject is measured repeatedly (random intercept
@@ -38,6 +52,8 @@ and random slope, equal numbers of subjects per arm, equally spaced occasions, n
 \code{powerlmm::study_parameters()} with \code{get_power()}, which it reproduces exactly (see the file header for how it was checked).
 }
 \examples{
+calc_multilevel_two_level(n1 = 11, T_end = 10, var_ratio = 0.02, delta = -0.9, sigma_error = 10,
+    dropout = multilevel_dropout_weibull(11, proportion = 0.3, rate = 2))
 calc_multilevel_two_level(n1 = 11, T_end = 10, var_ratio = 0.02, delta = -0.9, 
     sigma_error = 10, alpha = 0.05, power = 0.8)
 }

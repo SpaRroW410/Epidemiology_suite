@@ -14,6 +14,36 @@ longitudinal_meta <- list(
   vals
 }
 
+# MMRM with any missing-data pattern: one pattern per line, "1 1 0 1: 10, 5" -- 0/1 per visit (1 observed), then the
+# percentage of arm 1 and (optionally) of arm 2 with that pattern.
+.parse_mmrm_patterns <- function(x, J) {
+  lines <- strsplit(trimws(x), "\\s*[;\n]\\s*")[[1]]
+  lines <- lines[nzchar(lines)]
+  if (!length(lines)) stop("Enter at least one missing-data pattern.", call. = FALSE)
+  parts <- strsplit(lines, ":", fixed = TRUE)
+  if (any(lengths(parts) != 2)) stop("Write each pattern as the visits (1 observed, 0 missing), a colon, then the percentages: 1 1 0 1: 10, 5", call. = FALSE)
+  pat <- lapply(parts, function(p) { d <- gsub("[^01]", "", p[1]); as.numeric(strsplit(d, "")[[1]]) })
+  if (any(lengths(pat) != J)) stop(sprintf("Each pattern needs one 0 or 1 per visit (%d visits).", J), call. = FALSE)
+  pct <- lapply(parts, function(p) suppressWarnings(as.numeric(strsplit(trimws(p[2]), "[,[:space:]]+")[[1]])))
+  if (any(!lengths(pct) %in% 1:2) || anyNA(unlist(pct))) stop("After the colon, give the percentage in arm 1 and, if different, in arm 2.", call. = FALSE)
+  list(patterns = do.call(rbind, pat), pa = vapply(pct, `[`, 0, 1) / 100,
+       pb = vapply(pct, function(v) v[length(v)], 0) / 100)
+}
+
+.mmrm_patterns_correlation <- function(structure, J, rho, rho_list, matrix_text) {
+  if (structure == "unstructured") {
+    R <- .parse_means_matrix(matrix_text)
+    if (nrow(R) != ncol(R)) stop("The correlation matrix must be square: one row and one column per visit.", call. = FALSE)
+    return(R)
+  }
+  if (structure == "toeplitz") {
+    r <- suppressWarnings(as.numeric(strsplit(trimws(rho_list), "[,[:space:]]+")[[1]]))
+    if (anyNA(r) || !length(r)) stop("Give the correlations at distance 1, 2, ... as numbers separated by commas.", call. = FALSE)
+    return(mmrm_correlation(length(r) + 1, "toeplitz", r))
+  }
+  mmrm_correlation(J, structure, rho)
+}
+
 mod_longitudinal_ui <- function(id) {
   ns <- NS(id)
 
@@ -32,6 +62,7 @@ mod_longitudinal_ui <- function(id) {
         choices = c(
           "Group-slope difference (GEE/GLS, Liu & Liang)" = "slope_diff",
           "MMRM with dropout, AR(1) correlation (Lu, Luo & Chen)" = "mmrm_ar1",
+          "MMRM, any correlation and missing-data pattern (Lu, Luo & Chen)" = "mmrm_patterns",
           "Group-slope difference (Diggle et al)" = "diggle",
           "Group-slope difference (Ard & Edland)" = "edland",
           "Group-slope difference under attrition (Hu, Mackey & Thomas)" = "hu",
@@ -59,12 +90,47 @@ mod_longitudinal_ui <- function(id) {
         textInput(ns("ra_mmrm"), "Arm 1 cumulative retention per visit (comma-separated, non-increasing)", value = "1, 0.76, 0.63, 0.52"),
         textInput(ns("rb_mmrm"), "Arm 2 cumulative retention per visit (blank = same as arm 1)", value = "1, 0.87, 0.81, 0.78"),
         numericInput(ns("sigma_mmrm"), "Residual standard deviation (sigma)", value = 1, min = 0.0001, step = 0.1),
-        numericInput(ns("lambda_mmrm"), with_tip("Allocation ratio (n2/n1)", "allocation_ratio"), value = 1, min = 0.01, step = 0.1),
+        numericInput(ns("lambda_mmrm"), with_tip("Allocation ratio, arm 1 : arm 2 (n1/n2)", "allocation_ratio"), value = 1, min = 0.01, step = 0.1),
         numericInput(ns("delta_mmrm"), "Between-arm difference to detect (delta)", value = 0.9, step = 0.1),
         selectInput(ns("alternative_mmrm"), "Alternative hypothesis",
                     choices = c("Two-sided" = "two.sided", "One-sided" = "one.sided")),
         pct_input(ns("alpha_mmrm"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
         pct_input(ns("power_mmrm"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
+      ),
+      conditionalPanel(
+        condition = design_is("mmrm_patterns"),
+        radioButtons(ns("corr_mmrmp"), "Correlation between visits",
+                     choices = c("Unstructured (type the matrix)" = "unstructured", "Compound symmetry (the same for any two visits)" = "cs",
+                                 "AR(1) (rho to the power of the distance)" = "ar1", "Toeplitz (one correlation per distance)" = "toeplitz")),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'unstructured'", ns("corr_mmrmp")),
+          textAreaInput(ns("matrix_mmrmp"), "Correlation matrix (one row per line)", rows = 4,
+                        value = "1, 0.6, 0.5, 0.4\n0.6, 1, 0.6, 0.5\n0.5, 0.6, 1, 0.6\n0.4, 0.5, 0.6, 1")),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'cs' || input['%s'] == 'ar1'", ns("corr_mmrmp"), ns("corr_mmrmp")),
+          numericInput(ns("visits_mmrmp"), "Number of visits", value = 4, min = 2, step = 1),
+          numericInput(ns("rho_mmrmp"), "Correlation (rho)", value = 0.5, min = -0.99, max = 0.99, step = 0.05)),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'toeplitz'", ns("corr_mmrmp")),
+          textInput(ns("rho_list_mmrmp"), "Correlations at distance 1, 2, ... (visits = one more than the number given)", value = "0.6, 0.5, 0.4")),
+        textInput(ns("sd_mmrmp"), "SD of the outcome: one number, or one per visit", value = "1"),
+        radioButtons(ns("missing_mmrmp"), "Missing data", inline = TRUE,
+                     choices = c("Dropout (retention per visit)" = "monotone", "Any pattern (missed visits, returns)" = "patterns")),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'monotone'", ns("missing_mmrmp")),
+          textInput(ns("ra_mmrmp"), "Arm 1: share still observed at each visit (comma-separated, non-increasing)", value = "1, 0.9, 0.85, 0.8"),
+          textInput(ns("rb_mmrmp"), "Arm 2: share still observed at each visit (blank = as arm 1)", value = "")),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'patterns'", ns("missing_mmrmp")),
+          textAreaInput(ns("patterns_mmrmp"), "Patterns: visits (1 observed, 0 missing), colon, percentage in arm 1 and in arm 2", rows = 4,
+                        value = "1 1 1 1: 75\n1 1 0 1: 10\n1 1 1 0: 15")),
+        radioButtons(ns("contrast_mmrmp"), "Difference tested", inline = TRUE,
+                     choices = c("At the last visit" = "last", "Average over the visits after the first" = "average")),
+        numericInput(ns("delta_mmrmp"), "Difference between the arms to detect (delta)", value = 0.5, step = 0.1),
+        numericInput(ns("lambda_mmrmp"), with_tip("Allocation ratio, arm 1 : arm 2 (n1/n2)", "allocation_ratio"), value = 1, min = 0.01, step = 0.1),
+        selectInput(ns("alternative_mmrmp"), "Alternative hypothesis", choices = c("Two-sided" = "two.sided", "One-sided" = "one.sided")),
+        pct_input(ns("alpha_mmrmp"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_mmrmp"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("diggle"),
@@ -180,6 +246,12 @@ mod_longitudinal_ui <- function(id) {
       h5("Worked example"),
       shiny::markdown(longitudinal_content$mmrm_ar1$worked_example),
       hr(),
+      h4(longitudinal_content$mmrm_patterns$title),
+      render_formula_block(longitudinal_content$mmrm_patterns$formula_latex),
+      shiny::markdown(longitudinal_content$mmrm_patterns$explanation),
+      h5("Worked example"),
+      shiny::markdown(longitudinal_content$mmrm_patterns$worked_example),
+      hr(),
       h4(longitudinal_content$diggle$title),
       render_formula_block(longitudinal_content$diggle$formula_latex),
       shiny::markdown(longitudinal_content$diggle$explanation),
@@ -221,6 +293,10 @@ mod_longitudinal_ui <- function(id) {
       p(strong("Citation: "), longitudinal_content$mmrm_ar1$citation),
       p(strong("Implemented via: "), code(longitudinal_content$mmrm_ar1$backend)),
       hr(),
+      h4(longitudinal_content$mmrm_patterns$title),
+      p(strong("Citation: "), longitudinal_content$mmrm_patterns$citation),
+      p(strong("Implemented via: "), code(longitudinal_content$mmrm_patterns$backend)),
+      hr(),
       h4(longitudinal_content$diggle$title),
       p(strong("Citation: "), longitudinal_content$diggle$citation),
       p(strong("Implemented via: "), code(longitudinal_content$diggle$backend)),
@@ -256,6 +332,27 @@ mod_longitudinal_server <- function(id) {
            alpha = pct_value(input, "alpha_tv"), power = pct_value(input, "power_tv"))
     }
 
+    mmrmp_args <- function() {
+      req(input$corr_mmrmp, input$sd_mmrmp, input$missing_mmrmp, input$contrast_mmrmp, input$delta_mmrmp, input$lambda_mmrmp,
+          input$alternative_mmrmp, pct_value(input, "alpha_mmrmp"), pct_value(input, "power_mmrmp"))
+      if (input$corr_mmrmp %in% c("cs", "ar1")) req(input$visits_mmrmp, !is.null(input$rho_mmrmp), !is.na(input$rho_mmrmp))
+      R <- .mmrm_patterns_correlation(input$corr_mmrmp, input$visits_mmrmp, input$rho_mmrmp, input$rho_list_mmrmp, input$matrix_mmrmp)
+      J <- nrow(R)
+      sds <- suppressWarnings(as.numeric(strsplit(trimws(input$sd_mmrmp), "[,[:space:]]+")[[1]]))
+      if (!length(sds) || anyNA(sds)) stop("Give the SD as a number, or one number per visit separated by commas.", call. = FALSE)
+      contrast <- if (input$contrast_mmrmp == "last") c(rep(0, J - 1), 1) else c(0, rep(1 / (J - 1), J - 1))
+      args <- list(delta = input$delta_mmrmp, R = R, sigma = sds, lambda = input$lambda_mmrmp, contrast = contrast,
+                   alpha = pct_value(input, "alpha_mmrmp"), power = pct_value(input, "power_mmrmp"), alternative = input$alternative_mmrmp)
+      if (input$missing_mmrmp == "monotone") {
+        args$ra <- .parse_visit_times(input$ra_mmrmp)
+        if (nzchar(trimws(input$rb_mmrmp))) args$rb <- .parse_visit_times(input$rb_mmrmp)
+      } else {
+        pp <- .parse_mmrm_patterns(input$patterns_mmrmp, J)
+        args$patterns <- pp$patterns; args$pa <- pp$pa; args$pb <- pp$pb
+      }
+      args
+    }
+
     tvs_args <- function() {
       req(input$gamma_tvs, input$sigma_tvs, input$r_tvs, input$spacing_tvs, !is.null(input$rho_tvs), !is.na(input$rho_tvs),
           !is.null(input$theta_tvs), !is.na(input$theta_tvs), pct_value(input, "prevalence_tvs"),
@@ -269,6 +366,11 @@ mod_longitudinal_server <- function(id) {
 
     result <- reactive({
       req(input$design)
+
+      if (input$design == "mmrm_patterns") {
+        return(tryCatch(list(ok = TRUE, value = do.call(calc_mmrm_patterns, mmrmp_args())),
+                        error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))))
+      }
 
       if (input$design == "time_varying_slope") {
         args <- tvs_args()
@@ -375,6 +477,15 @@ mod_longitudinal_server <- function(id) {
       }
 
       v <- res$value
+      if (input$design == "mmrm_patterns") {
+        return(tagList(
+          p(strong("Total sample size: "), v$n_total),
+          p(sprintf("Arm 1: %d, arm 2: %d", as.integer(v$n1), as.integer(v$n2))),
+          p(sprintf("The missing data inflate the variance of the difference by %.1f%% in arm 1 and %.1f%% in arm 2; with complete data %d would do.",
+                    (v$inflation_1 - 1) * 100, (v$inflation_2 - 1) * 100, as.integer(v$n_total_complete))),
+          p(class = "text-muted small", "Normal approximation, as Lu, Luo & Chen; assumes the data are missing at random.")
+        ))
+      }
       if (input$design == "time_varying_slope") {
         return(tagList(
           p(strong("Participants: "), v$n),
@@ -426,6 +537,11 @@ mod_longitudinal_server <- function(id) {
         list(param = "delta", values = curve_range_around(0, 3 * abs(delta)), label = "delta (treatment effect)")
       }
       parse_or_null <- function(expr) tryCatch(expr, error = function(e) NULL)
+      if (input$design == "mmrm_patterns") {
+        args <- parse_or_null(mmrmp_args())
+        req(args)
+        return(list(calc_fn = calc_mmrm_patterns, args = args, effect = delta_axis(args$delta), power = axis_power))
+      }
       if (input$design == "time_varying_slope") {
         args <- tvs_args()
         return(list(calc_fn = calc_time_varying_slope, args = args,

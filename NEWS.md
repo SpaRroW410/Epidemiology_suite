@@ -2,6 +2,17 @@
 
 ## New calculators and designs
 
+* **MMRM with any correlation and missing-data pattern** (Longitudinal / MMRM, `calc_mmrm_patterns()`): the two-arm MMRM
+  comparison (at the last visit, or averaged over the follow-up visits) with an unstructured, compound-symmetry, AR(1) or Toeplitz
+  correlation, an SD that may change over visits, and missing data given as dropout per arm or as any patterns of missed visits
+  with their shares. Shows how much the missing data inflate the variance. Equals `longpower::power.mmrm()` for dropout; checked
+  by simulation with `nlme::gls()` for intermittent patterns. `mmrm_correlation()` builds the usual correlation matrices.
+
+* **Multilevel models with dropout** (Multilevel / Hierarchical Model, `calc_multilevel_two_level()` and
+  `calc_multilevel_three_level()`, new arguments `dropout`, `dropout_b`, `icc_pre_subject`, `cor_subject`): subjects or clusters
+  per arm when participants leave before the end, from the cumulative dropout at each occasion or a Weibull curve
+  (`multilevel_dropout_weibull()`). Two levels equal powerlmm's matrix calculation to 8 digits; three levels within 1%.
+
 * **Blinded sample-size re-estimation** (Group Sequential Design page, `calc_blinded_ssr()`): a two-arm trial with a continuous
   outcome re-estimates the SD after an internal pilot, without unblinding, and recalculates its sample size (Kieser & Friede
   2003). For a true SD that differs from the planning one, gives the exact distribution of the final sample size and the simulated
@@ -63,6 +74,11 @@
   decision rule from beta-binomial counts with an intraclass correlation (Hedt-Gauthier et al. 2013). A design on the LQAS page,
   reproducing the paper's Table 1.
 * The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
+
+## Corrections
+
+* The MMRM design with AR(1) correlation now says what its inputs mean: the correlation between visits j and k is rho^|t_j - t_k|
+  (not rho^(2|t_j - t_k|)), and the allocation ratio is arm 1 : arm 2 (n1/n2, not n2/n1); its results are unchanged.
 
 # epidemiologysuite 1.1.1
 

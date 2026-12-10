@@ -37,6 +37,25 @@ mod_multilevel_ui <- function(id) {
       ),
       numericInput(ns("delta"), "Expected difference between arms by end of study (delta)", value = -0.9, step = 0.1),
       numericInput(ns("sigma_error"), "Residual (single-occasion) SD (sigma_error)", value = 10, min = 0.0001, step = 1),
+      checkboxInput(ns("has_dropout"), "Participants drop out before the end", value = FALSE),
+      conditionalPanel(
+        condition = sprintf("input['%s']", ns("has_dropout")),
+        radioButtons(ns("dropout_mode"), "Dropout", inline = TRUE,
+                     choices = c("Share by the end and timing" = "weibull", "Cumulative share at each occasion" = "manual")),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'weibull'", ns("dropout_mode")),
+          pct_input(ns("dropout_prop"), "Dropped out by the last occasion", 0.3, min = 0, max = 0.99, step = 0.05),
+          numericInput(ns("dropout_rate"), "Timing (Weibull shape: below 1 mostly early, 1 even, above 1 mostly late)",
+                       value = 1, min = 0.05, step = 0.25)
+        ),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'manual'", ns("dropout_mode")),
+          textInput(ns("dropout_manual"), "Cumulative dropout at each occasion, in percent (first 0; separated by commas)",
+                    value = "0, 5, 10, 15, 20, 20, 25, 30, 30, 35, 40")
+        ),
+        numericInput(ns("icc_pre_subject"), "Baseline ICC (share of the baseline variance between subjects)", value = 0.5, min = 0, max = 0.99, step = 0.05),
+        numericInput(ns("cor_subject"), "Correlation of a subject's intercept and slope", value = 0, min = -0.99, max = 0.99, step = 0.1)
+      ),
       hr(),
       pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
       pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
@@ -67,6 +86,23 @@ mod_multilevel_ui <- function(id) {
   )
 }
 
+# The dropout arguments from the inputs (NULL without dropout); the manual vector is typed in percent.
+.multilevel_dropout_args <- function(input) {
+  if (!isTRUE(input$has_dropout)) return(list())
+  n1 <- input$n1
+  d <- if (identical(input$dropout_mode, "manual")) {
+    v <- suppressWarnings(as.numeric(strsplit(trimws(input$dropout_manual), "[,; ]+")[[1]]))
+    if (!length(v) || anyNA(v)) stop("Type the cumulative dropout at each occasion as numbers separated by commas.", call. = FALSE)
+    if (length(v) != n1) stop(sprintf("Give the dropout at each of the %d occasions (%d given).", n1, length(v)), call. = FALSE)
+    v / 100
+  } else {
+    req(pct_value(input, "dropout_prop"), input$dropout_rate)
+    multilevel_dropout_weibull(n1, pct_value(input, "dropout_prop"), input$dropout_rate)
+  }
+  req(input$icc_pre_subject, input$cor_subject)
+  list(dropout = d, icc_pre_subject = input$icc_pre_subject, cor_subject = input$cor_subject)
+}
+
 mod_multilevel_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
@@ -74,19 +110,20 @@ mod_multilevel_server <- function(id) {
           input$sigma_error, pct_value(input, "alpha"), pct_value(input, "power"))
 
       tryCatch({
+        drop_args <- .multilevel_dropout_args(input)
         value <- if (input$design == "two_level") {
-          calc_multilevel_two_level(
+          do.call(calc_multilevel_two_level, c(list(
             n1 = input$n1, T_end = input$T_end, var_ratio = input$var_ratio,
             delta = input$delta, sigma_error = input$sigma_error,
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
-          )
+          ), drop_args))
         } else {
           req(input$n2, input$icc_slope)
-          calc_multilevel_three_level(
+          do.call(calc_multilevel_three_level, c(list(
             n1 = input$n1, n2 = input$n2, T_end = input$T_end, var_ratio = input$var_ratio,
             icc_slope = input$icc_slope, delta = input$delta, sigma_error = input$sigma_error,
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
-          )
+          ), drop_args))
         }
         list(ok = TRUE, design = input$design, value = value)
       }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
@@ -103,7 +140,10 @@ mod_multilevel_server <- function(id) {
         tagList(
           p(strong("Required sample size per arm: "), v$n_per_arm),
           p(strong("Total sample size: "), v$n_total),
-          p(sprintf("Achieved power at this n: %.4f", v$achieved_power))
+          p(sprintf("Achieved power at this n: %.4f", v$achieved_power)),
+          if (!is.null(v$n_per_arm_no_dropout))
+            p(sprintf("Without dropout: %d per arm (dropout adds %.0f%%).", as.integer(v$n_per_arm_no_dropout),
+                      (v$n_per_arm / v$n_per_arm_no_dropout - 1) * 100))
         )
       } else {
         tagList(
@@ -111,7 +151,10 @@ mod_multilevel_server <- function(id) {
           p(sprintf("Total clusters: %d (%d subjects per arm, %d total)",
                      v$n_total_clusters, v$n_clusters_per_arm * v$n_subjects_per_cluster,
                      v$n_total_subjects)),
-          p(sprintf("Achieved power at this n: %.4f", v$achieved_power))
+          p(sprintf("Achieved power at this n: %.4f", v$achieved_power)),
+          if (!is.null(v$n_clusters_per_arm_no_dropout))
+            p(sprintf("Without dropout: %d clusters per arm (dropout adds %.0f%%).", as.integer(v$n_clusters_per_arm_no_dropout),
+                      (v$n_clusters_per_arm / v$n_clusters_per_arm_no_dropout - 1) * 100))
         )
       }
     })
@@ -128,12 +171,14 @@ mod_multilevel_server <- function(id) {
           input$sigma_error, pct_value(input, "alpha"), pct_value(input, "power"))
       effect <- list(param = "delta", values = curve_range_around(0, 3 * abs(input$delta)),
                      label = "delta (difference between arms by end of study)")
+      drop_args <- tryCatch(.multilevel_dropout_args(input), error = function(e) NULL)
+      req(!is.null(drop_args))
       if (input$design == "two_level") {
         list(
           calc_fn = calc_multilevel_two_level,
-          args = list(n1 = input$n1, T_end = input$T_end, var_ratio = input$var_ratio,
+          args = c(list(n1 = input$n1, T_end = input$T_end, var_ratio = input$var_ratio,
                        delta = input$delta, sigma_error = input$sigma_error,
-                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")), drop_args),
           effect = effect,
           power = list(param = "power", values = curve_range_power())
         )
@@ -141,9 +186,9 @@ mod_multilevel_server <- function(id) {
         req(input$n2, input$icc_slope)
         list(
           calc_fn = calc_multilevel_three_level,
-          args = list(n1 = input$n1, n2 = input$n2, T_end = input$T_end, var_ratio = input$var_ratio,
+          args = c(list(n1 = input$n1, n2 = input$n2, T_end = input$T_end, var_ratio = input$var_ratio,
                        icc_slope = input$icc_slope, delta = input$delta, sigma_error = input$sigma_error,
-                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")), drop_args),
           effect = effect,
           power = list(param = "power", values = curve_range_power())
         )

@@ -890,7 +890,8 @@ design_nodes <- list(
       list(label = "Multilevel model, three levels (subjects within clusters)", next_id = "term_multilevel3"),
       list(label = "Growth-curve mixed model, simulated directly (Monte Carlo)", next_id = "term_growth_curve"),
       list(label = "Binary outcome measured on k >= 3 occasions (Cochran's Q)", next_id = "term_cochran_q"),
-      list(label = "Non-normal outcome measured on k >= 3 occasions (Friedman)", next_id = "term_friedman")
+      list(label = "Non-normal outcome measured on k >= 3 occasions (Friedman)", next_id = "term_friedman"),
+      list(label = "MMRM with another correlation structure, an SD that changes over visits, or missed visits (not only dropout)", next_id = "term_mmrm_patterns")
     )
   ),
 
@@ -1202,6 +1203,7 @@ design_nodes <- list(
   term_long_edland = .term("term_long_edland", "Longitudinal slope difference (Ard & Edland)", "longitudinal_edland"),
   term_long_hu = .term("term_long_hu", "Longitudinal slope difference with dropout (Hu, Mackey & Thomas)", "longitudinal_hu"),
   term_mmrm = .term("term_mmrm", "MMRM with dropout, AR(1)", "mmrm_ar1"),
+  term_mmrm_patterns = .term("term_mmrm_patterns", "MMRM, any correlation and missing-data pattern", "mmrm_patterns"),
   term_rm_between = .term("term_rm_between", "Repeated-measures ANOVA, between-subjects effect", "rm_anova_between"),
   term_rm_within = .term("term_rm_within", "Repeated-measures ANOVA, within-subjects effect", "rm_anova_within"),
   term_rm_interaction = .term("term_rm_interaction", "Mixed ANOVA, group x time interaction", "rm_anova_interaction"),

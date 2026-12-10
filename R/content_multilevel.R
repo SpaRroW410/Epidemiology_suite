@@ -9,17 +9,20 @@ multilevel_content <- list(
     formula_latex = paste0(
       "$$\\text{SE}(\\hat b)^2 = 2 \\times \\frac{\\sigma_e^2 + n_1 u_1^2 \\, s_x}{n_1 n_2 s_x}, ",
       "\\quad s_x = \\frac{T_{end}^2 (n_1+1)}{12(n_1-1)}$$",
-      "$$\\lambda = \\frac{\\delta / T_{end}}{\\text{SE}(\\hat b)}, \\quad df = 2n_2 - 2$$"
+      "$$\\lambda = \\frac{\\delta / T_{end}}{\\text{SE}(\\hat b)}, \\quad df = 2n_2 - 2$$",
+      "$$\\text{with dropout: } \\text{SE}(\\hat b)^2 = \\sum_{\\text{arms}} \\frac{[M^{-1}]_{22}}{n_2}, \\quad ",
+      "M = \\sum_m \\pi_m X_m' (X_m G X_m' + \\sigma_e^2 I)^{-1} X_m$$"
     ),
-    backend = "closed-form reimplementation (powerlmm's classic/equal-n formula)"
+    backend = "closed-form reimplementation (powerlmm's classic/equal-n formula; with dropout, its matrix calculation)"
   ),
   three_level = list(
     title = "Three-Level Model (Subjects Nested in Clusters)",
     formula_latex = paste0(
       "$$\\text{SE}(\\hat b)^2 = 2 \\times \\frac{\\sigma_e^2 + n_1 u_1^2 s_x + n_1 n_2 v_1^2 s_x}{n_1 n_2 n_3 s_x}$$",
-      "$$\\lambda = \\frac{\\delta / T_{end}}{\\text{SE}(\\hat b)}, \\quad df = 2n_3 - 2$$"
+      "$$\\lambda = \\frac{\\delta / T_{end}}{\\text{SE}(\\hat b)}, \\quad df = 2n_3 - 2$$",
+      "$$\\text{with dropout: } \\text{SE}(\\hat b)^2 = \\sum_{\\text{arms}} \\frac{[(n_2 M)^{-1}]_{22} + v_1^2}{n_3}$$"
     ),
-    backend = "closed-form reimplementation (powerlmm's classic/equal-n formula)"
+    backend = "closed-form reimplementation (powerlmm's classic/equal-n formula; with dropout, its matrix calculation)"
   ),
   shared = list(
     explanation = paste(
@@ -71,10 +74,17 @@ multilevel_content <- list(
       "(two-level) and 6 (three-level) different ICC values with every",
       "other input held fixed gave bit-identical power every time.",
       "",
-      "This calculator covers the **no-dropout, equal-size** case only --",
-      "the same closed-form `powerlmm` itself uses. Missing data /",
-      "dropout switches that package to a more general matrix-based",
-      "calculation, which is not covered here.",
+      "**Dropout.** Tick *Participants drop out* when some subjects will leave before the end. Give the share who have",
+      "dropped out by the last occasion and the shape of the curve (Weibull, as `powerlmm::dropout_weibull()`: a shape below",
+      "1 puts most dropout early, above 1 late), or the cumulative dropout at each occasion. Dropouts keep their earlier",
+      "measurements in the analysis (missing at random). The closed form then gives way to the matrix calculation",
+      "`powerlmm` uses: a subject last seen at occasion m contributes X_m'(X_m G X_m' + sigma^2 I)^{-1} X_m, X_m the",
+      "intercept and times up to m and G the covariance of the random intercept and slope, averaged over the shares",
+      "pi_m. With dropout the baseline variance does matter, through those who leave early, so two more inputs are asked",
+      "for: the **baseline ICC** (share of the variance at baseline that lies between subjects) and the **correlation of",
+      "a subject's intercept and slope**. In the three-level design every cluster is taken to have the expected mix of",
+      "dropouts; `powerlmm`, which spreads the dropouts over the clusters at random, gives a standard error up to 1%",
+      "larger.",
       sep = "\n"
     ),
     worked_example = paste(
@@ -90,6 +100,10 @@ multilevel_content <- list(
       "n = 914 clusters per arm (9,140 subjects per arm) -- again exactly",
       "matching real `powerlmm::get_power()` (achieved power 0.800181 in",
       "both).",
+      "",
+      "With dropout: 30% gone by the last occasion, mostly late (Weibull shape 2: 5.5% by occasion 5, 20.4% by",
+      "occasion 9), baseline ICC 0.5 -> 6,579 subjects per arm instead of 5,639 (powerlmm: power 0.800028 at 6,579);",
+      "three-level, 1,004 clusters per arm instead of 914 (powerlmm, which spreads the dropouts at random: 0.799).",
       sep = "\n"
     ),
     citation = paste(
@@ -103,7 +117,9 @@ multilevel_content <- list(
       "Magnusson K. powerlmm: Power Analysis for Longitudinal Multilevel",
       "Models. https://github.com/cran/powerlmm) and verified exactly (to",
       "6 decimal places) against real `powerlmm::get_power()` calls across",
-      "8 varied two- and three-level scenarios. Reimplemented from scratch",
+      "8 varied two- and three-level scenarios; with dropout, the standard errors of the two-level design equal",
+      "powerlmm 0.4.0's matrix calculation to 8 digits, and a simulation of the analysis with lme4::lmer() confirms",
+      "the power. Reimplemented from scratch",
       "rather than depending on `powerlmm` at runtime, so this app stays",
       "self-contained."
     )
