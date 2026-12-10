@@ -122,10 +122,11 @@ test_that("names that mean one thing everywhere get a label; names whose meaning
   expect_equal(.study_label("k", kind = "result"), "k")
   # every labelled name is an argument of one of the calculator's own functions
   ns <- asNamespace("epidemiologysuite"); fns <- grep("^calc_", ls(ns), value = TRUE)
+  more_files <- list(group_sequential = c("lan_demets", "blinded_ssr"), longitudinal = "mmrm_patterns")   # calculators whose functions span files (calc_*.R)
   for (id in names(.study_labels_module)) {
-    f <- file.path(testthat::test_path("..", ".."), "R", paste0("calc_", id, ".R"))
-    if (!file.exists(f)) next
-    src <- readLines(f, warn = FALSE)
+    f <- file.path(testthat::test_path("..", ".."), "R", paste0("calc_", c(id, more_files[[id]]), ".R"))
+    if (!file.exists(f[1])) next
+    src <- unlist(lapply(f[file.exists(f)], readLines, warn = FALSE))
     mine <- fns[vapply(fns, function(x) any(grepl(paste0("^", x, " <- function"), src)), TRUE)]
     args <- unique(unlist(lapply(mine, function(x) names(formals(get(x, ns))))))
     expect_equal(setdiff(names(.study_labels_module[[id]]), args), character(0), info = id)

@@ -29,7 +29,8 @@ mod_group_sequential_ui <- function(id) {
           "Binary (proportions), power-family boundary" = "binary",
           "Time-to-event (survival), power-family boundary" = "survival",
           "Continuous (means), Lan-DeMets alpha spending (2 looks)" = "lan_demets_normal",
-          "Lan-DeMets alpha spending, any number of looks (continuous, binary or time-to-event)" = "lan_demets_k"
+          "Lan-DeMets alpha spending, any number of looks (continuous, binary or time-to-event)" = "lan_demets_k",
+          "Blinded sample-size re-estimation (internal pilot, continuous or binary outcome)" = "blinded_ssr"
         ),
         selected = "normal"
       ),
@@ -74,11 +75,31 @@ mod_group_sequential_ui <- function(id) {
         textInput(ns("timing_k"), "Interim analyses (information fractions, separated by commas; the final one is at 1)",
                   value = "0.33, 0.67"),
         radioButtons(ns("spending_k"), "Spending function",
-                     choices = c("O'Brien-Fleming-type" = "OF", "Pocock-type" = "Pocock"), selected = "OF")
+                     choices = c("O'Brien-Fleming-type" = "OF", "Pocock-type" = "Pocock"), selected = "OF"),
+        radioButtons(ns("futility_k"), "Futility boundary (non-binding, from spending beta)",
+                     choices = c("None" = "none", "O'Brien-Fleming-type" = "OF", "Pocock-type" = "Pocock"), selected = "none")
+      ),
+      conditionalPanel(
+        condition = design_is("blinded_ssr"),
+        radioButtons(ns("outcome_bssr"), "Outcome", inline = TRUE,
+                     choices = c("Continuous (t test)" = "continuous", "Binary (chi-square test)" = "binary"), selected = "continuous"),
+        conditionalPanel(condition = sprintf("input['%s'] == 'continuous'", ns("outcome_bssr")),
+          numericInput(ns("delta_bssr"), "Difference in means the trial is powered for (delta)", value = 5),
+          numericInput(ns("margin_bssr"), "Non-inferiority margin (0 = superiority trial)", value = 0, min = 0),
+          numericInput(ns("sd_plan_bssr"), "Planning SD (assumed now)", value = 10, min = 0.0001),
+          numericInput(ns("sigma_true_bssr"), "True SD to evaluate the procedure under (scenario)", value = 12, min = 0.0001)),
+        conditionalPanel(condition = sprintf("input['%s'] == 'binary'", ns("outcome_bssr")),
+          pct_input(ns("pC_bssr"), "pC (planned control-arm proportion)", 0.30, min = 0.001, max = 0.999, step = 0.01),
+          pct_input(ns("pE_bssr"), "pE (planned experimental-arm proportion)", 0.50, min = 0.001, max = 0.999, step = 0.01),
+          pct_input(ns("p_true_bssr"), "True overall proportion to evaluate the procedure under (scenario)", 0.50,
+                    min = 0.001, max = 0.999, step = 0.01)),
+        numericInput(ns("n1_bssr"), "Internal pilot: patients at the blinded review (n1, both arms)", value = 60, min = 4, step = 1),
+        numericInput(ns("n_max_bssr"), "Maximum total sample size (0 = no cap)", value = 0, min = 0, step = 1),
+        p(class = "text-muted", "The final test is one-sided at alpha / 2 (2.5% for the default alpha of 5%).")
       ),
       hr(),
       conditionalPanel(
-        condition = paste0("!(", design_is("lan_demets_normal"), " || ", design_is("lan_demets_k"), ")"),
+        condition = paste0("!(", design_is("lan_demets_normal"), " || ", design_is("lan_demets_k"), " || ", design_is("blinded_ssr"), ")"),
         selectInput(ns("n_looks"), "Number of planned analyses (including the final one)",
                     choices = 1:6, selected = 4),
         sliderInput(ns("boundary_shape"), "Boundary shape (0 = Pocock, 0.5 = O'Brien-Fleming)",
@@ -141,6 +162,12 @@ mod_group_sequential_ui <- function(id) {
       h5("Worked example"),
       shiny::markdown(group_sequential_content$lan_demets_k$worked_example),
       hr(),
+      h4(group_sequential_content$blinded_ssr$title),
+      render_formula_block(group_sequential_content$blinded_ssr$formula_latex),
+      shiny::markdown(group_sequential_content$blinded_ssr$explanation),
+      h5("Worked example"),
+      shiny::markdown(group_sequential_content$blinded_ssr$worked_example),
+      hr(),
       h4(group_sequential_content$conditional_power_ssr$title),
       render_formula_block(group_sequential_content$conditional_power_ssr$formula_latex),
       shiny::markdown(group_sequential_content$conditional_power_ssr$explanation),
@@ -170,6 +197,10 @@ mod_group_sequential_ui <- function(id) {
       p(strong("Citation: "), group_sequential_content$lan_demets_k$citation),
       p(strong("Implemented via: "), code(group_sequential_content$lan_demets_k$backend)),
       hr(),
+      h4(group_sequential_content$blinded_ssr$title),
+      p(strong("Citation: "), group_sequential_content$blinded_ssr$citation),
+      p(strong("Implemented via: "), code(group_sequential_content$blinded_ssr$backend)),
+      hr(),
       h4(group_sequential_content$conditional_power_ssr$title),
       p(strong("Citation: "), group_sequential_content$conditional_power_ssr$citation),
       p(strong("Implemented via: "), code(group_sequential_content$conditional_power_ssr$backend)),
@@ -184,6 +215,33 @@ mod_group_sequential_server <- function(id) {
     result <- reactive({
       req(input$design, input$r, pct_value(input, "alpha"), pct_value(input, "power"))
 
+      if (input$design == "blinded_ssr") {
+        req(input$n1_bssr)
+        n_max <- input$n_max_bssr
+        n_max <- if (is.null(n_max) || is.na(n_max) || n_max <= 0) Inf else n_max
+        if (identical(input$outcome_bssr, "binary")) {
+          req(pct_value(input, "pC_bssr"), pct_value(input, "pE_bssr"), pct_value(input, "p_true_bssr"))
+          return(tryCatch(
+            list(ok = TRUE, value = calc_blinded_ssr_binary(
+              pC = pct_value(input, "pC_bssr"), pE = pct_value(input, "pE_bssr"), n1 = input$n1_bssr,
+              p_true = pct_value(input, "p_true_bssr"), alpha = pct_value(input, "alpha") / 2, power = pct_value(input, "power"),
+              r = input$r, n_max = n_max
+            )),
+            error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
+          ))
+        }
+        req(input$delta_bssr, input$sd_plan_bssr, input$sigma_true_bssr)
+        margin <- input$margin_bssr
+        margin <- if (is.null(margin) || is.na(margin)) 0 else margin
+        return(tryCatch(
+          list(ok = TRUE, value = calc_blinded_ssr(
+            delta = input$delta_bssr, sd_plan = input$sd_plan_bssr, sigma_true = input$sigma_true_bssr, n1 = input$n1_bssr,
+            alpha = pct_value(input, "alpha") / 2, power = pct_value(input, "power"), r = input$r, n_max = n_max,
+            margin = margin
+          )),
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
+        ))
+      }
       if (input$design == "lan_demets_k") {
         req(input$outcome_k, input$timing_k, input$spending_k)
         tm <- suppressWarnings(as.numeric(strsplit(input$timing_k, "[,; ]+")[[1]]))
@@ -192,7 +250,8 @@ mod_group_sequential_server <- function(id) {
           list(ok = TRUE, value = calc_lan_demets_k(
             outcome = input$outcome_k, timing = tm, spending = input$spending_k,
             delta = input$delta_k, sd = input$sd_k, pC = pct_value(input, "pC_k"), pE = pct_value(input, "pE_k"), haz_ratio = input$hr_k,
-            r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
+            r = input$r, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+            futility = if (is.null(input$futility_k)) "none" else input$futility_k
           )),
           error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         ))
@@ -256,12 +315,39 @@ mod_group_sequential_server <- function(id) {
 
       v <- res$value
 
+      if (input$design == "blinded_ssr") {
+        q <- v$n_quantiles
+        return(tagList(
+          p(strong("Initially planned total sample size (planning SD): "), v$n_planned),
+          p(strong("Expected final total sample size after the blinded review: "), sprintf("%.0f", v$n_expected)),
+          p(sprintf("Final total, 5%% / 25%% / 50%% / 75%% / 95%%: %s", paste(round(q), collapse = " / "))),
+          if (is.finite(v$inputs$n_max)) p(sprintf("Probability of reaching the cap of %d: %.1f%%", as.integer(v$inputs$n_max), v$p_n_max * 100)),
+          p(strong("Power with the re-estimation: "), sprintf("%.1f%%", v$power_recalc * 100),
+            sprintf(" (type I error rate %.2f%%, nominal %.2f%%)", v$type1_recalc * 100, v$inputs$alpha * 100)),
+          if (is.null(v$inputs$p_true))
+            p(sprintf("Without it: a fixed design of %d has %.1f%% power if the true SD is %s; it would have needed %d.",
+                      as.integer(v$n_planned), v$power_fixed_planned * 100, format(v$inputs$sigma_true), as.integer(v$n_fixed_true)))
+          else
+            p(sprintf("Without it: a fixed design of %d has %.1f%% power if the true overall proportion is %s; it would have needed %d.",
+                      as.integer(v$n_planned), v$power_fixed_planned * 100, .pct_fmt(v$inputs$p_true), as.integer(v$n_fixed_true))),
+          if (!is.null(v$inputs$margin) && v$inputs$margin > 0)
+            p(sprintf("Non-inferiority: the final test rejects 'the experimental arm is worse by %s or more'; the type I error rate is at a true difference of -%s.",
+                      format(v$inputs$margin), format(v$inputs$margin))),
+          if (is.null(v$inputs$p_true))
+            p(class = "text-muted", sprintf("Power and type I error simulated from %s trials (simulation SE at most %.2f percentage points); the sample-size distribution is exact.",
+                                            format(v$inputs$iters, big.mark = ",", scientific = FALSE), v$mc_se * 100))
+          else
+            p(class = "text-muted", "Power, type I error rate (at a common proportion equal to the true overall one) and the sample-size distribution are exact: every outcome of the internal pilot and of the second stage is enumerated.")
+        ))
+      }
+
       if (input$design == "lan_demets_k") {
         surv <- !is.null(v$n_events_total)
         tab <- data.frame(Look = seq_along(v$timing), `Information fraction` = round(v$timing, 3),
                           check.names = FALSE)
         tab[[if (surv) "Events by this look" else "Total sample size by this look"]] <- v$at_each_look
         tab$`Efficacy boundary (Z)` <- round(v$boundaries, 3)
+        if (!is.null(v$futility_boundaries)) tab$`Futility boundary (Z)` <- round(v$futility_boundaries, 3)
         tab$`Cumulative alpha spent` <- signif(v$alpha_spent, 3)
         return(tagList(
           if (surv) p(strong("Maximum number of events: "), v$n_events_total)
@@ -271,6 +357,9 @@ mod_group_sequential_server <- function(id) {
                      tags$tbody(lapply(seq_len(nrow(tab)), function(i) tags$tr(lapply(tab[i, ], function(x) tags$td(format(x))))))),
           p(sprintf("Inflation over a single-look design: %.1f%% (fixed design: %s).", (v$inflation_factor - 1) * 100,
                     if (surv) sprintf("%.0f events", ceiling(v$n_fixed)) else sprintf("n = %.0f", ceiling(v$n_fixed)))),
+          p(sprintf("Expected %s: %.0f with no effect, %.0f with the effect assumed%s.", if (surv) "events" else "total size",
+                    v$expected_n_h0, v$expected_n_h1,
+                    if (!is.null(v$futility_boundaries)) " (stopping for futility or efficacy)" else " (stopping for efficacy)")),
           if (surv) p(class = "text-muted", "Events, not people: convert with an accrual and follow-up assumption (Log-Rank / Survival).")
         ))
       }
@@ -355,7 +444,14 @@ mod_group_sequential_server <- function(id) {
       )
     })
 
-    render_export_handlers(output, result, function() group_sequential_content[[input$design]], card = TRUE)
+    render_export_handlers(output, result, function() group_sequential_content[[input$design]], card = TRUE, headline_fn = function() {
+      h <- .generic_headline(result())
+      v <- tryCatch(result()$value, error = function(e) NULL)
+      if (is.null(h) || is.null(v$n_expected)) return(h)
+      # blinded re-estimation: the final size is random; lead with its mean, the planned size beside it
+      list(label = "Expected final total sample size", value = sprintf("%.0f", v$n_expected),
+           sub = sprintf("planned %d; 95%% of trials end at %d or fewer", as.integer(v$n_planned), as.integer(v$n_quantiles[["95%"]])))
+    })
 
     # Power curves (ROADMAP P1 item 10): all four designs. The three
     # power-family designs measured ~140ms/call (boundary computation), so
@@ -363,6 +459,7 @@ mod_group_sequential_server <- function(id) {
     # Lan-DeMets 2-look design is fast (~14ms/call) and keeps the full grid.
     render_power_curves(output, function() {
       req(input$design, input$r, pct_value(input, "alpha"), pct_value(input, "power"))
+      if (input$design == "blinded_ssr") return(NULL)     # no curve: power is simulated at each point
       if (input$design == "lan_demets_k") return(NULL)    # no curve: each point is a full boundary search over several looks
       if (input$design == "lan_demets_normal") {
         req(input$delta_ld, input$sd_ld, input$timing_ld, input$spending_ld)

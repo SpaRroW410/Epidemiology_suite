@@ -303,6 +303,36 @@ calc_ssr_normal <- function(z1, timing, n_max, boundary_final, target_power = 0.
   p
 }
 
+# Futility (open item of TRIAL-29, built 11 Dec 2026): a non-binding futility boundary from a beta-spending function, as
+# gsDesign's test.type = 4. The efficacy boundaries stay those computed without futility (non-binding: the trial may continue
+# past the futility boundary without inflating alpha). For a drift theta, the futility boundary a_k solves P_theta(a_j < Z_j < b_j
+# for j < k, Z_k < a_k) = beta(t_k) - beta(t_{k-1}), capped at b_k; theta is then found so that the final futility boundary
+# meets the final efficacy boundary, a_K = b_K. Expected sample sizes count stopping for efficacy or futility at each look.
+# Verified against gsDesign::gsDesign(test.type = 4, sfu, sfl = sfLDOF / sfLDPocock): boundaries, inflation factors and expected
+# sample sizes to 6 digits (tests).
+
+.ld_pm <- function(lo, up, mean, S) {
+  suppressWarnings(mvtnorm::pmvnorm(lower = lo, upper = up, mean = mean, sigma = S, algorithm = mvtnorm::Miwa(steps = 512))[1])
+}
+
+.ld_futility_bounds <- function(theta, t, b, beta_cum) {
+  K <- length(t); S <- .ld_corr(t); m <- theta * sqrt(t); a <- numeric(K); inc <- diff(c(0, beta_cum))
+  for (k in seq_len(K)) {
+    idx <- seq_len(k)
+    f <- function(ak) .ld_pm(c(a[seq_len(k - 1)], -Inf), c(b[seq_len(k - 1)], ak), m[idx], S[idx, idx, drop = FALSE]) - inc[k]
+    a[k] <- if (f(20) < 0) 20 else stats::uniroot(f, c(-20, 20), tol = 1e-10)$root
+    if (k < K) a[k] <- min(a[k], b[k])
+  }
+  a
+}
+
+# Probability of stopping at each look (efficacy or futility) for drift theta; a = -Inf for no futility.
+.ld_stop_probs <- function(theta, t, b, a) {
+  K <- length(t); S <- .ld_corr(t); m <- theta * sqrt(t)
+  cont <- c(1, vapply(seq_len(K - 1), function(k) .ld_pm(a[seq_len(k)], b[seq_len(k)], m[seq_len(k)], S[seq_len(k), seq_len(k), drop = FALSE]), 0))
+  cont - c(cont[-1], 0)
+}
+
 #' Lan-DeMets alpha-spending group-sequential design, any number of looks
 #'
 #' Efficacy boundaries and the maximum sample size (or number of events) for a group-sequential trial with interim analyses at
@@ -317,16 +347,21 @@ calc_ssr_normal <- function(z1, timing, n_max, boundary_final, target_power = 0.
 #' @param r Allocation ratio, experimental:control (> 0)
 #' @param alpha Two-sided significance level (the boundaries use alpha / 2 one-sided, as calc_lan_demets_normal())
 #' @param power Desired power
+#' @param futility "none", or a non-binding futility boundary from a beta-spending function of the O'Brien-Fleming type ("OF")
+#'   or Pocock type ("Pocock"), as gsDesign's test.type = 4: the trial may stop for futility at an interim analysis; the
+#'   efficacy boundaries do not change, the maximum size grows
 #' @return list(n_total or n_events_total, n_control, n_experimental, n_fixed, inflation_factor, timing, boundaries,
-#'   alpha_spent, at_each_look, inputs)
+#'   alpha_spent, at_each_look, expected_n_h0, expected_n_h1 (expected size, or events, with no effect and with the effect
+#'   assumed), inputs); with futility also futility_boundaries and beta_spent
 #' @examples
 #' calc_lan_demets_k("continuous", timing = c(1/3, 2/3), delta = 0.5, sd = 1)
 #' calc_lan_demets_k("survival", timing = c(0.25, 0.5, 0.75), haz_ratio = 0.7)
+#' calc_lan_demets_k("continuous", timing = c(1/3, 2/3), delta = 0.5, sd = 1, futility = "OF")
 #' @export
 calc_lan_demets_k <- function(outcome = c("continuous", "binary", "survival"), timing = c(1/3, 2/3),
                               spending = c("OF", "Pocock"), delta = NULL, sd = NULL, pC = NULL, pE = NULL, haz_ratio = NULL,
-                              r = 1, alpha = 0.05, power = 0.8) {
-  outcome <- match.arg(outcome); spending <- match.arg(spending)
+                              r = 1, alpha = 0.05, power = 0.8, futility = c("none", "OF", "Pocock")) {
+  outcome <- match.arg(outcome); spending <- match.arg(spending); futility <- match.arg(futility)
   if (!is.numeric(timing) || !length(timing) || anyNA(timing) || any(timing <= 0) || any(timing >= 1) || any(diff(timing) <= 0))
     stop("timing must be one or more increasing numbers strictly between 0 and 1 (the interim analyses; the final one is at 1).")
   if (length(timing) > 9) stop("At most 9 interim analyses.")
@@ -350,19 +385,31 @@ calc_lan_demets_k <- function(outcome = c("continuous", "binary", "survival"), t
     })
   t <- c(timing, 1)
   bd <- .ld_boundaries_k(alpha / 2, t, spending)
-  drift <- stats::uniroot(function(d) .ld_power_k(d, t, bd$bounds) - power, c(0.1, 20), tol = 1e-10)$root
+  K <- length(t)
+  if (futility == "none") {
+    drift <- stats::uniroot(function(d) .ld_power_k(d, t, bd$bounds) - power, c(0.1, 20), tol = 1e-10)$root
+    fut <- rep(-Inf, K)
+  } else {
+    beta_cum <- (if (futility == "OF") .ld_spend_of else .ld_spend_pocock)(t, 1 - power); beta_cum[K] <- 1 - power
+    drift <- stats::uniroot(function(d) .ld_futility_bounds(d, t, bd$bounds, beta_cum)[K] - bd$bounds[K], c(0.1, 20), tol = 1e-10)$root
+    fut <- .ld_futility_bounds(drift, t, bd$bounds, beta_cum)
+  }
   inflation <- (drift / zz)^2
   n_max <- ceiling(round(inflation * n_fixed, 8))
   look_n <- ceiling(round(t * n_max, 8))
+  # expected size: with no effect the futility boundary is followed (non-binding, but that is its purpose)
+  en <- function(theta) sum(.ld_stop_probs(theta, t, bd$bounds, fut) * t) * n_max
   out <- list(n_fixed = n_fixed, inflation_factor = inflation, timing = t, boundaries = bd$bounds, alpha_spent = bd$alpha_spent,
-              at_each_look = look_n)
+              at_each_look = look_n, expected_n_h0 = en(0), expected_n_h1 = en(drift))
+  if (futility != "none") out <- c(out, list(futility_boundaries = fut, beta_spent = beta_cum))
   if (outcome == "survival") {
     out <- c(list(n_events_total = n_max), out)
   } else {
     n_control <- ceiling(n_max / (1 + r)); n_experimental <- ceiling(n_control * r)
+    out$at_each_look <- ceiling(round(t * (n_control + n_experimental), 8))   # the final look is the rounded total
     out <- c(list(n_total = n_control + n_experimental, n_control = n_control, n_experimental = n_experimental), out)
   }
   out$inputs <- list(outcome = outcome, timing = timing, spending = spending, delta = delta, sd = sd, pC = pC, pE = pE,
-                     haz_ratio = haz_ratio, r = r, alpha = alpha, power = power)
+                     haz_ratio = haz_ratio, r = r, alpha = alpha, power = power, futility = futility)
   new_ss_result(out)
 }

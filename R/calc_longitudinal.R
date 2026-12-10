@@ -165,7 +165,9 @@ calc_longitudinal_slope_diff <- function(visit_times, delta, sigma2_intercept, s
 #'
 #' @param rho AR(1) correlation parameter (0,1) -- correlation between
 #'   adjacent visits; correlation between visits j and k is
-#'   rho^(2*|times_j - times_k|)
+#'   rho^|times_j - times_k| (the squared rho in the closed form comes from
+#'   the algebra of the AR(1) inverse, not from the correlation itself;
+#'   checked against [calc_mmrm_patterns()] with that matrix)
 #' @param ra Numeric vector of cumulative retention proportions in arm 1
 #'   at each visit (non-increasing, first value typically 1); length
 #'   equals the number of visits
@@ -175,7 +177,8 @@ calc_longitudinal_slope_diff <- function(visit_times, delta, sigma2_intercept, s
 #'   visit (> 0)
 #' @param times Visit indices/times, same length as `ra`; defaults to
 #'   1, 2, ..., length(ra) (equally spaced visits)
-#' @param lambda Allocation ratio, n2/n1 (> 0), default 1
+#' @param lambda Allocation ratio n1 / n2, arm 1 : arm 2 (> 0), default 1, as in `longpower::power.mmrm.ar1()`
+#'   (n2 = n1 / lambda)
 #' @param delta Between-arm difference to detect (!= 0)
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)

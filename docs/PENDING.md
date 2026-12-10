@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**63 open** of 391 items (328 done).
+**59 open** of 391 items (332 done).
 
 ## Next, in order
 
@@ -27,7 +27,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 24 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 20 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Field Tools (FIELD)
 
@@ -40,11 +40,6 @@
   operating-characteristics simulator, verified against `dfcrm::crmsim()`.
 - [ ] **TRIAL-26** **[blocked]** Platform / basket / umbrella trials. *Unblock:* the same simulator framework, or a multi-arm
   group-sequential design verified against `rpact`.
-- [ ] **TRIAL-29** Group sequential / Lan-DeMets, open half: blinded sample-size re-estimation (`spass`-style). Built 28 Nov 2026: the
-  spending-function design with any number of looks, for a continuous, binary or time-to-event outcome (`calc_lan_demets_k()`):
-  boundaries and inflation factors equal gsDesign to 6-7 digits (2 to 5 looks, OF- and Pocock-type), events equal gsDesign's
-  for n.fix = nEvents(); the binary design was simulated (20,000 trials: power 0.793, one-sided error 0.026). Efficacy boundaries
-  only (no futility).
 
 ### Plan, Trials and Experiments: Several Measurements per Patient (UNIT)
 
@@ -76,9 +71,6 @@
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
   method; partly served by Bayesian assurance and BFDA. *Unblock:* paper access or an implementation to verify against.
-- [ ] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation).
-- [ ] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design.
-- [ ] **GEN-73** MANOVA, open half: the global test for k > 2 groups and special-effect contrasts.
 - [ ] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model.
 - [ ] **GEN-77** **[blocked]** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
   Bonferroni / Sidak). Candidate sources found 16 Nov 2026, no free full text, not read: Piegorsch 1991-type many-to-one comparisons

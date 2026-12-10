@@ -53,3 +53,53 @@ test_that("inputs are checked", {
   expect_error(calc_lan_demets_k("survival", haz_ratio = 1), "differ")
   expect_error(calc_lan_demets_k("continuous", delta = 0, sd = 1), "differ")
 })
+
+test_that("a non-binding futility boundary: boundaries, inflation and expected sizes equal gsDesign(test.type = 4)", {
+  # stored gsDesign values (sfu, sfl = sfLDOF / sfLDPocock; alpha 0.025 one-sided, beta 0.2), run 11 Dec 2026
+  x <- calc_lan_demets_k("continuous", timing = c(1/3, 2/3), delta = 0.5, sd = 1, futility = "OF")
+  expect_equal(x$futility_boundaries, c(-0.2361446, 1.1703720, 1.9930475), tolerance = 1e-6)
+  expect_equal(x$inflation_factor, 1.104334, tolerance = 1e-6)
+  expect_equal(x$boundaries, calc_lan_demets_k("continuous", timing = c(1/3, 2/3), delta = 0.5, sd = 1)$boundaries)  # non-binding
+  expect_equal(x$n_total, 140)
+  expect_equal(x$at_each_look[3], x$n_total)
+  expect_equal(x$futility_boundaries[3], x$boundaries[3], tolerance = 1e-8)
+  y <- calc_lan_demets_k("continuous", timing = c(0.25, 0.5, 0.75), spending = "Pocock", delta = 0.5, sd = 1, futility = "OF")
+  expect_equal(y$futility_boundaries, c(-0.718303, 0.755063, 1.599945, 2.350036), tolerance = 1e-5)
+  expect_equal(y$inflation_factor, 1.295254, tolerance = 1e-6)
+  z <- calc_lan_demets_k("continuous", timing = 0.4, delta = 0.5, sd = 1, futility = "Pocock")
+  expect_equal(z$futility_boundaries, c(0.638729, 1.962268), tolerance = 1e-5)
+  expect_equal(z$inflation_factor, 1.143013, tolerance = 1e-6)
+  # expected sizes relative to the unrounded maximum: gsDesign's en at n.fix = the fixed-design n
+  scale <- function(v) v$n_fixed * v$inflation_factor / ceiling(round(v$n_fixed * v$inflation_factor, 8))
+  expect_equal(c(y$expected_n_h0, y$expected_n_h1) * scale(y), c(81.2006, 96.9132), tolerance = 1e-5)
+  expect_equal(c(z$expected_n_h0, z$expected_n_h1) * scale(z), c(79.9045, 128.3472), tolerance = 1e-5)
+  w <- calc_lan_demets_k("continuous", timing = 0.5, delta = 0.5, sd = 1)
+  expect_equal(c(w$expected_n_h0, w$expected_n_h1) * scale(w), c(125.9537, 115.7096), tolerance = 1e-5)
+  skip_if_not_installed("gsDesign")
+  g <- gsDesign::gsDesign(k = 3, test.type = 4, alpha = 0.025, beta = 0.2, timing = c(1/3, 2/3, 1), sfu = gsDesign::sfLDOF,
+                          sfl = gsDesign::sfLDPocock, n.fix = 100)
+  v <- calc_lan_demets_k("binary", timing = c(1/3, 2/3), pC = 0.3, pE = 0.45, futility = "Pocock")
+  expect_equal(v$futility_boundaries, g$lower$bound, tolerance = 1e-5)
+  expect_equal(v$inflation_factor, g$n.I[3] / 100, tolerance = 1e-6)
+})
+
+test_that("futility: simulated sequential trials keep alpha (non-binding) and reach the power", {
+  skip_on_cran()
+  x <- calc_lan_demets_k("continuous", timing = c(1/3, 2/3), delta = 0.5, sd = 1, futility = "OF")
+  set.seed(21)
+  sim <- function(delta, follow_futility) {
+    n <- x$at_each_look / 2
+    res <- replicate(20000, {
+      y1 <- rnorm(max(n), 0, 1); y2 <- rnorm(max(n), delta, 1)
+      for (k in 1:3) {
+        z <- (mean(y2[1:n[k]]) - mean(y1[1:n[k]])) / sqrt(2 / n[k])
+        if (z >= x$boundaries[k]) return(1)
+        if (follow_futility && k < 3 && z < x$futility_boundaries[k]) return(0)
+      }
+      0
+    })
+    mean(res)
+  }
+  expect_lt(abs(sim(0.5, TRUE) - 0.8), 0.015)      # SE 0.003; the per-look sizes are rounded
+  expect_lt(abs(sim(0, FALSE) - 0.025), 0.004)     # ignoring the futility boundary keeps alpha
+})

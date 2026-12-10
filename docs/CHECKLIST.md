@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 240 designs of the app's catalog are built (10 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 243 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -149,11 +149,19 @@ The guide's end points for designs not built yet are tested to be listed here (`
   2021 (Trials 22:598, PMC8419932); the paper's equations were not readable, so the power is matched to the authors' function
   `swCRTdesign::swGlmPwr()` (10 digits over random settings, test skips without the package). Open: a conversion from ICC to tau,
   time-varying cluster effects, closed cohort.
-- [ ] **TRIAL-29** Group sequential / Lan-DeMets, open half: blinded sample-size re-estimation (`spass`-style). Built 28 Nov 2026: the
+- [x] **TRIAL-29** Group sequential / Lan-DeMets, open half: blinded sample-size re-estimation (`spass`-style). Built 28 Nov 2026: the
   spending-function design with any number of looks, for a continuous, binary or time-to-event outcome (`calc_lan_demets_k()`):
   boundaries and inflation factors equal gsDesign to 6-7 digits (2 to 5 looks, OF- and Pocock-type), events equal gsDesign's
   for n.fix = nEvents(); the binary design was simulated (20,000 trials: power 0.793, one-sided error 0.026). Efficacy boundaries
-  only (no futility).
+  only (no futility). Blinded re-estimation built 11 Dec 2026:
+  `calc_blinded_ssr()` (Kieser & Friede 2003, the one-sample variance of the internal pilot): exact distribution of the final
+  sample size (noncentral chi-square), simulated power and type I error rate; equal to blindrecalc 1.1.1 within simulation error in
+  five scenarios (unequal allocation, a cap), and to a raw-data simulation with t.test(). Completed 11 Dec 2026: non-binding
+  futility boundaries from beta spending (`calc_lan_demets_k(futility =)`), equal to gsDesign test.type = 4 to 6 digits (bounds,
+  inflation, expected sample sizes) and simulated (20,000 trials); a non-inferiority margin (`calc_blinded_ssr(margin =)`, Friede &
+  Kieser 2003), equal to blindrecalc's setupStudent(delta_NI) within simulation error in three scenarios; and a binary outcome
+  (`calc_blinded_ssr_binary()`, Friede & Kieser 2004), exact by enumeration, equal to blindrecalc's setupChiSquare() to eight
+  digits in four scenarios (allocation 1:1 to 3:1, with and without a cap).
 - [x] **TRIAL-30** Trial sequential analysis, open half: the heterogeneity-adjusted (random-effects / diversity-adjusted) information size.
   Built 16 Nov 2026: an anticipated heterogeneity (diversity D-squared, or I-squared) multiplies the fixed-effect size by
   1 / (1 - D-squared); Wetterslev, Thorlund, Brok & Gluud 2009 (BMC Med Res Methodol 9:86, read in full), whose Table 2 (seven
@@ -362,13 +370,36 @@ The guide's end points for designs not built yet are tested to be listed here (`
   PMC via the PubMed connector): effective indirect sample size, heterogeneity penalty, information fraction and power of one
   comparison; reproduces the paper's worked example and Table 4. A design on Meta-Analysis Power; the guide's network
   meta-analysis end point now leads to it.
-- [ ] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation).
-- [ ] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design.
+- [x] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation). Built 11 Dec 2026: the
+  `dropout` argument of `calc_multilevel_two_level()` / `calc_multilevel_three_level()` (cumulative dropout per occasion, or
+  `multilevel_dropout_weibull()`), the expected GLS information over the dropout patterns. Two levels: standard errors equal
+  powerlmm 0.4.0's matrix calculation to 8 digits (three settings, and a different dropout per arm); simulated with lme4::lmer()
+  (3,000 trials at the computed 156 per arm: power 0.795 for 0.801, type I error 0.046, lmer's SE within 0.2% of the formula).
+  Three levels: every cluster with the expected mix of dropouts, standard errors 0.1-0.8% below powerlmm's (which spreads the
+  dropouts over the clusters at random). Unequal cluster sizes added 11 Dec 2026 (`n2` as the sizes, used in turn; each cluster's
+  information ((n2_j M)^-1 + G3)^-1 with the cluster random intercept and its correlation with the slope): power equal to
+  powerlmm's unequal_clusters() to eight digits in three scenarios, also with dropout in the model.
+- [x] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design. Built 11 Dec 2026:
+  `calc_mmrm_patterns()`, any correlation (unstructured, compound symmetry, AR(1), Toeplitz; `mmrm_correlation()`), an SD per
+  visit, dropout per arm or any patterns of missed visits with their shares, the last-visit or average contrast (Lu, Luo & Chen
+  2008, generalized). Equals longpower::power.mmrm() 1.0.27 for dropout (four correlations, to 1e-6); intermittent patterns
+  checked by a simulation of the known-covariance GLS estimate (4,000 trials, variance within 6%) and by fitting nlme::gls()
+  (unstructured correlation, a variance per visit) to 1,500 simulated trials with four patterns, unequal across arms, at the
+  computed 81 per arm: power 0.793 (SE 0.010) for 0.804, SD of the estimate 0.210 for 0.213, type I error 0.050. Small-sample t
+  correction added 11 Dec 2026 (`test = "t"`: noncentral t with N - 2 df), equal to power.t.test() and pwr.t2n.test() for
+  complete data.
 - [x] **GEN-72** GEE marginal models, the damped-exponential correlation. Built 30 Nov 2026 in the Diggle design of Longitudinal / MMRM:
   correlation rho^(|lag|^gamma) (Munoz et al. 1992, not read; the form is checked): gamma = 0 reproduces the exchangeable case
   (Diggle et al. p. 29, n = 313), gamma = 1 the continuous-time AR(1), and a simulation of the GLS slope estimate matches the variance
   used.
-- [ ] **GEN-73** MANOVA, open half: the global test for k > 2 groups and special-effect contrasts.
+- [x] **GEN-73** MANOVA: the global test for k > 2 groups. Built 11 Dec 2026: `calc_manova_k_groups()`, a design of the MANOVA
+  page, from expected mean vectors and a common covariance (or SDs and a common correlation), with Pillai's trace, Wilks' lambda
+  or the Hotelling-Lawley trace; noncentral F with the O'Brien-Shieh noncentrality N x s x f^2 (as G*Power; Shieh 2003,
+  Multivariate Behav Res 38:285, doi:10.1207/S15327906MBR3803_01, found through the PubMed connector but not read). Exact
+  against pwr.anova.test() for one outcome and Hotelling's T-squared for two groups (all three statistics); simulations of the
+  MANOVA test agree within 0.03 (R's manova() at the worked example's 48 per group: 0.802 against 0.807). Muller & Peterson's
+  (1984) df2-based noncentrality was compared and was further from the simulations. Open: special-effect contrasts and unequal
+  group sizes.
 - [x] **GEN-74** Two dependent correlations, non-overlapping case (four variables, six correlations). Built 24 Nov 2026 from Steiger's
   (1980) form as implemented in the R package cocor (formula read from its code; the paper itself was not read): the Z statistic
   equals cocor's to 10 digits on random matrices and a 1,500-study simulation reaches the target power. Open: the other tests

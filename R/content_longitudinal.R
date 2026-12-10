@@ -81,7 +81,7 @@ longitudinal_content <- list(
       "dropout in longitudinal trials without discarding partially-",
       "observed subjects. This design assumes an AR(1) correlation",
       "structure between visits (correlation between visits j and k is",
-      "rho^(2*|t_j - t_k|)) and lets each arm have its own dropout",
+      "rho^|t_j - t_k|; the squared rho in the formula comes from the AR(1) algebra) and lets each arm have its own dropout",
       "(retention) pattern over time.",
       "",
       "- **rho** - the AR(1) correlation between adjacent visits.",
@@ -90,19 +90,19 @@ longitudinal_content <- list(
       "  still have data by visits 1/2/3); non-increasing.",
       "- **sigma** - the residual standard deviation of a single",
       "  observation.",
-      "- **lambda** - the allocation ratio (arm 2's size / arm 1's",
-      "  size).",
+      "- **lambda** - the allocation ratio, arm 1's size / arm 2's",
+      "  size (N2 = N1 / lambda).",
+      "",
+      "For another correlation structure (unstructured, compound symmetry, Toeplitz), an SD that changes over visits, or",
+      "missed visits that are not dropout, use *MMRM, any correlation and missing-data pattern*.",
       "- **delta** - the between-arm difference to detect.",
       "- **alpha, power** - as elsewhere.",
       sep = "\n"
     ),
     worked_example = paste(
-      "`longpower` (the checklist's named package for MMRM) is not",
-      "installable from CRAN in this sandbox (no network access);",
-      "`power.mmrm.ar1()` -- from the same package already used for the",
-      "group-slope-difference design above, again a single, self-",
-      "contained function with no cross-file dependencies -- was read",
-      "directly from its public GitHub CRAN mirror and reimplemented.",
+      "`power.mmrm.ar1()` of the `longpower` package was read and",
+      "reimplemented; on 11 Dec 2026 the installed package (1.0.27) gave",
+      "the same unrounded sizes (36.92 and 43.69 below).",
       "Verified against the package's own documented \"approximate",
       "simulation results from Table 5\" of Lu, Luo & Chen (2008):",
       "rho=0.6, arm-1 retention=(1, 0.76, 0.63, 0.52), arm-2",
@@ -124,6 +124,57 @@ longitudinal_content <- list(
       "data. International Journal of Biostatistics. 2008;4(1)."
     ),
     backend = "closed-form reimplementation of longpower::power.mmrm.ar1()"
+  ),
+
+  mmrm_patterns = list(
+    title = "MMRM with Any Correlation and Any Missing-Data Pattern",
+    formula_latex = paste0(
+      "$$I_g = \\sum_p \\pi_{g,p}\\, P_p' \\Sigma_{g,p}^{-1} P_p, \\qquad ",
+      "\\text{Var}(c'\\hat\\mu_1 - c'\\hat\\mu_2) = \\frac{c' I_1^{-1} c}{N_1} + \\frac{c' I_2^{-1} c}{N_2}$$",
+      "$$N_1 = \\big(c' I_1^{-1} c + \\lambda\\, c' I_2^{-1} c\\big)\\frac{(z_{1-\\alpha/2} + z_{1-\\beta})^2}{\\delta^2}, \\quad N_2 = N_1/\\lambda$$"
+    ),
+    explanation = paste(
+      "The MMRM comparison of two arms -- a mean per arm and visit, the correlation between visits left free -- when",
+      "the correlation is not AR(1), the SD changes from visit to visit, or subjects miss visits without leaving the",
+      "study. A subject observed at the visits of pattern p (P_p picks them out, Sigma_p is their covariance) adds",
+      "P_p' Sigma_p^{-1} P_p to what is known about the arm's mean vector; the shares pi of the patterns weight these",
+      "(Lu, Luo & Chen 2008, whose monotone-dropout case this generalizes). Subjects who miss visits still count with",
+      "the visits they attend, assuming the data are missing at random.",
+      "",
+      "- **Correlation between visits** - unstructured (type the matrix, one row per line), compound symmetry,",
+      "  AR(1) (rho to the power of the distance in visits) or Toeplitz (one correlation per distance).",
+      "- **SD** - one number, or one per visit (the variance often grows over a trial).",
+      "- **Missing data** - dropout, as the share of each arm still observed at each visit (as the AR(1) design), or",
+      "  any patterns: one line per pattern, the visits as 1 (observed) and 0 (missing), a colon, then the percentage",
+      "  of arm 1 with it and, if different, of arm 2. A pattern of all 0s is a subject randomized but never measured.",
+      "- **Difference tested** - the difference between the arms at the last visit, or averaged over the visits",
+      "  after the first.",
+      "- **lambda** - arm 1's size / arm 2's size (N2 = N1 / lambda), as in `longpower::power.mmrm()`.",
+      "",
+      "The result shows how much the missing data inflate the variance in each arm and the total that complete",
+      "data would need. The sizes use the normal approximation, as Lu, Luo & Chen and `longpower` do. With a few",
+      "dozen subjects per arm, choose **Small-sample t**: the final test is then a t test with N - 2 degrees of freedom",
+      "(noncentral t power), which is exact for complete data at the last visit; with missing data the model's",
+      "Kenward-Roger degrees of freedom are somewhat fewer, so treat it as a lower bound on the correction.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Four visits, unstructured correlation (0.6 between neighbours, 0.5 two apart, 0.4 three apart), SD 1, a",
+      "difference of 0.5 at the last visit, two-sided alpha 5%, 80% power. In each arm 75% attend every visit, 10%",
+      "miss visit 3 but return, and 15% miss the last visit: the variance of the difference grows by 10.8%, and 140",
+      "subjects (70 per arm) are needed instead of 126. With monotone dropout the calculator gives `longpower::power.mmrm()`",
+      "exactly (1.0.27; unstructured, AR(1) and compound symmetry, unequal retention and allocation), and with AR(1) the",
+      "closed form of the AR(1) design. For intermittent patterns, `nlme::gls()` (unstructured correlation, a variance",
+      "per visit) fitted to 1,500 simulated trials at the computed 81 per arm gave power 0.793 (predicted 0.804, SE",
+      "0.010) and a type I error rate of 0.050. With the small-sample t option the first example needs 142 (71 per arm), and",
+      "with complete data the size equals `power.t.test()` and `pwr::pwr.t2n.test()` exactly.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Lu K, Luo X, Chen P-Y. Sample size estimation for repeated measures analysis in randomized clinical trials with",
+      "missing data. Int J Biostat. 2008;4(1):Article 9. doi:10.2202/1557-4679.1098"
+    ),
+    backend = "closed-form reimplementation (expected information over the missing-data patterns; longpower::power.mmrm() for dropout)"
   ),
 
   diggle = list(

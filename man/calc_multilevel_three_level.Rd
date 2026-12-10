@@ -13,13 +13,20 @@ calc_multilevel_three_level(
   delta,
   sigma_error = 10,
   alpha = 0.05,
-  power = 0.8
+  power = 0.8,
+  dropout = NULL,
+  dropout_b = dropout,
+  icc_pre_subject = 0.5,
+  icc_pre_cluster = 0,
+  cor_subject = 0,
+  cor_cluster = 0
 )
 }
 \arguments{
 \item{n1}{Number of measurement occasions per subject (at least 2), equally spaced.}
 
-\item{n2}{Subjects per cluster.}
+\item{n2}{Subjects per cluster: one number, or the sizes of clusters that differ in size (the sizes are used in turn as
+more clusters are needed; the variance is that of powerlmm's \code{unequal_clusters()}).}
 
 \item{T_end}{Study duration: the time of the last measurement, the first being at time 0 (any time unit).}
 
@@ -34,9 +41,20 @@ calc_multilevel_three_level(
 \item{alpha}{Significance level (type I error rate), strictly between 0 and 1.}
 
 \item{power}{Desired power, strictly between 0 and 1.}
+
+\item{dropout, dropout_b, cor_subject}{As in \code{\link[=calc_multilevel_two_level]{calc_multilevel_two_level()}}.}
+
+\item{icc_pre_subject}{With dropout or unequal cluster sizes: the share of the variance at baseline that lies between
+subjects, clusters included (as in powerlmm), in [0, 1).}
+
+\item{icc_pre_cluster}{With dropout or unequal cluster sizes: the share of the variance at baseline that lies between
+clusters, no larger than \code{icc_pre_subject} (with equal clusters it only fixes the subject-level part of
+\code{icc_pre_subject}; with unequal ones the cluster random intercept also changes the weights of the clusters).}
+
+\item{cor_cluster}{With unequal cluster sizes: correlation of a cluster's random intercept and slope, in [-1, 1].}
 }
 \value{
-A named list of class \code{ss_result} (printed by \code{print()}) with the components \code{n_clusters_per_arm}, \code{n_subjects_per_cluster}, \code{n_total_clusters}, \code{n_total_subjects}, \code{achieved_power} and \code{inputs}, the arguments the result was calculated from.
+A named list of class \code{ss_result} (printed by \code{print()}) with the components \code{n_clusters_per_arm}, \code{n_subjects_per_cluster}, \code{n_total_clusters}, \code{n_total_subjects}, \code{achieved_power} and \code{inputs}, the arguments the result was calculated from; with dropout also \code{n_clusters_per_arm_no_dropout}; with unequal cluster sizes also \code{n_clusters_per_arm_equal} (clusters all of the mean size).
 }
 \description{
 As \code{\link[=calc_multilevel_two_level]{calc_multilevel_two_level()}}, with subjects nested in clusters that are the unit of randomisation (for example a

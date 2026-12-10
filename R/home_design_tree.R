@@ -697,7 +697,8 @@ design_nodes <- list(
       list(label = "Binary outcome", next_id = "term_gs_binary"),
       list(label = "Time-to-event outcome", next_id = "term_gs_survival"),
       list(label = "Continuous outcome, Lan-DeMets alpha-spending function (2 looks)", next_id = "term_lan_demets"),
-      list(label = "Lan-DeMets alpha spending with two or more interim looks, or a binary or time-to-event outcome", next_id = "term_lan_demets_k")
+      list(label = "Lan-DeMets alpha spending with two or more interim looks, or a binary or time-to-event outcome", next_id = "term_lan_demets_k"),
+      list(label = "No early stopping: re-estimate the SD blindly after an internal pilot and recalculate the sample size", next_id = "term_blinded_ssr")
     )
   ),
 
@@ -841,7 +842,7 @@ design_nodes <- list(
       list(label = "Count / rate (e.g. episodes per person-time)", next_id = "rate_type"),
       list(label = "Time-to-event (e.g. survival, time to recurrence)", next_id = "surv_type"),
       list(label = "Repeated measurements over time on the same subjects (longitudinal)", next_id = "long_type"),
-      list(label = "Several continuous outcomes analyzed jointly (multivariate)", next_id = "term_manova"),
+      list(label = "Several continuous outcomes analyzed jointly (multivariate)", next_id = "manova_groups"),
       list(label = "Continuous but clearly non-normal -- a rank-based (nonparametric) test", next_id = "np_type")
     )
   ),
@@ -889,7 +890,8 @@ design_nodes <- list(
       list(label = "Multilevel model, three levels (subjects within clusters)", next_id = "term_multilevel3"),
       list(label = "Growth-curve mixed model, simulated directly (Monte Carlo)", next_id = "term_growth_curve"),
       list(label = "Binary outcome measured on k >= 3 occasions (Cochran's Q)", next_id = "term_cochran_q"),
-      list(label = "Non-normal outcome measured on k >= 3 occasions (Friedman)", next_id = "term_friedman")
+      list(label = "Non-normal outcome measured on k >= 3 occasions (Friedman)", next_id = "term_friedman"),
+      list(label = "MMRM with another correlation structure, an SD that changes over visits, or missed visits (not only dropout)", next_id = "term_mmrm_patterns")
     )
   ),
 
@@ -1099,6 +1101,7 @@ design_nodes <- list(
   term_gs_survival = .term("term_gs_survival", "Group sequential design, time-to-event outcome", "group_sequential_survival"),
   term_lan_demets = .term("term_lan_demets", "Lan-DeMets alpha-spending design", "lan_demets_normal"),
   term_lan_demets_k = .term("term_lan_demets_k", "Lan-DeMets alpha-spending design, any number of looks", "lan_demets_k"),
+  term_blinded_ssr = .term("term_blinded_ssr", "Blinded sample-size re-estimation (internal pilot study)", "blinded_ssr"),
   term_mult_p1 = .term("term_mult_p1", "Multiplicity-adjusted, one proportion", "multiplicity_proportion_1s"),
   term_mult_p2 = .term("term_mult_p2", "Multiplicity-adjusted, two proportions", "multiplicity_proportion_2s"),
   term_mult_m1 = .term("term_mult_m1", "Multiplicity-adjusted, one mean", "multiplicity_means_1s"),
@@ -1186,7 +1189,7 @@ design_nodes <- list(
 
   term_chisq_independence_direct = .term("term_chisq_independence_direct", "Chi-square test of independence/association", "chisq_independence"),
   term_ordinal = .term("term_ordinal", "Ordinal outcome, two groups (proportional odds)", "logistic_ordinal",
-    note = "For an ordinal outcome across 3+ groups, a rank-based test (Kruskal-Wallis, or Jonckheere-Terpstra for ordered groups) in Nonparametric Tests is the usual alternative."),
+    note = "For an ordinal outcome across 3+ groups, a rank-based test (Kruskal-Wallis, or Jonckheere-Terpstra for ordered groups) in Nonparametric Tests is the usual alternative. An unordered outcome with three or more categories needs a multinomial model, which is not built yet (docs/PENDING.md, GEN-75)."),
   term_count_rate = .term("term_count_rate", "Comparison of two incidence rates", "rate_comparison"),
   term_nb_rates = .term("term_nb_rates", "Two negative binomial rates", "negative_binomial_rates"),
   term_logrank = .term("term_logrank", "Log-rank test (two survival curves)", "logrank"),
@@ -1200,6 +1203,7 @@ design_nodes <- list(
   term_long_edland = .term("term_long_edland", "Longitudinal slope difference (Ard & Edland)", "longitudinal_edland"),
   term_long_hu = .term("term_long_hu", "Longitudinal slope difference with dropout (Hu, Mackey & Thomas)", "longitudinal_hu"),
   term_mmrm = .term("term_mmrm", "MMRM with dropout, AR(1)", "mmrm_ar1"),
+  term_mmrm_patterns = .term("term_mmrm_patterns", "MMRM, any correlation and missing-data pattern", "mmrm_patterns"),
   term_rm_between = .term("term_rm_between", "Repeated-measures ANOVA, between-subjects effect", "rm_anova_between"),
   term_rm_within = .term("term_rm_within", "Repeated-measures ANOVA, within-subjects effect", "rm_anova_within"),
   term_rm_interaction = .term("term_rm_interaction", "Mixed ANOVA, group x time interaction", "rm_anova_interaction"),
@@ -1208,8 +1212,18 @@ design_nodes <- list(
   term_growth_curve = .term("term_growth_curve", "Growth-curve mixed model (Monte Carlo)", "growth_curve_lmm"),
   term_cochran_q = .term("term_cochran_q", "Cochran's Q test", "cochran_q"),
   term_friedman = .term("term_friedman", "Friedman test", "friedman"),
-  term_manova = .term("term_manova", "Two-group Hotelling's T-squared (MANOVA)", "manova_hotelling",
-    note = "Two groups only; the k > 2 group global test is still open (docs/PENDING.md, GEN-73)."),
+  # MANOVA (GEN-73, k groups built 11 Dec 2026): one question, the number of groups, decides between the module's two designs
+  manova_groups = list(
+    id = "manova_groups", stage = 3,
+    question = "How many groups are compared on the outcomes?",
+    help = "Two groups are compared with Hotelling's T-squared; three or more with the overall one-way MANOVA test.",
+    options = list(
+      list(label = "Two groups", next_id = "term_manova"),
+      list(label = "Three or more groups", next_id = "term_manova_k")
+    )
+  ),
+  term_manova = .term("term_manova", "Two-group Hotelling's T-squared (MANOVA)", "manova_hotelling"),
+  term_manova_k = .term("term_manova_k", "One-way MANOVA, three or more groups (global test)", "manova_k_groups"),
   term_wilcoxon_rs = .term("term_wilcoxon_rs", "Wilcoxon rank-sum (Mann-Whitney) test", "wilcoxon_rank_sum"),
   term_wilcoxon_sr = .term("term_wilcoxon_sr", "Wilcoxon signed-rank test", "wilcoxon_signed_rank"),
   term_sign_test = .term("term_sign_test", "Sign test", "sign_test"),
