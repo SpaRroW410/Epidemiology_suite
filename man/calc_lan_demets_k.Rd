@@ -15,7 +15,8 @@ calc_lan_demets_k(
   haz_ratio = NULL,
   r = 1,
   alpha = 0.05,
-  power = 0.8
+  power = 0.8,
+  futility = c("none", "OF", "Pocock")
 )
 }
 \arguments{
@@ -36,10 +37,15 @@ calc_lan_demets_k(
 \item{alpha}{Two-sided significance level (the boundaries use alpha / 2 one-sided, as calc_lan_demets_normal())}
 
 \item{power}{Desired power}
+
+\item{futility}{"none", or a non-binding futility boundary from a beta-spending function of the O'Brien-Fleming type ("OF")
+or Pocock type ("Pocock"), as gsDesign's test.type = 4: the trial may stop for futility at an interim analysis; the
+efficacy boundaries do not change, the maximum size grows}
 }
 \value{
 list(n_total or n_events_total, n_control, n_experimental, n_fixed, inflation_factor, timing, boundaries,
-alpha_spent, at_each_look, inputs)
+alpha_spent, at_each_look, expected_n_h0, expected_n_h1 (expected size, or events, with no effect and with the effect
+assumed), inputs); with futility also futility_boundaries and beta_spent
 }
 \description{
 Efficacy boundaries and the maximum sample size (or number of events) for a group-sequential trial with interim analyses at
@@ -48,4 +54,5 @@ the information fractions in \code{timing} and a final analysis at 1, using an O
 \examples{
 calc_lan_demets_k("continuous", timing = c(1/3, 2/3), delta = 0.5, sd = 1)
 calc_lan_demets_k("survival", timing = c(0.25, 0.5, 0.75), haz_ratio = 0.7)
+calc_lan_demets_k("continuous", timing = c(1/3, 2/3), delta = 0.5, sd = 1, futility = "OF")
 }

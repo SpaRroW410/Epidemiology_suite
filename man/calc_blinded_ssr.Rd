@@ -15,11 +15,13 @@ calc_blinded_ssr(
   n_max = Inf,
   delta_true = delta,
   iters = 1e+05,
-  seed = 20261211
+  seed = 20261211,
+  margin = 0
 )
 }
 \arguments{
-\item{delta}{Effect assumed in planning and used in the recalculation (difference in means, != 0; positive)}
+\item{delta}{Effect assumed in planning and used in the recalculation (difference in means, experimental - control;
+positive; with a non-inferiority \code{margin}, any value above \code{-margin}, often 0)}
 
 \item{sd_plan}{SD assumed in planning (> 0): gives the initially planned sample size}
 
@@ -40,6 +42,10 @@ calc_blinded_ssr(
 \item{iters}{Simulated trials for power and type I error (>= 1000)}
 
 \item{seed}{Random seed for the simulation (\code{NULL} for none)}
+
+\item{margin}{Non-inferiority margin (>= 0): the final test is of H0: difference <= -margin, and the recalculation uses
+(delta + margin)^2 (Friede & Kieser 2003); the type I error rate is simulated at the margin, difference = -margin. 0 for
+a superiority trial}
 }
 \value{
 A \code{ss_result} list: n_planned (with sd_plan), n_fixed_true (what a fixed design would need with the true SD),
@@ -61,5 +67,6 @@ calc_blinded_ssr(delta = 5, sd_plan = 10, sigma_true = 12, n1 = 60, iters = 2000
 \references{
 Kieser M, Friede T. Simple procedures for blinded sample size adjustment that do not affect the type I error rate.
 Stat Med. 2003;22(23):3571-3581. doi:10.1002/sim.1585. Friede T, Kieser M. A comparison of methods for adaptive sample size
-adjustment. Stat Med. 2001;20(24):3861-3873. doi:10.1002/sim.972
+adjustment. Stat Med. 2001;20(24):3861-3873. doi:10.1002/sim.972. Friede T, Kieser M. Blinded sample size reassessment in
+non-inferiority and equivalence trials. Stat Med. 2003;22(6):995-1007. doi:10.1002/sim.1456
 }

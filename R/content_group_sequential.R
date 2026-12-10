@@ -175,7 +175,12 @@ group_sequential_content <- list(
       "  function allows for that look. The maximum size is the fixed-design size times the **inflation factor**, which depends only",
       "  on the looks and the spending function.",
       "- Fixed-design sizes: two means, the two-sample z-test; two proportions, the normal approximation without pooling; time to",
-      "  event, Schoenfeld's number of events. Boundaries are for efficacy only (no futility boundary), one-sided at alpha / 2.",
+      "  event, Schoenfeld's number of events. Efficacy boundaries are one-sided at alpha / 2.",
+      "- **Futility boundary** (optional): the trial may also stop at an interim analysis when the result is so poor that the",
+      "  effect is unlikely to be shown. The boundary comes from spending beta (1 - power) over the looks, with an O'Brien-Fleming-",
+      "  or Pocock-type function, and is **non-binding**: the efficacy boundaries do not change, so the trial may continue past it",
+      "  without inflating alpha. It costs some power, regained by a larger maximum size; in exchange the expected size with no",
+      "  effect falls sharply. The result gives the expected size with no effect and with the effect assumed.",
       sep = "\n"
     ),
     worked_example = paste(
@@ -183,6 +188,10 @@ group_sequential_content <- list(
       "and 128 by each look), boundaries Z = 3.710, 2.511, 1.993, inflation 1.3%. Time to event, HR 0.7, looks at 0.25, 0.5, 0.75,",
       "Pocock-type -> **296 events** (247 for a single look). Both equal gsDesign to 6 digits (tests). Two proportions 0.30 vs 0.45 with",
       "looks at 1/3, 2/3 -> 324 in total; a simulation of 20,000 sequential trials gave power 0.793 and a one-sided error of 0.026.",
+      "",
+      "With an O'Brien-Fleming-type futility boundary, the two-means design grows to **140** (inflation 10.4%); the futility",
+      "boundaries are Z = -0.236 and 1.170 at the interim looks, and the expected size falls to 79 with no effect (110 with the",
+      "effect). Boundaries, inflation and expected sizes equal gsDesign(test.type = 4) to 6 digits.",
       sep = "\n"
     ),
     citation = paste(
@@ -191,7 +200,8 @@ group_sequential_content <- list(
       "comparing survival distributions. Biometrika. 1981;68:316-319 (events).",
       "",
       "Checked against gsDesign (Anderson K. gsDesign: Group Sequential Design. R package), used only to check: boundaries,",
-      "inflation factors and event counts for 2 to 5 looks."
+      "inflation factors and event counts for 2 to 5 looks; with futility, gsDesign(test.type = 4, sfl = sfLDOF or",
+      "sfLDPocock): futility boundaries and expected sizes as well."
     ),
     backend = "base R + mvtnorm (Miwa algorithm); equals gsDesign::gsDesign()"
   ),
@@ -288,6 +298,17 @@ group_sequential_content <- list(
       "overestimates the SD -- which costs a few patients but is what keeps the type I error rate intact. The result",
       "gives the exact distribution of the final total sample size (from the noncentral chi-square above) and the",
       "simulated power and type I error rate of the final t test (100,000 simulated trials, from the sufficient statistics).",
+      "",
+      "**Non-inferiority.** Give a margin above 0 and the final test is of 'the experimental arm is worse by the margin or",
+      "more'; the sample size is recalculated for the planned difference plus the margin (Friede & Kieser 2003). Unlike the",
+      "superiority case, the type I error rate (at a true difference of minus the margin) can now rise a little above the",
+      "nominal level, mostly by a negligible amount; the result shows it.",
+      "",
+      "**Binary outcome.** Choose *Binary* and give the planned proportions pC and pE. At the blinded review the overall",
+      "proportion of events among the n1 patients is computed (again without unblinding), the two arm proportions are",
+      "re-derived from it with the planned difference pE - pC kept fixed, and the size recalculated with the usual formula",
+      "for the chi-square test (Friede & Kieser 2004). Here everything is exact: every outcome of the internal pilot and of the",
+      "rest of the trial is enumerated, giving the exact power, type I error rate and distribution of the final size.",
       sep = "\n"
     ),
     worked_example = paste(
@@ -297,6 +318,12 @@ group_sequential_content <- list(
       "187, 211 and 250), the simulated power is 79.6% and the type I error rate 2.51%. The R package blindrecalc",
       "(Baumann & Pilz) gives the same power, type I error rate and sample-size distribution within simulation error",
       "in five scenarios, including unequal allocation and a cap on the sample size.",
+      "",
+      "Binary: planned for 30% vs 50% (overall 40%), a fixed design needs 186. If the true overall proportion is 50%, those",
+      "186 give 77.8% power (194 were needed). With a blinded review after 60 patients the final total averages 191 (5% and",
+      "95% quantiles 184 and 194), the exact power is 79.8% and the type I error rate 2.55%. blindrecalc's setupChiSquare()",
+      "gives the same power and type I error rate to eight digits in four scenarios (allocation 1:1, 2:1 and 3:1, with and",
+      "without a cap).",
       sep = "\n"
     ),
     citation = paste(
@@ -304,11 +331,16 @@ group_sequential_content <- list(
       "Stat Med. 2003;22(23):3571-3581. doi:10.1002/sim.1585; Friede T, Kieser M. A comparison of methods for adaptive",
       "sample size adjustment. Stat Med. 2001;20(24):3861-3873. doi:10.1002/sim.972; Wittes J, Brittain E. The role of",
       "internal pilot studies in increasing the efficiency of clinical trials. Stat Med. 1990;9(1-2):65-72.",
+      "Friede T, Kieser M. Blinded sample size reassessment in non-inferiority and equivalence trials. Stat Med.",
+      "2003;22(6):995-1007. doi:10.1002/sim.1456; Friede T, Kieser M. Sample size recalculation for binary data in",
+      "internal pilot study designs. Pharm Stat. 2004;3(4):269-279. doi:10.1002/pst.140",
       "",
-      "Verified against the R package blindrecalc 1.1.1 (setupStudent(), pow(), toer(), n_dist()) in five scenarios, and",
-      "by simulating the whole procedure from raw data with t.test()."
+      "Verified against the R package blindrecalc 1.1.1 (setupStudent(), pow(), toer(), n_dist()) in five scenarios and",
+      "three non-inferiority scenarios, by simulating the whole procedure from raw data with t.test(), and for a binary",
+      "outcome against setupChiSquare() in four scenarios."
     ),
-    backend = "closed-form reimplementation (exact sample-size distribution) plus simulation (power, type I error)"
+    backend = paste("closed-form reimplementation (exact sample-size distribution) plus simulation (power, type I error);",
+                    "binary outcome: exact enumeration (calc_blinded_ssr_binary())")
   ),
   conditional_power_ssr = list(
     title = "Interim Conditional Power / Sample-Size Re-Estimation (SSR)",

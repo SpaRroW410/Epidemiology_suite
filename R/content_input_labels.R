@@ -97,7 +97,7 @@
                        futility = "Futility boundary", delta = "Expected difference in means", haz_ratio = "Expected hazard ratio",
                        sd_plan = "Planning SD", sigma_true = "True SD (scenario)", n1 = "Internal pilot size (both arms)",
                        n_max = "Maximum total sample size", delta_true = "True difference in means", iters = "Simulated trials",
-                       seed = "Random seed"),
+                       seed = "Random seed", margin = "Non-inferiority margin", p_true = "True overall proportion (scenario)"),
   variance = c(target_width = "Target CI width (multiple of the SD)", sigma0 = "Reference SD", sigma2 = "Expected SD, group 2"),
   multiplicity = c(fdr_level = "Target false discovery rate", pi0 = "Proportion of true nulls", max_n = "Largest n searched",
                    side = "Sides of the test", pi1 = "Proportion of true effects", mu0 = "Reference mean", mu2 = "Expected mean, group 2",

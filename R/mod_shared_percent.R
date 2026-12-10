@@ -176,7 +176,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   tost = list(pct = c("alpha", "power", "p_new", "p_standard", "cv", "cv_ref"), points = "margin"),
   noninferiority = list(pct = c("alpha", "power", "p_new", "p_standard", "p1", "pt", "pc", "d"), points = "margin"),
   crossover = list(pct = c("alpha", "power", "p_soc_b")),
-  group_sequential = list(pct = c("alpha", "power", "pC", "pE", "target_power")),
+  group_sequential = list(pct = c("alpha", "power", "pC", "pE", "p_true", "target_power")),
   glmm = list(pct = c("alpha", "power", "baseline_prob")),
   tsa = list(pct = c("alpha", "power", "pC", "p1"), when = list(mc = list(kind = "points", field = "outcome", value = "RD"))),
   stepped_wedge = list(pct = c("alpha", "power", "p0", "p1")),

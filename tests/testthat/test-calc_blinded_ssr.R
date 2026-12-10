@@ -76,3 +76,61 @@ test_that("blinded re-estimation: input checks", {
   expect_error(calc_blinded_ssr(5, 10, n1 = 30, n_max = 20), "n_max")
   expect_error(calc_blinded_ssr(5, 10, n1 = 30, iters = 10), "iters")
 })
+
+test_that("non-inferiority margin agrees with blindrecalc (setupStudent(delta_NI = margin))", {
+  # blindrecalc 1.1.1, 11 Dec 2026: pow(), toer(), mean of n_dist(), 100,000 iterations
+  ref <- list(
+    list(delta = 0, margin = 1.5, sd = 5.5, n1 = 20, n_max = Inf, power = 0.7710, toer = 0.0254, en = 422.90),
+    list(delta = 0.5, margin = 2, sd = 6, n1 = 40, n_max = Inf, power = 0.7860, toer = 0.0265, en = 181.80),
+    list(delta = 0, margin = 3, sd = 10, n1 = 30, n_max = 400, power = 0.7685, toer = 0.0255, en = 331.64))
+  for (rf in ref) {
+    x <- calc_blinded_ssr(delta = rf$delta, sd_plan = rf$sd, sigma_true = rf$sd, n1 = rf$n1, n_max = rf$n_max,
+                          margin = rf$margin, iters = 2e5)
+    info <- paste("margin", rf$margin, "n1", rf$n1)
+    expect_lt(abs(x$power_recalc - rf$power), 0.006, label = info)
+    expect_lt(abs(x$type1_recalc - rf$toer), 0.0025, label = info)
+    expect_lt(abs(x$n_expected - rf$en), 1.5, label = info)
+  }
+  # margin 0 is the superiority design
+  expect_equal(calc_blinded_ssr(5, 10, 10, 30, margin = 0)$n_expected, calc_blinded_ssr(5, 10, 10, 30)$n_expected)
+  expect_error(calc_blinded_ssr(5, 10, n1 = 30, margin = -1), "margin")
+})
+
+test_that("binary outcome: exact power and type I error equal blindrecalc's setupChiSquare()", {
+  # blindrecalc 1.1.1 pow() and toer() with recalculation = TRUE (exact, allocation "exact"), alpha 0.025, beta 0.2
+  ref <- list(
+    list(pC = 0.3, pE = 0.5, n1 = 40, p = 0.5, r = 1, n_max = Inf, power = 0.79223539, toer = 0.02521020, np = 186),
+    list(pC = 0.2, pE = 0.35, n1 = 60, p = 0.2, r = 1, n_max = 400, power = 0.78211537, toer = 0.02503892, np = 276),
+    list(pC = 0.3, pE = 0.5, n1 = 30, p = 0.35, r = 2, n_max = Inf, power = 0.78455800, toer = 0.02431867, np = 213),
+    list(pC = 0.1, pE = 0.25, n1 = 48, p = 0.15, r = 3, n_max = 600, power = 0.64830536, toer = 0.01528224, np = 280))
+  for (rf in ref) {
+    x <- calc_blinded_ssr_binary(rf$pC, rf$pE, rf$n1, rf$p, r = rf$r, n_max = rf$n_max)
+    info <- paste("r", rf$r, "n1", rf$n1)
+    expect_equal(x$power_recalc, rf$power, tolerance = 1e-7, label = info)
+    expect_equal(x$type1_recalc, rf$toer, tolerance = 1e-6, label = info)   # reference printed to 8 decimals
+    expect_equal(x$n_planned, rf$np, label = info)
+  }
+  x <- calc_blinded_ssr_binary(0.3, 0.5, 60, 0.5)
+  expect_equal(x$n_expected, 191.4194, tolerance = 1e-6)
+  expect_equal(unname(x$n_quantiles), c(184, 192, 192, 194, 194))
+  expect_equal(x$power_fixed_planned, 0.778021866, tolerance = 1e-7)
+})
+
+test_that("binary outcome: the exact size distribution matches a simulation of the pilot", {
+  set.seed(3)
+  x <- calc_blinded_ssr_binary(0.2, 0.35, 60, 0.2, n_max = 400)
+  pe <- 0.2 + 0.15 / 2; pc <- pe - 0.15
+  ev <- rbinom(2e4, 30, pc) + rbinom(2e4, 30, pe)
+  n <- .bssr_bin_round(.bssr_bin_n(ev / 60, 0.15, 0.025, 0.2, 1), 1)
+  n[is.na(n)] <- 60
+  n <- pmin(400, pmax(60, n))
+  expect_lt(abs(mean(n) - x$n_expected), 4 * sd(n) / sqrt(2e4))
+})
+
+test_that("binary outcome: input checks", {
+  expect_error(calc_blinded_ssr_binary(0.5, 0.3, 40), "above pC")
+  expect_error(calc_blinded_ssr_binary(0.3, 0.5, 41), "multiple of 2")
+  expect_error(calc_blinded_ssr_binary(0.3, 0.5, 40, n_max = 30), "n_max")
+  expect_error(calc_blinded_ssr_binary(0.3, 0.5, 40, p_true = 0.95), "outside")
+  expect_error(calc_blinded_ssr_binary(0.3, 0.5, 40, alpha = 0.6), "alpha")
+})

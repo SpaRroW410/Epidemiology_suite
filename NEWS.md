@@ -17,7 +17,13 @@
   outcome re-estimates the SD after an internal pilot, without unblinding, and recalculates its sample size (Kieser & Friede
   2003). For a true SD that differs from the planning one, gives the exact distribution of the final sample size and the simulated
   power and type I error rate, beside what a fixed design would have achieved. Agrees with the R package blindrecalc. The design
-  guide offers it among the interim-analysis designs.
+  guide offers it among the interim-analysis designs. It also takes a non-inferiority margin (Friede & Kieser 2003) and a binary
+  outcome (`calc_blinded_ssr_binary()`, Friede & Kieser 2004): the overall event rate is re-estimated blindly, and power, type I
+  error rate and the final size distribution are computed exactly by enumeration, equal to blindrecalc's to eight digits.
+
+* **Futility boundaries for Lan-DeMets designs with any number of looks** (`calc_lan_demets_k(futility = "OF" | "Pocock")`):
+  non-binding futility boundaries from spending beta, with the maximum sample size inflated so that power holds, and the expected
+  sample size with and without an effect. Equal to gsDesign (test.type = 4) to six digits.
 
 * **One-way MANOVA for three or more groups** (MANOVA page, `calc_manova_k_groups()`): subjects per group for the overall test
   that k groups share the same mean vector, from the expected means and the outcomes' SDs and correlation, with Pillai's trace,
@@ -76,6 +82,9 @@
 * The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
 
 ## Corrections
+
+* Lan-DeMets designs with any number of looks: the sample size shown at the last look is now the maximum total sample size
+  (it could be one lower, from rounding each look separately).
 
 * The MMRM design with AR(1) correlation now says what its inputs mean: the correlation between visits j and k is rho^|t_j - t_k|
   (not rho^(2|t_j - t_k|)), and the allocation ratio is arm 1 : arm 2 (n1/n2, not n2/n1); its results are unchanged.
