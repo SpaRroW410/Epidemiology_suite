@@ -33,7 +33,9 @@ mod_survey_weights_ui <- function(id) {
       radioButtons(
         ns("design"), "What do you want to do?",
         choices = c("Design weights and nonresponse adjustment by weighting class" = "classes",
-                    "Effective sample size and design effect of a list of weights (Kish)" = "kish"),
+                    "Effective sample size and design effect of a list of weights (Kish)" = "kish",
+                    "Raking to two sets of population totals, with trimming" = "rake",
+                    "Response, cooperation, refusal and contact rates (AAPOR)" = "aapor"),
         selected = "classes"
       ),
       conditionalPanel(
@@ -46,6 +48,32 @@ mod_survey_weights_ui <- function(id) {
         condition = design_is("kish"),
         textAreaInput(ns("weights"), "Weights (one per respondent; spaces, commas or new lines)", value = "1 1 2 2", rows = 5, width = "100%")
       ),
+      conditionalPanel(
+        condition = design_is("rake"),
+        textAreaInput(ns("rake_counts"), "Respondents: one row per category of the first variable, one number per category of the second",
+                      value = "80 60 50\n30 40 20", rows = 4, width = "100%"),
+        textInput(ns("rake_rows"), "Population totals of the first variable (one per row)", value = "5000, 5000"),
+        textInput(ns("rake_cols"), "Population totals of the second variable (one per column)", value = "4000, 3500, 2500"),
+        checkboxInput(ns("rake_trim"), "Trim the largest weights", value = FALSE),
+        conditionalPanel(
+          condition = sprintf("input['%s']", ns("rake_trim")),
+          numericInput(ns("rake_cap"), "Cap, as a multiple of the mean weight", value = 3.5, min = 1.01, step = 0.5)
+        )
+      ),
+      conditionalPanel(
+        condition = design_is("aapor"),
+        fluidRow(
+          column(3, numericInput(ns("aa_I"), "Complete (I)", value = 600, min = 0, step = 1)),
+          column(3, numericInput(ns("aa_P"), "Partial (P)", value = 50, min = 0, step = 1)),
+          column(3, numericInput(ns("aa_R"), "Refusal / break-off (R)", value = 150, min = 0, step = 1)),
+          column(3, numericInput(ns("aa_NC"), "Non-contact (NC)", value = 100, min = 0, step = 1))),
+        fluidRow(
+          column(3, numericInput(ns("aa_O"), "Other (O)", value = 20, min = 0, step = 1)),
+          column(3, numericInput(ns("aa_UH"), "Unknown household (UH)", value = 60, min = 0, step = 1)),
+          column(3, numericInput(ns("aa_UO"), "Unknown other (UO)", value = 20, min = 0, step = 1)),
+          column(3, numericInput(ns("aa_NE"), "Not eligible (NE)", value = 100, min = 0, step = 1))),
+        numericInput(ns("aa_e"), "Eligible share e of the unknown cases (empty = estimated from the resolved cases)", value = NA, min = 0, max = 1, step = 0.05)
+      ),
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
@@ -54,7 +82,7 @@ mod_survey_weights_ui <- function(id) {
     tabPanel(
       "Formula / Help",
       br(),
-      lapply(c("classes", "kish"), function(d) {
+      lapply(c("classes", "kish", "rake", "aapor"), function(d) {
         x <- survey_weights_content[[d]]
         tagList(h4(x$title), render_formula_block(x$formula_latex), shiny::markdown(x$explanation),
                 h5("Worked example"), shiny::markdown(x$worked_example), hr())
@@ -65,6 +93,8 @@ mod_survey_weights_ui <- function(id) {
       br(),
       h4("Citations"),
       p(survey_weights_content$classes$citation),
+      p(strong("Raking: "), survey_weights_content$rake$citation),
+      p(strong("Response rates: "), survey_weights_content$aapor$citation),
       hr(),
       p(strong("Implemented via: "), code(survey_weights_content$classes$backend)),
       verification_ui("survey_weights")
@@ -86,6 +116,20 @@ mod_survey_weights_server <- function(id) {
           req(!anyNA(pop), !anyNA(smp), !anyNA(rsp))
           labs <- vapply(seq_len(k), function(i) { v <- input[[paste0("label", i)]]; if (is.null(v) || !nzchar(trimws(v))) paste("Class", i) else trimws(v) }, "")
           calc_survey_weights(pop, smp, rsp, labs)
+        } else if (input$design == "rake") {
+          req(input$rake_counts, input$rake_rows, input$rake_cols)
+          nums <- function(x) suppressWarnings(as.numeric(strsplit(trimws(x), "[,[:space:]]+")[[1]]))
+          rows <- Filter(nzchar, trimws(strsplit(input$rake_counts, "[;\n]")[[1]]))
+          cells <- lapply(rows, nums)
+          if (length(unique(lengths(cells))) != 1 || anyNA(unlist(cells))) stop("Give the same number of counts in every row (numbers separated by spaces).")
+          rt <- nums(input$rake_rows); ct <- nums(input$rake_cols)
+          if (anyNA(rt) || anyNA(ct)) stop("Enter the population totals as numbers separated by commas.")
+          trim <- if (isTRUE(input$rake_trim)) { req(input$rake_cap); input$rake_cap } else NULL
+          calc_survey_rake(do.call(rbind, cells), rt, ct, trim_ratio = trim)
+        } else if (input$design == "aapor") {
+          v <- vapply(c("I", "P", "R", "NC", "O", "UH", "UO", "NE"), function(x) { y <- input[[paste0("aa_", x)]]; if (is.null(y) || is.na(y)) 0 else y }, 0)
+          e <- if (is.null(input$aa_e) || is.na(input$aa_e)) NULL else input$aa_e
+          calc_survey_response_rates(v[["I"]], v[["P"]], v[["R"]], v[["NC"]], v[["O"]], v[["UH"]], v[["UO"]], v[["NE"]], e)
         } else {
           w <- suppressWarnings(as.numeric(strsplit(trimws(input$weights), "[,;[:space:]]+")[[1]]))
           if (anyNA(w)) stop("Enter numbers separated by spaces, commas or new lines.")
@@ -117,6 +161,42 @@ mod_survey_weights_server <- function(id) {
                     format(round(v$sum_of_adjusted_weights, 2), big.mark = ","), g(v$effective_sample_size), v$respondents_total, g(v$design_effect_weighting), g(v$cv_weights, 3))),
           if (v$max_weight / v$min_weight > 5) div(class = "text-warning", sprintf("The largest weight is %s times the smallest: consider merging classes or trimming.", g(v$max_weight / v$min_weight, 3))),
           div(class = "text-muted", "Nonresponse adjustment removes bias only if, within a class, respondents resemble non-respondents.")
+        )
+      } else if (res$design == "rake") {
+        w <- attr(v, "weights"); wt <- attr(v, "weights_trimmed")
+        wtab <- function(m) tags$table(class = "table table-sm",
+          tags$thead(tags$tr(tags$th(""), lapply(seq_len(ncol(m)), function(j) tags$th(sprintf("Second variable %d", j))))),
+          tags$tbody(lapply(seq_len(nrow(m)), function(i) tags$tr(tags$td(sprintf("First variable %d", i)), lapply(m[i, ], function(x) tags$td(g(x))))))
+        )
+        tagList(
+          h5(sprintf("Raked weights (%s, %d iterations)", if (v$converged == 1) "converged" else "NOT converged", v$iterations)),
+          wtab(w),
+          p(sprintf("Weights from %s to %s (ratio %s). Kish effective sample size %s of %s respondents; design effect of the weighting %s.",
+                    g(v$min_weight), g(v$max_weight), g(v$max_to_min_ratio, 3), g(v$effective_sample_size), format(v$n_respondents, big.mark = ","),
+                    g(v$design_effect_weighting))),
+          if (!is.null(wt)) tagList(
+            h6("After trimming"),
+            wtab(wt),
+            p(sprintf("%d respondents capped at %s; design effect %s (effective sample size %s); the margins are now met within %s.",
+                      v$trimmed_respondents, g(v$max_weight_trimmed), g(v$design_effect_weighting_trimmed), g(v$effective_sample_size_trimmed),
+                      pct(v$max_margin_error_trimmed)))
+          ),
+          div(class = "text-muted", "Raking removes bias only for differences the two variables explain.")
+        )
+      } else if (res$design == "aapor") {
+        row <- function(name, a, b, c) tags$tr(tags$td(name), tags$td(pct(a)), tags$td(pct(b)), tags$td(pct(c)))
+        tagList(
+          h5(sprintf("Response rate RR3 %s (RR1 %s, RR5 %s)", pct(v$rr3), pct(v$rr1), pct(v$rr5))),
+          tags$table(class = "table table-sm",
+            tags$thead(tags$tr(tags$th("Rate"), tags$th("All unknown cases eligible"), tags$th(sprintf("A share e = %s eligible", g(v$e, 3))), tags$th("No unknown case eligible"))),
+            tags$tbody(
+              row("Response, completes only (RR1 / RR3 / RR5)", v$rr1, v$rr3, v$rr5),
+              row("Response, completes and partials (RR2 / RR4 / RR6)", v$rr2, v$rr4, v$rr6),
+              row("Refusal (REF1 / REF2 / REF3)", v$ref1, v$ref2, v$ref3),
+              row("Contact (CON1 / CON2 / CON3)", v$con1, v$con2, v$con3)
+            )),
+          p(sprintf("Cooperation rates: COOP1 %s, COOP2 %s, COOP3 %s, COOP4 %s.", pct(v$coop1), pct(v$coop2), pct(v$coop3), pct(v$coop4))),
+          div(class = "text-muted", "Name the rate you report (e.g. AAPOR RR3) and say how e was estimated.")
         )
       } else {
         tagList(

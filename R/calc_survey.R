@@ -291,3 +291,145 @@ calc_survey_effective_n <- function(weights) {
     inputs = list(n = n)
   ))
 }
+
+# ---- WB-03: AAPOR response rates; raking with weight trimming ------------------------------------------------------
+# Response, cooperation, refusal and contact rates from final case dispositions, as defined in AAPOR's Standard
+# Definitions (American Association for Public Opinion Research, Standard Definitions: Final Dispositions of Case Codes
+# and Outcome Rates for Surveys, 10th edition 2023): I complete, P partial, R refusal and break-off, NC non-contact,
+# O other non-interview, UH unknown whether household / occupied, UO unknown other, e the estimated share of the unknown
+# cases that are eligible (default: the eligible share among the cases whose eligibility was resolved, the
+# "proportional allocation" method, needing NE, the number found not eligible).
+#   RR1 = I / ((I+P) + (R+NC+O) + (UH+UO))       RR2 = (I+P) / same
+#   RR3 = I / ((I+P) + (R+NC+O) + e(UH+UO))      RR4 = (I+P) / same
+#   RR5 = I / ((I+P) + (R+NC+O))                 RR6 = (I+P) / same
+#   COOP1 = I / ((I+P)+R+O)   COOP2 = (I+P) / ((I+P)+R+O)   COOP3 = I / ((I+P)+R)   COOP4 = (I+P) / ((I+P)+R)
+#   REF1-3 = R over the RR1, RR3 and RR5 denominators;   CON1-3 = ((I+P)+R+O) over the same three denominators.
+
+#' Survey outcome rates (AAPOR standard definitions) from case dispositions
+#'
+#' Response rates RR1 to RR6, cooperation rates COOP1 to COOP4, refusal rates REF1 to REF3 and contact rates CON1 to
+#' CON3 from the final disposition counts of a survey, as defined by AAPOR's Standard Definitions (10th ed., 2023).
+#'
+#' @param I,P Completed and partial interviews.
+#' @param R Refusals and break-offs.
+#' @param NC Non-contacts (eligible).
+#' @param O Other eligible non-interviews.
+#' @param UH,UO Cases of unknown eligibility (unknown if household / occupied; unknown other).
+#' @param NE Cases found not eligible (used for the default `e`).
+#' @param e Share of the unknown-eligibility cases assumed eligible (0-1); default: the eligible share among the resolved
+#'   cases, (I+P+R+NC+O) / (I+P+R+NC+O+NE), or 1 when `NE` is 0.
+#' @return A named list of class `ss_result` with `rr1` to `rr6`, `coop1` to `coop4`, `ref1` to `ref3`, `con1` to `con3`,
+#'   `e`, `eligible_known`, `unknown` and `inputs`.
+#' @examples
+#' calc_survey_response_rates(I = 600, P = 50, R = 150, NC = 100, O = 20, UH = 60, UO = 20, NE = 100)
+#' @export
+calc_survey_response_rates <- function(I, P = 0, R = 0, NC = 0, O = 0, UH = 0, UO = 0, NE = 0, e = NULL) {
+  x <- c(I = I, P = P, R = R, NC = NC, O = O, UH = UH, UO = UO, NE = NE)
+  for (nm in names(x)) {
+    v <- x[[nm]]
+    if (!is.numeric(v) || length(v) != 1 || is.na(v) || v < 0 || v != round(v)) stop(sprintf("%s must be a whole number, 0 or more.", nm))
+  }
+  if (I + P < 1) stop("At least one completed or partial interview is needed.")
+  elig <- I + P + R + NC + O; unk <- UH + UO
+  if (is.null(e)) {
+    e <- if (NE > 0) elig / (elig + NE) else 1
+  } else if (!is.numeric(e) || length(e) != 1 || is.na(e) || e < 0 || e > 1) {
+    stop("e (the eligible share of the unknown cases) must be between 0 and 1.")
+  }
+  d1 <- elig + unk; d3 <- elig + e * unk; d5 <- elig
+  ip <- I + P; contact <- ip + R + O
+  new_ss_result(list(
+    rr1 = I / d1, rr2 = ip / d1, rr3 = I / d3, rr4 = ip / d3, rr5 = I / d5, rr6 = ip / d5,
+    coop1 = I / (ip + R + O), coop2 = ip / (ip + R + O), coop3 = I / (ip + R), coop4 = ip / (ip + R),
+    ref1 = R / d1, ref2 = R / d3, ref3 = R / d5,
+    con1 = contact / d1, con2 = contact / d3, con3 = contact / d5,
+    e = e, eligible_known = elig, unknown = unk,
+    inputs = list(I = I, P = P, R = R, NC = NC, O = O, UH = UH, UO = UO, NE = NE, e = e)
+  ))
+}
+
+# Trimming as survey::trimWeights(strict = TRUE): weights above `upper` are set to it and the excess is shared equally
+# among the weights never trimmed, repeated until none is above.
+.survey_trim <- function(w, upper) {
+  trimmed <- rep(FALSE, length(w))
+  for (it in 1:100) {
+    out <- w > upper * (1 + 1e-12)
+    if (!any(out)) break
+    excess <- sum(w[out] - upper)
+    w[out] <- upper
+    trimmed <- trimmed | out
+    can <- !trimmed
+    if (!any(can)) stop("Trimming failed: every weight would be at the cap; raise it.")
+    w[can] <- w[can] + excess / sum(can)
+  }
+  w
+}
+
+#' Raking survey weights to two sets of population margins (with optional trimming)
+#'
+#' Adjusts the weights of respondents, cross-classified by two variables, so that the weighted counts match known
+#' population totals for each variable (raking, iterative proportional fitting; Deming & Stephan 1940). All respondents
+#' in a cell start with the same weight (`base_weight`, default population / respondents). Optionally the raked weights are
+#' then trimmed at `trim_ratio` times their mean, the excess shared equally among the untrimmed respondents (as
+#' survey::trimWeights(strict = TRUE)); trimming keeps the total but moves the margins a little, which is reported.
+#'
+#' @param counts Matrix of respondent counts: rows the categories of the first variable, columns those of the second.
+#' @param row_totals,col_totals Population totals of the categories of the first and the second variable (equal sums).
+#' @param trim_ratio Optional upper cap for a weight, as a multiple of the mean weight (e.g. 3.5).
+#' @param tol Convergence tolerance (largest relative margin error).
+#' @return A named list of class `ss_result` with `iterations`, `converged`, `n_respondents`, `population_total`,
+#'   `min_weight`, `max_weight`, `max_to_min_ratio`, `effective_sample_size`, `design_effect_weighting`, after trimming
+#'   `trimmed_respondents`, `max_weight_trimmed`, `effective_sample_size_trimmed`, `design_effect_weighting_trimmed` and
+#'   `max_margin_error_trimmed` (largest relative miss of a margin), and `inputs`. The cell weights are the attributes
+#'   `weights` and `weights_trimmed` (matrices).
+#' @examples
+#' calc_survey_rake(matrix(c(80, 60, 50, 30, 40, 20), 2, byrow = TRUE),
+#'                  row_totals = c(5000, 5000), col_totals = c(4000, 3500, 2500))
+#' @export
+calc_survey_rake <- function(counts, row_totals, col_totals, trim_ratio = NULL, tol = 1e-10) {
+  n <- as.matrix(counts)
+  if (!is.numeric(n) || anyNA(n) || any(n < 0) || any(n != round(n))) stop("The respondent counts must be whole numbers, 0 or more.")
+  if (nrow(n) < 2 || ncol(n) < 2 || nrow(n) > 10 || ncol(n) > 10) stop("Give 2 to 10 categories for each variable.")
+  if (length(row_totals) != nrow(n) || length(col_totals) != ncol(n)) stop("Give one population total for each category of each variable.")
+  if (!is.numeric(row_totals) || !is.numeric(col_totals) || anyNA(c(row_totals, col_totals)) || any(c(row_totals, col_totals) <= 0))
+    stop("The population totals must be positive numbers.")
+  if (abs(sum(row_totals) - sum(col_totals)) > 1e-6 * sum(row_totals)) stop("The two sets of population totals must add up to the same total.")
+  if (any(rowSums(n) == 0) || any(colSums(n) == 0)) stop("Every category needs at least one respondent: merge empty categories first.")
+  N <- sum(row_totals)
+  a <- rep(N / sum(n), nrow(n)); b <- rep(1, ncol(n))
+  conv <- FALSE
+  for (it in 1:1000) {
+    a <- row_totals / as.vector(n %*% b)
+    b <- col_totals / as.vector(t(n) %*% a)
+    w <- outer(a, b)
+    err <- max(abs(rowSums(n * w) / row_totals - 1), abs(colSums(n * w) / col_totals - 1))
+    if (err < tol) { conv <- TRUE; break }
+  }
+  if (!conv) warning("Raking did not converge in 1,000 iterations: some margins cannot be met with these cells (a zero pattern).")
+  wv <- rep(as.vector(w), as.vector(n))
+  kish <- function(x) sum(x)^2 / sum(x^2)
+  out <- list(iterations = it, converged = as.numeric(conv), n_respondents = sum(n), population_total = N,
+              min_weight = min(w[n > 0]), max_weight = max(w[n > 0]), max_to_min_ratio = max(w[n > 0]) / min(w[n > 0]),
+              effective_sample_size = kish(wv), design_effect_weighting = sum(n) / kish(wv))
+  w_tr <- NULL
+  if (!is.null(trim_ratio)) {
+    if (!is.numeric(trim_ratio) || length(trim_ratio) != 1 || is.na(trim_ratio) || trim_ratio <= 1) stop("The trimming cap must be more than 1 times the mean weight.")
+    cap <- trim_ratio * N / sum(n)
+    # every respondent in a cell has the same weight, so trimming cell by cell with respondent counts as multiplicities
+    cells <- which(n > 0)
+    wt <- .survey_trim(rep(w[cells], n[cells]), cap)
+    w_tr <- w; w_tr[cells] <- wt[cumsum(n[cells])]
+    wvt <- rep(w_tr[cells], n[cells])
+    out$trimmed_respondents <- sum(n[cells][abs(w_tr[cells] - cap) <= 1e-9 * cap])
+    out$max_weight_trimmed <- max(w_tr[cells])
+    out$effective_sample_size_trimmed <- kish(wvt)
+    out$design_effect_weighting_trimmed <- sum(n) / kish(wvt)
+    out$max_margin_error_trimmed <- max(abs(rowSums(n * w_tr) / row_totals - 1), abs(colSums(n * w_tr) / col_totals - 1))
+  }
+  out$inputs <- list(counts = paste(apply(n, 1, paste, collapse = " "), collapse = "; "), row_totals = paste(row_totals, collapse = ", "),
+                     col_totals = paste(col_totals, collapse = ", "), trim_ratio = trim_ratio)
+  res <- new_ss_result(out)
+  attr(res, "weights") <- w
+  attr(res, "weights_trimmed") <- w_tr
+  res
+}

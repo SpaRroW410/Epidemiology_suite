@@ -2,6 +2,10 @@
 
 ## New calculators and designs
 
+* **Raking with trimming and AAPOR response rates** (Survey Weights page): `calc_survey_rake()` rakes respondent weights to
+  the population totals of two variables and optionally trims them (equal to `survey::rake()` and `trimWeights()`);
+  `calc_survey_response_rates()` gives AAPOR's RR1-RR6, cooperation, refusal and contact rates from case dispositions.
+
 * **Endemic infection model** (Epidemic Models page, `calc_endemic_model()`): an SIR / SIRS model with births, deaths, waning
   immunity and vaccination of newborns -- the endemic equilibrium, infections a year, mean age at infection, the share of
   newborns to immunize for elimination and the period of the epidemic cycles; the simulation equals `deSolve::ode()`.

@@ -139,5 +139,73 @@ survey_weights_content <- list(
     worked_example = "Weights 1, 1, 2, 2: effective sample size 36/10 = 3.6 of 4, design effect 1.11.",
     citation = paste("Kish L. Survey Sampling. New York: Wiley; 1965 (formula verified numerically; the book was not read here);", .survey_citation),
     backend = "closed form; verified by identities (n sum w^2 / (sum w)^2 = 1 + CV^2)"
+  ),
+  aapor = list(
+    title = "Response, cooperation, refusal and contact rates (AAPOR standard definitions)",
+    formula_latex = paste0(
+      "$$RR1=\\frac{I}{(I+P)+(R+NC+O)+(UH+UO)},\\quad RR3=\\frac{I}{(I+P)+(R+NC+O)+e\\,(UH+UO)},\\quad RR5=\\frac{I}{(I+P)+(R+NC+O)}$$",
+      "$$COOP1=\\frac{I}{(I+P)+R+O},\\qquad REF1=\\frac{R}{(I+P)+(R+NC+O)+(UH+UO)},\\qquad CON1=\\frac{(I+P)+R+O}{(I+P)+(R+NC+O)+(UH+UO)}$$"
+    ),
+    explanation = paste(
+      "Enter the **final disposition** of every case in the sample: completed (I) and partial (P) interviews, refusals and",
+      "break-offs (R), non-contacts (NC), other eligible non-interviews (O), cases whose eligibility stayed unknown (UH:",
+      "unknown whether a household or eligible person is there; UO: other unknown) and cases found **not eligible** (NE).",
+      "",
+      "- **Response rates**: RR1 counts every unknown case as eligible (the most conservative); RR3 counts a share *e* of them",
+      "  (by default the eligible share among the resolved cases); RR5 counts none. RR2, RR4 and RR6 also count partials as",
+      "  responses.",
+      "- **Cooperation rates** use only the cases contacted; **refusal** and **contact** rates use the RR1, RR3 and RR5",
+      "  denominators.",
+      "",
+      "Report which rate you give (for example RR3, with how *e* was estimated): the AAPOR definitions exist so that rates from",
+      "different surveys can be compared.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "I 600, P 50, R 150, NC 100, O 20, UH 60, UO 20, NE 100: e = 920 / 1,020 = 0.902; RR1 = 60.0%, RR3 = 60.5%, RR5 = 65.2%;",
+      "COOP1 = 73.2%; REF1 = 15.0%; CON1 = 82.0%.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "The American Association for Public Opinion Research. Standard Definitions: Final Dispositions of Case Codes and",
+      "Outcome Rates for Surveys. 10th edition. AAPOR; 2023 (the rate definitions; not read here, the formulas are the widely",
+      "reproduced ones and are checked by hand in the tests)."),
+    backend = "closed forms (AAPOR definitions); checked by hand"
+  ),
+  rake = list(
+    title = "Raking weights to two sets of population margins, with trimming",
+    formula_latex = paste0(
+      "$$w_{ij}=a_i b_j:\\quad a_i=\\frac{N_{i\\cdot}}{\\sum_j n_{ij} b_j},\\ \\ b_j=\\frac{N_{\\cdot j}}{\\sum_i n_{ij} a_i}",
+      "\\ \\text{(repeated until the margins are met)}$$",
+      "$$\\text{trim: } w \\leftarrow \\min(w, c\\,\\bar w),\\ \\text{the excess shared equally among the untrimmed}$$"
+    ),
+    explanation = paste(
+      "Use this when you know the population totals of two variables (for example age group and sex, or region and sex) but not",
+      "their cross-classification. Enter the **respondents** cross-classified by the two variables (one row per category of the",
+      "first, numbers separated by spaces; rows on separate lines or separated by semicolons) and the **population totals** of",
+      "each variable's categories.",
+      "",
+      "- **Raking** (iterative proportional fitting) adjusts the weights so that the weighted respondents match both sets of",
+      "  totals. Respondents in the same cell share one weight.",
+      "- **Trimming** (optional) caps the largest weights at a multiple of the mean weight and shares the excess equally among",
+      "  the others, as survey::trimWeights() does; it lowers the design effect of the weighting but the margins are then met",
+      "  only approximately (the page shows by how much).",
+      "",
+      "Raking corrects bias only for differences the two variables explain; the Kish design effect shows what the weights cost",
+      "in precision.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Respondents 80 60 50 / 30 40 20 (rows: two sexes; columns: three age groups); population totals 5,000 and 5,000, and",
+      "4,000, 3,500 and 2,500. Raked weights 27.70, 23.99, 26.90 / 59.48, 51.52, 57.76; Kish design effect 1.151. Trimmed at",
+      "1.5 times the mean weight (53.57): 50 respondents capped, design effect 1.114, margins within 4.3%. These equal",
+      "survey::rake() and survey::trimWeights(strict = TRUE).",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Deming WE, Stephan FF. On a least squares adjustment of a sampled frequency table when the expected marginal totals are",
+      "known. Ann Math Stat 1940;11(4):427-444 (raking; not read here); Lumley T. survey: analysis of complex survey samples, R",
+      "package (rake() and trimWeights(), used only to check this calculator)."),
+    backend = "iterative proportional fitting and strict trimming in base R; equal to survey::rake() and trimWeights() to 1e-8"
   )
 )

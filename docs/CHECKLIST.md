@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 247 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 249 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -980,8 +980,11 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   papers were not read. Not covered: pooling from raw counts, REML / Paule-Mandel, Hartung-Knapp, prediction intervals, subgroups,
   meta-regression, funnel plots.
 - [ ] **WB-02** Teaching mode: interactive power curves, sampling-distribution and CI-coverage demos.
-- [ ] **WB-03** **[optional]** Survey extras: post-stratification / raking, weight trimming, variance estimation for the selected design,
-  two-stage selection inside clusters, an AAPOR-style response-rate table.
+- [x] **WB-03** **[optional]** Survey extras: raking, weight trimming and an AAPOR response-rate table. Built 11 Dec 2026:
+  `calc_survey_rake()` (equal to survey::rake() and trimWeights()) and `calc_survey_response_rates()` (RR1-RR6, COOP1-4,
+  REF1-3, CON1-3), two designs of the Survey Weights page.
+- [ ] **WB-12** **[optional]** Survey extras, open half of WB-03: variance estimation for the selected design and two-stage selection
+  inside clusters.
 - [x] **WB-04** **[optional]** Surveillance extras: two-sided CUSUM and a false-alarm-rate calculator. Built 11 Dec 2026: the two-sided CUSUM (`calc_surveillance_cusum(sided = "two")`) and a CUSUM
   run-length calculator (`calc_cusum_arl()`, a design of Aberration Detection): false-alarm rate, detection delay and the threshold
   for a target in-control run length; equal to spc::xcusum.arl() / xcusum.crit() and surveillance::arlCusum().

@@ -257,6 +257,6 @@ test_that("tools that analyze data lead their entry and paragraph with their fin
   args_of <- function(fs) unique(unlist(lapply(fs, function(x) names(formals(get(x, ns))))))
   fns <- list(analyze_dx = c("calc_analyze_dx_single", "calc_analyze_dx_combined"),
               analyze_std = c("calc_analyze_dsr", "calc_analyze_indirect", "calc_analyze_smr"),
-              survey_weights = c("calc_survey_weights", "calc_survey_effective_n"))
+              survey_weights = c("calc_survey_weights", "calc_survey_effective_n", "calc_survey_rake", "calc_survey_response_rates"))
   for (id in names(fns)) expect_equal(setdiff(names(.study_labels_module[[id]]), args_of(fns[[id]])), character(0), info = id)
 })

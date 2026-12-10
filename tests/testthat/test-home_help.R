@@ -7,7 +7,7 @@ test_that("Home has one search field, four task tiles, the guide panel, Saved wo
   expect_equal(lengths(regmatches(html, gregexpr('id="home_search"', html, fixed = TRUE))), 1)
   expect_equal(lengths(regmatches(html, gregexpr("home-tile card", html, fixed = TRUE))), 4)
   for (t in c("Study planning", "Analysis of existing data", "Outbreak and surveillance", "Field survey methods",
-              "Study design selection guide", "Saved work", "calculators, 247 designs", "R package"))
+              "Study design selection guide", "Saved work", "calculators, 249 designs", "R package"))
     expect_match(html, t, fixed = TRUE)
   # the guide, Browse, the glossary, the formulas and the versions are no longer on Home
   expect_no_match(html, 'id="home_helper"', fixed = TRUE)
