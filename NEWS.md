@@ -1,3 +1,58 @@
+# epidemiologysuite (development version)
+
+## New calculators and designs
+
+* **Regression Discontinuity** (Plan > Observational Studies and Natural Experiments, `calc_rdd()`, `calc_rdd_cluster()`):
+  participants, or groups, needed (or the power) when a cut-off decides who receives an intervention, from Pennell, Hade, Murray
+  & Rhoda (2011). People assigned by a cut-off on their own score (normal or uniform score, any cut-off position), or schools,
+  clinics and villages assigned by their pretest mean (nested cross-sectional or cohort), each with an optional randomized middle
+  band. Shows the randomized trial analyzed the same way for comparison (2.75 times fewer at a median cut-off). The tests
+  reproduce the group counts of the paper's section 5. The design guide's regression discontinuity end point now opens it.
+
+* **Time-varying exposure and rates of change** (Longitudinal / MMRM, `calc_time_varying_slope()`): participants for an
+  observational cohort that asks whether a continuous outcome changes faster or slower while an exposure that switches on and off
+  is present (Basagana & Spiegelman 2010). Cumulative or acute exposure, fitted to the levels or to the changes between visits;
+  constant or fading outcome correlation; any spacing of visits. Shows the number an exposure that never changed would need. The
+  tests reproduce the paper's Table I.
+
+* **Survey Sampling Plan** (Plan > Estimate: Surveys and Descriptive Studies): a multistage cluster survey planned in order on one
+  page. Step 1, the sample size as if by simple random sampling (a proportion or a mean, with the reference for the expected value);
+  step 2, the design effect from the ICC, from an earlier survey's design effect and number per cluster (the ICC is worked back and
+  the design effect recalculated for the new take), or assumed; step 3, the finite population correction for a known
+  (sub)population, the number of clusters and the people to select per cluster; step 4, the clusters from a list with their
+  populations, by PPS with the same take (self-weighting), simple random or systematic selection (same or proportional take), or
+  chosen by hand (recorded as a non-probability stage); step 5, the households to visit (with the household numbers when the number
+  of households per cluster is given) and the person to interview (everyone eligible, Kish grid, youngest man / oldest woman, last
+  or next birthday, one at random). Each step adds to a methods paragraph, and the plan can be added to a study. New exported
+  functions `calc_survey_plan_size()` and `calc_survey_plan_clusters()`; checked against `epiR::epi.ssclus2estb()`.
+* **Non-Inferiority: relative risk margin** (TRIAL-31): a margin set as a ratio of risks (the new treatment keeps at least 90% of
+  the standard's cure rate, or raises a harm by at most 50%), by the Farrington-Manning (1990) test; `calc_noninferiority_rr()`,
+  equal to `gsDesign::nBinomial(scale = "RR")`. The odds-ratio design stays as it was.
+* **Meta-Analysis Power: network meta-analysis** (GEN-69): how much evidence a network holds for one comparison, A vs. B -- the
+  effective sample size of the indirect evidence through each common comparator, with and without a heterogeneity penalty, the
+  information fraction and the power, by Thorlund & Mills (2012); `calc_meta_nma_power()` reproduces the paper's worked example
+  and its Table 4. The guide's network meta-analysis end point, which had no calculator, now leads here.
+* **Log-Rank / Survival: one group vs. a historical survival curve** (SURV-09): a single-arm (phase II) trial compared with a
+  fixed reference curve by the one-sample log-rank test, with uniform accrual, a minimum follow-up and a Weibull reference curve;
+  `calc_survival_one_sample()`, from Wu (2017), whose tables it reproduces. The study design guide's end point for it now opens it.
+* **Crossover and N-of-1 Trials** (TRIAL-27; the page was "Crossover Trial (2x2)"): the number of patients for a randomized
+  evaluation of personalized (N-of-1) trials against standard of care, driven by how much the treatment effect varies between
+  patients, and the experimentation length that is best for the patient (at most about a third of the periods);
+  `calc_nof1_program()`, from Cheung & Mitsumoto (2022), whose section 5 and Table 1 it reproduces.
+* **ROC / AUC: two independent (unpaired) AUCs** (DX-11): two tests each studied in its own sample, or one test in two
+  populations, by Hanley & McNeil's (1982) variance; `calc_compare_two_aucs_unpaired()`, checked by simulation.
+* **Longitudinal / MMRM: time-varying exposure** (OBS-11): an observational cohort in which a binary exposure switches on
+  and off within people between repeated measurements; marginal or within-person analysis, by the exact formulas of
+  Basagana, Liao & Spiegelman (2011); `calc_time_varying_exposure()`. Treating such an exposure as fixed can ask for many
+  times the participants needed, and the result shows by how much.
+* Holm's step-down procedure for several endpoints: `calc_multiplicity_holm()` simulates the two-sample t-tests on m correlated
+  endpoints and gives the n per group to reject every endpoint, each endpoint, or at least one, with the Bonferroni n beside it.
+  A design on the Multiplicity page.
+* Cluster LQAS (C-LQAS): when the LQAS sample is taken as m clusters, `calc_lqas_cluster()` gives the number per cluster and the
+  decision rule from beta-binomial counts with an intraclass correlation (Hedt-Gauthier et al. 2013). A design on the LQAS page,
+  reproducing the paper's Table 1.
+* The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
+
 # epidemiologysuite 1.1.1
 
 Resubmission to CRAN after the automatic pre-tests of 1.1.0 (4 Dec 2026). No calculator's result changes; the study design guide's

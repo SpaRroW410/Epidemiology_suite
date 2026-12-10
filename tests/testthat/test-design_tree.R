@@ -298,7 +298,10 @@ test_that("who assigned it: the team without randomisation, or a programme / pol
   expect_equal(.walk(c(cmp, other, q[1], design_nodes$its_effect$options[[2]]$label))$node$catalog_key, "its_slope")
   expect_equal(.walk(c(cmp, other, q[2]))$node$id, "term_did")
   expect_equal(design_nodes$term_did$catalog_key, "did_repeated")   # built 17 Nov 2026 (OBS-13)
-  expect_equal(.walk(c(cmp, team, q[3]))$node$id, "term_rdd")
+  expect_equal(.walk(c(cmp, team, q[3]))$node$id, "rdd_unit")   # built 10 Dec 2026 (OBS-14)
+  ru <- vapply(design_nodes$rdd_unit$options, function(o) o$label, "")
+  expect_equal(.walk(c(cmp, team, q[3], ru[1]))$node$catalog_key, "rdd_individual")
+  expect_equal(.walk(c(cmp, team, q[3], ru[2]))$node$catalog_key, "rdd_cluster")
   pp <- vapply(design_nodes$prepost_outcome$options, function(o) o$label, "")
   expect_equal(.walk(c(cmp, team, q[4], pp[1]))$node$catalog_key, "means_two_dep")
   expect_equal(.walk(c(cmp, team, q[4], pp[2]))$node$catalog_key, "proportion_two_dep")
@@ -402,14 +405,13 @@ test_that("every not-built terminal is an open item of docs/CHECKLIST.md", {
   items <- env$checklist_items(readLines(file.path(root, "docs", "CHECKLIST.md"), warn = FALSE, encoding = "UTF-8"))
   open_text <- vapply(Filter(function(it) it$open, items), env$item_text, character(1))
   # One distinctive phrase per open terminal; update both together (and tick the item when the terminal gets a calculator).
-  tracked <- c(term_n_of_1 = "N-of-1", term_auc_unpaired = "Unpaired AUCs", term_mrmc = "MRMC",
+  tracked <- c(term_mrmc = "MRMC",
                term_deming = "Deming / Passing-Bablok", term_pred_extval_tte = "time-to-event (Riley et al. 2022)",
-               term_pred_updating = "Model updating", term_nma = "Network meta-analysis",
+               term_pred_updating = "Model updating",
                term_dose_finding = "Dose-finding", term_platform = "Platform / basket",
-               term_surv_one_sample = "One-sample survival", term_psm = "Propensity-score",
-               term_time_varying = "Time-varying exposure", term_gwas = "GWAS",
-               term_gxe = "environment interaction",
-               term_rdd = "Regression discontinuity")
+               term_psm = "Propensity-score",
+               term_gwas = "GWAS",
+               term_gxe = "environment interaction")
   open_terms <- names(Filter(function(n) isTRUE(n$terminal) && is.null(n$catalog_key) && !isTRUE(n$guidance), design_nodes))
   expect_setequal(open_terms, names(tracked))
   for (id in names(tracked)) {

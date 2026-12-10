@@ -31,7 +31,8 @@ mod_logrank_ui <- function(id) {
           "Cox regression -- continuous covariate" = "cox_continuous",
           "Stratified log-rank, exponential survival" = "stratified",
           "Log-rank with accrual, follow-up & noncompliance" = "noncompliance",
-          "Weighted log-rank (non-proportional hazards, Monte Carlo)" = "weighted_logrank"
+          "Weighted log-rank (non-proportional hazards, Monte Carlo)" = "weighted_logrank",
+          "One group vs. a historical survival curve (one-sample log-rank)" = "one_sample"
         )
       ),
       conditionalPanel(
@@ -118,6 +119,25 @@ mod_logrank_ui <- function(id) {
         pct_input(ns("power_wlr"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
         monte_carlo_calculate_ui(ns)
       ),
+      conditionalPanel(
+        condition = design_is("one_sample"),
+        fluidRow(
+          column(6, pct_input(ns("s0_os"), "Survival at the landmark time, historical curve (s0)", 0.71,
+                              min = 0.001, max = 0.999, step = 0.01)),
+          column(6, pct_input(ns("s1_os"), "Survival at the landmark time hoped for (s1)", 0.82,
+                              min = 0.001, max = 0.999, step = 0.01))
+        ),
+        uiOutput(ns("hr_implied_os")),
+        numericInput(ns("landmark_os"), "Landmark time (x)", value = 5, min = 0.0001, step = 1),
+        numericInput(ns("shape_os"), "Weibull shape of the historical curve (1 = exponential)", value = 1.22,
+                     min = 0.01, step = 0.1),
+        fluidRow(
+          column(6, numericInput(ns("accrual_os"), "Accrual period", value = 8, min = 0.0001, step = 1)),
+          column(6, numericInput(ns("follow_up_os"), "Follow-up after the last entry", value = 3, min = 0, step = 1))
+        ),
+        pct_input(ns("alpha_os"), "One-sided significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_os"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
+      ),
       after_result = NULL
       )
     ),
@@ -158,7 +178,13 @@ mod_logrank_ui <- function(id) {
       render_formula_block(logrank_content$weighted_logrank$formula_latex),
       shiny::markdown(logrank_content$weighted_logrank$explanation),
       h5("Worked example"),
-      shiny::markdown(logrank_content$weighted_logrank$worked_example)
+      shiny::markdown(logrank_content$weighted_logrank$worked_example),
+      hr(),
+      h4(logrank_content$one_sample$title),
+      render_formula_block(logrank_content$one_sample$formula_latex),
+      shiny::markdown(logrank_content$one_sample$explanation),
+      h5("Worked example"),
+      shiny::markdown(logrank_content$one_sample$worked_example)
     ),
     tabPanel(
       "Reference",
@@ -186,6 +212,10 @@ mod_logrank_ui <- function(id) {
       h4(logrank_content$weighted_logrank$title),
       p(strong("Citation: "), logrank_content$weighted_logrank$citation),
       p(strong("Implemented via: "), code(logrank_content$weighted_logrank$backend)),
+      hr(),
+      h4(logrank_content$one_sample$title),
+      p(strong("Citation: "), logrank_content$one_sample$citation),
+      p(strong("Implemented via: "), code(logrank_content$one_sample$backend)),
       verification_ui("logrank")
     )
   )
@@ -209,6 +239,21 @@ mod_logrank_server <- function(id) {
         "With proportional hazards, pE = %s and pC = %s imply a hazard ratio of %.3f (log(1 - pE) / log(1 - pC)).",
         format(pE), format(pC), log(1 - pE) / log(1 - pC)))
     })
+    output$hr_implied_os <- renderUI({
+      s0 <- pct_value(input, "s0_os"); s1 <- pct_value(input, "s1_os")
+      ok <- function(x) is.numeric(x) && length(x) == 1 && !is.na(x) && x > 0 && x < 1
+      if (!ok(s0) || !ok(s1) || s1 <= s0) return(NULL)
+      div(class = "text-muted small mb-2", sprintf(
+        "Hazard ratio delta = log(s1) / log(s0) = %.3f (proportional hazards).", log(s1) / log(s0)))
+    })
+    os_args <- function() {
+      req(pct_value(input, "s0_os"), pct_value(input, "s1_os"), input$landmark_os, input$accrual_os,
+          !is.null(input$follow_up_os), !is.na(input$follow_up_os), input$shape_os,
+          pct_value(input, "alpha_os"), pct_value(input, "power_os"))
+      list(s0 = pct_value(input, "s0_os"), s1 = pct_value(input, "s1_os"), landmark = input$landmark_os,
+           accrual = input$accrual_os, follow_up = input$follow_up_os, shape = input$shape_os,
+           alpha = pct_value(input, "alpha_os"), power = pct_value(input, "power_os"))
+    }
     # the simulations run in a background R process on a server (background.R); `result` is the finished calculation
     bg <- background_calc()
     result <- bg$result(function() result_now())
@@ -310,6 +355,12 @@ mod_logrank_server <- function(id) {
           )),
           error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
+      } else if (input$design == "one_sample") {
+        args <- os_args()
+        tryCatch(
+          list(ok = TRUE, value = do.call(calc_survival_one_sample, args)),
+          error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
+        )
       }
       }
 
@@ -345,6 +396,15 @@ mod_logrank_server <- function(id) {
           p(strong("Total sample size: "), v$n_total),
           p(sprintf("Per arm: %d treatment / %d control, achieved power: %.4f",
                      v$n1, v$n0, v$achieved_power))
+        )
+      } else if (input$design == "one_sample") {
+        tagList(
+          p(strong("Patients to enrol: "), v$n),
+          p(sprintf("Events expected under the historical curve: %d (%.1f); hazard ratio delta = %.3f",
+                    v$events, v$events_exact, v$hr)),
+          p(class = "text-muted small", sprintf(
+            "Probability of an event during the study: %.3f on the historical curve, %.3f on the hoped-for curve.",
+            v$p_event_null, v$p_event_alt))
         )
       } else {
         tagList(
@@ -417,6 +477,17 @@ mod_logrank_server <- function(id) {
                        alpha = pct_value(input, "alpha_nc"), power = pct_value(input, "power_nc")),
           effect = list(param = "pct_reduction", values = curve_range_within(0, 100),
                         label = "Percent reduction in the event rate"),
+          power = list(param = "power", values = curve_range_power())
+        )
+      } else if (input$design == "one_sample") {
+        args <- os_args()
+        req(args$s1 > args$s0)
+        s1_top <- function(s0) min(0.995, s0 + 0.4)
+        list(
+          calc_fn = calc_survival_one_sample,
+          args = args,
+          effect = list(param = "s1", values = curve_range_within(args$s0 + (s1_top(args$s0) - args$s0) / 10, s1_top(args$s0)),
+                        label = "Survival at the landmark time hoped for (s1)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else {

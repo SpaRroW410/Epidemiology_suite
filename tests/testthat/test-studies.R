@@ -236,3 +236,26 @@ test_that("each section of the tab and of the Word file names the sidebar group 
   i <- which(grepl("^1\\. Proportions", txt))
   expect_equal(txt[i + 1], "Estimate: Surveys and Descriptive Studies")
 })
+
+test_that("tools that analyze data lead their entry and paragraph with their findings, not a count (STUDY-10)", {
+  e <- study_entry("analyze_dx", "Diagnostic Test Evaluation", calc_analyze_dx_single(670, 202, 74, 640), analyze_dx_content$single)
+  expect_equal(unlist(e$headline), c("sensitivity", "specificity"))
+  expect_match(e$justification, "gives sensitivity = 90.05%, specificity = 76.01%", fixed = TRUE)
+  e <- study_entry("analyze_std", "Standardization and SMR", calc_analyze_smr(10, 8), analyze_std_content$smr)
+  expect_equal(unlist(e$headline)[1], "smr")
+  e <- study_entry("survey_weights", "Survey Weights", calc_survey_effective_n(c(1, 2, 3, 4)), survey_weights_content$kish)
+  expect_equal(unlist(e$headline), c("effective_sample_size", "design_effect_weighting"))
+  # a planning calculator is unchanged
+  e <- study_entry("lqas", "LQAS", calc_lqas(0.8, 0.5), lqas_content$standard)
+  expect_equal(unlist(e$headline), "n")
+  # every listed tool exists
+  ids <- vapply(module_registry(), `[[`, character(1), "id")
+  expect_true(all(names(.study_headline_module) %in% ids))
+  # their labels are arguments of their own functions (their files are not named after the calculator, so the general check skips them)
+  ns <- asNamespace("epidemiologysuite")
+  args_of <- function(fs) unique(unlist(lapply(fs, function(x) names(formals(get(x, ns))))))
+  fns <- list(analyze_dx = c("calc_analyze_dx_single", "calc_analyze_dx_combined"),
+              analyze_std = c("calc_analyze_dsr", "calc_analyze_indirect", "calc_analyze_smr"),
+              survey_weights = c("calc_survey_weights", "calc_survey_effective_n"))
+  for (id in names(fns)) expect_equal(setdiff(names(.study_labels_module[[id]]), args_of(fns[[id]])), character(0), info = id)
+})

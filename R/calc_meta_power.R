@@ -186,3 +186,89 @@ calc_meta_analysis_k <- function(effect_size = NULL, study_size, i2, es_type = c
                   test_type = test_type, alpha = alpha, power = power, con_table = con_table)
   ))
 }
+
+#' Network meta-analysis: effective sample size, information fraction and power of one comparison
+#'
+#' Thorlund and Mills (2012): the evidence for a comparison A vs. B in a network is its direct (head-to-head) evidence plus,
+#' for each common comparator C, the indirect evidence through C, whose **effective sample size** is
+#' n_AC n_BC / (n_AC + n_BC) (the number of patients in a head-to-head meta-analysis that would give the same precision).
+#' With heterogeneity, each sample size is first penalized by its "lack of homogeneity", n (1 - I^2) (the direct evidence too).
+#' The total is compared with the sample size a head-to-head meta-analysis would need, N = C (z_(1-alpha/2) + z_(1-beta))^2 V / d^2
+#' (C = 4 for two arms 1:1; for a binary outcome V = pbar (1 - pbar) and d the risk difference, for a continuous one V = SD^2 and d
+#' the mean difference), giving the information fraction n / N and the power Phi(sqrt(n / N) (z_(1-alpha/2) + z_(1-beta)) -
+#' z_(1-alpha/2)). Paths through two or more comparators ("weak links") add little and are left out, as the paper advises.
+#'
+#' @param n_direct Patients in the head-to-head trials of A vs. B (0 if none).
+#' @param i2_direct Heterogeneity (I-squared) of the head-to-head evidence, \[0, 1).
+#' @param n_ac,n_bc Patients in the trials of A vs. C and of B vs. C, one value per common comparator C (vectors of the same length;
+#'   empty or NULL when there is no indirect evidence).
+#' @param i2_ac,i2_bc Heterogeneity (I-squared) of those comparisons, \[0, 1); recycled to the length of `n_ac`.
+#' @param required_n The sample size a head-to-head meta-analysis would need; or NULL to work it out from `p1` and `p2` (binary) or
+#'   `mean_diff` and `sd` (continuous) with `alpha` and `power`.
+#' @param p1,p2 Expected proportions with the two treatments (binary outcome).
+#' @param mean_diff,sd Smallest important mean difference and the standard deviation (continuous outcome).
+#' @param alpha Two-sided significance level.
+#' @param power Power the required sample size is planned for.
+#' @return A named list of class `ss_result` with `n_effective` (total, no heterogeneity penalty), `n_effective_penalized`,
+#'   `required_n`, `information_fraction`, `information_fraction_penalized`, `power_achieved`, `power_achieved_penalized`,
+#'   `n_indirect` and `n_indirect_penalized` (one per common comparator) and `inputs`.
+#' @references Thorlund K, Mills EJ. Sample size and power considerations in network meta-analysis. Syst Rev 2012;1:41.
+#'   doi:10.1186/2046-4053-1-41
+#' @examples
+#' # Thorlund & Mills (2012), smoking cessation, combination NRT vs. low-dose NRT: 1,664 patients head to head;
+#' # through inert control 19,929 (I2 63%) and 1,848 (I2 0%); 15% quit on control, 22.5% on low-dose NRT, 26% on the new one
+#' calc_meta_nma_power(n_direct = 1664, n_ac = 19929, i2_ac = 0.63, n_bc = 1848, i2_bc = 0,
+#'                     p1 = 0.225, p2 = 0.26, alpha = 0.05, power = 0.9)
+#' @export
+calc_meta_nma_power <- function(n_direct = 0, i2_direct = 0, n_ac = NULL, n_bc = NULL, i2_ac = 0, i2_bc = 0, required_n = NULL,
+                                p1 = NULL, p2 = NULL, mean_diff = NULL, sd = NULL, alpha = 0.05, power = 0.9) {
+  .validate_unit_interval(alpha, "alpha")
+  .validate_unit_interval(power, "power")
+  if (!is.numeric(n_direct) || length(n_direct) != 1 || is.na(n_direct) || n_direct < 0) stop("n_direct must be a number >= 0.", call. = FALSE)
+  i2_ok <- function(x, label) if (!is.numeric(x) || anyNA(x) || any(x < 0 | x >= 1)) stop(sprintf("%s must be in [0, 1).", label), call. = FALSE)
+  i2_ok(i2_direct, "i2_direct")
+  k <- length(n_ac)
+  if (length(n_bc) != k) stop("Give n_ac and n_bc for every common comparator (the same number of each).", call. = FALSE)
+  if (k > 0) {
+    if (any(!is.finite(n_ac) | !is.finite(n_bc) | n_ac <= 0 | n_bc <= 0)) stop("The indirect sample sizes must be positive.", call. = FALSE)
+    if (!length(i2_ac) %in% c(1, k) || !length(i2_bc) %in% c(1, k)) stop("Give one I-squared per comparison, or one for all.", call. = FALSE)
+    i2_ok(i2_ac, "i2_ac"); i2_ok(i2_bc, "i2_bc")
+    i2_ac <- rep_len(i2_ac, k); i2_bc <- rep_len(i2_bc, k)
+  }
+  if (n_direct == 0 && k == 0) stop("Give the head-to-head evidence, the indirect evidence, or both.", call. = FALSE)
+
+  za <- stats::qnorm(1 - alpha / 2); zb <- stats::qnorm(power)
+  if (is.null(required_n)) {
+    if (!is.null(p1) && !is.null(p2)) {
+      .validate_unit_interval(p1, "p1"); .validate_unit_interval(p2, "p2")
+      if (p1 == p2) stop("p1 and p2 must differ.", call. = FALSE)
+      pbar <- (p1 + p2) / 2
+      N <- 4 * (za + zb)^2 * pbar * (1 - pbar) / (p1 - p2)^2
+    } else if (!is.null(mean_diff) && !is.null(sd)) {
+      .validate_positive(sd, "sd")
+      if (!is.numeric(mean_diff) || mean_diff == 0) stop("mean_diff must be a non-zero number.", call. = FALSE)
+      N <- 4 * (za + zb)^2 * sd^2 / mean_diff^2
+    } else {
+      stop("Give the required sample size, or p1 and p2, or mean_diff and sd.", call. = FALSE)
+    }
+    required_n <- .ceil_tol(N)
+  } else {
+    .validate_positive(required_n, "required_n")
+  }
+
+  eff <- function(a, b) a * b / (a + b)
+  n_ind <- if (k > 0) eff(n_ac, n_bc) else numeric()
+  n_ind_pen <- if (k > 0) eff(n_ac * (1 - i2_ac), n_bc * (1 - i2_bc)) else numeric()
+  n_tot <- n_direct + sum(n_ind)
+  n_tot_pen <- n_direct * (1 - i2_direct) + sum(n_ind_pen)
+  pow <- function(n) stats::pnorm(sqrt(n / required_n) * (za + zb) - za)
+
+  new_ss_result(list(
+    n_effective = n_tot, n_effective_penalized = n_tot_pen, required_n = required_n,
+    information_fraction = n_tot / required_n, information_fraction_penalized = n_tot_pen / required_n,
+    power_achieved = pow(n_tot), power_achieved_penalized = pow(n_tot_pen),
+    n_indirect = n_ind, n_indirect_penalized = n_ind_pen,
+    inputs = list(n_direct = n_direct, i2_direct = i2_direct, n_ac = n_ac, n_bc = n_bc, i2_ac = if (k) i2_ac else NULL,
+                  i2_bc = if (k) i2_bc else NULL, p1 = p1, p2 = p2, mean_diff = mean_diff, sd = sd, alpha = alpha, power = power)
+  ))
+}

@@ -25,7 +25,8 @@ mod_roc_ui <- function(id) {
         ns("design"), "Design",
         choices = c(
           "Single AUC vs. chance (0.5)" = "single_auc",
-          "Compare two correlated (paired) AUCs" = "compare_two"
+          "Compare two correlated (paired) AUCs" = "compare_two",
+          "Compare two independent (unpaired) AUCs" = "unpaired"
         )
       ),
       conditionalPanel(
@@ -56,6 +57,16 @@ mod_roc_ui <- function(id) {
           numericInput(ns("fpr21"), "Curve 2: FPR lower bound", value = 0, min = 0, max = 1, step = 0.01)
         )
       ),
+      conditionalPanel(
+        condition = design_is("unpaired"),
+        fluidRow(
+          column(6, numericInput(ns("auc1_unp"), "Expected AUC, test or population 1", value = 0.7, min = 0.501, max = 0.999, step = 0.01)),
+          column(6, numericInput(ns("auc2_unp"), "Expected AUC, test or population 2", value = 0.8, min = 0.501, max = 0.999, step = 0.01))
+        ),
+        numericInput(ns("kappa_unp"), "Ratio of controls to cases (kappa, in each sample)", value = 1, min = 0.1, step = 0.1),
+        pct_input(ns("alpha_unp"), "Significance level (alpha, two-sided)", 0.05, min = 0.001, max = 0.5, step = 0.01),
+        pct_input(ns("power_unp"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
+      ),
       after_result = NULL
       )
     ),
@@ -72,7 +83,13 @@ mod_roc_ui <- function(id) {
       render_formula_block(roc_content$compare_two_aucs$formula_latex),
       shiny::markdown(roc_content$compare_two_aucs$explanation),
       h5("Worked example"),
-      shiny::markdown(roc_content$compare_two_aucs$worked_example)
+      shiny::markdown(roc_content$compare_two_aucs$worked_example),
+      hr(),
+      h4(roc_content$unpaired$title),
+      render_formula_block(roc_content$unpaired$formula_latex),
+      shiny::markdown(roc_content$unpaired$explanation),
+      h5("Worked example"),
+      shiny::markdown(roc_content$unpaired$worked_example)
     ),
     tabPanel(
       "Reference",
@@ -84,6 +101,10 @@ mod_roc_ui <- function(id) {
       h4(roc_content$compare_two_aucs$title),
       p(strong("Citation: "), roc_content$compare_two_aucs$citation),
       p(strong("Implemented via: "), code(roc_content$compare_two_aucs$backend)),
+      hr(),
+      h4(roc_content$unpaired$title),
+      p(strong("Citation: "), roc_content$unpaired$citation),
+      p(strong("Implemented via: "), code(roc_content$unpaired$backend)),
       verification_ui("roc")
     )
   )
@@ -91,10 +112,20 @@ mod_roc_ui <- function(id) {
 
 mod_roc_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    unpaired_args <- function() {
+      req(input$auc1_unp, input$auc2_unp, input$kappa_unp, pct_value(input, "alpha_unp"), pct_value(input, "power_unp"))
+      list(auc1 = input$auc1_unp, auc2 = input$auc2_unp, alpha = pct_value(input, "alpha_unp"),
+           power = pct_value(input, "power_unp"), kappa = input$kappa_unp)
+    }
+
     result <- reactive({
       req(input$design)
 
-      if (input$design == "single_auc") {
+      if (input$design == "unpaired") {
+        args <- unpaired_args()
+        tryCatch(list(ok = TRUE, value = do.call(calc_compare_two_aucs_unpaired, args)),
+                 error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
+      } else if (input$design == "single_auc") {
         req(input$auc, pct_value(input, "alpha"), pct_value(input, "power"), input$kappa)
         tryCatch(
           list(ok = TRUE, value = calc_roc_auc(
@@ -130,6 +161,13 @@ mod_roc_server <- function(id) {
       }
 
       v <- res$value
+      if (identical(input$design, "unpaired")) {
+        return(tagList(
+          p(strong("Cases in each sample: "), v$n_cases),
+          p(strong("Controls in each sample: "), v$n_controls),
+          p(strong("Total, both samples: "), v$n_total)
+        ))
+      }
       tagList(
         p(strong("Required cases (diseased): "), v$n_cases),
         p(strong("Required controls (non-diseased): "), v$n_controls),
@@ -139,7 +177,7 @@ mod_roc_server <- function(id) {
 
     render_export_handlers(output, result, function() {
       key <- input$design
-      remap <- c("compare_two" = "compare_two_aucs")
+      remap <- c("compare_two" = "compare_two_aucs")  # "unpaired" is its own key
       roc_content[[if (key %in% names(remap)) remap[[key]] else key]]
     }, card = TRUE)
 
@@ -173,6 +211,15 @@ mod_roc_server <- function(id) {
                          kappa = input$kappa_compare), fpr_args),
           effect = list(param = "delta", values = curve_range_multiplicative(abs(input$delta_compare)),
                         label = "AUC difference to detect (delta)"),
+          power = list(param = "power", values = curve_range_power())
+        )
+      } else if (input$design == "unpaired") {
+        args <- unpaired_args()
+        list(
+          calc_fn = calc_compare_two_aucs_unpaired,
+          args = args,
+          effect = list(param = "auc2", values = curve_range_within(min(0.995, args$auc1 + 0.02), min(0.995, args$auc1 + 0.25)),
+                        label = "Expected AUC, test or population 2"),
           power = list(param = "power", values = curve_range_power())
         )
       } else {

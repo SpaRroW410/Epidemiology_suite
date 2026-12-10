@@ -431,3 +431,156 @@ calc_fdr_microarray_two_sample <- function(delta, sigma, fdr_level = 0.05, power
                   pi0 = pi0, max_n = max_n, side = side)
   ))
 }
+
+# Simulated two-sample t-tests on m correlated endpoints, n per group, with
+# common random numbers: the normal parts (z) and the uniforms behind the
+# chi-squares (u) are drawn once, so the power changes smoothly with n.
+# Pooled variances come from the Bartlett decomposition of a Wishart
+# matrix: S = L A A' L' / df, with A lower triangular, A[i, i]^2 a
+# chi-square on df - i + 1 and N(0, 1) below the diagonal.
+.holm_draws <- function(m, rho, nsim, seed) {
+  .local_seed(seed)
+  list(z = matrix(stats::rnorm(nsim * m), nsim, m),
+       u = matrix(stats::runif(nsim * m), nsim, m),
+       below = matrix(stats::rnorm(nsim * m * m), nsim, m * m))
+}
+
+.holm_t_stats <- function(draws, n, d, rho) {
+  m <- length(d)
+  R <- matrix(rho, m, m)
+  diag(R) <- 1
+  L <- t(.chol_safe(R))
+  df <- 2 * n - 2
+  nsim <- nrow(draws$z)
+  # A[, i, c] for each simulation, i >= c
+  A <- array(0, c(nsim, m, m))
+  for (i in seq_len(m)) {
+    A[, i, i] <- sqrt(stats::qchisq(draws$u[, i], df - i + 1))
+    if (i > 1) for (c in seq_len(i - 1)) A[, i, c] <- draws$below[, (i - 1) * m + c]
+  }
+  s2 <- matrix(0, nsim, m)
+  for (j in seq_len(m)) {
+    for (c in seq_len(m)) {
+      la <- 0
+      for (k in seq_len(m)) if (L[j, k] != 0) la <- la + L[j, k] * A[, k, c]
+      s2[, j] <- s2[, j] + la^2
+    }
+  }
+  s2 <- s2 / df
+  zc <- draws$z %*% t(L)
+  mean_diff <- sweep(zc, 2, d * sqrt(n / 2), "+")   # in units of sd * sqrt(2 / n)
+  list(t = mean_diff / sqrt(s2), df = df)
+}
+
+# Rejections (nsim x m, logical) by Holm's step-down or by Bonferroni.
+# Holm rejects the R smallest p-values, R being the number of sorted
+# p-values that pass alpha / m, alpha / (m - 1), ... before the first fails.
+.holm_reject <- function(p, alpha, method) {
+  m <- ncol(p)
+  if (method == "bonferroni") return(p <= alpha / m)
+  nsim <- nrow(p)
+  idx <- order(row(p), p)                      # row by row, smallest p first
+  sorted <- matrix(p[idx], nsim, m, byrow = TRUE)
+  rank <- matrix(0L, nsim, m)
+  rank[idx] <- rep(seq_len(m), nsim)
+  passed <- rep(TRUE, nsim)
+  n_rej <- integer(nsim)
+  for (i in seq_len(m)) {
+    passed <- passed & sorted[, i] <= alpha / (m - i + 1)
+    n_rej <- n_rej + passed
+  }
+  rank <= n_rej
+}
+
+.holm_power <- function(rej, target) {
+  switch(target,
+         all = mean(rowSums(rej) == ncol(rej)),
+         any = mean(rowSums(rej) > 0),
+         each = min(colMeans(rej)))
+}
+
+#' Sample size for several endpoints tested with Holm's step-down procedure
+#'
+#' Two groups compared on \code{m} endpoints by two-sided two-sample t-tests,
+#' with the family-wise error rate controlled by Holm's (1979) step-down
+#' procedure: order the p-values, compare the smallest with alpha / m, the
+#' next with alpha / (m - 1), and so on, stopping at the first that fails.
+#' Holm has no single planning significance level, so the power comes from
+#' simulating the t-tests themselves: the mean differences are multivariate
+#' normal with the common correlation \code{rho} between endpoints, and the
+#' pooled variances come from the matching Wishart distribution. The same
+#' random numbers are used for every n, so the power is smooth in n and the
+#' answer is reproducible for a given \code{seed}.
+#'
+#' Three meanings of power: \code{"all"}, every endpoint rejected (needed
+#' when all must succeed); \code{"any"}, at least one rejected (the same for
+#' Holm as for Bonferroni); \code{"each"}, every endpoint's own chance of
+#' being rejected reaches the target (the smallest of the m marginal
+#' powers). The Bonferroni n for the same target is returned for comparison.
+#'
+#' Checked in the tests: with one endpoint the power is the t-test's
+#' (\code{pwr::pwr.t.test}); with uncorrelated endpoints the "any" and "all"
+#' powers equal their closed forms from noncentral-t powers.
+#'
+#' @param d Cohen's d for each endpoint: one value (the same for all) or m
+#'   values (> 0)
+#' @param m Number of endpoints (whole number, 1 to 10); taken from
+#'   \code{d} when it has more than one value
+#' @param rho Common correlation between the endpoints, in (-1/(m-1), 1)
+#' @param alpha Family-wise two-sided significance level
+#' @param power Target power
+#' @param target \code{"all"}, \code{"any"} or \code{"each"}
+#' @param nsim Simulated trials per n; default 10000
+#' @param seed Random seed; default 20261210
+#' @return An \code{ss_result} list: \code{n_per_group}, \code{n_total},
+#'   \code{achieved_power}, \code{marginal_power} (each endpoint's power at
+#'   that n), \code{n_bonferroni}, \code{m}, \code{target}, \code{inputs}.
+#' @references Holm S. A simple sequentially rejective multiple test
+#'   procedure. Scand J Stat. 1979;6(2):65-70.
+#' @examples
+#' calc_multiplicity_holm(d = c(0.4, 0.5), rho = 0.3, target = "all", nsim = 2000)
+#' @export
+calc_multiplicity_holm <- function(d, m = length(d), rho = 0, alpha = 0.05, power = 0.8,
+                                   target = c("all", "any", "each"), nsim = 10000, seed = 20261210) {
+  target <- match.arg(target)
+  if (!is.numeric(d) || length(d) < 1 || anyNA(d) || any(d <= 0)) stop("d must be one or more positive numbers.")
+  if (!is.numeric(m) || length(m) != 1 || is.na(m) || m < 1 || m > 10 || m != round(m)) {
+    stop("m (number of endpoints) must be a whole number from 1 to 10.")
+  }
+  if (length(d) == 1) d <- rep(d, m)
+  if (length(d) != m) stop("d must have one value or m values.")
+  lower <- if (m > 1) -1 / (m - 1) else -1
+  if (!is.numeric(rho) || length(rho) != 1 || is.na(rho) || rho <= lower || rho >= 1) {
+    stop(sprintf("rho must be a single number above %.3g and below 1.", lower))
+  }
+  .validate_unit_interval(alpha, "alpha")
+  .validate_unit_interval(power, "power")
+  if (!is.numeric(nsim) || length(nsim) != 1 || is.na(nsim) || nsim < 100) stop("nsim must be at least 100.")
+
+  draws <- .holm_draws(m, rho, nsim, seed)
+  p_cache <- new.env()
+  rejections <- function(n, method) {
+    key <- as.character(n)
+    if (is.null(p_cache[[key]])) {
+      ts <- .holm_t_stats(draws, n, d, rho)
+      p_cache[[key]] <- 2 * stats::pt(-abs(ts$t), ts$df)
+    }
+    .holm_reject(p_cache[[key]], alpha, method)
+  }
+  power_at <- function(method) function(n) .holm_power(rejections(n, method), target)
+
+  n_holm <- .mc_search_n1(power_at("holm"), power, n_lo = 2, n_hi = 4)
+  n_bonf <- .mc_search_n1(power_at("bonferroni"), power, n_lo = 2, n_hi = 4)
+  rej <- rejections(n_holm, "holm")
+
+  new_ss_result(list(
+    n_per_group = n_holm,
+    n_total = 2 * n_holm,
+    achieved_power = .holm_power(rej, target),
+    marginal_power = colMeans(rej),
+    n_bonferroni = n_bonf,
+    m = m,
+    target = target,
+    inputs = list(d = d, m = m, rho = rho, alpha = alpha, power = power, target = target, nsim = nsim)
+  ))
+}

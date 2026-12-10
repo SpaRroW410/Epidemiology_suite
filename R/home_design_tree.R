@@ -501,6 +501,8 @@ design_nodes <- list(
     question = "What is the sampling scheme?",
     options = list(
       list(label = "Simple random sampling of individuals", next_id = "term_prop_precision"),
+      list(label = "Cluster / multistage survey, planned step by step (sample size, design effect, clusters, PPS, households, respondent)",
+           next_id = "term_survey_plan"),
       list(label = "Cluster / multistage sampling, equal cluster sizes (design effect)", next_id = "term_cluster_deff"),
       list(label = "Cluster / multistage sampling, unequal cluster sizes", next_id = "term_cluster_deff_var"),
       list(label = "Cluster sampling, and I want to calculate the design effect from the variance between clusters", next_id = "term_cluster_deff_calc"),
@@ -508,6 +510,7 @@ design_nodes <- list(
       list(label = "Two-stage PPS sampling -- how many per cluster (optimal allocation)", next_id = "term_cluster_pps"),
       list(label = "Stratified sampling (allocate across strata)", next_id = "term_stratified"),
       list(label = "Lot quality assurance sampling (LQAS) -- classify areas as pass/fail", next_id = "term_lqas"),
+      list(label = "LQAS with the sample taken in clusters (C-LQAS)", next_id = "term_lqas_cluster"),
       list(label = "Estimate a population's size (capture-recapture)", next_id = "term_capture_recapture")
     )
   ),
@@ -671,6 +674,7 @@ design_nodes <- list(
       list(label = "Continuous (means)", next_id = "term_noninferiority_means"),
       list(label = "Proportion", next_id = "term_noninferiority_proportions"),
       list(label = "Binary, with the margin set as an odds ratio", next_id = "term_noninferiority_or"),
+      list(label = "Binary, with the margin set as a relative risk (risk ratio)", next_id = "term_noninferiority_rr"),
       list(label = "Time-to-event, with the margin set as a hazard ratio", next_id = "term_noninferiority_hr")
     )
   ),
@@ -706,7 +710,8 @@ design_nodes <- list(
       list(label = "One mean vs. a reference value", next_id = "term_mult_m1"),
       list(label = "Two independent means (family-wise error, Bonferroni / Sidak)", next_id = "term_mult_m2"),
       list(label = "Two independent means (false discovery rate, Benjamini-Hochberg)", next_id = "term_mult_fdr"),
-      list(label = "Several arms vs. one common control, means (Dunnett)", next_id = "term_dunnett")
+      list(label = "Several arms vs. one common control, means (Dunnett)", next_id = "term_dunnett"),
+      list(label = "Two independent means on several endpoints, Holm's step-down", next_id = "term_mult_holm")
     )
   ),
 
@@ -742,7 +747,9 @@ design_nodes <- list(
       list(label = "The unit of observation is a group/area, not a person (ecological)", next_id = "eco_time"),
       list(label = "Exposed and unexposed matched on a propensity score", next_id = "term_psm"),
       list(label = "Exposure changes over time within the same people (time-varying exposure)", next_id = "term_time_varying"),
-      list(label = "Genetic variants stand in for the exposure (Mendelian randomization)", next_id = "mr_outcome")
+      list(label = "Genetic variants stand in for the exposure (Mendelian randomization)", next_id = "mr_outcome"),
+      list(label = "Exposure changes over time within the same people, and the question is the outcome's rate of change",
+           next_id = "term_time_varying_slope")
     )
   ),
 
@@ -1038,6 +1045,7 @@ design_nodes <- list(
   term_pu_between_cont = .term("term_pu_between_cont", "Several units per patient, same treatment in all of a patient's units (two means)", "patient_units_between_continuous"),
   term_pu_between_bin = .term("term_pu_between_bin", "Several units per patient, same treatment in all of a patient's units (two proportions)", "patient_units_between_binary"),
   term_pu_within = .term("term_pu_within", "Both treatments in every patient (split-face, one eye per arm)", "patient_units_within_continuous"),
+  term_survey_plan = .term("term_survey_plan", "Multistage cluster survey: the whole sampling plan", "survey_plan"),
   term_cluster_deff = .term("term_cluster_deff", "Cluster / multistage sampling, design effect", "cluster_deff"),
   term_cluster_deff_calc = .term("term_cluster_deff_calc", "Cluster designs, design effect from the variance between clusters", "cluster_deff_calc"),
   term_cluster_deff_var = .term("term_cluster_deff_var", "Cluster sampling, variable cluster size", "cluster_deff_variable"),
@@ -1045,6 +1053,7 @@ design_nodes <- list(
   term_cluster_pps = .term("term_cluster_pps", "Two-stage PPS sampling, optimal take per cluster", "cluster_pps_optimal"),
   term_stratified = .term("term_stratified", "Stratified sampling", "stratified_sampling"),
   term_lqas = .term("term_lqas", "Lot quality assurance sampling (LQAS)", "lqas"),
+  term_lqas_cluster = .term("term_lqas_cluster", "Cluster LQAS (C-LQAS)", "lqas_cluster"),
 
   term_efa_cfa = .term("term_efa_cfa", "EFA / CFA sample size", "efa_cfa_guidance"),
   term_sem_rmsea = .term("term_sem_rmsea", "CFA / SEM test of close fit (RMSEA)", "sem_rmsea"),
@@ -1083,6 +1092,7 @@ design_nodes <- list(
   term_noninferiority_means = .term("term_noninferiority_means", "Non-inferiority trial, two means", "noninferiority_means"),
   term_noninferiority_proportions = .term("term_noninferiority_proportions", "Non-inferiority trial, two proportions", "noninferiority_proportions"),
   term_noninferiority_or = .term("term_noninferiority_or", "Non-inferiority trial, odds ratio", "noninferiority_or"),
+  term_noninferiority_rr = .term("term_noninferiority_rr", "Non-inferiority trial, relative risk margin", "noninferiority_rr"),
   term_noninferiority_hr = .term("term_noninferiority_hr", "Non-inferiority trial, hazard ratio", "noninferiority_hr"),
   term_gs_normal = .term("term_gs_normal", "Group sequential design, continuous outcome", "group_sequential_normal"),
   term_gs_binary = .term("term_gs_binary", "Group sequential design, binary outcome", "group_sequential_binary"),
@@ -1095,6 +1105,7 @@ design_nodes <- list(
   term_mult_m2 = .term("term_mult_m2", "Multiplicity-adjusted, two means", "multiplicity_means_2s"),
   term_mult_fdr = .term("term_mult_fdr", "FDR-controlled, two means", "multiplicity_fdr_means_2s"),
   term_dunnett = .term("term_dunnett", "Multi-arm trial vs. a common control (Dunnett)", "multiplicity_dunnett"),
+  term_mult_holm = .term("term_mult_holm", "Several endpoints, Holm's step-down", "multiplicity_holm"),
   term_subgroup = .term("term_subgroup", "Subgroup / interaction testing", "subgroup_interaction"),
   term_bayes_assurance = .term("term_bayes_assurance", "Bayesian assurance, two proportions", "bayesian_assurance_or"),
   term_bfda = .term("term_bfda", "Bayes factor design analysis, two means", "bfda_ttest"),
@@ -1237,12 +1248,8 @@ design_nodes <- list(
   # unblock it.
   # ================================================================== #
 
-  term_n_of_1 = .term_open("term_n_of_1", "N-of-1 trial",
-    would_use = "no verified formula or reachable package yet (nof1/Nof1 not on the CRAN mirror)"),
-  term_auc_unpaired = .term_open("term_auc_unpaired", "Two independent (unpaired) ROC AUCs",
-    would_use = "pROC::power.roc.test does not support unpaired AUCs; needs a separately verified formula",
-    citation = "Hanley & McNeil (1983) Radiology 148:839-843",
-    note = "For two tests on the same subjects, go back and choose the paired option."),
+  term_n_of_1 = .term("term_n_of_1", "Personalized (N-of-1) trials, evaluated against standard of care", "nof1_program"),
+  term_auc_unpaired = .term("term_auc_unpaired", "Two independent (unpaired) ROC AUCs", "roc_compare_two_aucs_unpaired"),
   term_mrmc = .term_open("term_mrmc", "Multi-reader multi-case (MRMC) study",
     would_use = "iMRMC as a verification oracle (Obuchowski-Rockette / DBM); multi-batch effort",
     citation = "Obuchowski & Rockette (1995) Commun Stat Simul Comput 24:285-308"),
@@ -1253,24 +1260,20 @@ design_nodes <- list(
     citation = "Riley et al. (2022) Stat Med 41:1280-1295"),
   term_pred_updating = .term_open("term_pred_updating", "Model updating / recalibration, or a machine-learning model",
     would_use = "paused by the project owner"),
-  term_nma = .term_open("term_nma", "Network meta-analysis",
-    would_use = "no verified closed form yet",
-    note = "For a pairwise meta-analysis, go back and choose the number-of-studies option."),
+  term_nma = .term("term_nma", "Network meta-analysis", "meta_power_nma"),
   term_dose_finding = .term_open("term_dose_finding", "Phase I dose-finding (3+3, CRM)",
     would_use = "an operating-characteristics simulator verified against dfcrm::crmsim()",
     citation = "O'Quigley, Pepe & Fisher (1990) Biometrics 46:33-48"),
   term_platform = .term_open("term_platform", "Platform / basket / umbrella trial",
     would_use = "the same simulator framework as dose-finding, or a multi-arm group-sequential design verified against rpact",
     note = "For several arms against one shared control, the multiplicity option (Dunnett) covers the fixed-design case."),
-  term_surv_one_sample = .term_open("term_surv_one_sample", "One-sample survival vs. a historical control",
-    would_use = "closed form in Finkelstein et al. (2003) / Schmidt et al. (2015); sources not reachable to verify yet",
-    citation = "Finkelstein, Muzikansky & Schoenfeld (2003) Stat Med 22:3035-3046"),
+  term_surv_one_sample = .term("term_surv_one_sample", "One-sample survival vs. a historical control", "survival_one_sample"),
   term_psm = .term_open("term_psm", "Propensity-score-matched comparison",
     would_use = "a published planning heuristic with a worked example (MatchIt/Matching are analysis-only)",
     note = "A common interim approach: size the unmatched comparison with the matching calculator for your outcome, then inflate for the expected fraction of unmatched subjects."),
-  term_time_varying = .term_open("term_time_varying", "Time-varying exposure",
-    would_use = "OPTITXS (not on CRAN) or the Basagana & Spiegelman formulas",
-    citation = "Basagana & Spiegelman (2010) Stat Med 29:2549-2562"),
+  term_time_varying = .term("term_time_varying", "Time-varying exposure, observational cohort", "time_varying_exposure"),
+  term_time_varying_slope = .term("term_time_varying_slope", "Time-varying exposure and rates of change, observational cohort",
+                                  "time_varying_slope"),
   term_gwas = .term_open("term_gwas", "Genome-wide / candidate-gene association study",
     would_use = "genpwr as a verification oracle (numerical-MLE engine); multi-batch effort"),
   term_gxe = .term_open("term_gxe", "Gene-environment interaction",
@@ -1337,7 +1340,7 @@ design_nodes <- list(
     options = list(
       list(label = "Many measurements before and after a start date, e.g. monthly counts for two years either side (interrupted time series)", next_id = "its_effect"),
       list(label = "Before and after, in the group that received it and in a comparison group that did not (controlled before-after / difference-in-differences)", next_id = "term_did"),
-      list(label = "A cut-off on a score, an age or a date decided who received it (regression discontinuity)", next_id = "term_rdd"),
+      list(label = "A cut-off on a score, an age or a date decided who received it (regression discontinuity)", next_id = "rdd_unit"),
       list(label = "One group, measured before and after, with no comparison group (single-arm pre-post)", next_id = "prepost_outcome")
     )
   ),
@@ -1383,8 +1386,18 @@ design_nodes <- list(
     note = paste(
       "The calculator is for a continuous outcome measured on the same units before and after (people, clinics, districts). For a",
       "yes/no outcome, or when different people are sampled each time, it gives only a rough guide.")),
-  term_rdd = .term_open("term_rdd", "Regression discontinuity design",
-    would_use = "a power calculation for regression discontinuity (Schochet 2009; Cattaneo, Titiunik & Vazquez-Bare 2019, not yet read)"),
+  # Regression discontinuity (OBS-14, built 10 Dec 2026): one question, who the cut-off assigns, decides between the two designs
+  rdd_unit = list(
+    id = "rdd_unit", stage = 3,
+    question = "What does the cut-off assign: individual people, or whole groups?",
+    help = "People are assigned by their own score (a severity score, a test result, an age). Groups such as schools, clinics or villages are assigned by their mean on a baseline measurement, so that those most in need receive the program.",
+    options = list(
+      list(label = "Individual people, by a score measured on each of them", next_id = "term_rdd_individual"),
+      list(label = "Groups (schools, clinics, villages), by their mean at baseline", next_id = "term_rdd_cluster")
+    )
+  ),
+  term_rdd_individual = .term("term_rdd_individual", "Regression discontinuity, people assigned by a cut-off on a score", "rdd_individual"),
+  term_rdd_cluster = .term("term_rdd_cluster", "Regression discontinuity, groups assigned by their pretest mean", "rdd_cluster"),
   # Mendelian randomisation (OBS-15, built 14 Nov 2026): one question, the outcome, decides between the two designs of the calculator
   mr_outcome = list(
     id = "mr_outcome", stage = 3,
@@ -1509,7 +1522,7 @@ design_nodes <- list(
   term_ecological_trend = "ecological_trend",
   term_its = "its", term_its_slope = "its",
   term_did = "did",
-  term_rdd = "rdd",
+  term_rdd_individual = "rdd", term_rdd_cluster = "rdd",
   term_prepost_means = "prepost",
   term_prepost_props = "prepost",
   term_mr = "mr", term_mr_binary = "mr",
@@ -1522,6 +1535,7 @@ design_nodes <- list(
   term_pred_binary = "prediction", term_pred_continuous = "prediction", term_pred_survival = "prediction",
   term_pred_extval = "prediction", term_pred_extval_tte = "prediction", term_pred_updating = "prediction",
   term_sccs = "sccs", term_case_cohort = "case_cohort", term_psm = "psm", term_time_varying = "time_varying",
+  term_time_varying_slope = "time_varying",
   term_simon = "phase2", term_dose_finding = "dose_finding")
 for (.id in names(.terminal_cards)) design_nodes[[.id]]$card <- .terminal_cards[[.id]]
 rm(.id)

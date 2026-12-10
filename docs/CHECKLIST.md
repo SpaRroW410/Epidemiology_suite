@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 228 designs of the app's catalog are built (17 Nov 2026); the open items are designs not built yet, or the open half of a built one.
+All 240 designs of the app's catalog are built (10 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -78,7 +78,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [x] **SVY-07** Stratified sampling -- total size and per-stratum allocation -- Cochran 1977
 - [x] **SVY-08** Lot Quality Assurance Sampling (LQAS) -- Robertson & Valadez 1984
 
-- [ ] **SVY-09** **[blocked]** LQAS, open half: cluster-LQAS (heterogeneity-adjusted). *Unblock:* a citable formula with a worked example.
+- [x] **SVY-09** Cluster LQAS (C-LQAS). Built 10 Dec 2026 from Hedt-Gauthier, Mitsunaga, Hund, Olives & Pagano (2013, Emerg
+  Themes Epidemiol 10:11, doi:10.1186/1742-7622-10-11, PMC3819670, read in full through the PubMed connector):
+  `calc_lqas_cluster()`, beta-binomial counts per cluster summed over m clusters; for a given m, the smallest k per cluster and
+  the rule d that keep both risks within their limits. A design on the LQAS page. The tests reproduce its Table 1 (m = 2 to 20,
+  ICC 0.01 and 0.1 in full, 0.2 in part, and the cells with too few clusters) and check the risks by simulation. Olives et al.
+  (2009, J R Stat Soc A 172:495, PMC2784900) is simulation only (67 x 3, 33 x 6 and sequential designs) and is not built; the
+  comparison of C-LQAS parameterizations by Hund, Bedrick & Pagano (2015, PLoS One, doi:10.1371/journal.pone.0129564) is open.
 ### Plan, Estimate: Surveys and Descriptive Studies: Surveillance (SURVL)
 
 - [x] **SURVL-01** Upper bound on an unseen event rate (rule of three) -- Hanley & Lippman-Hand 1983
@@ -94,6 +100,11 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [x] **FIELD-04** WHO EPI cluster survey (30 x 7): choose the clusters from a village list -- Madow 1949
 - [x] **FIELD-05** Survey design weights and nonresponse adjustment by weighting class -- Madow 1949
 - [x] **FIELD-06** Effective sample size and design effect of a set of survey weights (Kish) -- Kish 1965
+- [x] **FIELD-07** Survey sampling plan: a multistage cluster survey step by step (sample size, design effect, clusters, PPS or random
+  or chosen clusters, households, respondent), with a methods paragraph -- Kish 1965; Bennett et al. 1991; `epiR::epi.ssclus2estb`
+  (owner's design, 9 Dec 2026)
+- [ ] **FIELD-08** Survey sampling plan, later steps: strata (a plan per stratum, then combined); save and reopen a plan; the same
+  step-by-step plan for a cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 
@@ -127,8 +138,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
   operating-characteristics simulator, verified against `dfcrm::crmsim()`.
 - [ ] **TRIAL-26** **[blocked]** Platform / basket / umbrella trials. *Unblock:* the same simulator framework, or a multi-arm
   group-sequential design verified against `rpact`.
-- [ ] **TRIAL-27** **[blocked]** N-of-1 trials: `nof1` / `Nof1` not reachable, no single accepted formula. *Unblock:* a citable
-  period-count formula with a worked example.
+- [x] **TRIAL-27** N-of-1 trials: `nof1` / `Nof1` not reachable, no single accepted formula. Built 9 Dec 2026 from Cheung &
+  Mitsumoto (2022, Harv Data Sci Rev Special Issue 3, doi:10.1162/99608f92.e11adff0, PMC10813653, read in full through the PubMed
+  connector): `calc_nof1_program()`, the number of patients for a randomized evaluation of N-of-1 trials against standard of care
+  (equations 4.5-4.8) and the experimentation length best for the patient (equation 4.2, the period-count formula). The tests
+  reproduce its section 5.2 designs (34 and 60 per arm; 208 where the paper reads 210 off a figure; 78% power for 210 with m = 6)
+  and every row of Table 1. Senn (2019, Stat Methods Med Res 28:372, doi:10.1177/0962280217726801), on the precision of a series of
+  N-of-1 trials, has no free full text and is not built. The Crossover page is now "Crossover and N-of-1 Trials".
 - [x] **TRIAL-28** Stepped-wedge, binary outcome (logit scale, cross-sectional, constant cluster effect). Built 19 Nov 2026 from Xia et al.
   2021 (Trials 22:598, PMC8419932); the paper's equations were not readable, so the power is matched to the authors' function
   `swCRTdesign::swGlmPwr()` (10 digits over random settings, test skips without the package). Open: a conversion from ICC to tau,
@@ -142,8 +158,11 @@ The guide's end points for designs not built yet are tested to be listed here (`
   Built 16 Nov 2026: an anticipated heterogeneity (diversity D-squared, or I-squared) multiplies the fixed-effect size by
   1 / (1 - D-squared); Wetterslev, Thorlund, Brok & Gluud 2009 (BMC Med Res Methodol 9:86, read in full), whose Table 2 (seven
   meta-analyses, both adjustments) the tests reproduce to within the rounding of its printed percentages.
-- [ ] **TRIAL-31** **[blocked]** Non-inferiority, open half: a true relative-risk-scale margin (`TrialSize::RelativeRisk.NIS()` is
-  odds-ratio based, so it ships as the OR design). *Unblock:* a verified RR-scale source.
+- [x] **TRIAL-31** Non-inferiority, open half: a true relative-risk-scale margin (`TrialSize::RelativeRisk.NIS()` is
+  odds-ratio based, so it ships as the OR design). Done 9 Dec 2026: `calc_noninferiority_rr()`, the Farrington & Manning (1990,
+  doi:10.1002/sim.4780091208; abstract read on PubMed) test with restricted maximum-likelihood estimates under the null, for a
+  favourable (margin < 1) or unfavourable (margin > 1) outcome; equal to `gsDesign::nBinomial(scale = "RR")` in five settings
+  (equal and unequal allocation).
 - [x] **TRIAL-32** Bioequivalence, reference-scaled designs for highly variable drugs: EMA widened limits (ABEL) and FDA RSABE, for the
   replicate designs 2x2x4, 2x3x3 and 2x2x3. Built 30 Nov 2026 as a simulation transcribed from the source of PowerTOST 1.5.7 (read in
   full), which is used only to check: with the same seed the power is identical, and 60 of 60 sample sizes (both methods, three designs,
@@ -168,7 +187,8 @@ The guide's end points for designs not built yet are tested to be listed here (`
   and the analysis side. 24 Nov 2026: searched PubMed. Found the analysis tests only, as abstracts with no formula and no free full text:
   Obuchowski, Stat Med 1998 (PMID 9695194); Yang, Sun & Hardin, Biom J 2010 (PMID 20976694); Rosner & Milton, Biometrics 1988 (PMID
   3390508). None gives a sample-size formula. *Unblock:* a readable paper with a sample-size formula for clustered paired binary data
-  (e.g. Eliasziw & Donner 1991, not found in PubMed Central).
+  (e.g. Eliasziw & Donner 1991, not found in PubMed Central). 9 Dec 2026: found Gonen 2004 (Stat Med 23:2283,
+  doi:10.1002/sim.1768) on sample size for paired binary data in clustered designs, abstract only, no free full text.
 ### Plan, Trials and Experiments: Preclinical / Animal Studies (PRE)
 
 - [x] **PRE-01** Resource equation method (animal studies) -- Mead 1988
@@ -194,8 +214,18 @@ The guide's end points for designs not built yet are tested to be listed here (`
 
 - [ ] **OBS-10** **[blocked]** Propensity-score-matched designs (matching efficiency): `MatchIt` / `Matching` are analysis-only and the
   efficiency depends on each data set's overlap. *Unblock:* a published planning heuristic with a worked example.
-- [ ] **OBS-11** **[blocked]** Time-varying exposure (OPTITXS; Basagana & Spiegelman 2010, 2011): not on CRAN, papers not reachable.
-  *Unblock:* paper access or the OPTITXS source.
+- [x] **OBS-11** Time-varying exposure (OPTITXS; Basagana & Spiegelman 2010, 2011). Built 9 Dec 2026 from Basagana, Liao &
+  Spiegelman (2011, Stat Methods Med Res 20:471, doi:10.1177/0962280210371563, PMC3777279, read in full through the PubMed
+  connector): `calc_time_varying_exposure()`, a constant mean difference with compound-symmetric outcome and constant exposure
+  prevalence, marginal (equation 3.4) or within-person (3.6) model, on the Longitudinal / MMRM page. The tests reproduce the CS
+  column of its Table 1 (49.7, 24.0, 13.2, 6.7 for the printed 6.76) and check 3.4 and 3.6 against the general GLS variances
+  (3.1, 3.2) computed from the matrices. Rates of change built 10 Dec 2026 from Basagana & Spiegelman (2010, Stat Med 29:181,
+  doi:10.1002/sim.3772, PMC3772653, read in full through the PubMed connector): `calc_time_varying_slope()`, models 3 to 6
+  (cumulative or acute exposure, fitted to the levels or to the changes), as the generalized least-squares variance of its
+  equation (1) averaged over the exposure process, with compound symmetry or a damped-exponential outcome correlation and any
+  spacing of visits. The tests reproduce its Table I closed forms for all four models (model 3 as printed counts cumulative
+  exposure in periods, so it is checked at unit spacing). Open: a prevalence that changes over time, a random-slope outcome
+  covariance, and the models with time (2.6, 2.7) of the 2011 paper.
 - [x] **OBS-12** Interrupted time series (segmented regression), reached by FIND-16: sample size or power. Built 14 Nov 2026
   (`R/calc_its.R`, the Interrupted Time Series calculator): time points needed, or power, for a change in level or in slope, with
   AR(1) errors, a baseline trend and both changes in the model by default. A calculation (generalised least squares variance,
@@ -211,8 +241,15 @@ The guide's end points for designs not built yet are tested to be listed here (`
   simulation of 20 000 studies per setting agrees with equation 6 and the calculator (its 19 per group give 49% power, not 80%; 39
   are needed), and the calculator equals `power.t.test()` on the units' changes. The help text states the correction. Not covered:
   clusters sampled afresh each time, covariates, binary outcomes.
-- [ ] **OBS-14** Regression discontinuity, reached by FIND-16: sample size. Candidate sources, not read: Schochet 2009; Cattaneo,
-  Titiunik & Vazquez-Bare 2019.
+- [x] **OBS-14** Regression discontinuity, reached by FIND-16: sample size. Built 10 Dec 2026 (`R/calc_rdd.R`, the Regression
+  Discontinuity calculator) from Pennell, Hade, Murray & Rhoda (2011, Stat Med 30:1865, doi:10.1002/sim.4237, PMC3127461, read in
+  full through the PubMed connector): `calc_rdd()`, people assigned by a cut-off on a score (equation 16: the ANCOVA variance over
+  1 - r^2, r^2 = 2/pi for a normal score at the median, 3/4 for a uniform one, any cut-off position, or a randomized middle band),
+  and `calc_rdd_cluster()`, groups assigned by their pretest mean, nested cross-sectional or cohort (equations 17-22), each for the
+  number needed or the power. The tests reproduce the group counts of its section 5 (14 and 15, 9 and 12, 23 and 20; its 14 for
+  the cohort GRT gives 79.8%, so 15 here), and a simulation of the regression checks the individual design (power 0.578 simulated,
+  0.577 by formula). The guide asks whether people or groups are assigned. Open: local-linear (bandwidth-based) analysis
+  (Cattaneo, Titiunik & Vazquez-Bare 2019, not read) and fuzzy designs.
 - [x] **OBS-15** Mendelian randomisation, reached by FIND-16: power. Built 14 Nov 2026 (`R/calc_mendelian.R`, the Mendelian
   Randomisation calculator): sample size or power with a single genetic instrument, for a continuous and for a binary outcome, from
   Burgess 2014 (Int J Epidemiol 43:922-929; read in full, equations 4-6 and 9-12 from the article's equation images). Reproduces
@@ -232,8 +269,12 @@ The guide's end points for designs not built yet are tested to be listed here (`
   `mvtnorm::pmvnorm`
 - [x] **SURV-08** Restricted mean survival time (RMST) comparison -- Uno et al. 2014; `SSRMST::ssrmst`, `survRM2::rmst2`
 
-- [ ] **SURV-09** **[blocked]** One-sample survival vs. a historical control (Finkelstein et al. 2003; Schmidt et al. 2015): the sources
-  with the equations were not reachable. *Unblock:* the paper or the NCSS / PASS manual, and one worked example.
+- [x] **SURV-09** One-sample survival vs. a historical control (Finkelstein et al. 2003; Schmidt et al. 2015). Built 9 Dec 2026 from
+  Wu (2017, Stat Biopharm Res 9:25-34, doi:10.1080/19466315.2016.1174147, PMC5619878, read in full through the PubMed connector):
+  `calc_survival_one_sample()`, the modified one-sample log-rank test under proportional hazards with a Weibull reference curve,
+  uniform accrual and administrative censoring. The tests reproduce 20 entries of its Tables 2-4 (n to the paper's nearest-integer
+  rounding, events exactly) and the section 6 example to within the fit of its Weibull; a 20,000-trial simulation gives power 0.81
+  at the Table 3 n of 108.
 ### Plan, Tests, Relationships and Models: General Statistical Tests (GEN)
 
 - [x] **GEN-01** Two paired/dependent proportions (e.g. before-after, matched pairs) -- Chow et al. 2003; `TrialSize::McNemar.Test`
@@ -315,8 +356,12 @@ The guide's end points for designs not built yet are tested to be listed here (`
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
   method; partly served by Bayesian assurance and BFDA. *Unblock:* paper access or an implementation to verify against.
-- [ ] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet). The guide test battery's network
+- [x] **GEN-69** Meta-analysis power, open half: Network meta-analysis (no verified closed form yet). The guide test battery's network
   meta-analysis (article 49, 3 Dec 2026) reaches this end point: the one study design in batches 1 and 2 without a calculator.
+  Done 9 Dec 2026: `calc_meta_nma_power()`, Thorlund & Mills (2012, Syst Rev 1:41, doi:10.1186/2046-4053-1-41; full text read in
+  PMC via the PubMed connector): effective indirect sample size, heterogeneity penalty, information fraction and power of one
+  comparison; reproduces the paper's worked example and Table 4. A design on Meta-Analysis Power; the guide's network
+  meta-analysis end point now leads to it.
 - [ ] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation).
 - [ ] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design.
 - [x] **GEN-72** GEE marginal models, the damped-exponential correlation. Built 30 Nov 2026 in the Diggle design of Longitudinal / MMRM:
@@ -329,10 +374,16 @@ The guide's end points for designs not built yet are tested to be listed here (`
   equals cocor's to 10 digits on random matrices and a 1,500-study simulation reaches the target power. Open: the other tests
   (Raghunathan, Silver) and the paper's text.
 - [ ] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model.
-- [ ] **GEN-76** Multiplicity, open half: Holm's step-down as its own design (no single planning alpha; needs simulation).
+- [x] **GEN-76** Multiplicity: Holm's step-down as its own design. Built 10 Dec 2026: `calc_multiplicity_holm()`, two groups on m
+  endpoints (one Cohen's d each, common correlation), two-sided t-tests simulated with common random numbers (multivariate normal
+  means, Wishart variances by the Bartlett decomposition); power to reject all, each, or at least one endpoint, with the Bonferroni
+  n beside it. Checked against exact results: one endpoint is pwr.t.test; uncorrelated endpoints match the closed forms from
+  noncentral-t powers; correlated endpoints at large n match the bivariate normal (mvtnorm); the family-wise error holds with no
+  effects. A design on the Multiplicity page. Open: binary endpoints, and Hochberg / fixed-sequence / graphical procedures.
 - [ ] **GEN-77** **[blocked]** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
   Bonferroni / Sidak). Candidate sources found 16 Nov 2026, no free full text, not read: Piegorsch 1991-type many-to-one comparisons
-  in Stat Med 1995;14:2547 (PMID 8746885) and Stat Med 2003;22:2031 (PMID 12802814). *Unblock:* paper access.
+  in Stat Med 1995;14:2547 (PMID 8746885) and Stat Med 2003;22:2031 (PMID 12802814). Searched PubMed again 10 Dec 2026 (Dunnett,
+  binary, many-to-one, sample size): no new source with a free full text. *Unblock:* paper access.
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Diagnostic & Screening (DX)
 
 - [x] **DX-01** Sensitivity & specificity -- precision-based (no reference value) -- Buderer 1996
@@ -347,8 +398,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
 
 - [ ] **DX-10** **[blocked]** Multi-reader multi-case (MRMC) studies, Obuchowski-Rockette / DBM: `iMRMC`'s Roe-Metz model (6 fixed
   effects, 18 variance components) is too large for one batch. *Unblock:* a multi-batch effort with `iMRMC` as the reference.
-- [ ] **DX-11** **[blocked]** ROC comparison, open half: Unpaired AUCs (two independent AUCs; `pROC::power.roc.test` does not support
-  them). *Unblock:* a separately verified formula.
+- [x] **DX-11** ROC comparison, open half: Unpaired AUCs (two independent AUCs; `pROC::power.roc.test` does not support
+  them). Built 9 Dec 2026: `calc_compare_two_aucs_unpaired()`, a z test of the difference with Hanley & McNeil's (1982,
+  doi:10.1148/radiology.143.1.7063747; abstract only) variance and no covariance. The variance per case with the control:case ratio
+  was read in full in Emir et al. (2026, BMC Med Res Methodol, doi:10.1186/s12874-026-02768-6, PMC12924612, equations 17-18); its
+  tables are for paired AUCs whose correlation PASS converts through Hanley & McNeil's 1983 table, so they could not check the
+  unpaired case. Verified instead by simulation: at the calculated n the test has power 0.80-0.82 with binormal and exponential
+  scores across four settings, and type I error 0.04-0.05 (a seeded 2,000-run check is in the tests).
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Agreement & Reliability (AGR)
 
 - [x] **AGR-01** Cohen's kappa (categorical agreement, no gold standard) -- Donner & Eliasziw 1987; `presize::prec_kappa`
@@ -360,7 +416,9 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [ ] **AGR-06** **[blocked]** Method comparison by Deming / Passing-Bablok regression: `deming`, `mcr`, `MethComp` are analysis-only; the
   literature is simulation-based. *Unblock:* a citable simulation protocol (e.g. Linnet) to reproduce.
 - [ ] **AGR-07** **[blocked]** Agreement, open half: weighted kappa. No source with a formula and a worked example that I could read
-  (19 Nov 2026). *Unblock:* a readable paper with the sample-size formula for weighted kappa (e.g. a PMC article).
+  (19 Nov 2026). 10 Dec 2026: searched PubMed again ("sample size weighted kappa", 207 hits): Cohen 1968 (Psychol Bull 70:213,
+  doi:10.1037/h0026256) has the variance, and Sim & Wright 2005 (Phys Ther 85:257, PMID 15733050) tabulates sample sizes, but
+  neither has a free full text. *Unblock:* a readable paper with the sample-size formula for weighted kappa (e.g. a PMC article).
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Prediction Models (PRED)
 
 - [x] **PRED-01** Prediction model development -- binary outcome -- Riley et al. 2019; `pmsampsize::pmsampsize`
@@ -615,8 +673,11 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   Diagnostic Test Evaluation, Standardization and SMR, Survey Weights and the two guidance pages record no study entry, so they
   have no names to label.
 - [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
-- [ ] **STUDY-10** **[optional]** "Add to study" for Diagnostic Test Evaluation, Standardization and SMR, and Survey Weights: these three
-  tools never record a study entry (found during STUDY-08, 4 Dec 2026), so their results cannot be kept in a study or its Word file.
+- [x] **STUDY-10** "Add to study" for Diagnostic Test Evaluation, Standardization and SMR, and Survey Weights. 10 Dec 2026: checked in
+  the running app (Playwright): all three do add their result to a study (the finding of 4 Dec 2026 no longer holds), but the entry
+  led with whatever came first (Diagnostic Test Evaluation's n_total, Standardization's strata and events). Now each leads its entry,
+  its summary and its protocol paragraph with its findings (sensitivity and specificity; the standardized rate, rate ratio or SMR;
+  the effective sample size and design effect), and their inputs have labels from the help pages.
 
 ## 5. Interface and accessibility (UI)
 

@@ -77,10 +77,48 @@ meta_power_content <- list(
       "(`cran.r-project.org` itself is network-blocked here), used only as",
       "a verification oracle. Per this project's vendoring policy, the",
       "shipped calculator has no new runtime dependency. Note: this",
-      "covers standard pairwise meta-analysis power, not network",
-      "meta-analysis specifically -- no closed-form network-meta-analysis",
-      "power method was locatable this session."
+      "covers standard pairwise meta-analysis power; for a network",
+      "meta-analysis see the design below (Thorlund & Mills 2012)."
     ),
     backend = "closed-form reimplementation (Hedges & Pigott 2004; Jackson & Turner 2017)"
+  ),
+  nma = list(
+    title = "Network meta-analysis: effective sample size, information fraction and power of one comparison",
+    formula_latex = paste0(
+      "$$n_{\\text{indirect}}=\\frac{n_{AC}\\,n_{BC}}{n_{AC}+n_{BC}},\\qquad n_{\\text{pen}}=n\\,(1-I^2),\\qquad ",
+      "n_{\\text{total}}=n_{AB}+\\sum_{C} n_{\\text{indirect},C}$$",
+      "$$N=4\\,(z_{1-\\alpha/2}+z_{1-\\beta})^2\\,\\frac{V}{d^2},\\qquad IF=\\frac{n_{\\text{total}}}{N},\\qquad ",
+      "1-\\beta_{\\text{achieved}}=\\Phi\\Big(\\sqrt{n_{\\text{total}}/N}\\,(z_{1-\\alpha/2}+z_{1-\\beta})-z_{1-\\alpha/2}\\Big)$$"
+    ),
+    explanation = paste(
+      "How strong is the evidence for one comparison, A vs. B, in a network of trials? Thorlund and Mills turn the indirect",
+      "evidence into an **effective sample size**: the number of patients in a head-to-head meta-analysis that would give the same",
+      "precision. Through a common comparator C (often placebo) with $n_{AC}$ and $n_{BC}$ patients it is",
+      "$n_{AC}n_{BC}/(n_{AC}+n_{BC})$: 500 and 500 patients give the precision of 250 head to head. The head-to-head patients and",
+      "the indirect evidence through each comparator are added.",
+      "",
+      "- **Heterogeneity**: each sample size is multiplied by its lack of homogeneity, $1-I^2$ (the paper's penalty), giving the",
+      "  second column; an assumed 25% or 50% is reasonable when the estimates are unstable.",
+      "- **Required sample size** $N$: what a head-to-head meta-analysis would need, as for one large trial (C = 4 for two arms 1:1;",
+      "  $V=\\bar p(1-\\bar p)$ and $d$ the risk difference for a binary outcome, $V=SD^2$ and $d$ the mean difference for a continuous",
+      "  one), or entered directly.",
+      "- **Information fraction** and **power**: the effective sample size against $N$.",
+      "",
+      "Paths through two or more comparators (A-B-C-D) add very little precision and are left out, as the paper advises.",
+      "Multi-arm trials need a correction for correlation that is not made here.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Thorlund & Mills (2012), smoking cessation, combination NRT vs. low-dose NRT: 1,664 patients head to head; through inert",
+      "control 19,929 patients (I-squared 63%) and 1,848 (0%). Required: 22.5% vs. 26% quitting, alpha 5%, power 90%, so 6,303.",
+      "Effective indirect sample size 1,691 (1,478 penalized), total 3,355 (3,142), information fraction 53% (50%), power 66% (63%):",
+      "the paper's values. High-dose NRT (3,605 head to head; 19,929 and 2,487 through control): 5,816 and 88%, as in its Table 4.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Thorlund K, Mills EJ. Sample size and power considerations in network meta-analysis. Syst Rev 2012;1:41.",
+      "doi:10.1186/2046-4053-1-41 (full text read in PubMed Central, PMC3514119)."
+    ),
+    backend = "closed form (Thorlund & Mills 2012), checked against the paper's worked example and Table 4"
   )
 )

@@ -162,7 +162,11 @@ test_that("new phrasings reach the new branches", {
   cases <- list(
     c("An interrupted time series of hospital admissions before and after the smoking ban was introduced", "its_effect"),   # level or slope is asked
     c("Effect of the national health mission launched in 2005 on institutional deliveries, before and after, with comparison districts", "term_did"),
-    c("A non-randomised study of a school programme where a cut-off score decided who received it", "term_rdd"),
+    c("A non-randomised study of a school programme where a cut-off score decided who received it", "rdd_unit"),
+    c("Regression discontinuity: schools whose mean reading score was below the cut-off received the programme", "term_rdd_cluster"),
+    c("Regression discontinuity, patients with a severity score above 20 receive the new protocol", "term_rdd_individual"),
+    c("Regression discontinuity design for a school feeding programme", "rdd_unit"),   # pupils or schools is asked
+    c("Interrupted time series with segmented regression of monthly admissions", "its_effect"),   # "regression" is not a correlation here
     c("A scoping review of mHealth interventions for diabetes", "term_scoping"),
     c("An umbrella review of systematic reviews on yoga", "term_umbrella"),
     c("A systematic review and meta-analysis of statins and mortality", "meta_type"),

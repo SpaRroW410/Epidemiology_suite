@@ -260,7 +260,7 @@ Four sequential discriminators, in this order:
 |---|---|---|
 | Many measurements before and after a start date | **Interrupted time series** (then: change in level or in slope) | `mod_its` |
 | Before and after, in the group that received it and a comparison group | **Controlled before-after / difference-in-differences** | `mod_did` (continuous outcome, repeated measures) |
-| A cut-off on a score, an age or a date decided who received it | **Regression discontinuity** | not built (OBS-14) |
+| A cut-off on a score, an age or a date decided who received it | **Regression discontinuity** | `mod_rdd` (people assigned by a score, or groups by their pretest mean; optional randomized band) |
 | One group, before and after, no comparison group | **Single-arm pre-post** | paired means (measured outcome) or paired proportions (yes/no) |
 
 The source tree reached these designs only when the investigator assigned the intervention, which leaves out their commonest use: a

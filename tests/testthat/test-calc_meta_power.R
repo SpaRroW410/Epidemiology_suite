@@ -67,3 +67,35 @@ test_that("calc_meta_analysis_power rejects invalid inputs", {
   expect_error(calc_meta_analysis_power(study_size = 10, k = 10, i2 = 0.5, es_type = "or"), "con_table")
   expect_error(calc_meta_analysis_power(study_size = 10, k = 10, i2 = 0.5, es_type = "or", con_table = c(1, 1, 1, 1)), "sum of con_table")
 })
+
+test_that("network meta-analysis power reproduces Thorlund & Mills (2012): worked example and Table 4", {
+  # combination NRT vs. low-dose NRT
+  r <- calc_meta_nma_power(n_direct = 1664, n_ac = 19929, i2_ac = 0.63, n_bc = 1848, i2_bc = 0, p1 = 0.225, p2 = 0.26,
+                           alpha = 0.05, power = 0.9)
+  expect_equal(r$required_n, 6303)
+  expect_equal(round(r$n_indirect), 1691); expect_equal(round(r$n_indirect_penalized), 1478)
+  expect_equal(round(r$n_effective), 3355); expect_equal(round(r$n_effective_penalized), 3142)
+  expect_equal(round(100 * r$information_fraction), 53); expect_equal(round(100 * r$information_fraction_penalized), 50)
+  expect_equal(round(100 * r$power_achieved), 66); expect_equal(round(100 * r$power_achieved_penalized), 63)
+  # Table 4: high-dose NRT (88%), bupropion (indirect only, 95%; penalized 3,758 and 71% in the appendix), varenicline (4,268, 76%)
+  h <- calc_meta_nma_power(n_direct = 3605, n_ac = 19929, n_bc = 2487, required_n = 6303)
+  expect_equal(round(h$n_effective), 5816); expect_equal(round(100 * h$power_achieved), 88)
+  b <- calc_meta_nma_power(n_ac = 19929, i2_ac = 0.63, n_bc = 12567, i2_bc = 0.39, required_n = 6303)
+  expect_equal(round(b$n_effective), 7707); expect_equal(round(100 * b$power_achieved), 95)
+  expect_equal(round(b$n_effective_penalized), 3758); expect_equal(round(100 * b$power_achieved_penalized), 71)
+  expect_equal(round(100 * calc_meta_nma_power(n_direct = 4268, required_n = 6303)$power_achieved), 76)
+})
+
+test_that("network meta-analysis power: properties and input checks", {
+  # 500 + 500 through a comparator = 250 head to head (the paper's example); two comparators add up
+  expect_equal(calc_meta_nma_power(n_ac = 500, n_bc = 500, required_n = 1000)$n_effective, 250)
+  expect_equal(calc_meta_nma_power(n_ac = c(500, 1000), n_bc = c(500, 1000), required_n = 1000)$n_effective, 750)
+  # at the required size the power is the planned power
+  expect_equal(calc_meta_nma_power(n_direct = 6302.6, p1 = 0.225, p2 = 0.26, power = 0.9)$power_achieved, 0.9, tolerance = 1e-4)
+  # a mean difference: N = 4 (z + z)^2 SD^2 / d^2
+  m <- calc_meta_nma_power(n_direct = 100, mean_diff = 5, sd = 15, alpha = 0.05, power = 0.8)
+  expect_equal(m$required_n, ceiling(4 * (qnorm(0.975) + qnorm(0.8))^2 * 225 / 25))
+  expect_error(calc_meta_nma_power(n_direct = 0, required_n = 100), "head-to-head")
+  expect_error(calc_meta_nma_power(n_ac = 1:2, n_bc = 1, required_n = 100), "same number")
+  expect_error(calc_meta_nma_power(n_direct = 10), "required sample size")
+})

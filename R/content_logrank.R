@@ -350,5 +350,57 @@ logrank_content <- list(
       "non-proportional hazards. Biometrics. 2020;76(3):939-950."
     ),
     backend = "direct Monte Carlo simulation of survival::survdiff(..., rho = rho)"
+  ),
+
+  one_sample = list(
+    title = "One-Sample Survival vs. a Historical Control (One-Sample Log-Rank Test)",
+    formula_latex = paste0(
+      "$$d = \\frac{(z_{1-\\alpha} + z_{1-\\beta})^2}{[\\log \\delta]^2}, \\qquad ",
+      "n = \\frac{d}{(p_0 + p_1)/2}, \\qquad \\delta = \\frac{\\log S_1(x)}{\\log S_0(x)}$$",
+      "$$p_i = 1 - \\frac{1}{t_a} \\int_{t_f}^{t_a + t_f} S_i(t)\\,dt, \\qquad ",
+      "S_0(t) = e^{-\\lambda_0 t^{\\kappa}}, \\quad S_1(t) = S_0(t)^{\\delta}$$"
+    ),
+    explanation = paste(
+      "A single-arm (often phase II) trial with a time-to-event endpoint, where every patient gets the new",
+      "treatment and their survival is compared with a **fixed reference curve** from historical data, not",
+      "with a concurrent control arm. The analysis is the one-sample log-rank test: the observed number of",
+      "events O against the number E expected if the patients followed the reference curve. Wu (2017) uses",
+      "the modified statistic (O - E) / sqrt((O + E) / 2), which keeps the type I error close to nominal in",
+      "small trials, and derives the number of events d and the number of patients n under proportional hazards.",
+      "",
+      "- **s0, s1** - survival at the landmark time x: on the reference curve (no longer interesting) and with",
+      "  the new treatment (promising). Their logs give the hazard ratio delta = log s1 / log s0.",
+      "- **Weibull shape** - the shape kappa of the reference curve, from the historical data; 1 = exponential",
+      "  (constant hazard), below 1 a falling hazard, above 1 a rising one. The scale is set by s0.",
+      "- **Accrual, follow-up** - entry is uniform over the accrual period ta, and every patient is followed",
+      "  for at least tf after the last one enters (no loss to follow-up). p0 and p1 are the probabilities of",
+      "  an event during the study on the reference and on the new curve.",
+      "- **alpha, power** - one-sided, as the question is whether survival improves.",
+      "",
+      "n uses the average of p0 and p1: d / p0 underestimates and d / p1 overestimates the patients needed.",
+      "Wu (2017) rounds n to the nearest whole number; this calculator rounds up, so it can be 1 higher than",
+      "the paper's tables. To allow for loss to follow-up, divide n by the proportion expected to stay.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Wu (2017), Table 2: reference median survival 1 year (s0 = 0.5 at x = 1), hazard ratio 1/1.5",
+      "(s1 = 0.5^(1/1.5) = 0.63), exponential survival, accrual 3 years, follow-up 1 year, one-sided",
+      "alpha = 0.05 and power 85%: d = (1.6449 + 1.0364)^2 / log(1/1.5)^2 = 7.189 / 0.1644 = 43.7, so 44",
+      "events as in the paper. p0 = 0.790 and p1 = 0.659, so n = 43.7 / 0.7245 = 60.4: the paper's 60, and",
+      "61 here, rounded up.",
+      "",
+      "Section 6 of the paper: 5-year survival of 71% after D-penicillamine for primary biliary cirrhosis is",
+      "the reference, 82% would be promising (delta = 0.58), Weibull shape 1.22, accrual 8 years and",
+      "follow-up 3 years. At power 80% this calculator gives n = 64 (63.7) and at 90% n = 89 (88.2); the paper",
+      "reports 63 and 88 from a Weibull fitted to the whole historical curve.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Wu J. Single-arm phase II survival trial design under the proportional hazards model.",
+      "Stat Biopharm Res. 2017;9(1):25-34. doi:10.1080/19466315.2016.1174147 (PMC5619878).",
+      "Finkelstein DM, Muzikansky A, Schoenfeld DA. Comparing survival of a sample to that of a standard",
+      "population. J Natl Cancer Inst. 2003;95(19):1434-1439. doi:10.1093/jnci/djg052"
+    ),
+    backend = "closed-form formula (Wu 2017, formulas 3-4) with stats::integrate() for p0 and p1"
   )
 )

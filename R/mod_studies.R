@@ -47,7 +47,8 @@ study_entry <- function(module_id, module_title, value, content, source = NULL) 
   # results that are proportions are shown in percent, as the inputs are (R/mod_shared_percent.R); the stored result keeps the fractions
   shown_res <- .percent_result_display(module_id, value)
   for (a in intersect(names(shown_res), names(results))) results[[a]] <- shown_res[[a]]
-  headline <- Filter(.ss_result_is_headline, names(results))
+  headline <- .study_headline_fields(module_id, names(results))
+  if (length(headline) == 0) headline <- Filter(.ss_result_is_headline, names(results))
   if (length(headline) == 0) headline <- utils::head(names(results), 3)
   inputs <- .study_fmt_list(value$inputs)
   # inputs entered in percent are shown in percent (phase 6); the stored result keeps the fractions
@@ -57,7 +58,7 @@ study_entry <- function(module_id, module_title, value, content, source = NULL) 
   notes <- as.character(notes[nzchar(notes)])
   source <- .source_text(source)
   justification <- tryCatch(format_justification(content$title, value, content$citation, content$backend, display = shown, source = source,
-                                                 result_display = shown_res),
+                                                 result_display = shown_res, headline = .study_headline_fields(module_id, names(value))),
                             error = function(e) "")
   key <- paste(module_id, content$title, paste(names(inputs), unlist(inputs), sep = "=", collapse = ";"),
                paste(headline, unlist(results[headline]), sep = "=", collapse = ";"), sep = "|")

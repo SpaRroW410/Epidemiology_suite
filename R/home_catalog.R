@@ -153,6 +153,14 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Randomization List",
        module_input_id = "randomization-design", design_value = "simple"),
 
+  list(key = "survey_plan",
+       label = "Survey sampling plan: multistage cluster survey step by step (sample size, design effect, clusters, PPS, households, respondent)",
+       answers = paste("Answers: \"I am doing a household survey in villages or wards -- how many people, how many clusters, which clusters,",
+                       "how many households in each, and whom do I interview in a household?\""),
+       outcome_type = "planning", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Survey Sampling Plan",
+       module_input_id = NA, design_value = NA),
+
   list(key = "survey_select_srs",
        label = "Survey sample selection: simple random sample from a list (reproducible)",
        answers = paste("Answers: \"I have a list of units (households, facilities) -- which ones do I select at random, and what are their weights?\""),
@@ -915,6 +923,26 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Difference-in-Differences",
        module_input_id = NA, design_value = NA),
 
+  list(key = "rdd_individual",
+       label = "Regression discontinuity, people assigned by a cut-off on a score (Pennell et al.)",
+       answers = paste(
+         "Answers: \"A cut-off on a score, an age or a test result decides who receives the intervention -- how many participants",
+         "do I need to detect the jump in the outcome at the cut-off, or what power do I have?\""
+       ),
+       outcome_type = "rdd", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Regression Discontinuity",
+       module_input_id = "rdd-design", design_value = "individual"),
+
+  list(key = "rdd_cluster",
+       label = "Regression discontinuity, groups assigned by their pretest mean (Pennell et al.)",
+       answers = paste(
+         "Answers: \"Schools, clinics or villages whose pretest mean is below a cut-off receive the program -- how many groups per",
+         "arm do I need, or what power do I have, and how much does randomizing a middle band of them help?\""
+       ),
+       outcome_type = "rdd", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Regression Discontinuity",
+       module_input_id = "rdd-design", design_value = "cluster"),
+
   list(key = "patient_units_between_continuous",
        label = "Several units per patient (eyes, lesions, patches), same treatment in all of a patient's units -- two means",
        answers = paste(
@@ -1262,6 +1290,17 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Log-Rank / Survival",
        module_input_id = "logrank-design", design_value = "weighted_logrank"),
 
+  list(key = "survival_one_sample",
+       label = "One group's survival vs. a historical control (one-sample log-rank test)",
+       answers = paste(
+         "Answers: \"How many patients does a single-arm (phase II) trial need to show that survival",
+         "on a new treatment is better than a fixed historical survival curve, e.g. 5-year survival",
+         "82% instead of 71%?\""
+       ),
+       outcome_type = "survival", groups = "1", dependency = NA, reference_based = TRUE,
+       built = TRUE, nav_target = "Log-Rank / Survival",
+       module_input_id = "logrank-design", design_value = "one_sample"),
+
   list(key = "competing_risks_joint",
        label = "Joint cause-specific/any-cause hazard test (competing risks)",
        answers = paste(
@@ -1334,6 +1373,26 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Longitudinal / MMRM",
        module_input_id = "longitudinal-design", design_value = "hu"),
 
+  list(key = "time_varying_exposure",
+       label = "Time-varying exposure in an observational cohort (Basagana, Liao & Spiegelman)",
+       answers = paste(
+         "Answers: \"How many participants do I need when the exposure switches on and off within people between",
+         "repeated measurements of a continuous outcome (an observational cohort, not a randomized trial)?\""
+       ),
+       outcome_type = "means", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Longitudinal / MMRM",
+       module_input_id = "longitudinal-design", design_value = "time_varying"),
+
+  list(key = "time_varying_slope",
+       label = "Time-varying exposure and rates of change in an observational cohort (Basagana & Spiegelman)",
+       answers = paste(
+         "Answers: \"How many participants do I need to show that a continuous outcome changes faster or slower while",
+         "an exposure that switches on and off is present (an observational cohort with repeated measurements)?\""
+       ),
+       outcome_type = "means", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Longitudinal / MMRM",
+       module_input_id = "longitudinal-design", design_value = "time_varying_slope"),
+
   list(key = "multilevel_two_level",
        label = "Multilevel model, two-level (subjects, repeated measures)",
        answers = paste(
@@ -1369,7 +1428,17 @@ calculator_catalog <- list(
        ),
        outcome_type = "meta_analysis", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "Meta-Analysis Power",
-       module_input_id = NA, design_value = NA),
+       module_input_id = "meta_power-design", design_value = "pairwise"),
+
+  list(key = "meta_power_nma",
+       label = "Network meta-analysis: effective sample size, information fraction and power of one comparison",
+       answers = paste(
+         "Answers: \"In my network of trials, how much evidence is there for treatment A vs. B, counting the head-to-head trials",
+         "and the indirect comparisons through placebo -- is it enough (information fraction, power)?\""
+       ),
+       outcome_type = "meta_analysis", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Meta-Analysis Power",
+       module_input_id = "meta_power-design", design_value = "nma"),
 
   list(key = "mmrm_ar1",
        label = "MMRM with dropout, AR(1) correlation (Lu, Luo & Chen)",
@@ -1506,7 +1575,19 @@ calculator_catalog <- list(
        ),
        outcome_type = "lqas", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "LQAS",
-       module_input_id = NA, design_value = NA),
+       module_input_id = "lqas-design", design_value = "standard"),
+
+  list(key = "lqas_cluster",
+       label = "Cluster LQAS (C-LQAS): clusters and people per cluster",
+       answers = paste(
+         "Answers: \"My LQAS sample will be taken as a few clusters (villages,",
+         "health workers' areas) of several people each -- how many per",
+         "cluster, and what decision rule, keep both misclassification risks",
+         "within their limits when people in a cluster are alike?\""
+       ),
+       outcome_type = "lqas", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "LQAS",
+       module_input_id = "lqas-design", design_value = "cluster"),
 
   list(key = "resource_equation",
        label = "Resource equation method (animal studies)",
@@ -1595,8 +1676,19 @@ calculator_catalog <- list(
          "comparing mean outcomes between treatments?\""
        ),
        outcome_type = "continuous", groups = NA, dependency = NA, reference_based = NA,
-       built = TRUE, nav_target = "Crossover Trial (2x2)",
-       module_input_id = NA, design_value = NA),
+       built = TRUE, nav_target = "Crossover and N-of-1 Trials",
+       module_input_id = "crossover-design", design_value = "two_by_two"),
+
+  list(key = "nof1_program",
+       label = "Personalized (N-of-1) trials vs. standard of care -- patients needed",
+       answers = paste(
+         "Answers: \"How many patients do I need to show that offering N-of-1 trials (each patient tries both",
+         "treatments in randomized periods, then keeps the better one) improves outcomes over standard care,",
+         "and how many periods should each patient spend experimenting?\""
+       ),
+       outcome_type = "continuous", groups = "2", dependency = "independent", reference_based = NA,
+       built = TRUE, nav_target = "Crossover and N-of-1 Trials",
+       module_input_id = "crossover-design", design_value = "nof1_program"),
 
   list(key = "anova_general",
        label = "Factorial ANOVA / ANCOVA (general F-test)",
@@ -1909,6 +2001,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Non-Inferiority",
        module_input_id = "noninferiority-design", design_value = "odds_ratio"),
 
+  list(key = "noninferiority_rr",
+       label = "Non-inferiority trial, relative risk (risk ratio) margin",
+       answers = paste(
+         "Answers: \"How many subjects do I need to show the new treatment keeps at least, say, 90% of the standard's cure rate,",
+         "or raises the risk of a harm by no more than an agreed ratio (a margin set as a relative risk)?\""
+       ),
+       outcome_type = "noninferiority", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Non-Inferiority",
+       module_input_id = "noninferiority-design", design_value = "relative_risk"),
+
   list(key = "noninferiority_hr",
        label = "Non-inferiority trial, hazard ratio (Cox PH)",
        answers = paste(
@@ -2157,6 +2259,16 @@ calculator_catalog <- list(
        outcome_type = "roc", groups = NA, dependency = NA, reference_based = NA,
        built = TRUE, nav_target = "ROC / AUC",
        module_input_id = "roc-design", design_value = "compare_two"),
+
+  list(key = "roc_compare_two_aucs_unpaired",
+       label = "Compare two independent (unpaired) ROC AUCs",
+       answers = paste(
+         "Answers: \"How many cases and controls do I need in each of two separate samples to detect that the",
+         "AUC of a test differs between them (two tests on different patients, or one test in two populations)?\""
+       ),
+       outcome_type = "roc", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "ROC / AUC",
+       module_input_id = "roc-design", design_value = "unpaired"),
 
   list(key = "regression_r2",
        label = "Multiple linear regression, R-squared deviation from zero",
@@ -2433,6 +2545,19 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Multiplicity Adjustment",
        module_input_id = "multiplicity-design", design_value = "dunnett"),
 
+  list(key = "multiplicity_holm",
+       label = "Several endpoints tested with Holm's step-down procedure (simulated)",
+       answers = paste(
+         "Answers: \"My trial compares two groups on several endpoints and",
+         "will control the family-wise error with Holm's step-down",
+         "procedure -- how many per group for all endpoints (or each, or",
+         "at least one) to succeed, and how much does Holm save over",
+         "Bonferroni?\""
+       ),
+       outcome_type = "means", groups = "2", dependency = "independent", reference_based = NA,
+       built = TRUE, nav_target = "Multiplicity Adjustment",
+       module_input_id = "multiplicity-design", design_value = "holm"),
+
   list(key = "manova_hotelling",
        label = "Two-group Hotelling's T-squared test (MANOVA, two groups)",
        answers = paste(
@@ -2480,7 +2605,7 @@ study_design_families <- list(
   # "Study planning tools" was split by group on 27 Nov 2026 (docs/ui_remap_plan.md, step 2): the same 15 designs, in four families
   list(id = "survey_field_tools", label = "Survey field tools (selecting the sample, survey weights)",
        hint = "Not a sample-size calculation: draw a survey sample from a list (simple random, systematic, PPS, the WHO EPI 30 x 7 clusters) and weight the respondents.",
-       catalog_keys = c("survey_select_srs", "survey_select_systematic", "survey_select_pps", "survey_select_epi",
+       catalog_keys = c("survey_plan", "survey_select_srs", "survey_select_systematic", "survey_select_pps", "survey_select_epi",
                          "survey_weights_classes", "survey_weights_kish")),
   list(id = "randomization_list", label = "Randomization list",
        hint = "Not a sample-size calculation: a reproducible randomization list (simple, permuted blocks, or blocks within strata).",
@@ -2535,6 +2660,9 @@ study_design_families <- list(
   list(id = "did", label = "Difference-in-Differences",
        hint = "An intervention group and a comparison group, each measured before and after: units needed or power, from the correlation between a unit's repeated measurements.",
        catalog_keys = c("did_repeated")),
+  list(id = "rdd", label = "Regression Discontinuity",
+       hint = "A cut-off on a score (or on groups' pretest means) decides who receives an intervention: participants or groups needed, or power, with an optional randomized middle band.",
+       catalog_keys = c("rdd_individual", "rdd_cluster")),
   list(id = "diagnostic", label = "Diagnostic Accuracy",
        hint = "Estimating sensitivity/specificity given expected prevalence.",
        catalog_keys = c("diagnostic_precision", "diagnostic_vs_reference",
@@ -2575,10 +2703,10 @@ study_design_families <- list(
        hint = "Log-rank, Cox regression, stratified log-rank, accrual/follow-up based survival study designs, a weighted log-rank test for non-proportional hazards, a competing-risks joint hazard test, or an RMST comparison.",
        catalog_keys = c("logrank", "cox_binary", "cox_continuous", "survival_stratified",
                          "survival_noncompliance", "weighted_logrank", "competing_risks_joint",
-                         "rmst_comparison")),
+                         "rmst_comparison", "survival_one_sample")),
   list(id = "cluster_sampling", label = "Cluster / Multistage Sampling",
        hint = "Inflating an existing sample size for cluster-sampled surveys, or solving a full cluster survey design (WHO EPI-style) directly.",
-       catalog_keys = c("cluster_deff", "cluster_deff_calc", "cluster_deff_variable", "cluster_survey", "cluster_pps_optimal")),
+       catalog_keys = c("survey_plan", "cluster_deff", "cluster_deff_calc", "cluster_deff_variable", "cluster_survey", "cluster_pps_optimal")),
   list(id = "patient_units", label = "Several Measurements per Patient (eyes, lesions, patches)",
        hint = "Both eyes, several lesions or patches or teeth per patient: patients needed when a patient's units are correlated, treatment given to whole patients or to each patient's units (split-face), and how many units per patient are worth it.",
        catalog_keys = c("patient_units_between_continuous", "patient_units_between_binary", "patient_units_within_continuous")),
@@ -2590,7 +2718,7 @@ study_design_families <- list(
        catalog_keys = c("stratified_sampling")),
   list(id = "lqas", label = "Lot Quality Assurance Sampling (LQAS)",
        hint = "Rapid program-monitoring surveys that classify an area as high- or low-performing against two coverage thresholds, rather than estimating a proportion precisely.",
-       catalog_keys = c("lqas")),
+       catalog_keys = c("lqas", "lqas_cluster")),
   list(id = "resource_equation", label = "Resource Equation (Animal Studies)",
        hint = "Small exploratory animal studies with no prior effect-size estimate to power against -- Mead's error-degrees-of-freedom rule of thumb.",
        catalog_keys = c("resource_equation")),
@@ -2616,12 +2744,12 @@ study_design_families <- list(
        hint = "Whole groups (villages, schools, clinics) randomized to two arms: clusters per arm from the ICC or from the between-cluster coefficient of variation, for means, proportions or rates.",
        catalog_keys = c("crt_icc", "crt_k")),
   list(id = "clinical_trials", label = "Clinical Trials",
-       hint = "Pilot/feasibility studies, Phase II designs, crossover, equivalence, non-inferiority, and group-sequential (interim-monitoring) testing.",
-       catalog_keys = c("pilot_feasibility", "simon_two_stage", "crossover_2x2",
+       hint = "Pilot/feasibility studies, Phase II designs, crossover and N-of-1 trials, equivalence, non-inferiority, and group-sequential (interim-monitoring) testing.",
+       catalog_keys = c("pilot_feasibility", "simon_two_stage", "crossover_2x2", "nof1_program",
                          "tost_means", "tost_proportions", "tost_bioequivalence",
                          "tost_assurance", "tost_scaled",
                          "noninferiority_means", "noninferiority_proportions",
-                         "noninferiority_or", "noninferiority_hr",
+                         "noninferiority_or", "noninferiority_rr", "noninferiority_hr",
                          "group_sequential_normal", "group_sequential_binary",
                          "group_sequential_survival", "lan_demets_normal", "lan_demets_k",
                          "stepped_wedge_normal", "stepped_wedge_binary")),
@@ -2651,7 +2779,7 @@ study_design_families <- list(
                          "prediction_external_validation")),
   list(id = "roc", label = "ROC / AUC",
        hint = "Diagnostic test discrimination via the area under the ROC curve, single-curve or comparing two correlated curves.",
-       catalog_keys = c("roc_single_auc", "roc_compare_two_aucs")),
+       catalog_keys = c("roc_single_auc", "roc_compare_two_aucs", "roc_compare_two_aucs_unpaired")),
   list(id = "variance", label = "Variance Tests",
        hint = "Testing whether a population's variability differs from a reference value, whether two groups' variability differs, or planning a precision-based (no-test) estimate of an SD.",
        catalog_keys = c("variance_single", "variance_two", "variance_sd_precision")),
@@ -2659,7 +2787,8 @@ study_design_families <- list(
        hint = "Sample size for a one- or two-sample proportion or mean comparison after a Bonferroni/Sidak correction, a false-discovery-rate (FDR)-controlled two-mean comparison, or a Dunnett-adjusted multi-arm-vs-control trial, for several planned simultaneous comparisons.",
        catalog_keys = c("multiplicity_proportion_1s", "multiplicity_proportion_2s",
                          "multiplicity_means_1s", "multiplicity_means_2s",
-                         "multiplicity_fdr_means_2s", "multiplicity_fdr_microarray", "multiplicity_dunnett")),
+                         "multiplicity_fdr_means_2s", "multiplicity_fdr_microarray", "multiplicity_dunnett",
+                         "multiplicity_holm")),
   list(id = "manova", label = "MANOVA / Hotelling's T-Squared",
        hint = "Comparing two independent groups on several continuous outcome variables jointly, rather than testing each one separately.",
        catalog_keys = c("manova_hotelling")),
@@ -2669,13 +2798,14 @@ study_design_families <- list(
   list(id = "longitudinal", label = "Longitudinal / MMRM",
        hint = "Comparing two groups' rate of change (slope) over repeated visits, under a random-intercept/random-slope covariance structure (GEE/GLS framework), or a mixed model of repeated measures (MMRM) with dropout and AR(1) correlation.",
        catalog_keys = c("longitudinal_slope_diff", "longitudinal_diggle", "longitudinal_edland",
-                         "longitudinal_hu", "mmrm_ar1")),
+                         "longitudinal_hu", "mmrm_ar1", "time_varying_exposure",
+                         "time_varying_slope")),
   list(id = "multilevel_models", label = "Multilevel / Hierarchical Models",
        hint = "Two- and three-level hierarchical (mixed) models for a longitudinal trial, decomposing slope variance into subject- and (for 3-level) cluster-level components.",
        catalog_keys = c("multilevel_two_level", "multilevel_three_level")),
   list(id = "meta_analysis_power", label = "Meta-Analysis Power",
        hint = "Required number of studies (or achieved power) for a planned meta-analysis, under fixed-effect or heterogeneity-adjusted random-effects models, for Cohen's d, a correlation, or an odds ratio.",
-       catalog_keys = c("meta_power_k"))
+       catalog_keys = c("meta_power_k", "meta_power_nma"))
 )
 
 # Second index over the SAME calculator_catalog entries, grouped by
@@ -2727,6 +2857,9 @@ test_families <- list(
   list(id = "epidemic_model", label = "Epidemic Models and Herd Immunity",
        hint = "Herd-immunity threshold and coverage needed, a deterministic SIR / SEIR epidemic with vaccination, and R0 from a growth rate or a final attack fraction.",
        catalog_keys = c("epi_model_herd", "epi_model_sim", "epi_model_r0")),
+  list(id = "survey_plan", label = "Survey Sampling Plan",
+       hint = "A multistage cluster survey planned step by step: sample size, design effect, number of clusters, PPS or random choice of the clusters, households to visit and the person to interview, with a methods paragraph.",
+       catalog_keys = c("survey_plan")),
   list(id = "survey_selection", label = "Survey Sample Selection",
        hint = "Draw a simple random, systematic or probability-proportional-to-size sample from a list, or the clusters of a WHO EPI 30 x 7 survey, reproducible from a seed.",
        catalog_keys = c("survey_select_srs", "survey_select_systematic", "survey_select_pps", "survey_select_epi")),
@@ -2800,7 +2933,7 @@ test_families <- list(
        hint = "Log-rank test, Cox proportional-hazards regression, stratified log-rank, accrual/follow-up/noncompliance-adjusted log-rank, a weighted log-rank test for non-proportional hazards, a competing-risks joint hazard test, and an RMST comparison for time-to-event outcomes.",
        catalog_keys = c("logrank", "cox_binary", "cox_continuous", "survival_stratified",
                          "survival_noncompliance", "weighted_logrank", "competing_risks_joint",
-                         "rmst_comparison")),
+                         "rmst_comparison", "survival_one_sample")),
   list(id = "agreement_statistics", label = "Agreement Statistics",
        hint = "Cohen's kappa, ICC, Cronbach's alpha, Bland-Altman limits of agreement, and Lin's CCC.",
        catalog_keys = c("agreement_kappa", "agreement_icc", "agreement_cronbach",
@@ -2810,7 +2943,7 @@ test_families <- list(
        catalog_keys = c("tost_means", "tost_proportions", "tost_bioequivalence",
                          "tost_assurance", "tost_scaled",
                          "noninferiority_means", "noninferiority_proportions",
-                         "noninferiority_or", "noninferiority_hr", "crossover_2x2")),
+                         "noninferiority_or", "noninferiority_rr", "noninferiority_hr", "crossover_2x2", "nof1_program")),
   list(id = "nonparametric_tests", label = "Nonparametric Tests",
        hint = "Distribution-free rank-based tests: Wilcoxon rank-sum, Wilcoxon signed-rank, Kendall's tau, Kruskal-Wallis, Jonckheere-Terpstra, Friedman, Kolmogorov-Smirnov, Wald-Wolfowitz runs, and an animal/preclinical K-sample rank test (the last three via Monte Carlo).",
        catalog_keys = c("wilcoxon_rank_sum", "wilcoxon_signed_rank", "kendall_tau",
@@ -2830,7 +2963,8 @@ test_families <- list(
        hint = "Bonferroni or Sidak alpha correction applied to a one- or two-sample proportion or mean test, false-discovery-rate (FDR) control for a two-mean comparison, or a Dunnett-adjusted multi-arm-vs-control trial, for several planned simultaneous comparisons.",
        catalog_keys = c("multiplicity_proportion_1s", "multiplicity_proportion_2s",
                          "multiplicity_means_1s", "multiplicity_means_2s",
-                         "multiplicity_fdr_means_2s", "multiplicity_fdr_microarray", "multiplicity_dunnett")),
+                         "multiplicity_fdr_means_2s", "multiplicity_fdr_microarray", "multiplicity_dunnett",
+                         "multiplicity_holm")),
   list(id = "manova_tests", label = "MANOVA / Hotelling's T-Squared",
        hint = "Two-group Hotelling's T-squared test, comparing two independent groups on several continuous outcome variables jointly.",
        catalog_keys = c("manova_hotelling")),
@@ -2840,7 +2974,8 @@ test_families <- list(
   list(id = "longitudinal_tests", label = "Longitudinal / GEE Tests",
        hint = "Comparing two groups' rate of change (slope) over repeated visits, under a random-intercept/random-slope covariance structure (the GLS/GEE framework of Liu & Liang 1997), or a mixed model of repeated measures (MMRM) with dropout and AR(1) correlation (Lu, Luo & Chen 2008).",
        catalog_keys = c("longitudinal_slope_diff", "longitudinal_diggle", "longitudinal_edland",
-                         "longitudinal_hu", "mmrm_ar1")),
+                         "longitudinal_hu", "mmrm_ar1", "time_varying_exposure",
+                         "time_varying_slope")),
   list(id = "multilevel_model_tests", label = "Multilevel / Hierarchical Model Tests",
        hint = "Testing a treatment-group slope difference under a 2- or 3-level hierarchical mixed model (extends Galbraith & Marschner 2002).",
        catalog_keys = c("multilevel_two_level", "multilevel_three_level"))

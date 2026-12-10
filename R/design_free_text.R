@@ -106,7 +106,7 @@ free_text_rules <- list(
          option_index = 2, confidence = "High"),
     list(pattern = "\\blqas\\b|lot quality|\\bpilot\\b|feasibility|rare events?|\\banimal|\\bmice\\b|\\brats\\b|preclinical|psychometric|factor analysis|questionnaire development|\\bgwas\\b|genetic|genomic|genome.?wide|value of information|\\bevpi\\b",
          option_index = 9, confidence = "Medium"),
-    list(pattern = "(?<!intracluster )(?<!intra-cluster )(?<!intraclass )(?<!intra-class )correlat(?!es\\s+of)|\\bregression\\b|\\bancova\\b|linear model",
+    list(pattern = "(?<!intracluster )(?<!intra-cluster )(?<!intraclass )(?<!intra-class )correlat(?!es\\s+of)|(?<!segmented )\\bregression\\b(?!\\s+discontinuit)|\\bancova\\b|linear model",
          option_index = 8, confidence = "High"),
     list(pattern = "compar(e|ed|es|ing|ison)|dose.?finding|phase (i|ii|iii|1|2|3)\\b|multiplicity|multiple (primary )?(endpoints|comparisons)|interim analys|group.?sequential|bayesian|non.?inferior|equivalen|stepped.?wedge|cross.?over|case.?crossover|self.?controlled|\\bsccs\\b|nested case|case.?cohort|ecological study|case.?control|cases and controls|\\bcohorts?\\b|exposed (and|versus|vs\\.?) unexposed|\\bt-?tests?\\b|\\banova\\b|chi.?square|mann.?whitney|wilcoxon|\\blog.?rank|\\bhazard ratio|survival analysis|difference (in|of|between)|\\bversus\\b|\\bvs\\.?\\b|association between|\\brandomi[sz]e\\b|effect of|effectiveness of|efficacy of|impact of|randomi[sz]ed|allocated|\\btrial\\b|\\barm\\b|followed up|incidence of|developed over|cases and controls|case-control|non-inferior|equivalent|bioequivalence|between (two|2|three|3) (groups|arms)|interrupted time.?series|segmented regression|difference.?in.?differences?|regression discontinuity|natural experiment|quasi.?experiment|controlled before|pre.?post|before.?(and|&)?.?after",
          option_index = 2, confidence = "Medium"),
@@ -272,6 +272,9 @@ free_text_rules <- list(
     # assigned by the team without randomisation; before the next rule, whose "randomised" also matches "non-randomised"
     list(pattern = "non.?randomi[sz]ed|not (be )?randomi[sz]ed|without randomi[sz]ation|quasi.?experiment",
          option_index = 3, confidence = "High"),
+    # a named quasi-experimental design settles the question too (a policy or law already went to the natural experiment above)
+    list(pattern = "regression discontinuity|\\brdd\\b|interrupted time.?series|segmented regression|difference.?in.?differences?",
+         option_index = 3, confidence = "High"),
     list(pattern = "\\brandomi[sz]e\\b|we (will )?(allocate|assign)\\b|randomi[sz]ed|allocated|assigned|\\btrial\\b|\\barm\\b|placebo|(?<!case)(?<!case-)(?<!case )cross.?over|stepped.?wedge|bioequivalen|non.?inferior|equivalen|multiplicity|interim|group.?sequential|bayesian|platform|basket|umbrella|phase (i|ii|2|1)\\b|dose.?finding|single.?arm",
          option_index = 1, confidence = "High"),
     list(pattern = "cohort|followed up|incidence of|developed over|cases and controls|case.?control|cross.?sectional|exposed (and|versus|vs\\.?|or) unexposed|observational|registry|retrospective|prospective|case.?crossover|self.?controlled|\\bsccs\\b|nested|case.?cohort|ecological|propensity|mendelian|genetic instrument",
@@ -284,6 +287,15 @@ free_text_rules <- list(
     list(pattern = "difference.?in.?differences?|controlled before|comparison (group|district|area|village|block|state)s?|control (group|district|area|village|block)s?",
          option_index = 2, confidence = "High"),
     list(pattern = "pre.?post|pre.?test|before.?(and|&)?.?after|baseline and (end|follow)",           option_index = 4, confidence = "High")
+  ),
+
+  # Regression discontinuity (OBS-14): who the cut-off assigns. Only explicit wording; otherwise the question is asked (a "school
+  # programme" with a cut-off can assign pupils by their own score or schools by their mean).
+  rdd_unit = list(
+    list(pattern = "pre.?test means?|baseline means?|group.?level (means?|scores?|rates?)|(schools?|clinics?|villages?|communit(y|ies)|districts?|wards?|hospitals?|practices) (whose|with|by|according to) (an? |their )*(mean|average|rate)",
+         option_index = 2, confidence = "High"),
+    list(pattern = "(patients?|people|persons?|individuals?|children|women|men|participants|students|pupils) (whose|with|by|according to) (an? |their |own )*(score|age|test|result|income|severity)",
+         option_index = 1, confidence = "High")
   ),
 
   prepost_outcome = list(
@@ -369,6 +381,8 @@ free_text_rules <- list(
     list(pattern = "self.?controlled case|\\bsccs\\b",                      option_index = 7, confidence = "High"),
     list(pattern = "ecological",                                          option_index = 8, confidence = "High"),
     list(pattern = "propensity",                                          option_index = 9, confidence = "High"),
+    list(pattern = "time.?varying exposure.{0,80}(rate of (change|decline)|slope|faster|slower|trajector)|(rate of (change|decline)|slope|faster|slower|trajector).{0,80}time.?varying exposure",
+         option_index = 12, confidence = "High"),
     list(pattern = "time.?varying exposure",                              option_index = 10, confidence = "High"),
     list(pattern = "cases and controls|case.?control|patients with .* and without",
          option_index = 2, confidence = "High"),

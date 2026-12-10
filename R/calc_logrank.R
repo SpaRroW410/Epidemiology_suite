@@ -356,3 +356,81 @@ calc_weighted_logrank <- function(hazard0, hr, change_time, effect_timing = "del
                   nsim = nsim)
   ))
 }
+
+#' Sample size for one group's survival vs. a historical control (one-sample log-rank test)
+#'
+#' Single-arm (phase II) trial with a time-to-event endpoint, compared with a
+#' fixed reference survival curve from historical data. Wu (2017) derives the
+#' number of events and the sample size for the modified one-sample log-rank
+#' test, L = (O - E) / sqrt((O + E) / 2), under proportional hazards,
+#' S(t) = S0(t)^delta:
+#'
+#' d = (z_{1-alpha} + z_{1-beta})^2 / log(delta)^2 and n = d / P, with
+#' P = (p0 + p1) / 2 the average probability of an event under the null and the
+#' alternative.
+#'
+#' The reference curve is Weibull, S0(t) = exp(-lambda0 t^shape), fixed by its
+#' survival `s0` at the landmark time; `s1` is the survival at the same time
+#' that would make the new treatment promising, so delta = log(s1) / log(s0).
+#' Entry is uniform over the accrual period and every patient is followed for
+#' at least `follow_up` (administrative censoring only, no loss to follow-up),
+#' so p_i = 1 - (1 / accrual) * integral of S_i(t) from follow_up to
+#' accrual + follow_up. A shape of 1 is exponential survival. The test is
+#' one-sided.
+#'
+#' The paper rounds n to the nearest whole number; this function rounds up, so
+#' it can be 1 above the paper's tables. `n_exact` is the unrounded value.
+#'
+#' @param s0 Survival at the landmark time on the historical / reference curve (0,1)
+#' @param s1 Survival at the landmark time hoped for with the new treatment (0,1), above `s0`
+#' @param landmark Landmark time at which `s0` and `s1` are given (> 0)
+#' @param accrual Length of the accrual period (> 0), in the same time unit
+#' @param follow_up Follow-up after the last patient enters (>= 0)
+#' @param shape Weibull shape of the reference curve (> 0); 1 = exponential
+#' @param alpha One-sided significance level (0,1)
+#' @param power Desired power (0,1)
+#' @return A `ss_result` list: n (patients, rounded up), events (expected
+#'   events under the null, rounded up), hr (delta), n_exact, events_exact,
+#'   p_event_null, p_event_alt, inputs.
+#' @references Wu J. Single-arm phase II survival trial design under the
+#'   proportional hazards model. Stat Biopharm Res 2017;9(1):25-34.
+#'   doi:10.1080/19466315.2016.1174147
+#' @examples
+#' # Wu (2017), Table 2: median survival 1 year on the reference curve
+#' # (s0 = 0.5 at 1 year), hazard ratio 1/1.2, accrual 3 years, follow-up 1 year
+#' s1 <- 0.5^(1 / 1.2)
+#' calc_survival_one_sample(s0 = 0.5, s1 = s1, landmark = 1, accrual = 3, follow_up = 1, power = 0.9)
+#' # Wu (2017), section 6: 5-year survival 71% vs. 82%, Weibull shape 1.22
+#' calc_survival_one_sample(s0 = 0.71, s1 = 0.82, landmark = 5, accrual = 8, follow_up = 3, shape = 1.22)
+#' @export
+calc_survival_one_sample <- function(s0, s1, landmark, accrual, follow_up, shape = 1, alpha = 0.05, power = 0.8) {
+  .validate_unit_interval(s0, "s0")
+  .validate_unit_interval(s1, "s1")
+  .validate_positive(landmark, "landmark")
+  .validate_positive(accrual, "accrual")
+  .validate_number(follow_up, "follow_up")
+  if (follow_up < 0) stop("follow_up must be 0 or more.", call. = FALSE)
+  .validate_positive(shape, "shape")
+  .validate_unit_interval(alpha, "alpha")
+  .validate_unit_interval(power, "power")
+  if (s1 <= s0) {
+    stop(sprintf("s1 (%s) must be above s0 (%s): the test asks whether the new treatment improves survival.",
+                 format(s1), format(s0)), call. = FALSE)
+  }
+  lambda0 <- -log(s0) / landmark^shape
+  delta <- log(s1) / log(s0)
+  surv <- function(t, hr) exp(-hr * lambda0 * t^shape)
+  p_event <- function(hr) {
+    1 - stats::integrate(surv, follow_up, accrual + follow_up, hr = hr, rel.tol = 1e-10)$value / accrual
+  }
+  p0 <- p_event(1)
+  p1 <- p_event(delta)
+  d <- (stats::qnorm(1 - alpha) + stats::qnorm(power))^2 / log(delta)^2
+  n <- d / ((p0 + p1) / 2)
+  new_ss_result(list(
+    n = .ceil_tol(n), events = .ceil_tol(d), hr = delta,
+    n_exact = n, events_exact = d, p_event_null = p0, p_event_alt = p1,
+    inputs = list(s0 = s0, s1 = s1, landmark = landmark, accrual = accrual, follow_up = follow_up,
+                  shape = shape, alpha = alpha, power = power)
+  ))
+}
