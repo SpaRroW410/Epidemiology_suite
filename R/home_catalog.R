@@ -153,6 +153,34 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Randomization List",
        module_input_id = "randomization-design", design_value = "simple"),
 
+  list(key = "plan_randomization_minimization",
+       label = "Randomization: minimization (Pocock-Simon), balancing several factors as participants enrol",
+       answers = paste(
+         "Answers: \"My trial is small and I want the arms balanced on sex, age group and site at once -- how does minimization",
+         "allocate each new participant?\""
+       ),
+       outcome_type = "planning", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Randomization List",
+       module_input_id = "randomization-design", design_value = "minimization"),
+
+  list(key = "plan_randomization_cluster",
+       label = "Randomization: clusters (clinics, villages, schools) to arms, optionally within strata",
+       answers = paste(
+         "Answers: \"I randomize whole clinics or villages, balanced within region -- which cluster gets which arm?\""
+       ),
+       outcome_type = "planning", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Randomization List",
+       module_input_id = "randomization-design", design_value = "cluster"),
+
+  list(key = "plan_randomization_stepped_wedge",
+       label = "Randomization: stepped wedge, clusters to the sequences that switch to the intervention",
+       answers = paste(
+         "Answers: \"Every ward gets the intervention in the end, in a random order -- which wards switch at which step?\""
+       ),
+       outcome_type = "planning", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Randomization List",
+       module_input_id = "randomization-design", design_value = "stepped_wedge"),
+
   list(key = "survey_plan",
        label = "Survey sampling plan: multistage cluster survey step by step (sample size, design effect, clusters, PPS, households, respondent)",
        answers = paste("Answers: \"I am doing a household survey in villages or wards -- how many people, how many clusters, which clusters,",
@@ -2691,8 +2719,9 @@ study_design_families <- list(
        catalog_keys = c("survey_plan", "survey_select_srs", "survey_select_systematic", "survey_select_pps", "survey_select_epi",
                          "survey_weights_classes", "survey_weights_kish", "survey_weights_rake", "survey_response_rates")),
   list(id = "randomization_list", label = "Randomization list",
-       hint = "Not a sample-size calculation: a reproducible randomization list (simple, permuted blocks, or blocks within strata).",
-       catalog_keys = c("plan_randomization_block", "plan_randomization_stratified", "plan_randomization_simple")),
+       hint = "Not a sample-size calculation: a reproducible randomization list (simple, permuted blocks, blocks within strata, minimization, clusters or a stepped wedge).",
+       catalog_keys = c("plan_randomization_block", "plan_randomization_stratified", "plan_randomization_simple",
+                        "plan_randomization_minimization", "plan_randomization_cluster", "plan_randomization_stepped_wedge")),
   list(id = "attrition", label = "Attrition and non-response",
        hint = "Not a sample-size calculation on its own: inflate a required sample size for attrition, non-response and non-compliance.",
        catalog_keys = c("plan_attrition_stages", "plan_attrition_arms", "plan_attrition_noncompliance")),
@@ -2950,8 +2979,9 @@ test_families <- list(
        hint = "Design weights, nonresponse adjustment by weighting class, Kish's effective sample size and design effect, raking with trimming, and AAPOR response rates.",
        catalog_keys = c("survey_weights_classes", "survey_weights_kish", "survey_weights_rake", "survey_response_rates")),
   list(id = "planning_randomization", label = "Randomization List",
-       hint = "Reproducible allocation lists: permuted blocks (fixed or random block sizes), blocks within strata, or simple randomization, with a methods paragraph.",
-       catalog_keys = c("plan_randomization_block", "plan_randomization_stratified", "plan_randomization_simple")),
+       hint = "Reproducible allocation lists: permuted blocks (fixed or random block sizes), blocks within strata, simple randomization, minimization, cluster and stepped-wedge allocation, with a methods paragraph.",
+       catalog_keys = c("plan_randomization_block", "plan_randomization_stratified", "plan_randomization_simple",
+                        "plan_randomization_minimization", "plan_randomization_cluster", "plan_randomization_stepped_wedge")),
   list(id = "planning_attrition", label = "Attrition and Non-response",
        hint = "Inflate a required sample size for losses at one or several stages, for different losses per arm, or for drop-out and drop-in.",
        catalog_keys = c("plan_attrition_stages", "plan_attrition_arms", "plan_attrition_noncompliance")),

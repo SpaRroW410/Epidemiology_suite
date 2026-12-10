@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**57 open** of 395 items (338 done).
+**57 open** of 396 items (339 done).
 
 ## Next, in order
 
@@ -200,8 +200,8 @@
 - [ ] **WB-10** **[optional]** Surveillance extras, open half of WB-04: seasonal / day-of-week baselines (Farrington-type or regression).
 - [ ] **WB-11** **[optional]** Model extras, open half of WB-05: vaccination during an epidemic (campaigns, a time-varying coverage)
   and age structure.
-- [ ] **WB-06** **[optional]** Planning: minimization / covariate-adaptive allocation, cluster- and stepped-wedge randomization lists, a
-  downloadable protocol section (partly covered by Studies).
+- [ ] **WB-13** **[optional]** Planning extras, open half of WB-06: a downloadable protocol section (partly covered by Studies), and
+  constrained / covariate-balanced cluster randomization.
 - [ ] **WB-08** **[blocked]** Analyze: Ury-Wiggins (1985) SMR limits (epiR's own comment says its reference code was wrong). *Unblock:*
   paper
   access.

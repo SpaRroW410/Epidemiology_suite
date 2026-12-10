@@ -152,7 +152,7 @@ design_nodes <- list(
     id = "planning_type", stage = 1,
     question = "What do you need to plan?",
     options = list(
-      list(label = "A randomization list (permuted blocks, strata or simple), reproducible from a seed", next_id = "planning_rand_type"),
+      list(label = "A randomization list (permuted blocks, strata, simple, minimization, clusters or stepped wedge), reproducible from a seed", next_id = "planning_rand_type"),
       list(label = "How many to enroll to allow for attrition, non-response or non-compliance", next_id = "planning_attr_type"),
       list(label = "Select the units of a survey sample from a list (random, systematic, PPS, WHO EPI 30 x 7 clusters)", next_id = "planning_sel_type"),
       list(label = "Survey weights: design weights, nonresponse adjustment, effective sample size", next_id = "planning_weight_type"),
@@ -217,7 +217,10 @@ design_nodes <- list(
     options = list(
       list(label = "Permuted blocks (balanced after every block; fixed or random block sizes)", next_id = "term_plan_randomization_block"),
       list(label = "Permuted blocks within strata (sites or prognostic groups)", next_id = "term_plan_randomization_stratified"),
-      list(label = "Simple (unrestricted) randomization", next_id = "term_plan_randomization_simple")
+      list(label = "Simple (unrestricted) randomization", next_id = "term_plan_randomization_simple"),
+      list(label = "Minimization: balance several factors (sex, age, site) as participants enrol", next_id = "term_plan_randomization_minimization"),
+      list(label = "Whole clusters (clinics, villages) to arms, optionally within strata", next_id = "term_plan_randomization_cluster"),
+      list(label = "A stepped wedge: clusters to the sequences that switch to the intervention", next_id = "term_plan_randomization_stepped_wedge")
     )
   ),
 
@@ -1151,6 +1154,9 @@ design_nodes <- list(
   term_plan_randomization_block = .term("term_plan_randomization_block", "Randomization list: permuted blocks", "plan_randomization_block"),
   term_plan_randomization_stratified = .term("term_plan_randomization_stratified", "Randomization list: blocks within strata", "plan_randomization_stratified"),
   term_plan_randomization_simple = .term("term_plan_randomization_simple", "Randomization list: simple", "plan_randomization_simple"),
+  term_plan_randomization_minimization = .term("term_plan_randomization_minimization", "Randomization: minimization", "plan_randomization_minimization"),
+  term_plan_randomization_cluster = .term("term_plan_randomization_cluster", "Randomization: clusters to arms", "plan_randomization_cluster"),
+  term_plan_randomization_stepped_wedge = .term("term_plan_randomization_stepped_wedge", "Randomization: stepped wedge", "plan_randomization_stepped_wedge"),
   term_plan_attrition_stages = .term("term_plan_attrition_stages", "Enroll extra for attrition and non-response", "plan_attrition_stages"),
   term_plan_attrition_arms = .term("term_plan_attrition_arms", "Enroll extra, per arm", "plan_attrition_arms"),
   term_plan_attrition_noncompliance = .term("term_plan_attrition_noncompliance", "Inflate for drop-out and drop-in", "plan_attrition_noncompliance"),

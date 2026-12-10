@@ -171,6 +171,31 @@ randomization_summary_table <- function(result) {
 # the tool did (it does not claim concealment, blinding or who generated the list).
 randomization_methods_text <- function(result) {
   inp <- result$inputs
+  if (!is.null(result$n_factors)) {
+    return(sprintf(paste0("Participants were allocated (arms: %s; %s) by minimization (Pocock and Simon) on %s, using the %s of the arm",
+                          " counts%s; the arm that minimized the imbalance was chosen with probability %s, and ties at random. The",
+                          " sequence is reproducible from the seed %s (Mersenne-Twister generator; epidemiologysuite). [State who ran the",
+                          " minimization, how participants' factors were entered at enrolment, and how assignments were concealed.]"),
+                   gsub(" \\| ", ", ", inp$arms), if (length(unique(strsplit(inp$ratio, ":", fixed = TRUE)[[1]])) == 1) "equal allocation" else paste0("ratio ", inp$ratio),
+                   gsub(" \\| ", ", ", inp$factors), result$method,
+                   if (length(unique(strsplit(inp$weights, ", ", fixed = TRUE)[[1]])) == 1) "" else paste0(" with factor weights ", inp$weights),
+                   result$p, result$seed))
+  }
+  if (!is.null(result$n_clusters) && identical(result$design, "stepped_wedge")) {
+    return(sprintf(paste0("The %d clusters were randomly allocated to %d sequences of a stepped-wedge design (%s clusters per sequence),",
+                          " all starting in the control condition and switching to the intervention one sequence at a time over %d periods.",
+                          " The allocation is reproducible from the seed %s (Mersenne-Twister generator; epidemiologysuite). [State who",
+                          " generated the allocation and when clusters were told their switch time.]"),
+                   result$n_clusters, result$n_sequences, result$clusters_per_sequence, result$n_periods, result$seed))
+  }
+  if (!is.null(result$n_clusters)) {
+    return(sprintf(paste0("The %d clusters were randomly allocated to the arms (%s; %s)%s by computer. The allocation is reproducible",
+                          " from the seed %s (Mersenne-Twister generator; epidemiologysuite). [State who generated the allocation and",
+                          " whether it was done before or after the clusters were recruited.]"),
+                   result$n_clusters, gsub(" \\| ", ", ", inp$arms),
+                   if (length(unique(strsplit(inp$ratio, ":", fixed = TRUE)[[1]])) == 1) "equal allocation" else paste0("ratio ", inp$ratio),
+                   if (result$n_strata > 1) sprintf(", stratified into %d strata", result$n_strata) else "", result$seed))
+  }
   ratio_txt <- if (length(unique(strsplit(inp$ratio, ":", fixed = TRUE)[[1]])) == 1) "equal allocation" else paste0("an allocation ratio of ", inp$ratio)
   arms <- strsplit(inp$arms, " | ", fixed = TRUE)[[1]]
   how <- if (result$method == "simple") {
@@ -186,4 +211,188 @@ randomization_methods_text <- function(result) {
                  " and block sizes are recorded, and how assignments are concealed from those who recruit and assign participants.]"),
           result$n_total, if (result$n_lists > 1) sprintf(" in %d strata of %d each", result$n_lists, result$n_per_list) else "",
           paste(arms, collapse = ", "), ratio_txt, how, result$seed, result$r_version)
+}
+
+# ---- WB-06: minimization; cluster and stepped-wedge allocation -----------------------------------------------------
+# Minimization (Pocock & Simon, Biometrics 1975;31:103-115; Taves, Clin Pharmacol Ther 1974;15:443-453): participants are
+# allocated one at a time in enrolment order. For participant j and each candidate arm k, add j to arm k hypothetically;
+# for each factor f take the counts, in every arm, of the earlier participants who share j's level of f (divided by the
+# arm's allocation ratio), and measure their spread across arms -- range (max - min) or variance; G_k = sum_f w_f spread_f.
+# The arms with the smallest G share probability p; the others share 1 - p; if every arm ties, each is equally likely
+# (the rule of the R package Minirand, which is used to check this one). The first participant is allocated at random.
+# Cluster allocation: clusters (named) are allocated to arms by random permutations of the arm labels repeated in the
+# allocation ratio, within each stratum; the places left over in the strata are filled from one shared stream of such
+# permutations (so the arms are balanced in every stratum and overall, each to less than one unit); stepped wedge: the
+# clusters are randomly ordered and cut into S sequences of (nearly) equal size, sequence s switching to the
+# intervention at the start of period s + 1 of S + 1 periods (Hussey & Hughes, Contemp Clin Trials 2007;28:182-191).
+
+#' Minimization (Pocock-Simon covariate-adaptive allocation)
+#'
+#' Allocates participants, in the order given, so that the arms stay balanced on several factors at once. See the source
+#' header for the rule; it is the one of the R package Minirand.
+#'
+#' @param factors A data frame (or matrix) of the participants' factor levels, one row per participant in enrolment order,
+#'   one column per factor (e.g. sex, age group, site).
+#' @param arms Arm labels (2 to 6).
+#' @param ratio Allocation ratio, one whole number per arm.
+#' @param p Probability of the arm(s) that minimize the imbalance (0.5 to 1; 1 is deterministic minimization, 0.7 to
+#'   0.9 is usual).
+#' @param method "range" or "variance" of the arm counts.
+#' @param weights Optional weight for each factor (default 1).
+#' @param seed Whole-number seed (reproducible list).
+#' @return An `ss_result` with `n`, `n_factors`, counts per arm (`n_arm_1`, ...), `max_marginal_imbalance` (largest range
+#'   of the arm counts within any factor level), `share_preferred` (share of the allocations, after the first, that went
+#'   to a minimizing arm when not all tied) and `inputs`; the list, with each arm's imbalance score, is
+#'   `attr(result, "allocation")` and the counts per factor level `attr(result, "balance")`.
+#' @examples
+#' f <- data.frame(sex = c("F", "M", "F", "F", "M", "M"), age = c("<50", "<50", "50+", "<50", "50+", "50+"))
+#' calc_randomization_minimization(f, seed = 4)
+#' @export
+calc_randomization_minimization <- function(factors, arms = c("Intervention", "Control"), ratio = rep(1, length(arms)), p = 0.8,
+                                            method = c("range", "variance"), weights = NULL, seed) {
+  method <- match.arg(method)
+  fx <- as.data.frame(factors, stringsAsFactors = FALSE)
+  if (nrow(fx) < 1 || ncol(fx) < 1 || ncol(fx) > 10) stop("Give the participants' levels of 1 to 10 factors, one row per participant.")
+  if (nrow(fx) > 5000) stop("At most 5,000 participants.")
+  fx[] <- lapply(fx, function(x) trimws(as.character(x)))
+  if (anyNA(fx) || any(!nzchar(as.matrix(fx)))) stop("Every participant needs a level for every factor.")
+  if (!is.character(arms) || length(arms) < 2 || length(arms) > 6 || anyDuplicated(trimws(arms)) || any(!nzchar(trimws(arms))))
+    stop("Give 2 to 6 distinct arm labels.")
+  arms <- trimws(arms)
+  if (!is.numeric(ratio) || length(ratio) != length(arms) || anyNA(ratio) || any(ratio < 1) || any(ratio != round(ratio)))
+    stop("The allocation ratio needs one whole number >= 1 for each arm.")
+  if (!is.numeric(p) || length(p) != 1 || is.na(p) || p < 0.5 || p > 1) stop("p must be between 0.5 and 1.")
+  if (is.null(weights)) weights <- rep(1, ncol(fx))
+  if (!is.numeric(weights) || length(weights) != ncol(fx) || anyNA(weights) || any(weights < 0)) stop("Give one non-negative weight per factor.")
+  if (missing(seed) || !is.numeric(seed) || length(seed) != 1 || is.na(seed) || seed != round(seed) || abs(seed) > 2^31 - 1)
+    stop("Give a whole-number seed (it is what makes the list reproducible).")
+  n <- nrow(fx); K <- length(arms); Fn <- ncol(fx)
+  spread <- if (method == "range") function(x) max(x) - min(x) else stats::var
+  arm <- integer(n); G <- matrix(NA_real_, n, K); preferred <- rep(NA, n)
+  fm <- as.matrix(fx)
+  .rand_with_seed(seed, {
+    for (j in seq_len(n)) {
+      if (j == 1) { arm[1] <- sample.int(K, 1); next }
+      prev <- seq_len(j - 1)
+      # counts, per factor, of earlier participants with j's level, in each arm
+      cnt <- matrix(0, Fn, K)
+      for (f in seq_len(Fn)) {
+        same <- prev[fm[prev, f] == fm[j, f]]
+        cnt[f, ] <- tabulate(arm[same], nbins = K)
+      }
+      for (k in seq_len(K)) {
+        tmp <- cnt; tmp[, k] <- tmp[, k] + 1
+        tmp <- sweep(tmp, 2, ratio, "/")
+        G[j, k] <- sum(weights * apply(tmp, 1, spread))
+      }
+      best <- which(abs(G[j, ] - min(G[j, ])) < 1e-12)
+      if (length(best) == K) {
+        arm[j] <- sample.int(K, 1)
+      } else {
+        others <- setdiff(seq_len(K), best)
+        pr <- numeric(K); pr[best] <- p / length(best); pr[others] <- (1 - p) / length(others)
+        arm[j] <- sample.int(K, 1, prob = pr)
+        preferred[j] <- arm[j] %in% best
+      }
+    }
+  })
+  alloc <- data.frame(sequence = seq_len(n), fx, arm = factor(arms[arm], levels = arms), stringsAsFactors = FALSE, check.names = FALSE)
+  for (k in seq_len(K)) alloc[[paste0("imbalance_if_", arms[k])]] <- G[, k]
+  bal <- do.call(rbind, lapply(seq_len(Fn), function(f) {
+    tb <- table(factor(fm[, f], levels = unique(fm[, f])), alloc$arm)
+    data.frame(factor = names(fx)[f], level = rownames(tb), as.data.frame.matrix(tb), check.names = FALSE, stringsAsFactors = FALSE)
+  }))
+  rownames(bal) <- NULL
+  counts <- tabulate(arm, nbins = K)
+  out <- list(n = n, n_factors = Fn, method = method, p = p, seed = seed,
+              max_marginal_imbalance = max(apply(as.matrix(bal[, arms, drop = FALSE]) %*% diag(1 / ratio, K), 1, function(x) max(x) - min(x))),
+              share_preferred = if (all(is.na(preferred))) NA_real_ else mean(preferred, na.rm = TRUE))
+  for (k in seq_len(K)) { out[[paste0("arm_", k)]] <- arms[k]; out[[paste0("n_arm_", k)]] <- counts[k] }
+  out$inputs <- list(n = n, factors = paste(names(fx), collapse = " | "), arms = paste(arms, collapse = " | "),
+                     ratio = paste(ratio, collapse = ":"), p = p, method = method,
+                     weights = paste(weights, collapse = ", "), seed = seed)
+  res <- new_ss_result(out)
+  attr(res, "allocation") <- alloc
+  attr(res, "balance") <- bal
+  res
+}
+
+#' Allocate clusters to arms, or to the sequences of a stepped-wedge trial
+#'
+#' @param clusters Cluster names (2 to 500, distinct).
+#' @param design "parallel" (clusters to arms, within strata if given) or "stepped_wedge" (clusters to sequences).
+#' @param arms,ratio Parallel design: arm labels and allocation ratio.
+#' @param strata Parallel design: optional stratum label for each cluster (allocation is balanced within each stratum).
+#' @param n_sequences Stepped wedge: number of sequences (2 to the number of clusters); there are n_sequences + 1 periods.
+#' @param seed Whole-number seed.
+#' @return An `ss_result` with `n_clusters`, `design`, counts per arm or `clusters_per_sequence`, `n_periods` and `inputs`;
+#'   the allocation is `attr(result, "allocation")` and, for a stepped wedge, the schedule (sequence x period, 1 =
+#'   intervention) `attr(result, "schedule")`.
+#' @examples
+#' calc_randomization_clusters(paste("Clinic", 1:8), seed = 2)
+#' calc_randomization_clusters(paste("Ward", 1:9), design = "stepped_wedge", n_sequences = 3, seed = 2)
+#' @export
+calc_randomization_clusters <- function(clusters, design = c("parallel", "stepped_wedge"), arms = c("Intervention", "Control"),
+                                        ratio = rep(1, length(arms)), strata = NULL, n_sequences = 3, seed) {
+  design <- match.arg(design)
+  clusters <- trimws(as.character(clusters))
+  if (length(clusters) < 2 || length(clusters) > 500 || any(!nzchar(clusters)) || anyDuplicated(clusters))
+    stop("Give 2 to 500 distinct cluster names.")
+  if (missing(seed) || !is.numeric(seed) || length(seed) != 1 || is.na(seed) || seed != round(seed) || abs(seed) > 2^31 - 1)
+    stop("Give a whole-number seed (it is what makes the allocation reproducible).")
+  m <- length(clusters)
+  if (design == "parallel") {
+    arms <- trimws(arms)
+    if (length(arms) < 2 || length(arms) > 8 || anyDuplicated(arms) || any(!nzchar(arms))) stop("Give 2 to 8 distinct arm labels.")
+    if (!is.numeric(ratio) || length(ratio) != length(arms) || anyNA(ratio) || any(ratio < 1) || any(ratio != round(ratio)))
+      stop("The allocation ratio needs one whole number >= 1 for each arm.")
+    st <- if (is.null(strata)) rep("All", m) else trimws(as.character(strata))
+    if (length(st) != m || any(!nzchar(st))) stop("Give one stratum label for each cluster.")
+    arm <- character(m)
+    .rand_with_seed(seed, {
+      # whole ratio units within each stratum; the strata's leftover places are filled from one shared stream of random
+      # permutations, so the arms are balanced within every stratum (to less than one unit) and overall as well
+      left <- vapply(unique(st), function(s) sum(st == s) %% sum(ratio), 1)
+      shared <- unlist(lapply(seq_len(ceiling(sum(left) / sum(ratio))), function(u) sample(rep(arms, ratio))))
+      used <- 0
+      for (s in unique(st)) {
+        idx <- which(st == s)
+        whole <- length(idx) %/% sum(ratio)
+        pool <- unlist(lapply(seq_len(whole), function(u) sample(rep(arms, ratio))))
+        nl <- length(idx) - length(pool)
+        if (nl > 0) { pool <- c(pool, shared[used + seq_len(nl)]); used <- used + nl }
+        arm[idx[sample.int(length(idx))]] <- pool
+      }
+    })
+    alloc <- data.frame(cluster = clusters, stratum = st, arm = factor(arm, levels = arms), stringsAsFactors = FALSE)
+    counts <- as.integer(table(alloc$arm))
+    out <- list(n_clusters = m, design = "parallel", n_strata = length(unique(st)), seed = seed)
+    for (k in seq_along(arms)) { out[[paste0("arm_", k)]] <- arms[k]; out[[paste0("n_arm_", k)]] <- counts[k] }
+    out$inputs <- list(n_clusters = m, arms = paste(arms, collapse = " | "), ratio = paste(ratio, collapse = ":"),
+                       strata = if (is.null(strata)) "none" else "given", seed = seed)
+    res <- new_ss_result(out)
+    attr(res, "allocation") <- alloc
+    return(res)
+  }
+  if (!is.numeric(n_sequences) || length(n_sequences) != 1 || is.na(n_sequences) || n_sequences != round(n_sequences) ||
+      n_sequences < 2 || n_sequences > m) stop("The number of sequences must be a whole number from 2 to the number of clusters.")
+  S <- n_sequences
+  ord <- .rand_with_seed(seed, {
+    extra <- if (m %% S > 0) sample.int(S, m %% S) else integer(0)       # which sequences get the extra clusters
+    sz <- rep(m %/% S, S); sz[extra] <- sz[extra] + 1L
+    list(perm = sample.int(m), sz = sz)
+  })
+  seqs <- rep(seq_len(S), ord$sz)
+  alloc <- data.frame(cluster = clusters[ord$perm], sequence = seqs, starts_intervention_in_period = seqs + 1L,
+                      stringsAsFactors = FALSE)
+  alloc <- alloc[order(alloc$sequence, match(alloc$cluster, clusters)), ]
+  rownames(alloc) <- NULL
+  sched <- outer(seq_len(S), seq_len(S + 1), function(s, t) as.integer(t > s))
+  dimnames(sched) <- list(paste("Sequence", seq_len(S)), paste("Period", seq_len(S + 1)))
+  res <- new_ss_result(list(n_clusters = m, design = "stepped_wedge", n_sequences = S, n_periods = S + 1,
+                            clusters_per_sequence = paste(ord$sz, collapse = ", "), seed = seed,
+                            inputs = list(n_clusters = m, n_sequences = S, seed = seed)))
+  attr(res, "allocation") <- alloc
+  attr(res, "schedule") <- sched
+  res
 }

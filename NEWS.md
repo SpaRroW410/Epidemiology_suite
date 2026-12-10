@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **Minimization, cluster and stepped-wedge randomization** (Randomization List page): `calc_randomization_minimization()`
+  allocates participants in enrolment order by the Pocock-Simon rule (range or variance, probability p of the minimizing arm,
+  factor weights; equal to `Minirand::Minirand()`), and `calc_randomization_clusters()` allocates clusters to arms within strata
+  or to the sequences of a stepped-wedge trial, with the schedule. Both are reproducible from a seed and write a methods paragraph.
+
 * **Raking with trimming and AAPOR response rates** (Survey Weights page): `calc_survey_rake()` rakes respondent weights to
   the population totals of two variables and optionally trims them (equal to `survey::rake()` and `trimWeights()`);
   `calc_survey_response_rates()` gives AAPOR's RR1-RR6, cooperation, refusal and contact rates from case dispositions.
