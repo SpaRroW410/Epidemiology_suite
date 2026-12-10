@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **Vaccination campaign during an epidemic** (Epidemic Models page, `calc_epidemic_campaign()`): an SIR / SEIR epidemic with
+  doses given from a start day, or a set delay after a number of infections (reactive vaccination), up to a coverage cap:
+  infections averted, doses per infection averted, doses wasted on people already infected, and the shift of the peak.
+  Equal to an independent `deSolve::ode()` solution.
+
 * **Seasonal outbreak detection: the Farrington algorithm** (Aberration Detection page, `calc_surveillance_farrington()`):
   each week (or month) is compared with the same time of year in the past years, with a quasi-Poisson baseline, an optional
   trend and down-weighting of past outbreaks. The limits, trend decisions and signals equal `surveillance::algo.farrington()`.

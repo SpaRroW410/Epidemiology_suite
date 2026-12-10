@@ -122,5 +122,44 @@ epidemic_model_content <- list(
     ),
     citation = .epi_model_citation,
     backend = "closed-form equilibrium and threshold, Jacobian eigenvalues for the cycle period, base R Runge-Kutta (quarter-day step); equal to deSolve::ode() in tests"
+  ),
+  campaign = list(
+    title = "A vaccination campaign during an epidemic (reactive vaccination)",
+    formula_latex = paste0(
+      "$$\\nu(t)=\\frac{D}{S+E+R}\\ \\text{while the campaign runs},\\quad \\dot S=-\\beta S\\frac{I+I_v}{N}-\\nu S,\\quad ",
+      "\\dot V=\\varepsilon\\,\\nu S,\\quad \\dot S_v=(1-\\varepsilon)\\nu S-\\beta S_v\\frac{I+I_v}{N}$$",
+      "$$\\text{doses to } E \\text{ and } R \\text{ are wasted};\\quad \\text{campaign: from day } t_0 \\text{ (or } d \\text{ days after } X \\text{ infections) until } D\\,t=c_{\\max} N$$"
+    ),
+    explanation = paste(
+      "Use this to see **how much a campaign started during an epidemic can still do**, and how the answer depends on how",
+      "fast it starts and how many doses a day can be given. The epidemic is the SIR / SEIR model of the simulation above",
+      "(random mixing, closed population); the difference is that vaccination happens **while it spreads**:",
+      "",
+      "- From the **start day** -- or, for a **reactive** campaign, a set number of days after the cumulative infections reach a",
+      "  trigger -- $D$ doses a day are given at random to people who are not ill (susceptible, latent or recovered), until",
+      "  the doses reach the **maximum coverage**.",
+      "- A dose protects a susceptible person with probability equal to the **efficacy**, from that day (all-or-nothing",
+      "  protection, no delay to immunity: real vaccines take one to two weeks, which acts like a later start).",
+      "- Doses that reach people already infected or recovered are **wasted**; the later the campaign, the more of them.",
+      "",
+      "The page runs the same epidemic with and without the campaign and reports the infections averted, the doses per",
+      "infection averted, the wasted doses and the shift of the peak. Comparing start days (or delays) shows the main lesson",
+      "of outbreak-response vaccination: speed matters more than anything else.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "R0 2.5, infectious 7 days, latent 3 days, 100,000 people, 10 infectious at the start; 1,500 doses a day up to 70%,",
+      "efficacy 90%. Starting on day 20: 11,170 infections instead of 89,266 (78,096 averted, 0.90 doses each), 1,972 doses",
+      "wasted, peak on day 63 instead of 79. Starting on day 40 averts 53,408 (1.31 doses each); on day 60, 22,023 (3.18 each).",
+      "The integration equals an independent deSolve::ode() solution to 1e-9.",
+      sep = "\n"
+    ),
+    citation = paste(
+      .epi_model_citation,
+      "On the time available for outbreak-response campaigns: Grais RF, de Radigues X, Dubray C, Fermon F, Guerin PJ. Exploring",
+      "the time to intervene with a reactive mass vaccination campaign in measles epidemics. Epidemiol Infect 2006;134:845-849",
+      "(doi:10.1017/S0950268805005716; PMID 16438743; abstract read, not the full paper)."
+    ),
+    backend = "base R Runge-Kutta (1/20 day), the dose cap met exactly within a step; equal to deSolve::ode() (lsoda) in tests"
   )
 )

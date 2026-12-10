@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 255 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 256 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -1000,8 +1000,12 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
 - [x] **WB-05** **[optional]** Model extras: waning immunity, births and deaths (endemic SIRS). Built 11 Dec 2026: `calc_endemic_model()`,
   a design of the epidemic-model page -- equilibrium, infections a year, mean age at infection, the newborn share to immunize,
   the cycle period (Jacobian), and a simulation equal to deSolve::ode().
-- [ ] **WB-11** **[optional]** Model extras, open half of WB-05: vaccination during an epidemic (campaigns, a time-varying coverage)
-  and age structure.
+- [x] **WB-11** **[optional]** Model extras, open half of WB-05: vaccination during an epidemic (campaigns, a time-varying coverage)
+  and age structure. Built 11 Dec 2026 (the campaign half): `calc_epidemic_campaign()`, a design of Epidemic Models -- an SIR /
+  SEIR epidemic with doses a day from a start day or a case trigger plus a delay, up to a coverage cap, doses to people not ill
+  (wasted on the latent and recovered), all-or-nothing efficacy; with and without the campaign; equal to deSolve::ode().
+- [ ] **WB-15** **[optional]** Model extras, open half of WB-11: age structure (contact matrices) and a delay from dose to
+  protection.
 - [x] **WB-06** **[optional]** Planning: minimization / covariate-adaptive allocation, cluster- and stepped-wedge randomization lists. Built
   11 Dec 2026: three designs of the Randomization List page -- minimization (`calc_randomization_minimization()`, Pocock-Simon range
   or variance rule with probability p; every deterministic choice equals Minirand::Minirand()), cluster allocation within strata and

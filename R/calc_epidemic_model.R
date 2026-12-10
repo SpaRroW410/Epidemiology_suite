@@ -300,3 +300,128 @@ calc_endemic_model <- function(r0, infectious_period = 7, life_expectancy = 70, 
   attr(res, "series") <- series
   res
 }
+
+# ---- WB-11: a vaccination campaign during an epidemic ---------------------------------------------------------------
+# SIR / SEIR (as calc_epidemic_sim()) with doses given during the epidemic. Compartments by vaccination status:
+# unvaccinated S, E, I, R; vaccinated but unprotected Sv, Ev, Iv, Rv; vaccine-protected V (all-or-nothing protection with
+# efficacy VE, effective at once). From the campaign's start, `doses_per_day` doses go at random to the unvaccinated people
+# who are not ill (S, E, R: people with symptoms are not vaccinated), i.e. at per-capita rate nu = D / (S + E + R), until
+# the doses given reach `max_coverage` of the population. A dose reaching S protects with probability VE (S -> V) or not
+# (S -> Sv, still susceptible); doses reaching E or R are wasted on infection (E -> Ev, R -> Rv). Infection force
+# beta (I + Iv) / N; vaccinated people who are infected run the same course. The campaign starts on a given day, or
+# `delay` days after the cumulative infections first reach `trigger_cases` (a reactive campaign). Integrated with RK4 at
+# `steps_per_day` steps; the dose rate is switched on and off between steps, and the last step before the cap is shortened
+# so the cap is met exactly. Without doses the model is calc_epidemic_sim().
+
+#' A vaccination campaign during an epidemic (SIR / SEIR)
+#'
+#' @param r0,infectious_period,latent_period,population,initial_infected,days,steps_per_day As [calc_epidemic_sim()].
+#' @param doses_per_day Doses given each day once the campaign runs.
+#' @param start_day Day the campaign starts (ignored when `trigger_cases` is given).
+#' @param trigger_cases Optional: start `delay` days after the cumulative infections reach this number (reactive campaign).
+#' @param delay Days from the trigger to the first doses.
+#' @param max_coverage The campaign stops when the doses given reach this share of the population.
+#' @param vaccine_efficacy Share of vaccinated susceptible people protected.
+#' @return An `ss_result` with `final_size_cases` and `final_size_cases_no_campaign` (infections by the end of the
+#'   simulation, with and without the campaign), `infections_averted`, `doses_given`, `doses_wasted` (doses to people
+#'   already infected or recovered), `doses_per_infection_averted`, `coverage_reached`, `campaign_start_day`,
+#'   `campaign_end_day`, `peak_infectious`, `peak_day`, `peak_infectious_no_campaign`, `peak_day_no_campaign`,
+#'   `effective_r_at_start` (R0 times the susceptible share when the campaign starts) and `inputs`; the daily series of both
+#'   runs is `attr(result, "series")`.
+#' @examples
+#' calc_epidemic_campaign(2.5, infectious_period = 7, population = 1e5, initial_infected = 10,
+#'                        doses_per_day = 1000, start_day = 30, max_coverage = 0.6, vaccine_efficacy = 0.9)
+#' @export
+calc_epidemic_campaign <- function(r0, infectious_period = 7, latent_period = 0, population = 100000, initial_infected = 10,
+                                   doses_per_day = 1000, start_day = 30, trigger_cases = NULL, delay = 7, max_coverage = 0.7,
+                                   vaccine_efficacy = 0.9, days = 365, steps_per_day = 20) {
+  .em_pos(r0, "R0", 50); .em_pos(infectious_period, "The infectious period", 365)
+  if (!is.numeric(latent_period) || length(latent_period) != 1 || is.na(latent_period) || latent_period < 0 || latent_period > 365) stop("The latent period must be a single number from 0 to 365 days (0 gives an SIR model).")
+  .em_pos(population, "The population", 1e10); .em_pos(initial_infected, "The initial number infectious", population)
+  .em_pos(days, "The number of days", 1825)
+  if (!is.numeric(doses_per_day) || length(doses_per_day) != 1 || is.na(doses_per_day) || doses_per_day < 0) stop("Doses per day must be 0 or more.")
+  if (!is.numeric(start_day) || length(start_day) != 1 || is.na(start_day) || start_day < 0) stop("The start day must be 0 or more.")
+  if (!is.null(trigger_cases)) .em_pos(trigger_cases, "The trigger (cumulative infections)", population)
+  if (!is.numeric(delay) || length(delay) != 1 || is.na(delay) || delay < 0) stop("The delay must be 0 or more days.")
+  .em_unit(max_coverage, "The maximum coverage"); .em_unit(vaccine_efficacy, "Vaccine efficacy")
+  if (!is.numeric(steps_per_day) || length(steps_per_day) != 1 || is.na(steps_per_day) || steps_per_day < 1 || steps_per_day > 200 || steps_per_day != round(steps_per_day)) stop("Steps per day must be a whole number from 1 to 200.")
+  days <- ceiling(days)
+  N <- population; seir <- latent_period > 0
+  gam <- 1 / infectious_period; sig <- if (seir) 1 / latent_period else NA_real_; bet <- r0 * gam
+  # y: S, E, I, R, Sv, Ev, Iv, Rv, V, doses given, doses that reached susceptible people (counts)
+  f <- function(y, D) {
+    inf <- bet * (y[3] + y[7]) / N
+    pool <- y[1] + y[2] + y[4]
+    nu <- if (D > 0 && pool > 1e-9) D / pool else 0
+    to_e <- inf * y[1]; to_ev <- inf * y[5]
+    prog <- if (seir) sig * y[2] else 0; progv <- if (seir) sig * y[6] else 0
+    dS <- -to_e - nu * y[1]
+    dE <- if (seir) to_e - prog - nu * y[2] else 0
+    dI <- (if (seir) prog else to_e) - gam * y[3]
+    dR <- gam * y[3] - nu * y[4]
+    dSv <- -to_ev + (1 - vaccine_efficacy) * nu * y[1]
+    dEv <- if (seir) to_ev - progv + nu * y[2] else 0
+    dIv <- (if (seir) progv else to_ev) - gam * y[7]
+    dRv <- gam * y[7] + nu * y[4]
+    dV <- vaccine_efficacy * nu * y[1]
+    c(dS, dE, dI, dR, dSv, dEv, dIv, dRv, dV, if (nu > 0) D else 0, nu * y[1])
+  }
+  run <- function(D0) {
+    h <- 1 / steps_per_day
+    y <- c(N - initial_infected, 0, initial_infected, 0, 0, 0, 0, 0, 0, 0, 0)
+    out <- matrix(NA_real_, days + 1, 11); out[1, ] <- y
+    cap <- max_coverage * N
+    start <- if (is.null(trigger_cases)) start_day else Inf
+    for (d in seq_len(days)) {
+      for (k in seq_len(steps_per_day)) {
+        t <- (d - 1) + (k - 1) / steps_per_day
+        if (is.infinite(start) && !is.null(trigger_cases) && .em_cum_infected(y) >= trigger_cases) start <- t + delay
+        D <- if (D0 > 0 && t >= start - 1e-9 && y[10] < cap - 1e-9) D0 else 0
+        hh <- h
+        if (D > 0 && y[10] + D * h > cap) hh <- (cap - y[10]) / D      # shorten the step so the cap is met exactly
+        k1 <- f(y, D); k2 <- f(y + hh / 2 * k1, D); k3 <- f(y + hh / 2 * k2, D); k4 <- f(y + hh * k3, D)
+        y <- y + hh / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        if (hh < h) {                                                  # finish the step without doses
+          r <- h - hh
+          k1 <- f(y, 0); k2 <- f(y + r / 2 * k1, 0); k3 <- f(y + r / 2 * k2, 0); k4 <- f(y + r * k3, 0)
+          y <- y + r / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        }
+      }
+      out[d + 1, ] <- y
+    }
+    list(out = out, start = start)
+  }
+  a <- run(doses_per_day); b <- run(0)
+  cumi <- function(o) apply(o, 1, .em_cum_infected)
+  ca <- cumi(a$out); cb <- cumi(b$out)
+  inf_a <- a$out[, 3] + a$out[, 7]; inf_b <- b$out[, 3] + b$out[, 7]
+  doses <- a$out[days + 1, 10]
+  wasted <- doses - a$out[days + 1, 11]
+  started <- is.finite(a$start) && a$start <= days && doses_per_day > 0
+  sidx <- if (started) min(days + 1, floor(a$start) + 1) else NA
+  averted <- cb[days + 1] - ca[days + 1]
+  series <- data.frame(day = 0:days, infectious = inf_a, infectious_no_campaign = inf_b, cumulative_infected = ca,
+                       cumulative_infected_no_campaign = cb, doses_given = a$out[, 10], protected = a$out[, 9])
+  res <- new_ss_result(list(
+    model = if (seir) "SEIR" else "SIR", r0 = r0, population = N,
+    final_size_cases = ca[days + 1], final_size_cases_no_campaign = cb[days + 1], infections_averted = averted,
+    share_averted = if (cb[days + 1] > 0) averted / cb[days + 1] else NA_real_,
+    doses_given = doses, doses_wasted = wasted, doses_per_infection_averted = if (averted > 1e-6) doses / averted else NA_real_,
+    coverage_reached = doses / N, protected = a$out[days + 1, 9],
+    campaign_start_day = if (started) a$start else NA_real_,
+    campaign_end_day = if (started && doses >= max_coverage * N * (1 - 1e-9)) a$start + max_coverage * N / doses_per_day else NA_real_,
+    effective_r_at_start = if (started) r0 * (a$out[sidx, 1] + a$out[sidx, 5]) / N else NA_real_,
+    peak_infectious = max(inf_a), peak_day = which.max(inf_a) - 1,
+    peak_infectious_no_campaign = max(inf_b), peak_day_no_campaign = which.max(inf_b) - 1,
+    inputs = list(r0 = r0, infectious_period = infectious_period, latent_period = latent_period, population = N,
+                  initial_infected = initial_infected, doses_per_day = doses_per_day,
+                  start_day = if (is.null(trigger_cases)) start_day else NA_real_,
+                  trigger_cases = if (is.null(trigger_cases)) NA_real_ else trigger_cases, delay = delay,
+                  max_coverage = max_coverage, vaccine_efficacy = vaccine_efficacy, days = days, steps_per_day = steps_per_day)
+  ))
+  attr(res, "series") <- series
+  res
+}
+# Everyone ever infected (the initial cases included): doses move people only between E / Ev and R / Rv, so the infected
+# compartments of both statuses together hold every infection.
+.em_cum_infected <- function(y) y[2] + y[3] + y[4] + y[6] + y[7] + y[8]

@@ -20,11 +20,12 @@ mod_epidemic_model_ui <- function(id) {
         choices = c("Herd-immunity threshold and vaccination coverage needed" = "herd",
                     "Simulate an SIR / SEIR epidemic with vaccination" = "sim",
                     "Estimate R0 from a growth rate or a final attack fraction" = "r0",
-                    "Endemic infection: births, deaths, waning immunity, vaccination at birth" = "endemic"),
+                    "Endemic infection: births, deaths, waning immunity, vaccination at birth" = "endemic",
+                    "A vaccination campaign during an epidemic (doses a day, start day or case trigger)" = "campaign"),
         selected = "herd"
       ),
       conditionalPanel(
-        condition = sprintf("input['%s'] != 'r0'", ns("design")),
+        condition = sprintf("input['%s'] != 'r0' && input['%s'] != 'campaign'", ns("design"), ns("design")),
         numericInput(ns("r0"), "R0 (basic reproduction number)", value = 12, min = 0.1, max = 50, step = 0.1),
         pct_input(ns("efficacy"), "Vaccine efficacy against infection", 0.95, min = 0.01, max = 1, step = 0.01),
         pct_input(ns("coverage"), "Vaccination coverage", 0.9, min = 0, max = 1, step = 0.01)
@@ -36,6 +37,37 @@ mod_epidemic_model_ui <- function(id) {
         numericInput(ns("population"), "Population size", value = 100000, min = 10, step = 1000),
         numericInput(ns("seed_cases"), "Infectious people at the start", value = 10, min = 1, step = 1),
         numericInput(ns("days"), "Days to simulate (up to 1825)", value = 365, min = 10, max = 1825, step = 5)
+      ),
+      conditionalPanel(
+        condition = design_is("campaign"),
+        fluidRow(
+          column(4, numericInput(ns("camp_r0"), "R0 (basic reproduction number)", value = 2.5, min = 0.1, max = 50, step = 0.1)),
+          column(4, numericInput(ns("camp_infectious"), "Mean infectious period (days)", value = 7, min = 0.5, step = 0.5)),
+          column(4, numericInput(ns("camp_latent"), "Mean latent period (days; 0 = SIR)", value = 3, min = 0, step = 0.5))
+        ),
+        fluidRow(
+          column(4, numericInput(ns("camp_population"), "Population size", value = 100000, min = 10, step = 1000)),
+          column(4, numericInput(ns("camp_seed"), "Infectious people at the start", value = 10, min = 1, step = 1)),
+          column(4, numericInput(ns("camp_days"), "Days to simulate (up to 1825)", value = 300, min = 10, max = 1825, step = 5))
+        ),
+        fluidRow(
+          column(4, numericInput(ns("camp_doses"), "Doses a day", value = 1500, min = 0, step = 100)),
+          column(4, pct_input(ns("camp_cap"), "Stop when the doses reach this share of the population", 0.7, min = 0.01, max = 1, step = 0.05)),
+          column(4, pct_input(ns("camp_efficacy"), "Vaccine efficacy against infection", 0.9, min = 0, max = 1, step = 0.01))
+        ),
+        radioButtons(ns("camp_when"), "The campaign starts", choices = c("On a given day" = "day", "After a number of infections, with a delay (reactive)" = "cases"),
+                     selected = "day", inline = TRUE),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'day'", ns("camp_when")),
+          numericInput(ns("camp_start"), "Start day", value = 20, min = 0, step = 1)
+        ),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'cases'", ns("camp_when")),
+          fluidRow(
+            column(6, numericInput(ns("camp_trigger"), "Cumulative infections that set off the response", value = 200, min = 1, step = 50)),
+            column(6, numericInput(ns("camp_delay"), "Days from then to the first doses", value = 10, min = 0, step = 1))
+          )
+        )
       ),
       conditionalPanel(
         condition = design_is("endemic"),
@@ -68,13 +100,13 @@ mod_epidemic_model_ui <- function(id) {
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
-      conditionalPanel(condition = paste0(design_is("sim"), " || ", design_is("endemic")), plotOutput(ns("plot"), height = "380px")),
+      conditionalPanel(condition = paste0(design_is("sim"), " || ", design_is("endemic"), " || ", design_is("campaign")), plotOutput(ns("plot"), height = "380px")),
       export_controls_ui(ns)
     ),
     tabPanel(
       "Formula / Help",
       br(),
-      lapply(c("herd", "sim", "r0", "endemic"), function(d) {
+      lapply(c("herd", "sim", "r0", "endemic", "campaign"), function(d) {
         x <- epidemic_model_content[[d]]
         tagList(h4(x$title), render_formula_block(x$formula_latex), shiny::markdown(x$explanation),
                 h5("Worked example"), shiny::markdown(x$worked_example), hr())
@@ -87,6 +119,7 @@ mod_epidemic_model_ui <- function(id) {
       p(epidemic_model_content$herd$citation),
       hr(),
       p(strong("Implemented via: "), code(epidemic_model_content$sim$backend)),
+      p(strong("Vaccination campaign: "), epidemic_model_content$campaign$citation),
       verification_ui("epidemic_model")
     )
   )
@@ -110,6 +143,21 @@ mod_epidemic_model_server <- function(id) {
             calc_endemic_model(input$r0, input$end_infectious, input$end_life, dur,
                                if (is.null(pct_value(input, "coverage"))) 0 else pct_value(input, "coverage"), pct_value(input, "efficacy"),
                                population = input$end_population, years = input$end_years)
+          },
+          campaign = {
+            req(input$camp_r0, input$camp_infectious, !is.null(input$camp_latent), input$camp_population, input$camp_seed, input$camp_days,
+                !is.null(input$camp_doses), !is.na(input$camp_doses), pct_value(input, "camp_cap"), !is.null(pct_value(input, "camp_efficacy")), input$camp_when)
+            if (input$camp_when == "day") {
+              req(!is.null(input$camp_start), !is.na(input$camp_start))
+              calc_epidemic_campaign(input$camp_r0, input$camp_infectious, input$camp_latent, input$camp_population, input$camp_seed,
+                                     doses_per_day = input$camp_doses, start_day = input$camp_start, max_coverage = pct_value(input, "camp_cap"),
+                                     vaccine_efficacy = pct_value(input, "camp_efficacy"), days = input$camp_days)
+            } else {
+              req(input$camp_trigger, !is.null(input$camp_delay), !is.na(input$camp_delay))
+              calc_epidemic_campaign(input$camp_r0, input$camp_infectious, input$camp_latent, input$camp_population, input$camp_seed,
+                                     doses_per_day = input$camp_doses, trigger_cases = input$camp_trigger, delay = input$camp_delay,
+                                     max_coverage = pct_value(input, "camp_cap"), vaccine_efficacy = pct_value(input, "camp_efficacy"), days = input$camp_days)
+            }
           },
           r0 = {
             req(input$r0_method)
@@ -184,6 +232,25 @@ mod_epidemic_model_server <- function(id) {
             div(class = "text-muted", "A teaching model: random mixing, no age structure, constant coverage; vaccine-derived and natural immunity wane alike.")
           )
         },
+        campaign = {
+          per <- function(x) format(round(x), big.mark = ",")
+          tagList(
+            h5(sprintf("The campaign averts %s infections (%s of %s)", per(v$infections_averted), pct(v$share_averted), per(v$final_size_cases_no_campaign))),
+            tags$table(class = "table table-sm", tags$tbody(
+              tags$tr(tags$td("Infections by the end, with / without the campaign"), tags$td(sprintf("%s / %s", per(v$final_size_cases), per(v$final_size_cases_no_campaign)))),
+              tags$tr(tags$td("Campaign"), tags$td(if (is.na(v$campaign_start_day)) "did not start within the simulated period" else
+                sprintf("day %s to %s", g(v$campaign_start_day, 3), if (is.na(v$campaign_end_day)) "the end (cap not reached)" else g(v$campaign_end_day, 3)))),
+              tags$tr(tags$td("Reproduction number when it started"), tags$td(if (is.na(v$effective_r_at_start)) "-" else g(v$effective_r_at_start, 3))),
+              tags$tr(tags$td("Doses given; people protected"), tags$td(sprintf("%s (%s of the population); %s", per(v$doses_given), pct(v$coverage_reached), per(v$protected)))),
+              tags$tr(tags$td("Doses that reached people already infected or recovered"), tags$td(sprintf("%s (%s of the doses)", per(v$doses_wasted),
+                                                                                                         if (v$doses_given > 0) pct(v$doses_wasted / v$doses_given) else "-"))),
+              tags$tr(tags$td("Doses per infection averted"), tags$td(if (is.na(v$doses_per_infection_averted)) "-" else g(v$doses_per_infection_averted, 3))),
+              tags$tr(tags$td("Peak infectious, with / without"), tags$td(sprintf("%s on day %d / %s on day %d", per(v$peak_infectious), v$peak_day,
+                                                                                  per(v$peak_infectious_no_campaign), v$peak_day_no_campaign)))
+            )),
+            div(class = "text-muted", "A teaching model: random mixing, doses at random among people who are not ill, protection from the day of the dose.")
+          )
+        },
         r0 = if (v$method == "growth") tagList(
           h5(sprintf("R0 = %s (%s form)", g(v$r0, 3), v$model)),
           p(sprintf("Growth rate %s per day; doubling time %s days.", g(v$growth_rate, 3), if (is.na(v$doubling_time)) "none" else g(v$doubling_time, 3))),
@@ -198,8 +265,22 @@ mod_epidemic_model_server <- function(id) {
 
     output$plot <- renderPlot({
       res <- result()
-      req(res$ok, res$design %in% c("sim", "endemic"))
+      req(res$ok, res$design %in% c("sim", "endemic", "campaign"))
       s <- attr(res$value, "series")
+      if (res$design == "campaign") {
+        st <- .plot_start(); pal <- st$pal
+        on.exit(graphics::par(st$op))
+        v <- res$value
+        graphics::matplot(s$day, cbind(s$infectious, s$infectious_no_campaign), type = "l", lty = c(1, 2), lwd = 2,
+                          col = c(pal$line, pal$grey), xlab = "Day", ylab = "People infectious", main = "Epidemic with and without the campaign")
+        if (!is.na(v$campaign_start_day)) {
+          graphics::rect(v$campaign_start_day, graphics::par("usr")[3], if (is.na(v$campaign_end_day)) max(s$day) else v$campaign_end_day,
+                         graphics::par("usr")[4], col = grDevices::adjustcolor(pal$accent, 0.12), border = NA)
+        }
+        graphics::legend("topright", legend = c("with the campaign", "without", "campaign running"), lty = c(1, 2, NA), lwd = c(2, 2, NA),
+                         pch = c(NA, NA, 15), col = c(pal$line, pal$grey, grDevices::adjustcolor(pal$accent, 0.3)), bty = "n")
+        return(invisible())
+      }
       if (res$design == "endemic") {
         st <- .plot_start(); pal <- st$pal
         on.exit(graphics::par(st$op))
@@ -219,8 +300,15 @@ mod_epidemic_model_server <- function(id) {
       graphics::legend("right", legend = keep, col = cols[keep], lwd = 2, bty = "n")
     }, res = 96, alt = function() {
       res <- result()
-      req(res$ok, res$design %in% c("sim", "endemic"))
+      req(res$ok, res$design %in% c("sim", "endemic", "campaign"))
       v <- res$value
+      if (res$design == "campaign") {
+        return(sprintf(paste0("Line chart of the number of people infectious over %d days, with the campaign (solid) and without it (dashed); ",
+                              "the peak is %s people on day %d with it and %s on day %d without%s."), max(attr(v, "series")$day),
+                       format(round(v$peak_infectious), big.mark = ","), v$peak_day, format(round(v$peak_infectious_no_campaign), big.mark = ","),
+                       v$peak_day_no_campaign, if (is.na(v$campaign_start_day)) "; the campaign did not start" else
+                         sprintf("; a shaded band marks the campaign from day %s", format(round(v$campaign_start_day, 1)))))
+      }
       if (res$design == "endemic") {
         return(sprintf(paste0("Line chart, log scale, of the number of people infectious over %s years after vaccination of newborns ",
                               "begins, starting from the endemic level without vaccination; %s"), format(v$inputs$years),
