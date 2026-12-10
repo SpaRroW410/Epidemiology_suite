@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **Multinomial logistic regression** (Logistic Regression page, `calc_multinomial_logistic()`): sample size to show that one
+  predictor (two groups, or a measurement per SD) changes the mix of an outcome with three or more unordered categories,
+  from the expected likelihood-ratio noncentrality (Self, Mauritsen & Ohara 1992; Shieh 2000). Checked against
+  `nnet::multinom()` fitted to expected counts and by simulation. The design guide offers it among the regression designs.
+
 * **MMRM with any correlation and missing-data pattern** (Longitudinal / MMRM, `calc_mmrm_patterns()`): the two-arm MMRM
   comparison (at the last visit, or averaged over the follow-up visits) with an unstructured, compound-symmetry, AR(1) or Toeplitz
   correlation, an SD that may change over visits, and missing data given as dropout per arm or as any patterns of missed visits

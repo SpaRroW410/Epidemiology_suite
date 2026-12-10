@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 243 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 244 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -404,7 +404,14 @@ The guide's end points for designs not built yet are tested to be listed here (`
   (1980) form as implemented in the R package cocor (formula read from its code; the paper itself was not read): the Z statistic
   equals cocor's to 10 digits on random matrices and a 1,500-study simulation reaches the target power. Open: the other tests
   (Raghunathan, Silver) and the paper's text.
-- [ ] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model.
+- [x] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model. Built 11 Dec 2026:
+  `calc_multinomial_logistic()`, a design of Logistic Regression: K unordered categories, one predictor (two groups, or
+  continuous per SD), likelihood-ratio test of the K - 1 coefficients with the expected noncentrality of Self, Mauritsen & Ohara
+  (1992) and Shieh (2000), Gauss-Hermite quadrature for the normal predictor. The noncentrality equals nnet::multinom()'s
+  likelihood-ratio statistic on the expected counts (10 digits) and a Poisson log-linear fit; the Pearson test of the 2 x K table
+  needs about the same (pwr.chisq.test). 3,000 simulated studies per setting with multinom(), four settings (K = 3 and 4, binary and
+  continuous, unequal groups): power 0.818, 0.813, 0.792, 0.807 at the computed sizes (target 0.80), type I error 0.046-0.053.
+  Open: covariate adjustment.
 - [x] **GEN-76** Multiplicity: Holm's step-down as its own design. Built 10 Dec 2026: `calc_multiplicity_holm()`, two groups on m
   endpoints (one Cohen's d each, common correlation), two-sided t-tests simulated with common random numbers (multivariate normal
   means, Wishart variances by the Bartlett decomposition); power to reject all, each, or at least one endpoint, with the Bonferroni

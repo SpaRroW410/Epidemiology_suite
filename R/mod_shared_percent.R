@@ -198,7 +198,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   chisq = list(pct = c("alpha", "power", "p10", "p01", "p0", "p1", "probs", "a", "b", "pi")),
   regression = list(pct = c("alpha", "power")),
   anova_general = list(pct = c("alpha", "power")),
-  logistic = list(pct = c("alpha", "power", "p1", "p2", "prop_x1", "fraction", "p")),
+  logistic = list(pct = c("alpha", "power", "p1", "p2", "prop_x1", "fraction", "p", "p_ref")),
   rm_anova = list(pct = c("alpha", "power")),
   nonparametric = list(pct = c("alpha", "power")),
   manova = list(pct = c("alpha", "power")),

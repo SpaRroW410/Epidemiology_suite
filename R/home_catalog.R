@@ -1765,6 +1765,17 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Logistic Regression",
        module_input_id = "logistic-design", design_value = "continuous_adjusted"),
 
+  list(key = "logistic_multinomial",
+       label = "Multinomial (nominal-outcome) logistic regression, one predictor",
+       answers = paste(
+         "Answers: \"How many subjects do I need to show that a predictor (two groups, or a measurement)",
+         "changes the mix of an outcome with three or more UNORDERED categories (e.g. where people seek care),",
+         "via multinomial logistic regression?\""
+       ),
+       outcome_type = "categorical", groups = "2", dependency = "independent", reference_based = NA,
+       built = TRUE, nav_target = "Logistic Regression",
+       module_input_id = "logistic-design", design_value = "nominal"),
+
   list(key = "rm_anova_between",
        label = "Repeated-measures ANOVA -- between-subjects effect",
        answers = paste(
@@ -2785,10 +2796,10 @@ study_design_families <- list(
                          "group_sequential_survival", "lan_demets_normal", "lan_demets_k", "blinded_ssr",
                          "stepped_wedge_normal", "stepped_wedge_binary")),
   list(id = "regression", label = "Regression",
-       hint = "Testing whether a multiple regression model explains more variance than chance, whether adding predictors increases R-squared, a logistic regression predictor's effect (simple or covariate-adjusted), or two groups on an ordinal outcome (proportional odds).",
+       hint = "Testing whether a multiple regression model explains more variance than chance, whether adding predictors increases R-squared, a logistic regression predictor's effect (simple or covariate-adjusted), two groups on an ordinal outcome (proportional odds), or a predictor's effect on an unordered outcome (multinomial).",
        catalog_keys = c("regression_r2", "regression_r2_increase", "logistic_binary",
                          "logistic_continuous", "logistic_ordinal",
-                         "logistic_binary_adjusted", "logistic_continuous_adjusted")),
+                         "logistic_binary_adjusted", "logistic_continuous_adjusted", "logistic_multinomial")),
   list(id = "anova_general", label = "Factorial ANOVA / ANCOVA",
        hint = "Main effects, interactions, or covariate-adjusted group effects via the general linear model F-test.",
        catalog_keys = c("anova_general")),
@@ -2949,7 +2960,7 @@ test_families <- list(
   list(id = "chi_square_tests", label = "Chi-Square Tests",
        hint = "Goodness of fit, tests of independence/association, paired-proportions (McNemar's, or Cochran's Q for k >= 3), stratified/Mantel-Haenszel, and dose-response trend testing for categorical data.",
        catalog_keys = c("chisq_gof", "chisq_independence", "chisq_mcnemar",
-                         "chisq_mantelhaenszel", "chisq_cochran_armitage", "cochran_q")),
+                         "chisq_mantelhaenszel", "chisq_cochran_armitage", "cochran_q", "logistic_multinomial")),
   list(id = "exact_tests", label = "Exact Tests",
        hint = "Small-sample exact tests for proportions (binomial, Fisher's exact, Boschloo's unconditional exact, sign test) and rates (exact Poisson) where the normal approximation is unreliable.",
        catalog_keys = c("exact_binomial", "exact_fisher", "exact_boschloo",

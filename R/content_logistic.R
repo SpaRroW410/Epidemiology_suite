@@ -198,4 +198,52 @@ logistic_content <- list(
     ),
     backend = "closed form written out in the app, equal to closed-form wrapper around powerMediation::SSizeLogisticCon() (compared with the package in the tests; the package is not a dependency)"
   )
+  ,
+  nominal = list(
+    title = "Multinomial (Nominal-Outcome) Logistic Regression -- One Predictor",
+    formula_latex = paste0(
+      "$$\\log\\frac{P(Y = j \\mid x)}{P(Y = 1 \\mid x)} = \\alpha_j + \\beta_j x, \\quad j = 2, \\dots, K; \\quad ",
+      "H_0: \\beta_2 = \\dots = \\beta_K = 0$$",
+      "$$\\lambda = 2n\\, E_x\\Big[\\sum_{j=1}^K p_j(x) \\log\\frac{p_j(x)}{\\bar p_j}\\Big], \\quad ",
+      "\\text{power} = P\\big(\\chi^2_{K-1}(\\lambda) > \\chi^2_{K-1,\\,1-\\alpha}\\big)$$"
+    ),
+    explanation = paste(
+      "Use this when the outcome has three or more categories with **no order** (e.g. type of health facility used: public,",
+      "private, traditional healer; or the cause of a disease) and you want to know whether one predictor changes the mix of",
+      "categories. The model is the multinomial (baseline-category) logistic regression, with category 1 as the reference;",
+      "the test is the likelihood-ratio test that the predictor changes none of the K - 1 category odds (K - 1 degrees of",
+      "freedom).",
+      "",
+      "- **Predictor** - two groups (exposed / unexposed, arm 2 / arm 1), or a continuous measurement (odds ratios per SD).",
+      "- **Category probabilities** - in percent, adding up to 100: in group 1, or at the predictor's mean.",
+      "- **Odds ratios** - for each category after the first, the odds of that category against category 1, in group 2",
+      "  relative to group 1 (or per SD of the predictor). An odds ratio of 1 means that category's odds do not change.",
+      "- **Proportion in group 2** - with two groups, the share of the sample in group 2.",
+      "",
+      "The power comes from the noncentral chi-square distribution of the likelihood-ratio statistic, with the noncentrality",
+      "set to its expected value: twice the expected divergence between the true category probabilities and the best fit of",
+      "the model without the predictor, the overall category mix (Self, Mauritsen & Ohara 1992; Shieh 2000 for a continuous",
+      "predictor, here standard normal and integrated exactly by Gauss-Hermite quadrature). With two groups this is the",
+      "likelihood-ratio (G-squared) test of the 2 x K table; the Pearson chi-square test of the same table (Chi-Square Tests",
+      "page) needs about the same number. In simulations of `nnet::multinom()` the power at the computed size was within",
+      "two percentage points of the target.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Three categories, 50%, 30% and 20% in group 1; odds ratios 1.5 and 2 for categories 2 and 3 against category 1 in group",
+      "2 (so group 2 has 37.0%, 33.3% and 29.6%); equal groups, alpha 5%, 80% power -> **484** (242 per group). The",
+      "noncentrality per subject, 0.0199686, equals the likelihood-ratio statistic of `nnet::multinom()` fitted to the",
+      "expected counts divided by n (to 10 digits), and 3,000 simulated studies of 484 analysed with `multinom()` had power",
+      "0.818 (SE 0.007) and a type I error rate of 0.053. The Pearson chi-square test of the 2 x 3 table needs 485",
+      "(`pwr::pwr.chisq.test()`). A continuous predictor with odds ratios 1.3 and 0.7 per SD and 50%, 30%, 20% at its mean needs",
+      "218 (simulated power 0.813, type I error 0.046). With four categories the simulated powers were 0.792 and 0.807.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Self SG, Mauritsen RH, Ohara J. Power calculations for likelihood ratio tests in generalized linear models. Biometrics.",
+      "1992;48(1):31-39; Shieh G. On power and sample size calculations for likelihood ratio tests in generalized linear",
+      "models. Biometrics. 2000;56(4):1192-1196. doi:10.1111/j.0006-341x.2000.01192.x"
+    ),
+    backend = "closed form (expected likelihood-ratio noncentrality, Gauss-Hermite for a continuous predictor); checked against nnet::multinom() fits and simulations"
+  )
 )
