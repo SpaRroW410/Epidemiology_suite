@@ -398,8 +398,10 @@ The guide's end points for designs not built yet are tested to be listed here (`
   Multivariate Behav Res 38:285, doi:10.1207/S15327906MBR3803_01, found through the PubMed connector but not read). Exact
   against pwr.anova.test() for one outcome and Hotelling's T-squared for two groups (all three statistics); simulations of the
   MANOVA test agree within 0.03 (R's manova() at the worked example's 48 per group: 0.802 against 0.807). Muller & Peterson's
-  (1984) df2-based noncentrality was compared and was further from the simulations. Open: special-effect contrasts and unequal
-  group sizes.
+  (1984) df2-based noncentrality was compared and was further from the simulations. Unequal group sizes added 11 Dec 2026
+  (`allocation =`, B weighted by each group's share): exact against the unequal-n ANOVA F test and Hotelling's T-squared with
+  n1 != n2; manova() on 2,000 simulated data sets with groups 2 : 1 : 1 : 1 rejected 78.5% for 80.0%. Open: special-effect
+  contrasts.
 - [x] **GEN-74** Two dependent correlations, non-overlapping case (four variables, six correlations). Built 24 Nov 2026 from Steiger's
   (1980) form as implemented in the R package cocor (formula read from its code; the paper itself was not read): the Z statistic
   equals cocor's to 10 digits on random matrices and a 1,500-study simulation reaches the target power. Open: the other tests

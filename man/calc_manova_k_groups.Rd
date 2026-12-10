@@ -11,7 +11,8 @@ calc_manova_k_groups(
   sigma = NULL,
   test = c("pillai", "wilks", "hotelling_lawley"),
   alpha = 0.05,
-  power = 0.8
+  power = 0.8,
+  allocation = NULL
 )
 }
 \arguments{
@@ -28,10 +29,13 @@ calc_manova_k_groups(
 \item{alpha}{Significance level (0, 1)}
 
 \item{power}{Desired power (0, 1)}
+
+\item{allocation}{Optional relative group sizes, one per group (e.g. \code{c(1, 1, 2)}); NULL for equal groups. The effect
+matrix B then weights each group by its share of the sample, and the groups are whole numbers (each rounded up).}
 }
 \value{
-A \code{ss_result} list: n_per_group, n_total, achieved_power, df1, df2, pillai_v (population Pillai's trace),
-eigenvalues (of Sigma^-1 B), inputs.
+A \code{ss_result} list: n_per_group (one number for equal groups, the size of each group otherwise), n_total,
+achieved_power, df1, df2, pillai_v (population Pillai's trace), eigenvalues (of Sigma^-1 B), inputs.
 }
 \description{
 The power of the overall test that k group mean vectors are equal. The population means and covariance matrix give the

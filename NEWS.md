@@ -2,6 +2,9 @@
 
 ## New calculators and designs
 
+* **MANOVA for k groups of unequal size** (`calc_manova_k_groups(allocation =)`, a field on the MANOVA page): relative group
+  sizes; exact for one outcome (unequal-n ANOVA) and two groups (Hotelling's T-squared).
+
 * **Several endpoints with Hochberg or a fixed sequence** (Multiplicity page, `calc_multiplicity_holm(procedure =)`):
   Hochberg's step-up procedure and the fixed-sequence (hierarchical) procedure beside Holm's step-down, on the same simulated
   t-tests; checked against closed forms for uncorrelated endpoints.

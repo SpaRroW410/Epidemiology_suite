@@ -44,6 +44,7 @@ mod_manova_ui <- function(id) {
           column(6, textInput(ns("sd_k"), "SD of the outcomes (one value, or one per outcome)", value = "1")),
           column(6, numericInput(ns("rho_k"), "Correlation between two outcomes", value = 0.4, min = -0.99, max = 0.99, step = 0.05))
         ),
+        textInput(ns("alloc_k"), "Relative group sizes, one per group (e.g. 2, 1, 1, 1; blank = equal groups)", value = ""),
         radioButtons(ns("test_k"), "Test",
                      choices = c("Pillai's trace" = "pillai", "Wilks' lambda" = "wilks", "Hotelling-Lawley trace" = "hotelling_lawley"),
                      inline = TRUE)
@@ -84,9 +85,15 @@ mod_manova_server <- function(id) {
     k_args <- function() {
       req(input$means_k, input$sd_k, !is.null(input$rho_k), !is.na(input$rho_k), input$test_k,
           pct_value(input, "alpha"), pct_value(input, "power"))
-      list(means = .parse_means_matrix(input$means_k),
-           sd = suppressWarnings(as.numeric(strsplit(trimws(input$sd_k), "[,;[:space:]]+")[[1]])),
-           rho = input$rho_k, test = input$test_k, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"))
+      a <- list(means = .parse_means_matrix(input$means_k),
+                sd = suppressWarnings(as.numeric(strsplit(trimws(input$sd_k), "[,;[:space:]]+")[[1]])),
+                rho = input$rho_k, test = input$test_k, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"))
+      if (!is.null(input$alloc_k) && nzchar(trimws(input$alloc_k))) {
+        al <- suppressWarnings(as.numeric(strsplit(trimws(input$alloc_k), "[,;[:space:]]+")[[1]]))
+        if (!length(al) || anyNA(al)) stop("Type the relative group sizes as numbers separated by commas, or leave the field blank.", call. = FALSE)
+        a$allocation <- al
+      }
+      a
     }
 
     result <- reactive({
@@ -114,8 +121,11 @@ mod_manova_server <- function(id) {
       if (input$design == "k_groups") {
         k <- nrow(v$inputs$means)
         return(tagList(
-          p(strong("Required sample size per group: "), v$n_per_group),
-          p(strong("Total sample size: "), sprintf("%d (%d groups)", v$n_total, k)),
+          if (length(v$n_per_group) > 1)
+            p(strong("Required sample size by group: "), paste(v$n_per_group, collapse = ", "))
+          else
+            p(strong("Required sample size per group: "), v$n_per_group),
+          p(strong("Total sample size: "), sprintf("%d (%d groups)", as.integer(v$n_total), k)),
           p(sprintf("Achieved power at this n: %.4f", v$achieved_power)),
           p(class = "text-muted small", sprintf(
             "F test on %d and %s degrees of freedom; population Pillai's trace %.4f (eigenvalues of the effect: %s).",
