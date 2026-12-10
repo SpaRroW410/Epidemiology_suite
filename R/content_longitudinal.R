@@ -162,8 +162,9 @@ longitudinal_content <- list(
       "miss visit 3 but return, and 15% miss the last visit: the variance of the difference grows by 10.8%, and 140",
       "subjects (70 per arm) are needed instead of 126. With monotone dropout the calculator gives `longpower::power.mmrm()`",
       "exactly (1.0.27; unstructured, AR(1) and compound symmetry, unequal retention and allocation), and with AR(1) the",
-      "closed form of the AR(1) design. For intermittent patterns, a simulation of the GLS estimate confirms its",
-      "variance.",
+      "closed form of the AR(1) design. For intermittent patterns, `nlme::gls()` (unstructured correlation, a variance",
+      "per visit) fitted to 1,500 simulated trials at the computed 81 per arm gave power 0.793 (predicted 0.804, SE",
+      "0.010) and a type I error rate of 0.050.",
       sep = "\n"
     ),
     citation = paste(

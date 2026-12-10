@@ -377,7 +377,9 @@ The guide's end points for designs not built yet are tested to be listed here (`
   `calc_mmrm_patterns()`, any correlation (unstructured, compound symmetry, AR(1), Toeplitz; `mmrm_correlation()`), an SD per
   visit, dropout per arm or any patterns of missed visits with their shares, the last-visit or average contrast (Lu, Luo & Chen
   2008, generalized). Equals longpower::power.mmrm() 1.0.27 for dropout (four correlations, to 1e-6); intermittent patterns
-  checked by a simulation of the known-covariance GLS estimate (4,000 trials, variance within 6%). Open: a t-distribution correction for
+  checked by a simulation of the known-covariance GLS estimate (4,000 trials, variance within 6%) and by fitting nlme::gls()
+  (unstructured correlation, a variance per visit) to 1,500 simulated trials with four patterns, unequal across arms, at the
+  computed 81 per arm: power 0.793 (SE 0.010) for 0.804, SD of the estimate 0.210 for 0.213, type I error 0.050. Open: a t-distribution correction for
   small trials.
 - [x] **GEN-72** GEE marginal models, the damped-exponential correlation. Built 30 Nov 2026 in the Diggle design of Longitudinal / MMRM:
   correlation rho^(|lag|^gamma) (Munoz et al. 1992, not read; the form is checked): gamma = 0 reproduces the exchangeable case
