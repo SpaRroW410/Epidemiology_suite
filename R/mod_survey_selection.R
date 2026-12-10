@@ -19,6 +19,43 @@ survey_selection_meta <- list(
   list(labels = labels, sizes = sizes)
 }
 
+# Two-stage: "name, size" or "name, size, listed" per line (a bare size also works); listed defaults to the size.
+.survey_parse_units3 <- function(text) {
+  lines <- trimws(strsplit(paste0(text, ""), "\n")[[1]])
+  lines <- lines[nzchar(lines)]
+  if (length(lines) == 0) stop("Enter the clusters, one per line.")
+  parts <- lapply(strsplit(lines, "[,;\t]+"), trimws)
+  num <- function(x) suppressWarnings(as.numeric(x))
+  out <- lapply(seq_along(parts), function(i) {
+    p <- parts[[i]]; k <- length(p)
+    if (k >= 3 && !is.na(num(p[k])) && !is.na(num(p[k - 1]))) list(label = paste(p[seq_len(k - 2)], collapse = ", "), size = num(p[k - 1]), listed = num(p[k]))
+    else if (!is.na(num(p[k]))) list(label = if (k > 1) paste(p[-k], collapse = ", ") else as.character(i), size = num(p[k]), listed = NA_real_)
+    else stop("Every line needs a size, for example: Village A, 1200 (or Village A, 1200, 1150 with the listed count).")
+  })
+  sizes <- vapply(out, `[[`, 1, "size"); listed <- vapply(out, `[[`, 1, "listed")
+  list(labels = vapply(out, `[[`, "", "label"), sizes = sizes, listed = if (all(is.na(listed))) NULL else ifelse(is.na(listed), sizes, listed))
+}
+
+.survey_two_stage_ui <- function(v) {
+  u <- attr(v, "units")
+  fmt <- function(x) if (is.numeric(x)) formatC(x, digits = 4, format = "fg") else as.character(x)
+  per <- do.call(rbind, lapply(split(u, factor(u$cluster, levels = unique(u$cluster))), function(d) data.frame(
+    cluster = d$cluster[1], listed = d$listed_units[1], take = nrow(d), unit_numbers = paste(d$unit_number, collapse = ", "),
+    weight = fmt(d$design_weight[1]), stringsAsFactors = FALSE)))
+  tagList(
+    p(sprintf("%d clusters selected by PPS (interval %s, random start %s), then %d units at random in each: %d units in total.",
+              v$n_selected, fmt(v$interval), fmt(v$random_start), v$per_cluster, v$total_sample)),
+    p(if (isTRUE(v$self_weighting)) sprintf("Self-weighting: every unit's design weight is %s.", fmt(v$max_weight))
+      else sprintf("Design weights from %s to %s: %s.", fmt(v$min_weight), fmt(v$max_weight),
+                   paste(c(if (v$n_certainty > 0) sprintf("%d cluster(s) large enough to be taken with certainty", v$n_certainty),
+                           if (identical(v$inputs$listed, "given")) "listed counts that differ from the sizes"), collapse = " and "))),
+    p(class = "text-muted small", sprintf("Check: the weights add up to %s units (the frame's total size is %s).", fmt(v$ht_total_units), fmt(v$total_size))),
+    tags$table(class = "table table-sm",
+      tags$thead(tags$tr(lapply(c("Cluster", "Listed units", "Take", "Unit numbers to visit (in listing order)", "Design weight"), tags$th))),
+      tags$tbody(lapply(seq_len(nrow(per)), function(i) tags$tr(lapply(per[i, ], function(x) tags$td(as.character(x)))))))
+  )
+}
+
 .survey_example_units <- paste(c("Village 1, 1200", "Village 2, 300", "Village 3, 5000", "Village 4, 800", "Village 5, 950", "Village 6, 400",
                                  "Village 7, 2500", "Village 8, 60", "Village 9, 700", "Village 10, 1500", "Village 11, 880", "Village 12, 1750"), collapse = "\n")
 
@@ -37,7 +74,8 @@ mod_survey_selection_ui <- function(id) {
         choices = c("Simple random sample" = "srs",
                     "Systematic sample (every k-th unit)" = "systematic",
                     "PPS systematic (probability proportional to size; e.g. clusters)" = "pps",
-                    "WHO EPI cluster survey (30 clusters x 7 subjects)" = "epi"),
+                    "WHO EPI cluster survey (30 clusters x 7 subjects)" = "epi",
+                    "Two-stage sample: clusters by PPS, then listed units at random in each" = "two_stage"),
         selected = "pps"
       ),
       conditionalPanel(
@@ -46,8 +84,8 @@ mod_survey_selection_ui <- function(id) {
         numericInput(ns("n"), "Number of units to select", value = 40, min = 1, step = 1)
       ),
       conditionalPanel(
-        condition = design_is("pps", "epi"),
-        textAreaInput(ns("units"), "Units and sizes: one per line as  name, size  (a bare size also works)", value = .survey_example_units,
+        condition = design_is("pps", "epi", "two_stage"),
+        textAreaInput(ns("units"), "Units and sizes: one per line as  name, size  (a bare size also works; two-stage: name, size, listed units if different)", value = .survey_example_units,
                       rows = 8, width = "100%"),
         conditionalPanel(
           condition = design_is("pps"),
@@ -58,6 +96,11 @@ mod_survey_selection_ui <- function(id) {
           condition = design_is("epi"),
           numericInput(ns("n_clusters"), "Number of clusters", value = 30, min = 1, step = 1),
           numericInput(ns("per_cluster"), "Subjects per cluster", value = 7, min = 1, step = 1)
+        ),
+        conditionalPanel(
+          condition = design_is("two_stage"),
+          numericInput(ns("ts_clusters"), "Number of clusters", value = 4, min = 1, step = 1),
+          numericInput(ns("ts_per_cluster"), "Units (e.g. households) to select in each cluster", value = 10, min = 1, step = 1)
         )
       ),
       fluidRow(
@@ -81,7 +124,7 @@ mod_survey_selection_ui <- function(id) {
     tabPanel(
       "Formula / Help",
       br(),
-      lapply(c("srs", "systematic", "pps", "epi"), function(d) {
+      lapply(c("srs", "systematic", "pps", "epi", "two_stage"), function(d) {
         x <- survey_selection_content[[d]]
         tagList(h4(x$title), render_formula_block(x$formula_latex), shiny::markdown(x$explanation),
                 h5("Worked example"), shiny::markdown(x$worked_example), hr())
@@ -118,6 +161,10 @@ mod_survey_selection_server <- function(id) {
           epi = {
             req(input$n_clusters, input$per_cluster); u <- .survey_parse_units(input$units)
             calc_survey_epi_clusters(u$sizes, input$n_clusters, input$per_cluster, input$seed, u$labels)
+          },
+          two_stage = {
+            req(input$ts_clusters, input$ts_per_cluster); u <- .survey_parse_units3(input$units)
+            calc_survey_select_two_stage(u$sizes, input$ts_clusters, input$ts_per_cluster, input$seed, u$labels, u$listed)
           })
         list(ok = TRUE, design = input$design, value = value)
       }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
@@ -127,6 +174,7 @@ mod_survey_selection_server <- function(id) {
       res <- result()
       if (!res$ok) return(div(class = "text-danger", res$message))
       v <- res$value
+      if (res$design == "two_stage") return(.survey_two_stage_ui(v))
       s <- attr(v, "selection")
       show <- utils::head(s, 60)
       fmt <- function(x) if (is.numeric(x)) formatC(x, digits = 4, format = "fg") else as.character(x)
@@ -155,7 +203,10 @@ mod_survey_selection_server <- function(id) {
 
     output$download_list <- downloadHandler(
       filename = function() "epidemiologysuite_survey_selection.csv",
-      content = function(file) { res <- result(); req(res$ok); utils::write.csv(attr(res$value, "selection"), file, row.names = FALSE, na = "") }
+      content = function(file) {
+        res <- result(); req(res$ok)
+        utils::write.csv(if (res$design == "two_stage") attr(res$value, "units") else attr(res$value, "selection"), file, row.names = FALSE, na = "")
+      }
     )
   })
 }

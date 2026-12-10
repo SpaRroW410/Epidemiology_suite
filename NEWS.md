@@ -2,6 +2,12 @@
 
 ## New calculators and designs
 
+* **Survey estimates with their standard error, and two-stage selection**: `calc_survey_estimate()` (Survey Weights page)
+  gives a mean or proportion from respondent data with its design-based standard error (Taylor linearization with weights,
+  strata, clusters and an optional finite population correction), the t or logit confidence interval and the design effect,
+  equal to `survey::svymean()` and `svyciprop()`. `calc_survey_select_two_stage()` (Survey Sample Selection page) selects
+  clusters by PPS and then a random sample of the units listed in each, with every unit's weight.
+
 * **Minimization, cluster and stepped-wedge randomization** (Randomization List page): `calc_randomization_minimization()`
   allocates participants in enrolment order by the Pocock-Simon rule (range or variance, probability p of the minimizing arm,
   factor weights; equal to `Minirand::Minirand()`), and `calc_randomization_clusters()` allocates clusters to arms within strata

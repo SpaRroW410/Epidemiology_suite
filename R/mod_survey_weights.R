@@ -10,6 +10,36 @@ survey_weights_meta <- list(
 .sw_max_classes <- 8
 .sw_defaults <- list(c(500, 50, 40), c(300, 50, 30), c(200, 40, 35), c(100, 20, 15), c(100, 20, 15), c(100, 20, 15), c(100, 20, 15), c(100, 20, 15))
 
+.sw_est_example <- paste(c("vaccinated, weight, stratum, cluster", sprintf("%d, %d, %s, V%d",
+  c(1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1), rep(c(120, 250), each = 12),
+  rep(c("north", "south"), each = 12), rep(1:6, each = 4))), collapse = "\n")
+
+# Respondent data: header line, first column the value, optional columns weight / stratum / cluster (any case).
+.sw_parse_data <- function(text) {
+  lines <- trimws(strsplit(paste0(text, ""), "\n")[[1]]); lines <- lines[nzchar(lines)]
+  if (length(lines) < 3) stop("Give a header line and at least two respondents.")
+  cells <- lapply(strsplit(lines, "[,;\t]"), trimws)
+  k <- length(cells[[1]])
+  if (any(lengths(cells) != k)) stop(sprintf("Every line needs %d entries, as in the header line.", k))
+  hdr <- tolower(cells[[1]]); body <- do.call(rbind, cells[-1])
+  col <- function(nm) { j <- match(nm, hdr[-1]) + 1; if (is.na(j)) NULL else body[, j] }
+  y <- suppressWarnings(as.numeric(body[, 1])); if (anyNA(y)) stop("The first column must hold numbers (for a proportion, 0 or 1).")
+  w <- col("weight"); if (!is.null(w)) { w <- suppressWarnings(as.numeric(w)); if (anyNA(w)) stop("The weight column must hold numbers.") }
+  extra <- setdiff(hdr[-1], c("weight", "stratum", "cluster"))
+  if (length(extra)) stop(sprintf("Unknown column %s: name the optional columns weight, stratum and cluster.", extra[1]))
+  list(y = y, weight = w, stratum = col("stratum"), cluster = col("cluster"))
+}
+# "north = 20, south = 25" -> c(north = 20, south = 25); a bare number for an unstratified design; NULL for blank.
+.sw_parse_fpc <- function(x) {
+  x <- trimws(if (is.null(x)) "" else x); if (!nzchar(x)) return(NULL)
+  parts <- trimws(strsplit(x, "[,;]")[[1]])
+  if (length(parts) == 1 && !grepl("=", parts)) { v <- suppressWarnings(as.numeric(parts)); if (is.na(v)) stop("Give the number of clusters in the population."); return(v) }
+  kv <- strsplit(parts, "=")
+  if (any(lengths(kv) != 2)) stop("Write the population numbers of clusters as stratum = number, separated by commas.")
+  v <- suppressWarnings(as.numeric(vapply(kv, function(z) trimws(z[2]), ""))); if (anyNA(v)) stop("The population numbers of clusters must be numbers.")
+  setNames(v, vapply(kv, function(z) trimws(z[1]), ""))
+}
+
 mod_survey_weights_ui <- function(id) {
   ns <- NS(id)
   design_is <- function(value) sprintf("input['%s'] == '%s'", ns("design"), value)
@@ -35,7 +65,8 @@ mod_survey_weights_ui <- function(id) {
         choices = c("Design weights and nonresponse adjustment by weighting class" = "classes",
                     "Effective sample size and design effect of a list of weights (Kish)" = "kish",
                     "Raking to two sets of population totals, with trimming" = "rake",
-                    "Response, cooperation, refusal and contact rates (AAPOR)" = "aapor"),
+                    "Response, cooperation, refusal and contact rates (AAPOR)" = "aapor",
+                    "A mean or proportion from survey data, with its design-based standard error" = "estimate"),
         selected = "classes"
       ),
       conditionalPanel(
@@ -61,6 +92,16 @@ mod_survey_weights_ui <- function(id) {
         )
       ),
       conditionalPanel(
+        condition = design_is("estimate"),
+        textAreaInput(ns("est_data"), "Respondents: a header line, then one line per respondent. First column = the value; optional columns named weight, stratum, cluster",
+                      value = .sw_est_example, rows = 10, width = "100%"),
+        fluidRow(
+          column(4, radioButtons(ns("est_type"), "Estimate", choices = c("Proportion (values 0 / 1)" = "proportion", "Mean" = "mean"))),
+          column(4, numericInput(ns("est_conf"), "Confidence level", value = 0.95, min = 0.5, max = 0.999, step = 0.01)),
+          column(4, textInput(ns("est_fpc"), "Population number of clusters per stratum (optional), e.g. north = 20, south = 25", value = ""))
+        )
+      ),
+      conditionalPanel(
         condition = design_is("aapor"),
         fluidRow(
           column(3, numericInput(ns("aa_I"), "Complete (I)", value = 600, min = 0, step = 1)),
@@ -82,7 +123,7 @@ mod_survey_weights_ui <- function(id) {
     tabPanel(
       "Formula / Help",
       br(),
-      lapply(c("classes", "kish", "rake", "aapor"), function(d) {
+      lapply(c("classes", "kish", "rake", "aapor", "estimate"), function(d) {
         x <- survey_weights_content[[d]]
         tagList(h4(x$title), render_formula_block(x$formula_latex), shiny::markdown(x$explanation),
                 h5("Worked example"), shiny::markdown(x$worked_example), hr())
@@ -95,6 +136,7 @@ mod_survey_weights_ui <- function(id) {
       p(survey_weights_content$classes$citation),
       p(strong("Raking: "), survey_weights_content$rake$citation),
       p(strong("Response rates: "), survey_weights_content$aapor$citation),
+      p(strong("Estimates and standard errors: "), survey_weights_content$estimate$citation),
       hr(),
       p(strong("Implemented via: "), code(survey_weights_content$classes$backend)),
       verification_ui("survey_weights")
@@ -126,6 +168,10 @@ mod_survey_weights_server <- function(id) {
           if (anyNA(rt) || anyNA(ct)) stop("Enter the population totals as numbers separated by commas.")
           trim <- if (isTRUE(input$rake_trim)) { req(input$rake_cap); input$rake_cap } else NULL
           calc_survey_rake(do.call(rbind, cells), rt, ct, trim_ratio = trim)
+        } else if (input$design == "estimate") {
+          req(input$est_data, input$est_type, input$est_conf)
+          d <- .sw_parse_data(input$est_data)
+          calc_survey_estimate(d$y, d$weight, d$stratum, d$cluster, fpc = .sw_parse_fpc(input$est_fpc), type = input$est_type, conf_level = input$est_conf)
         } else if (input$design == "aapor") {
           v <- vapply(c("I", "P", "R", "NC", "O", "UH", "UO", "NE"), function(x) { y <- input[[paste0("aa_", x)]]; if (is.null(y) || is.na(y)) 0 else y }, 0)
           e <- if (is.null(input$aa_e) || is.na(input$aa_e)) NULL else input$aa_e
@@ -182,6 +228,19 @@ mod_survey_weights_server <- function(id) {
                       pct(v$max_margin_error_trimmed)))
           ),
           div(class = "text-muted", "Raking removes bias only for differences the two variables explain.")
+        )
+      } else if (res$design == "estimate") {
+        show <- if (v$type == "proportion") pct else function(x) g(x)
+        tagList(
+          h5(sprintf("%s %s (%s%% CI %s to %s)", if (v$type == "proportion") "Proportion" else "Mean", show(v$estimate), format(100 * v$conf_level),
+                     show(v$lower), show(v$upper))),
+          p(sprintf("Standard error %s, from %d respondents in %d %s%s (%d degrees of freedom).", g(v$se), v$n, v$n_psu,
+                    if (v$n_psu == v$n) "units (each respondent its own unit)" else "clusters",
+                    if (v$n_strata > 1) sprintf(" and %d strata", v$n_strata) else "", v$df)),
+          p(sprintf("Design effect %s (effective sample size %s); of which the unequal weights alone account for %s.",
+                    g(v$design_effect, 3), g(v$effective_sample_size), g(v$design_effect_weighting, 3))),
+          if (v$df < 10) div(class = "text-warning", sprintf("Only %d degrees of freedom: the interval is wide, and the standard error itself is imprecise.", v$df)),
+          div(class = "text-muted", "The standard error covers the sampling design given; it does not cover bias from nonresponse or measurement.")
         )
       } else if (res$design == "aapor") {
         row <- function(name, a, b, c) tags$tr(tags$td(name), tags$td(pct(a)), tags$td(pct(b)), tags$td(pct(c)))

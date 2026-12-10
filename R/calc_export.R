@@ -227,7 +227,7 @@ ss_result_to_json <- function(result) {
                  "serial_specificity"),
   analyze_std = c("standardized_rate", "b_standardized_rate", "standardized_rate_ratio", "smr", "smr_exact_lower",
                   "smr_exact_upper"),
-  survey_weights = c("effective_sample_size", "design_effect_weighting", "weighted_response_rate", "rr3", "rr1", "rr5")
+  survey_weights = c("effective_sample_size", "design_effect_weighting", "weighted_response_rate", "rr3", "rr1", "rr5", "estimate", "se")
 )
 .study_headline_fields <- function(module_id, nms) {
   pref <- .study_headline_module[[if (length(module_id) == 1 && !is.na(module_id) && nzchar(module_id)) module_id else ""]]

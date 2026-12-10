@@ -196,7 +196,8 @@ design_nodes <- list(
       list(label = "A simple random sample from a list", next_id = "term_survey_select_srs"),
       list(label = "A systematic sample (every k-th unit from a random start)", next_id = "term_survey_select_systematic"),
       list(label = "Units chosen in proportion to size (PPS), for example clusters", next_id = "term_survey_select_pps"),
-      list(label = "The clusters of a WHO EPI 30 x 7 survey", next_id = "term_survey_select_epi")
+      list(label = "The clusters of a WHO EPI 30 x 7 survey", next_id = "term_survey_select_epi"),
+      list(label = "Two stages: clusters by PPS, then a random sample of the households listed in each", next_id = "term_survey_select_two_stage")
     )
   ),
 
@@ -207,7 +208,8 @@ design_nodes <- list(
       list(label = "Design weights and nonresponse adjustment by weighting class", next_id = "term_survey_weights_classes"),
       list(label = "Effective sample size and design effect of a list of weights (Kish)", next_id = "term_survey_weights_kish"),
       list(label = "Rake the weights to known population totals of two variables (with trimming)", next_id = "term_survey_weights_rake"),
-      list(label = "Response, cooperation, refusal and contact rates from case dispositions (AAPOR)", next_id = "term_survey_response_rates")
+      list(label = "Response, cooperation, refusal and contact rates from case dispositions (AAPOR)", next_id = "term_survey_response_rates"),
+      list(label = "A mean or proportion from my survey data, with its standard error and design effect", next_id = "term_survey_estimate")
     )
   ),
 
@@ -1147,10 +1149,12 @@ design_nodes <- list(
   term_survey_select_systematic = .term("term_survey_select_systematic", "Survey sample: systematic", "survey_select_systematic"),
   term_survey_select_pps = .term("term_survey_select_pps", "Survey sample: PPS systematic", "survey_select_pps"),
   term_survey_select_epi = .term("term_survey_select_epi", "WHO EPI 30 x 7 clusters", "survey_select_epi"),
+  term_survey_select_two_stage = .term("term_survey_select_two_stage", "Two-stage sample of listed units", "survey_select_two_stage"),
   term_survey_weights_classes = .term("term_survey_weights_classes", "Design weights and nonresponse adjustment", "survey_weights_classes"),
   term_survey_weights_kish = .term("term_survey_weights_kish", "Effective sample size of weights (Kish)", "survey_weights_kish"),
   term_survey_weights_rake = .term("term_survey_weights_rake", "Raking weights to two sets of totals", "survey_weights_rake"),
   term_survey_response_rates = .term("term_survey_response_rates", "AAPOR response rates", "survey_response_rates"),
+  term_survey_estimate = .term("term_survey_estimate", "Survey estimate with its standard error", "survey_estimate"),
   term_plan_randomization_block = .term("term_plan_randomization_block", "Randomization list: permuted blocks", "plan_randomization_block"),
   term_plan_randomization_stratified = .term("term_plan_randomization_stratified", "Randomization list: blocks within strata", "plan_randomization_stratified"),
   term_plan_randomization_simple = .term("term_plan_randomization_simple", "Randomization list: simple", "plan_randomization_simple"),

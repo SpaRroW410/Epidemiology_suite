@@ -94,10 +94,74 @@ survey_selection_content <- list(
     worked_example = "A list of 120 villages with populations, 30 clusters, 7 per cluster, seed 11: 30 selected villages, 210 subjects; the weighted sum of the selected populations reproduces the list total.",
     citation = .survey_citation,
     backend = "closed form (PPS systematic, Madow 1949); verified by property tests"
+  ),
+  two_stage = list(
+    title = "Two-stage sample: clusters in proportion to size, then a random sample of listed units in each",
+    formula_latex = "$$\\pi_{ij}=\\underbrace{\\frac{n\\,x_i}{X}}_{\\text{stage 1 (PPS)}}\\times\\underbrace{\\frac{m}{L_i}}_{\\text{stage 2 (SRS)}},\\qquad w_{ij}=\\frac{1}{\\pi_{ij}}=\\frac{X}{n\\,m}\\ \\text{when } L_i=x_i$$",
+    explanation = paste(
+      "The usual household-survey design: **first stage**, clusters (villages, enumeration areas) chosen with probability",
+      "proportional to size by the PPS method above; **second stage**, in each selected cluster the households (or people) are",
+      "**listed** and a simple random sample of m of the L_i listed units is drawn. The app numbers the listed units 1 to L_i and",
+      "gives the unit numbers to visit in each cluster, with each unit's inclusion probability and design weight.",
+      "",
+      "Enter the clusters as `name, size` (the size from the frame, for example the census household count), or as",
+      "`name, size, listed` when the listing found a different number of units. When the listed count equals the size, every",
+      "unit has the same chance n m / X and the design is **self-weighting**; when it differs, or when a cluster is so large",
+      "that it is taken with certainty (probability 1, so its units get weight L_i / m), the weights differ and the page shows",
+      "by how much. Units are numbered in the order of the listing, so keep the listing sheet with the survey records.",
+      "The second-stage draw uses its own stream derived from the seed, so changing m does not change the clusters.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Eight villages of 120, 340, 80, 560, 210, 150, 300 and 95 households (1,855 in all), 3 villages, 5 households each, seed 1:",
+      "villages 2, 4 and 7 and five household numbers in each; every household's weight is 1,855 / 15 = 123.67, and the weights add",
+      "up to the 1,855 households of the frame.",
+      sep = "\n"
+    ),
+    citation = .survey_citation,
+    backend = "PPS systematic (Madow 1949) then sample.int() inside each cluster, pinned generator; verified by property tests"
   )
 )
 
 survey_weights_content <- list(
+  estimate = list(
+    title = "A mean or proportion from survey data, with its design-based standard error",
+    formula_latex = paste0(
+      "$$\\bar y_w=\\frac{\\sum w_i y_i}{\\sum w_i},\\quad z_{hc}=\\sum_{i\\in hc}\\frac{w_i(y_i-\\bar y_w)}{\\sum w},\\quad ",
+      "\\widehat{V}=\\sum_h (1-f_h)\\frac{n_h}{n_h-1}\\sum_c (z_{hc}-\\bar z_h)^2$$",
+      "$$\\text{CI: }\\bar y_w\\pm t_{df}\\sqrt{\\widehat V}\\ \\text{(mean)};\\quad \\operatorname{expit}\\!\\left(\\operatorname{logit}\\hat p\\pm t_{df}\\frac{\\sqrt{\\widehat V}}{\\hat p(1-\\hat p)}\\right)\\ \\text{(proportion)},\\quad df=\\#\\text{clusters}-\\#\\text{strata}$$"
+    ),
+    explanation = paste(
+      "Paste the respondents' data: a header line, then one line per respondent. The **first column** is the value (for a",
+      "proportion, 1 = yes and 0 = no); optional columns named **weight**, **stratum** and **cluster** give the survey design.",
+      "",
+      "- The estimate is the weighted mean (or proportion).",
+      "- Its variance is the **Taylor-linearization (ultimate cluster)** variance: each respondent's contribution is added up",
+      "  within its cluster (the primary sampling unit), and the variance comes from how the cluster totals vary within each",
+      "  stratum. Later stages of selection are covered by the first-stage clusters. Without clusters every respondent is its",
+      "  own unit; without strata there is one stratum.",
+      "- Give the **population number of clusters in each stratum** (fpc, for example `north = 20, south = 25`) only when a large",
+      "  share of the clusters was sampled; otherwise the first stage is treated as with replacement (slightly conservative).",
+      "- The interval uses t with the **design degrees of freedom** (clusters minus strata); for a proportion it is the logit",
+      "  interval, which stays within 0 to 1.",
+      "- The **design effect** compares the variance with that of a simple random sample of the same size; the effective",
+      "  sample size is n / design effect.",
+      "",
+      "Each stratum needs at least two clusters. These are the defaults of the R package survey (svymean(), svyciprop()",
+      "with method \"logit\"), to which the page is equal.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "24 children in 6 villages, 3 in each of two strata (weights 120 north, 250 south): vaccinated 44.4%, standard error",
+      "0.0987, 95% CI 20.8% to 70.8% (4 degrees of freedom), design effect 0.91. survey::svyciprop() gives the same.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Lumley T. Analysis of complex survey samples. J Stat Softw 2004;9(8):1-19 (doi:10.18637/jss.v009.i08), and the R package",
+      "survey (svymean(), svyciprop(); used to check this calculator); Wolter KM. Introduction to Variance Estimation, 2nd ed.",
+      "Springer; 2007 (Taylor-series variance; the book exists, its pages were not read here)."),
+    backend = "Taylor linearization in base R; equal to survey::svymean() and svyciprop(method = \"logit\") to 1e-10"
+  ),
   classes = list(
     title = "Design weights and nonresponse adjustment in weighting classes",
     formula_latex = paste0(
