@@ -48,7 +48,7 @@
   correlation = c(r_yx1 = "Correlation between Y and X1", r_yx2 = "Correlation between Y and X2", r_x1x2 = "Correlation between X1 and X2",
                   r1 = "Correlation in group 1", r2 = "Correlation in group 2", r_jk = "Correlation between j and k",
                   r_hm = "Correlation between h and m", r_jh = "Correlation between j and h", r_jm = "Correlation between j and m",
-                  r_kh = "Correlation between k and h", r_km = "Correlation between k and m", slope = "Regression slope",
+                  r_kh = "Correlation between k and h", r_km = "Correlation between k and m", test = "Test to be used in the analysis", slope = "Regression slope",
                   sd_x = "SD of the predictor", sd_y = "SD of the outcome"),
   chisq = c(P0 = "Category proportions under the null", P1 = "Category proportions expected", P = "Expected joint proportions (table)",
             pi = "Response proportion in each dose group", di = "Dose in each group", ni = "Relative allocation across groups",

@@ -313,20 +313,31 @@ calc_correlation_two_dependent <- function(r_yx1, r_yx2, r_x1x2, alpha = 0.05, p
 #' (r_jm - r_p r_km)(r_kh - r_km r_p)\] / \[2 (1 - r_p^2)^2\], and Z = (z_jk - z_hm) sqrt(n - 3) / sqrt(2 - 2c).
 #' The sample size solves Z for n. The tests compare Z with cocor's Steiger statistic and the power with a simulation.
 #'
+#' `test` picks the test to be used in the analysis; they differ only in the correlation used for r_p in c. Steiger (1980) pools
+#' r_p = (r_jk + r_hm) / 2; Silver, Hittner & May (2004) use the back-transformed mean Fisher z, r_p = tanh((z_jk + z_hm) / 2);
+#' Raghunathan, Rosenthal & Rubin (1996) use the two correlations themselves (r_jk in the place of the first r_p of each product and
+#' r_hm in the second; the denominator is 2 (1 - r_jk^2)(1 - r_hm^2)), which is Dunn & Clark's (1969) statistic. That last
+#' covariance is the asymptotic covariance of the two Fisher z values at the planned correlations, so it gives the spread of the
+#' statistic under the alternative: n = ((z_alpha sqrt(2 - 2 c_test) + z_beta sqrt(2 - 2 c_1)) / |z_jk - z_hm|)^2 + 3, with c_1
+#' the Raghunathan covariance. All three statistics equal cocor's to 10 digits.
+#'
 #' @param r_jk Expected correlation between j and k (-1, 1)
 #' @param r_hm Expected correlation between h and m (-1, 1); must differ from r_jk
 #' @param r_jh,r_jm,r_kh,r_km Expected correlations between the two pairs (-1, 1)
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
 #' @param alternative "two.sided", "less", or "greater"
-#' @return list(n, c, inputs)
+#' @param test The test of the analysis: "steiger1980" (default), "silver2004" or "raghunathan1996".
+#' @return list(n, c (the covariance the test uses), c_alternative (the covariance under the alternative), test, inputs)
 #' @examples
 #' calc_correlation_two_nonoverlap(r_jk = 0.6, r_hm = 0.4, r_jh = 0.3, r_jm = 0.2,
 #'     r_kh = 0.2, r_km = 0.3)
 #' @export
 calc_correlation_two_nonoverlap <- function(r_jk, r_hm, r_jh, r_jm, r_kh, r_km, alpha = 0.05, power = 0.8,
-                                            alternative = c("two.sided", "less", "greater")) {
+                                            alternative = c("two.sided", "less", "greater"),
+                                            test = c("steiger1980", "silver2004", "raghunathan1996")) {
   alternative <- match.arg(alternative)
+  test <- match.arg(test)
   rs <- c(r_jk = r_jk, r_hm = r_hm, r_jh = r_jh, r_jm = r_jm, r_kh = r_kh, r_km = r_km)
   for (nm in names(rs)) {
     x <- rs[[nm]]
@@ -342,16 +353,19 @@ calc_correlation_two_nonoverlap <- function(r_jk, r_hm, r_jh, r_jm, r_kh, r_km, 
   .validate_unit_interval(alpha, "alpha")
   .validate_unit_interval(power, "power")
 
-  r_p <- (r_jk + r_hm) / 2
-  c_term <- ((r_jh - r_p * r_kh) * (r_km - r_kh * r_p) + (r_jm - r_jh * r_p) * (r_kh - r_p * r_jh) +
-             (r_jh - r_jm * r_p) * (r_km - r_p * r_jm) + (r_jm - r_p * r_km) * (r_kh - r_km * r_p)) / (2 * (1 - r_p^2)^2)
-  if (c_term >= 1) stop("The correlations imply a covariance of the two Fisher z values of 1 or more; check that they are consistent.")
+  # covariance of the two Fisher z values with correlations a and b in the places of r_jk and r_hm (cocor's forms)
+  cov_z <- function(a, b) ((r_jh - a * r_kh) * (r_km - r_kh * b) + (r_jm - r_jh * b) * (r_kh - a * r_jh) +
+                             (r_jh - r_jm * b) * (r_km - a * r_jm) + (r_jm - a * r_km) * (r_kh - r_km * b)) / (2 * (1 - a^2) * (1 - b^2))
+  r_p <- switch(test, steiger1980 = (r_jk + r_hm) / 2, silver2004 = tanh((atanh(r_jk) + atanh(r_hm)) / 2), NA_real_)
+  c_term <- if (test == "raghunathan1996") cov_z(r_jk, r_hm) else cov_z(r_p, r_p)
+  c_alt <- cov_z(r_jk, r_hm)
+  if (c_term >= 1 || c_alt >= 1) stop("The correlations imply a covariance of the two Fisher z values of 1 or more; check that they are consistent.")
   z_alpha <- if (identical(alternative, "two.sided")) qnorm(1 - alpha / 2) else qnorm(1 - alpha)
-  n <- ((z_alpha + qnorm(power)) * sqrt(2 - 2 * c_term) / abs(atanh(r_jk) - atanh(r_hm)))^2 + 3
+  n <- ((z_alpha * sqrt(2 - 2 * c_term) + qnorm(power) * sqrt(2 - 2 * c_alt)) / abs(atanh(r_jk) - atanh(r_hm)))^2 + 3
   new_ss_result(list(
-    n = ceiling(n), c = c_term,
+    n = ceiling(n), c = c_term, c_alternative = c_alt, test = test,
     inputs = list(r_jk = r_jk, r_hm = r_hm, r_jh = r_jh, r_jm = r_jm, r_kh = r_kh, r_km = r_km, alpha = alpha, power = power,
-                  alternative = alternative)
+                  alternative = alternative, test = test)
   ))
 }
 

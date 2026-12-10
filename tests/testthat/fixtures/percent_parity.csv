@@ -273,6 +273,7 @@
 "correlation","two_dependent","inputs.power",0.8
 "correlation","two_nonoverlap","n",203
 "correlation","two_nonoverlap","c",0.07555555556
+"correlation","two_nonoverlap","c_alternative",0.07663690476
 "correlation","two_nonoverlap","inputs.r_jk",0.6
 "correlation","two_nonoverlap","inputs.r_hm",0.4
 "correlation","two_nonoverlap","inputs.r_jh",0.3
@@ -1893,6 +1894,13 @@
 "analyze_rates","stratified","inputs.t1_3",1000
 "analyze_rates","stratified","inputs.d0_3",9
 "analyze_rates","stratified","inputs.t0_3",3000
+"analyze_rates","stratified","exact_rate_ratio",2.148798393000
+"analyze_rates","stratified","exact_rate_ratio_lower",1.262902135000
+"analyze_rates","stratified","exact_rate_ratio_upper",3.700882475000
+"analyze_rates","stratified","mid_p_rate_ratio_lower",1.299049546000
+"analyze_rates","stratified","mid_p_rate_ratio_upper",3.589849071000
+"analyze_rates","stratified","exact_test_p",0.002781874234
+"analyze_rates","stratified","mid_p_test_p",0.002846724191
 "analyze_tests","mcnemar","n_pairs",100
 "analyze_tests","mcnemar","discordant_pairs",17
 "analyze_tests","mcnemar","positive_test1",0.42

@@ -54,7 +54,11 @@ mod_correlation_ui <- function(id) {
         numericInput(ns("r_jh"), "Correlation between j and h (r_jh)", value = 0.3, min = -0.99, max = 0.99, step = 0.01),
         numericInput(ns("r_jm"), "Correlation between j and m (r_jm)", value = 0.2, min = -0.99, max = 0.99, step = 0.01),
         numericInput(ns("r_kh"), "Correlation between k and h (r_kh)", value = 0.2, min = -0.99, max = 0.99, step = 0.01),
-        numericInput(ns("r_km"), "Correlation between k and m (r_km)", value = 0.3, min = -0.99, max = 0.99, step = 0.01)
+        numericInput(ns("r_km"), "Correlation between k and m (r_km)", value = 0.3, min = -0.99, max = 0.99, step = 0.01),
+        radioButtons(ns("test_nonoverlap"), "Test to be used in the analysis",
+                     choices = c("Steiger (1980)" = "steiger1980", "Silver, Hittner & May (2004)" = "silver2004",
+                                 "Raghunathan, Rosenthal & Rubin (1996)" = "raghunathan1996"),
+                     selected = "steiger1980", inline = TRUE)
       ),
       conditionalPanel(
         condition = design_is("point_biserial"),
@@ -208,7 +212,8 @@ mod_correlation_server <- function(id) {
           req(input$r_jk, input$r_hm, input$r_jh, input$r_jm, input$r_kh, input$r_km)
           calc_correlation_two_nonoverlap(
             r_jk = input$r_jk, r_hm = input$r_hm, r_jh = input$r_jh, r_jm = input$r_jm, r_kh = input$r_kh, r_km = input$r_km,
-            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative,
+            test = if (is.null(input$test_nonoverlap)) "steiger1980" else input$test_nonoverlap
           )
         } else if (input$design == "point_biserial") {
           req(input$r_pb)
@@ -261,9 +266,12 @@ mod_correlation_server <- function(id) {
           p(sprintf("Fisher z' covariance c = %.4f", v$c))
         )
       } else if (res$design == "two_nonoverlap") {
+        test_name <- c(steiger1980 = "Steiger (1980)", silver2004 = "Silver, Hittner & May (2004)",
+                       raghunathan1996 = "Raghunathan, Rosenthal & Rubin (1996)")[[v$test]]
         tagList(
           p(strong("Required sample size: "), v$n),
-          p(sprintf("Fisher z' covariance c = %.4f", v$c))
+          p(sprintf("Fisher z' covariance used by the %s test: c = %.4f; under the planned correlations: %.4f",
+                    test_name, v$c, v$c_alternative))
         )
       } else if (res$design == "point_biserial") {
         tagList(
@@ -367,7 +375,8 @@ mod_correlation_server <- function(id) {
         list(
           calc_fn = calc_correlation_two_nonoverlap,
           args = list(r_jk = input$r_jk, r_hm = input$r_hm, r_jh = input$r_jh, r_jm = input$r_jm, r_kh = input$r_kh, r_km = input$r_km,
-                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = input$alternative,
+                       test = if (is.null(input$test_nonoverlap)) "steiger1980" else input$test_nonoverlap),
           effect = list(param = "r_hm", values = curve_range_correlation(), label = "r_hm (values that make an invalid matrix are skipped)"),
           power = list(param = "power", values = curve_range_power())
         )

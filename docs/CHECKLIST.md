@@ -404,8 +404,9 @@ The guide's end points for designs not built yet are tested to be listed here (`
   contrasts.
 - [x] **GEN-74** Two dependent correlations, non-overlapping case (four variables, six correlations). Built 24 Nov 2026 from Steiger's
   (1980) form as implemented in the R package cocor (formula read from its code; the paper itself was not read): the Z statistic
-  equals cocor's to 10 digits on random matrices and a 1,500-study simulation reaches the target power. Open: the other tests
-  (Raghunathan, Silver) and the paper's text.
+  equals cocor's to 10 digits on random matrices and a 1,500-study simulation reaches the target power. 11 Dec 2026: the
+  Silver (2004) and Raghunathan (1996) tests (`test =`), equal to cocor's statistics, with the spread under the alternative
+  from the planned correlations; simulated power 80.3-80.5%. Open: the papers' text (not read).
 - [x] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model. Built 11 Dec 2026:
   `calc_multinomial_logistic()`, a design of Logistic Regression: K unordered categories, one predictor (two groups, or
   continuous per SD), likelihood-ratio test of the K - 1 coefficients with the expected noncentrality of Self, Mauritsen & Ohara

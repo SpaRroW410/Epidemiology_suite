@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **Two non-overlapping correlations: Silver and Raghunathan tests** (`calc_correlation_two_nonoverlap(test = )`, a choice
+  on the Correlation page): the sample size for the test to be used in the analysis -- Steiger (1980), Silver, Hittner & May
+  (2004) or Raghunathan, Rosenthal & Rubin (1996) -- with the statistic's spread under the planned correlations. Equal to
+  cocor's statistics; checked by simulation.
+
 * **Exact rate ratio across strata** (Analyze rates, stratified design; `calc_analyze_rate_stratified()` gains
   `exact_rate_ratio` and its exact and mid-P limits and tests): the conditional maximum-likelihood rate ratio with exact
   limits from the convolution of the stratum binomials (Martin & Austin 1996), for small counts where the Mantel-Haenszel

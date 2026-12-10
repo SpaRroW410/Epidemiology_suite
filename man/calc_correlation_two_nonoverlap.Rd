@@ -13,7 +13,8 @@ calc_correlation_two_nonoverlap(
   r_km,
   alpha = 0.05,
   power = 0.8,
-  alternative = c("two.sided", "less", "greater")
+  alternative = c("two.sided", "less", "greater"),
+  test = c("steiger1980", "silver2004", "raghunathan1996")
 )
 }
 \arguments{
@@ -28,9 +29,11 @@ calc_correlation_two_nonoverlap(
 \item{power}{Desired power (0,1)}
 
 \item{alternative}{"two.sided", "less", or "greater"}
+
+\item{test}{The test of the analysis: "steiger1980" (default), "silver2004" or "raghunathan1996".}
 }
 \value{
-list(n, c, inputs)
+list(n, c (the covariance the test uses), c_alternative (the covariance under the alternative), test, inputs)
 }
 \description{
 Tests whether r_jk (between variables j and k) differs from r_hm (between h and m) when all four variables are measured on the
@@ -41,6 +44,15 @@ only to check this function): with r_p = (r_jk + r_hm) / 2, the covariance of th
 c = [(r_jh - r_p r_kh)(r_km - r_kh r_p) + (r_jm - r_jh r_p)(r_kh - r_p r_jh) + (r_jh - r_jm r_p)(r_km - r_p r_jm) +
 (r_jm - r_p r_km)(r_kh - r_km r_p)] / [2 (1 - r_p^2)^2], and Z = (z_jk - z_hm) sqrt(n - 3) / sqrt(2 - 2c).
 The sample size solves Z for n. The tests compare Z with cocor's Steiger statistic and the power with a simulation.
+}
+\details{
+\code{test} picks the test to be used in the analysis; they differ only in the correlation used for r_p in c. Steiger (1980) pools
+r_p = (r_jk + r_hm) / 2; Silver, Hittner & May (2004) use the back-transformed mean Fisher z, r_p = tanh((z_jk + z_hm) / 2);
+Raghunathan, Rosenthal & Rubin (1996) use the two correlations themselves (r_jk in the place of the first r_p of each product and
+r_hm in the second; the denominator is 2 (1 - r_jk^2)(1 - r_hm^2)), which is Dunn & Clark's (1969) statistic. That last
+covariance is the asymptotic covariance of the two Fisher z values at the planned correlations, so it gives the spread of the
+statistic under the alternative: n = ((z_alpha sqrt(2 - 2 c_test) + z_beta sqrt(2 - 2 c_1)) / |z_jk - z_hm|)^2 + 3, with c_1
+the Raghunathan covariance. All three statistics equal cocor's to 10 digits.
 }
 \examples{
 calc_correlation_two_nonoverlap(r_jk = 0.6, r_hm = 0.4, r_jh = 0.3, r_jm = 0.2,
