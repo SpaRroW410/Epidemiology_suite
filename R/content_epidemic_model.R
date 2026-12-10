@@ -104,7 +104,7 @@ epidemic_model_content <- list(
       "  With lifelong immunity that is the familiar herd-immunity threshold; when immunity wanes (vaccine-derived immunity",
       "  wanes at the same rate here) it can exceed 100%, so vaccinating newborns alone cannot eliminate the infection.",
       "- **Cycles**: the model swings through damped epidemics towards the equilibrium; the period of small swings near it",
-      "  comes from the model's Jacobian at equilibrium (Anderson and May's 2 pi sqrt(A D) is shown beside it); large early swings last longer.",,
+      "  comes from the model's Jacobian at equilibrium (Anderson and May's 2 pi sqrt(A D) is shown beside it); large early swings last longer.",
       "",
       "The chart starts at the endemic level **without** vaccination and starts vaccinating newborns at year 0: infections fall",
       "for years (the post-vaccination 'honeymoon', while the susceptible newborns build up) and then return in damped",
