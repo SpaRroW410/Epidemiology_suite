@@ -6,12 +6,15 @@
   comparison (at the last visit, or averaged over the follow-up visits) with an unstructured, compound-symmetry, AR(1) or Toeplitz
   correlation, an SD that may change over visits, and missing data given as dropout per arm or as any patterns of missed visits
   with their shares. Shows how much the missing data inflate the variance. Equals `longpower::power.mmrm()` for dropout; checked
-  by simulation with `nlme::gls()` for intermittent patterns. `mmrm_correlation()` builds the usual correlation matrices.
+  by simulation with `nlme::gls()` for intermittent patterns. `mmrm_correlation()` builds the usual correlation matrices. A
+  small-sample option (`test = "t"`) uses a t test with N - 2 degrees of freedom, exact for complete data.
 
 * **Multilevel models with dropout** (Multilevel / Hierarchical Model, `calc_multilevel_two_level()` and
   `calc_multilevel_three_level()`, new arguments `dropout`, `dropout_b`, `icc_pre_subject`, `cor_subject`): subjects or clusters
   per arm when participants leave before the end, from the cumulative dropout at each occasion or a Weibull curve
   (`multilevel_dropout_weibull()`). Two levels equal powerlmm's matrix calculation to 8 digits; three levels within 1%.
+  Three-level designs also take clusters of unequal size (`n2` as the sizes, with `icc_pre_cluster` and `cor_cluster`),
+  equal to powerlmm's `unequal_clusters()` to eight digits, and show how many clusters equal sizes would need.
 
 * **Blinded sample-size re-estimation** (Group Sequential Design page, `calc_blinded_ssr()`): a two-arm trial with a continuous
   outcome re-estimates the SD after an internal pilot, without unblinding, and recalculates its sample size (Kieser & Friede

@@ -152,8 +152,10 @@ longitudinal_content <- list(
       "- **lambda** - arm 1's size / arm 2's size (N2 = N1 / lambda), as in `longpower::power.mmrm()`.",
       "",
       "The result shows how much the missing data inflate the variance in each arm and the total that complete",
-      "data would need. The sizes use the normal approximation, as Lu, Luo & Chen and `longpower` do; with a few",
-      "dozen subjects per arm, add a few for the t distribution.",
+      "data would need. The sizes use the normal approximation, as Lu, Luo & Chen and `longpower` do. With a few",
+      "dozen subjects per arm, choose **Small-sample t**: the final test is then a t test with N - 2 degrees of freedom",
+      "(noncentral t power), which is exact for complete data at the last visit; with missing data the model's",
+      "Kenward-Roger degrees of freedom are somewhat fewer, so treat it as a lower bound on the correction.",
       sep = "\n"
     ),
     worked_example = paste(
@@ -164,7 +166,8 @@ longitudinal_content <- list(
       "exactly (1.0.27; unstructured, AR(1) and compound symmetry, unequal retention and allocation), and with AR(1) the",
       "closed form of the AR(1) design. For intermittent patterns, `nlme::gls()` (unstructured correlation, a variance",
       "per visit) fitted to 1,500 simulated trials at the computed 81 per arm gave power 0.793 (predicted 0.804, SE",
-      "0.010) and a type I error rate of 0.050.",
+      "0.010) and a type I error rate of 0.050. With the small-sample t option the first example needs 142 (71 per arm), and",
+      "with complete data the size equals `power.t.test()` and `pwr::pwr.t2n.test()` exactly.",
       sep = "\n"
     ),
     citation = paste(

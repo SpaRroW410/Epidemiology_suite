@@ -20,9 +20,11 @@ multilevel_content <- list(
     formula_latex = paste0(
       "$$\\text{SE}(\\hat b)^2 = 2 \\times \\frac{\\sigma_e^2 + n_1 u_1^2 s_x + n_1 n_2 v_1^2 s_x}{n_1 n_2 n_3 s_x}$$",
       "$$\\lambda = \\frac{\\delta / T_{end}}{\\text{SE}(\\hat b)}, \\quad df = 2n_3 - 2$$",
-      "$$\\text{with dropout: } \\text{SE}(\\hat b)^2 = \\sum_{\\text{arms}} \\frac{[(n_2 M)^{-1}]_{22} + v_1^2}{n_3}$$"
+      "$$\\text{with dropout: } \\text{SE}(\\hat b)^2 = \\sum_{\\text{arms}} \\frac{[(n_2 M)^{-1}]_{22} + v_1^2}{n_3}$$",
+      "$$\\text{unequal clusters: } \\text{SE}(\\hat b)^2 = \\sum_{\\text{arms}} \\Big[\\Big(\\sum_{j=1}^{n_3} \\big((n_{2j} M)^{-1} + G_3\\big)^{-1}\\Big)^{-1}\\Big]_{22}$$"
     ),
-    backend = "closed-form reimplementation (powerlmm's classic/equal-n formula; with dropout, its matrix calculation)"
+    backend = paste("closed-form reimplementation (powerlmm's classic/equal-n formula; with dropout or unequal cluster sizes,",
+                    "its matrix calculation)")
   ),
   shared = list(
     explanation = paste(
@@ -72,7 +74,8 @@ multilevel_content <- list(
       "how much subjects vary in their BASELINE level. This was confirmed",
       "directly, not assumed: running the real `powerlmm` package across 5",
       "(two-level) and 6 (three-level) different ICC values with every",
-      "other input held fixed gave bit-identical power every time.",
+      "other input held fixed gave bit-identical power every time. (Two exceptions follow: dropout, and clusters of",
+      "unequal size.)",
       "",
       "**Dropout.** Tick *Participants drop out* when some subjects will leave before the end. Give the share who have",
       "dropped out by the last occasion and the shape of the curve (Weibull, as `powerlmm::dropout_weibull()`: a shape below",
@@ -85,6 +88,15 @@ multilevel_content <- list(
       "a subject's intercept and slope**. In the three-level design every cluster is taken to have the expected mix of",
       "dropouts; `powerlmm`, which spreads the dropouts over the clusters at random, gives a standard error up to 1%",
       "larger.",
+      "",
+      "**Clusters of unequal size** (three-level). Tick *Clusters differ in size* and type the sizes, e.g. `5, 10, 15, 20,",
+      "30`; the clusters take these sizes in turn (the 6th is again of 5), as `powerlmm::unequal_clusters()`. Each",
+      "cluster then carries its own information on the intercept and slope, ((n2_j M)^{-1} + G3)^{-1} with G3 the",
+      "covariance of the cluster's random intercept and slope, and the arm's variance is that of the sum. Small clusters",
+      "count for less, so unequal sizes need more clusters than equal ones of the same mean size; the result shows both.",
+      "Here the cluster-level baseline variance matters (it changes how the clusters are weighted), so the **baseline",
+      "ICCs** between subjects and between clusters and the **correlation of a cluster's intercept and slope** are asked",
+      "for.",
       sep = "\n"
     ),
     worked_example = paste(
@@ -104,6 +116,11 @@ multilevel_content <- list(
       "With dropout: 30% gone by the last occasion, mostly late (Weibull shape 2: 5.5% by occasion 5, 20.4% by",
       "occasion 9), baseline ICC 0.5 -> 6,579 subjects per arm instead of 5,639 (powerlmm: power 0.800028 at 6,579);",
       "three-level, 1,004 clusters per arm instead of 914 (powerlmm, which spreads the dropouts at random: 0.799).",
+      "",
+      "Unequal clusters: sizes 5, 10, 15, 20 and 30 in turn (mean 16), baseline ICC 0.5 of which 0.1 between clusters ->",
+      "775 clusters per arm (24,800 subjects in all), against 717 if every cluster had 16 subjects; `powerlmm` with",
+      "`unequal_clusters()` gives the same power at 775 clusters, 0.800473, and agrees to eight digits in two further",
+      "scenarios (with intercept-slope correlations).",
       sep = "\n"
     ),
     citation = paste(

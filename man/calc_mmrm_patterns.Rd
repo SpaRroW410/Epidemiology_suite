@@ -18,7 +18,8 @@ calc_mmrm_patterns(
   contrast = NULL,
   alpha = 0.05,
   power = 0.8,
-  alternative = c("two.sided", "one.sided")
+  alternative = c("two.sided", "one.sided"),
+  test = c("z", "t")
 )
 }
 \arguments{
@@ -51,6 +52,10 @@ observed); a row of zeros is a subject never measured}
 \item{power}{Desired power (0, 1)}
 
 \item{alternative}{"two.sided" or "one.sided"}
+
+\item{test}{"z" (normal approximation, as \code{longpower::power.mmrm()}) or "t": the final test is a t test with N - 2 degrees
+of freedom, a small-sample correction that is exact for complete data and the last visit (then the size is that of
+\code{\link[stats:power.t.test]{stats::power.t.test()}}); with missing data the actual (Kenward-Roger) degrees of freedom are somewhat fewer}
 }
 \value{
 A \code{ss_result} list: n1, n2, n_total; inflation_1 and inflation_2 (variance of the contrast with the missing data

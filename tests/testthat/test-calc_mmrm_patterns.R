@@ -81,3 +81,22 @@ test_that("MMRM patterns: input checks", {
   expect_error(calc_mmrm_patterns(1, R, ra = c(1, .9, .8), patterns = diag(3), pa = rep(1 / 3, 3)), "not both")
   expect_error(calc_mmrm_patterns(1, R, sigma = c(1, 2), ra = c(1, .9, .8)), "sigma")
 })
+
+test_that("small-sample t option: equals power.t.test() and pwr.t2n.test() for complete data", {
+  R <- mmrm_correlation(4, "cs", 0.5)
+  x <- calc_mmrm_patterns(0.5, R, ra = rep(1, 4), test = "t")
+  expect_equal(x$n1, ceiling(stats::power.t.test(delta = 0.5, power = 0.8)$n))
+  expect_equal(x$achieved_power, stats::power.t.test(n = x$n1, delta = 0.5, strict = TRUE)$power, tolerance = 1e-8)
+  y <- calc_mmrm_patterns(0.5, R, ra = rep(1, 4), test = "t", alternative = "one.sided", alpha = 0.025, lambda = 2)
+  expect_equal(c(y$n1, y$n2), c(96, 48))
+  # pwr::pwr.t2n.test(n1 = 96, n2 = 48, d = 0.5, sig.level = 0.025, alternative = "greater")$power
+  expect_equal(y$achieved_power, 0.8021386, tolerance = 1e-6)
+  # with missing data: never fewer than the normal approximation, and only a little more
+  R2 <- matrix(c(1, .6, .5, .4, .6, 1, .6, .5, .5, .6, 1, .6, .4, .5, .6, 1), 4)
+  pat <- rbind(c(1, 1, 1, 1), c(1, 1, 0, 1), c(1, 1, 1, 0))
+  z <- calc_mmrm_patterns(0.5, R2, patterns = pat, pa = c(0.75, 0.10, 0.15))
+  t <- calc_mmrm_patterns(0.5, R2, patterns = pat, pa = c(0.75, 0.10, 0.15), test = "t")
+  expect_equal(c(z$n_total, t$n_total), c(140, 142))
+  expect_gte(t$achieved_power, 0.8)
+  expect_error(calc_mmrm_patterns(0.5, R, ra = rep(1, 4), test = "f"))
+})

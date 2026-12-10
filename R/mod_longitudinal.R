@@ -129,6 +129,8 @@ mod_longitudinal_ui <- function(id) {
         numericInput(ns("delta_mmrmp"), "Difference between the arms to detect (delta)", value = 0.5, step = 0.1),
         numericInput(ns("lambda_mmrmp"), with_tip("Allocation ratio, arm 1 : arm 2 (n1/n2)", "allocation_ratio"), value = 1, min = 0.01, step = 0.1),
         selectInput(ns("alternative_mmrmp"), "Alternative hypothesis", choices = c("Two-sided" = "two.sided", "One-sided" = "one.sided")),
+        radioButtons(ns("test_mmrmp"), "Final test", inline = TRUE,
+                     choices = c("Normal approximation (z)" = "z", "Small-sample t (N - 2 df)" = "t"), selected = "z"),
         pct_input(ns("alpha_mmrmp"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
         pct_input(ns("power_mmrmp"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
@@ -342,7 +344,8 @@ mod_longitudinal_server <- function(id) {
       if (!length(sds) || anyNA(sds)) stop("Give the SD as a number, or one number per visit separated by commas.", call. = FALSE)
       contrast <- if (input$contrast_mmrmp == "last") c(rep(0, J - 1), 1) else c(0, rep(1 / (J - 1), J - 1))
       args <- list(delta = input$delta_mmrmp, R = R, sigma = sds, lambda = input$lambda_mmrmp, contrast = contrast,
-                   alpha = pct_value(input, "alpha_mmrmp"), power = pct_value(input, "power_mmrmp"), alternative = input$alternative_mmrmp)
+                   alpha = pct_value(input, "alpha_mmrmp"), power = pct_value(input, "power_mmrmp"), alternative = input$alternative_mmrmp,
+                   test = if (is.null(input$test_mmrmp)) "z" else input$test_mmrmp)
       if (input$missing_mmrmp == "monotone") {
         args$ra <- .parse_visit_times(input$ra_mmrmp)
         if (nzchar(trimws(input$rb_mmrmp))) args$rb <- .parse_visit_times(input$rb_mmrmp)
@@ -483,7 +486,9 @@ mod_longitudinal_server <- function(id) {
           p(sprintf("Arm 1: %d, arm 2: %d", as.integer(v$n1), as.integer(v$n2))),
           p(sprintf("The missing data inflate the variance of the difference by %.1f%% in arm 1 and %.1f%% in arm 2; with complete data %d would do.",
                     (v$inflation_1 - 1) * 100, (v$inflation_2 - 1) * 100, as.integer(v$n_total_complete))),
-          p(class = "text-muted small", "Normal approximation, as Lu, Luo & Chen; assumes the data are missing at random.")
+          p(class = "text-muted small", if (identical(v$inputs$test, "t"))
+            "t test with N - 2 degrees of freedom (exact for complete data at the last visit; with missing data the model's own degrees of freedom are somewhat fewer); assumes the data are missing at random."
+            else "Normal approximation, as Lu, Luo & Chen; assumes the data are missing at random.")
         ))
       }
       if (input$design == "time_varying_slope") {

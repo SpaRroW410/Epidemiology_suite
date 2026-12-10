@@ -31,7 +31,12 @@ mod_multilevel_ui <- function(id) {
       numericInput(ns("var_ratio"), "Slope variance ratio (var_ratio)", value = 0.02, min = 0.0001, step = 0.01),
       conditionalPanel(
         condition = design_is("three_level"),
-        numericInput(ns("n2"), "Subjects per cluster (n2)", value = 10, min = 1, step = 1),
+        checkboxInput(ns("unequal_n2"), "Clusters differ in size", value = FALSE),
+        conditionalPanel(condition = sprintf("!input['%s']", ns("unequal_n2")),
+          numericInput(ns("n2"), "Subjects per cluster (n2)", value = 10, min = 1, step = 1)),
+        conditionalPanel(condition = sprintf("input['%s']", ns("unequal_n2")),
+          textInput(ns("n2_sizes"), "Cluster sizes, separated by commas (the pattern repeats as more clusters are needed)",
+                    value = "5, 10, 15, 20, 30")),
         numericInput(ns("icc_slope"), "Slope ICC (fraction of slope variance that is between-cluster)",
                      value = 0.1, min = 0, max = 0.999, step = 0.05)
       ),
@@ -53,8 +58,17 @@ mod_multilevel_ui <- function(id) {
           textInput(ns("dropout_manual"), "Cumulative dropout at each occasion, in percent (first 0; separated by commas)",
                     value = "0, 5, 10, 15, 20, 20, 25, 30, 30, 35, 40")
         ),
+      ),
+      conditionalPanel(
+        condition = sprintf("input['%s'] || (%s && input['%s'])", ns("has_dropout"), design_is("three_level"), ns("unequal_n2")),
         numericInput(ns("icc_pre_subject"), "Baseline ICC (share of the baseline variance between subjects)", value = 0.5, min = 0, max = 0.99, step = 0.05),
-        numericInput(ns("cor_subject"), "Correlation of a subject's intercept and slope", value = 0, min = -0.99, max = 0.99, step = 0.1)
+        numericInput(ns("cor_subject"), "Correlation of a subject's intercept and slope", value = 0, min = -0.99, max = 0.99, step = 0.1),
+        conditionalPanel(
+          condition = design_is("three_level"),
+          numericInput(ns("icc_pre_cluster"), "Baseline ICC between clusters (share of the baseline variance; at most the baseline ICC)",
+                       value = 0, min = 0, max = 0.99, step = 0.05),
+          conditionalPanel(condition = sprintf("input['%s']", ns("unequal_n2")),
+            numericInput(ns("cor_cluster"), "Correlation of a cluster's intercept and slope", value = 0, min = -0.99, max = 0.99, step = 0.1)))
       ),
       hr(),
       pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
@@ -103,6 +117,29 @@ mod_multilevel_ui <- function(id) {
   list(dropout = d, icc_pre_subject = input$icc_pre_subject, cor_subject = input$cor_subject)
 }
 
+# The three-level design's cluster sizes and the cluster-level inputs that matter with unequal sizes or dropout.
+.multilevel_three_level_args <- function(input, drop_args) {
+  if (isTRUE(input$unequal_n2)) {
+    req(input$n2_sizes)
+    n2 <- suppressWarnings(as.numeric(strsplit(trimws(input$n2_sizes), "[,;[:space:]]+")[[1]]))
+    if (!length(n2) || anyNA(n2)) stop("Type the cluster sizes as numbers separated by commas.", call. = FALSE)
+  } else {
+    req(input$n2)
+    n2 <- input$n2
+  }
+  args <- list(n2 = n2)
+  if (isTRUE(input$unequal_n2) || length(drop_args)) {
+    req(input$icc_pre_subject, input$cor_subject, input$icc_pre_cluster)
+    args <- c(args, list(icc_pre_subject = input$icc_pre_subject, cor_subject = input$cor_subject,
+                         icc_pre_cluster = input$icc_pre_cluster))
+  }
+  if (isTRUE(input$unequal_n2)) {
+    req(input$cor_cluster)
+    args$cor_cluster <- input$cor_cluster
+  }
+  utils::modifyList(drop_args, args)
+}
+
 mod_multilevel_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
@@ -118,12 +155,12 @@ mod_multilevel_server <- function(id) {
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           ), drop_args))
         } else {
-          req(input$n2, input$icc_slope)
+          req(input$icc_slope)
           do.call(calc_multilevel_three_level, c(list(
-            n1 = input$n1, n2 = input$n2, T_end = input$T_end, var_ratio = input$var_ratio,
+            n1 = input$n1, T_end = input$T_end, var_ratio = input$var_ratio,
             icc_slope = input$icc_slope, delta = input$delta, sigma_error = input$sigma_error,
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
-          ), drop_args))
+          ), .multilevel_three_level_args(input, drop_args)))
         }
         list(ok = TRUE, design = input$design, value = value)
       }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
@@ -148,9 +185,16 @@ mod_multilevel_server <- function(id) {
       } else {
         tagList(
           p(strong("Required clusters per arm: "), v$n_clusters_per_arm),
-          p(sprintf("Total clusters: %d (%d subjects per arm, %d total)",
-                     v$n_total_clusters, v$n_clusters_per_arm * v$n_subjects_per_cluster,
-                     v$n_total_subjects)),
+          if (length(v$n_subjects_per_cluster) > 1)
+            p(sprintf("Total clusters: %d, about %d subjects in all (cluster sizes %s, in turn; mean %.1f)",
+                      v$n_total_clusters, v$n_total_subjects, paste(v$n_subjects_per_cluster, collapse = ", "),
+                      mean(v$n_subjects_per_cluster)))
+          else
+            p(sprintf("Total clusters: %d (%d subjects per arm, %d total)",
+                      v$n_total_clusters, v$n_clusters_per_arm * v$n_subjects_per_cluster,
+                      v$n_total_subjects)),
+          if (length(v$n_subjects_per_cluster) > 1 && !is.null(v$n_clusters_per_arm_equal))
+            p(sprintf("Clusters all of the mean size would need %d per arm.", as.integer(v$n_clusters_per_arm_equal))),
           p(sprintf("Achieved power at this n: %.4f", v$achieved_power)),
           if (!is.null(v$n_clusters_per_arm_no_dropout))
             p(sprintf("Without dropout: %d clusters per arm (dropout adds %.0f%%).", as.integer(v$n_clusters_per_arm_no_dropout),
@@ -183,12 +227,13 @@ mod_multilevel_server <- function(id) {
           power = list(param = "power", values = curve_range_power())
         )
       } else {
-        req(input$n2, input$icc_slope)
+        req(input$icc_slope)
         list(
           calc_fn = calc_multilevel_three_level,
-          args = c(list(n1 = input$n1, n2 = input$n2, T_end = input$T_end, var_ratio = input$var_ratio,
+          args = c(list(n1 = input$n1, T_end = input$T_end, var_ratio = input$var_ratio,
                        icc_slope = input$icc_slope, delta = input$delta, sigma_error = input$sigma_error,
-                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")), drop_args),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
+                   tryCatch(.multilevel_three_level_args(input, drop_args), error = function(e) req(FALSE))),
           effect = effect,
           power = list(param = "power", values = curve_range_power())
         )

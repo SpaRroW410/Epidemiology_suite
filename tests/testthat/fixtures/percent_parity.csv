@@ -2748,3 +2748,6 @@
 "longitudinal","mmrm_patterns","inputs.contrast4",1
 "longitudinal","mmrm_patterns","inputs.alpha",0.05
 "longitudinal","mmrm_patterns","inputs.power",0.8
+"group_sequential","lan_demets_k","expected_n_h0",127.7349872
+"group_sequential","lan_demets_k","expected_n_h1",109.3878505
+"group_sequential","blinded_ssr","inputs.margin",0

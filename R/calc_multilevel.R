@@ -185,7 +185,8 @@ calc_multilevel_two_level <- function(n1, T_end, var_ratio, delta, sigma_error =
 #' As [calc_multilevel_two_level()], with subjects nested in clusters that are the unit of randomisation (for example a
 #' cluster-randomised trial with repeated measures): the number of clusters per arm, for a given number of subjects per cluster.
 #' @param n1 Number of measurement occasions per subject (at least 2), equally spaced.
-#' @param n2 Subjects per cluster.
+#' @param n2 Subjects per cluster: one number, or the sizes of clusters that differ in size (the sizes are used in turn as
+#'   more clusters are needed; the variance is that of powerlmm's `unequal_clusters()`).
 #' @param T_end Study duration: the time of the last measurement, the first being at time 0 (any time unit).
 #' @param var_ratio Variance of the subject-level slopes divided by the residual variance `sigma_error^2` (greater than 0).
 #' @param icc_slope Share of the slope variance that lies between clusters rather than between subjects of the same cluster, in \[0, 1).
@@ -194,21 +195,26 @@ calc_multilevel_two_level <- function(n1, T_end, var_ratio, delta, sigma_error =
 #' @param alpha Significance level (type I error rate), strictly between 0 and 1.
 #' @param power Desired power, strictly between 0 and 1.
 #' @param dropout,dropout_b,cor_subject As in [calc_multilevel_two_level()].
-#' @param icc_pre_subject With dropout: the share of the variance at baseline that lies between subjects, clusters included
-#'   (as in powerlmm), in \[0, 1).
-#' @param icc_pre_cluster With dropout: the share of the variance at baseline that lies between clusters, no larger than
-#'   `icc_pre_subject` (it does not change the result; it fixes the subject-level part of `icc_pre_subject`).
-#' @return A named list of class `ss_result` (printed by `print()`) with the components `n_clusters_per_arm`, `n_subjects_per_cluster`, `n_total_clusters`, `n_total_subjects`, `achieved_power` and `inputs`, the arguments the result was calculated from; with dropout also `n_clusters_per_arm_no_dropout`.
+#' @param icc_pre_subject With dropout or unequal cluster sizes: the share of the variance at baseline that lies between
+#'   subjects, clusters included (as in powerlmm), in \[0, 1).
+#' @param icc_pre_cluster With dropout or unequal cluster sizes: the share of the variance at baseline that lies between
+#'   clusters, no larger than `icc_pre_subject` (with equal clusters it only fixes the subject-level part of
+#'   `icc_pre_subject`; with unequal ones the cluster random intercept also changes the weights of the clusters).
+#' @param cor_cluster With unequal cluster sizes: correlation of a cluster's random intercept and slope, in \[-1, 1].
+#' @return A named list of class `ss_result` (printed by `print()`) with the components `n_clusters_per_arm`, `n_subjects_per_cluster`, `n_total_clusters`, `n_total_subjects`, `achieved_power` and `inputs`, the arguments the result was calculated from; with dropout also `n_clusters_per_arm_no_dropout`; with unequal cluster sizes also `n_clusters_per_arm_equal` (clusters all of the mean size).
 #' @examples
 #' calc_multilevel_three_level(n1 = 11, n2 = 10, T_end = 10, var_ratio = 0.02, icc_slope = 0.1, 
 #'     delta = -0.9, sigma_error = 10, alpha = 0.05, power = 0.8)
 #' @export
 calc_multilevel_three_level <- function(n1, n2, T_end, var_ratio, icc_slope, delta,
                                          sigma_error = 10, alpha = 0.05, power = 0.8, dropout = NULL, dropout_b = dropout,
-                                         icc_pre_subject = 0.5, icc_pre_cluster = 0, cor_subject = 0) {
+                                         icc_pre_subject = 0.5, icc_pre_cluster = 0, cor_subject = 0, cor_cluster = 0) {
   .validate_positive(n1, "n1 (number of measurement occasions)")
   if (n1 < 2) stop("n1 must be at least 2 (a baseline and at least one follow-up).")
-  .validate_positive(n2, "n2 (subjects per cluster)")
+  if (!is.numeric(n2) || !length(n2) || anyNA(n2) || any(n2 <= 0))
+    stop("n2 (subjects per cluster) must be positive: one number, or the size of each cluster.", call. = FALSE)
+  unequal <- length(n2) > 1 && length(unique(n2)) > 1
+  if (!unequal) n2 <- n2[1]
   .validate_positive(T_end, "T_end (study duration)")
   .validate_positive(var_ratio, "var_ratio")
   .validate_unit_interval(icc_slope, "icc_slope")
@@ -226,6 +232,31 @@ calc_multilevel_three_level <- function(n1, n2, T_end, var_ratio, icc_slope, del
   # per cluster, control and treatment arms
   cluster_var <- rep((sigma_error^2 + n1 * u1^2 * sx + n1 * n2 * v1^2 * sx) / (n1 * n2 * sx), 2)
   cluster_var_complete <- cluster_var
+  # Unequal cluster sizes (n2 a vector: the sizes of the clusters, repeated as more clusters are needed). Each cluster's
+  # information on (intercept, slope) is ((n2_j M)^-1 + G3)^-1, M a subject's information and G3 the covariance of the
+  # cluster's random intercept and slope; the arm's variance of the slope is [(sum of the clusters' information)^-1]_22, the
+  # sum over the actual clusters: n3 clusters take the sizes n2[1], n2[2], ... in turn (as powerlmm's unequal_clusters() with
+  # rep(n2, length.out = n3)). The cluster random intercept and its correlation with the slope matter here (they cancel when
+  # all clusters are equal).
+  if (unequal) {
+    .validate_ml_baseline(icc_pre_subject, cor_subject, icc_pre_cluster)
+    if (!is.numeric(cor_cluster) || length(cor_cluster) != 1 || is.na(cor_cluster) || abs(cor_cluster) > 1)
+      stop("cor_cluster must be a correlation between -1 and 1.", call. = FALSE)
+    if (n1 != round(n1)) stop("n1 must be a whole number with unequal cluster sizes.", call. = FALSE)
+    u0sq <- sigma_error^2 / (1 - icc_pre_subject) * (icc_pre_subject - icc_pre_cluster)
+    v0sq <- sigma_error^2 / (1 - icc_pre_subject) * icc_pre_cluster
+    G <- matrix(c(u0sq, cor_subject * sqrt(u0sq) * u1, cor_subject * sqrt(u0sq) * u1, u1^2), 2)
+    G3 <- matrix(c(v0sq, cor_cluster * sqrt(v0sq) * v1, cor_cluster * sqrt(v0sq) * v1, v1^2), 2)
+    times <- seq(0, T_end, length.out = n1)
+    size_info <- function(r, sizes = n2) {
+      M <- .ml_info_per_subject(times, r, G, sigma_error^2)
+      lapply(sizes, function(m) solve(solve(m * M) + G3))
+    }
+    unit_var <- function(r, sizes = n2) solve(Reduce(`+`, size_info(r, sizes)) / length(sizes))[2, 2]
+    info_a <- info_b <- info_complete <- size_info(rep(1, n1))
+    cluster_var <- cluster_var_complete <- rep(unit_var(rep(1, n1)), 2)
+    cluster_var_equal <- rep(unit_var(rep(1, n1), mean(n2)), 2)
+  }
   if (!is.null(dropout)) {
     if (n1 != round(n1)) stop("n1 must be a whole number with dropout.", call. = FALSE)
     if (is.null(dropout_b)) dropout_b <- dropout
@@ -234,7 +265,12 @@ calc_multilevel_three_level <- function(n1, n2, T_end, var_ratio, icc_slope, del
     u0sq <- sigma_error^2 / (1 - icc_pre_subject) * (icc_pre_subject - icc_pre_cluster)
     G <- matrix(c(u0sq, cor_subject * sqrt(u0sq) * u1, cor_subject * sqrt(u0sq) * u1, u1^2), 2)
     times <- seq(0, T_end, length.out = n1)
-    cluster_var <- vapply(list(r_a, r_b), function(r) solve(n2 * .ml_info_per_subject(times, r, G, sigma_error^2))[2, 2] + v1^2, 0)
+    if (unequal) {
+      cluster_var_equal <- vapply(list(r_a, r_b), unit_var, 0, sizes = mean(n2))
+      info_a <- size_info(r_a); info_b <- size_info(r_b)
+    }
+    cluster_var <- if (unequal) vapply(list(r_a, r_b), unit_var, 0) else
+      vapply(list(r_a, r_b), function(r) solve(n2 * .ml_info_per_subject(times, r, G, sigma_error^2))[2, 2] + v1^2, 0)
   }
 
   power_at_n3 <- function(n3, cv = cluster_var) {
@@ -243,21 +279,43 @@ calc_multilevel_three_level <- function(n1, n2, T_end, var_ratio, icc_slope, del
     .noncentral_t_power_two_sided(slope_diff / se, df, alpha)
   }
   solve_n3 <- function(cv) ceiling(uniroot(function(n3) power_at_n3(n3, cv) - power, interval = c(2, 1e5))$root)
-  n3 <- solve_n3(cluster_var)
+  if (unequal) {
+    power_exact <- function(n3, ia = info_a, ib = info_b) {
+      counts <- tabulate(rep(seq_along(n2), length.out = n3), length(n2))
+      v <- function(info) solve(Reduce(`+`, Map(`*`, counts, info)))[2, 2]
+      .noncentral_t_power_two_sided(slope_diff / sqrt(v(ia) + v(ib)), 2 * n3 - 2, alpha)
+    }
+    # start from the size with the clusters' average information, then step to the smallest whole number that has the power
+    solve_exact <- function(cv, ia, ib) {
+      n3 <- solve_n3(cv)
+      while (power_exact(n3, ia, ib) < power) n3 <- n3 + 1
+      while (n3 > 2 && power_exact(n3 - 1, ia, ib) >= power) n3 <- n3 - 1
+      n3
+    }
+    n3 <- solve_exact(cluster_var, info_a, info_b)
+  } else {
+    n3 <- solve_n3(cluster_var)
+  }
 
   out <- list(
     n_clusters_per_arm = n3,
     n_subjects_per_cluster = n2,
     n_total_clusters = 2 * n3,
-    n_total_subjects = 2 * n3 * n2,
-    achieved_power = power_at_n3(n3),
+    n_total_subjects = if (unequal) 2 * sum(rep(n2, length.out = n3)) else 2 * n3 * n2,
+    achieved_power = if (unequal) power_exact(n3) else power_at_n3(n3),
     inputs = list(n1 = n1, n2 = n2, T_end = T_end, var_ratio = var_ratio, icc_slope = icc_slope,
                   delta = delta, sigma_error = sigma_error, alpha = alpha, power = power)
   )
+  if (unequal) {
+    out$n_clusters_per_arm_equal <- solve_n3(cluster_var_equal)
+    out$inputs <- c(out$inputs, list(icc_pre_subject = icc_pre_subject, icc_pre_cluster = icc_pre_cluster,
+                                     cor_subject = cor_subject, cor_cluster = cor_cluster))
+  }
   if (!is.null(dropout)) {
-    out$n_clusters_per_arm_no_dropout <- solve_n3(cluster_var_complete)
-    out$inputs <- c(out$inputs, list(dropout = dropout, dropout_b = dropout_b, icc_pre_subject = icc_pre_subject,
-                                     icc_pre_cluster = icc_pre_cluster, cor_subject = cor_subject))
+    out$n_clusters_per_arm_no_dropout <- if (unequal) solve_exact(cluster_var_complete, info_complete, info_complete) else
+      solve_n3(cluster_var_complete)
+    out$inputs <- utils::modifyList(out$inputs, list(dropout = dropout, dropout_b = dropout_b, icc_pre_subject = icc_pre_subject,
+                                                     icc_pre_cluster = icc_pre_cluster, cor_subject = cor_subject))
   }
   new_ss_result(out)
 }

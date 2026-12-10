@@ -85,3 +85,39 @@ test_that("multilevel dropout: input checks", {
                                            icc_pre_cluster = 0.3), "icc_pre_cluster")
   expect_error(multilevel_dropout_weibull(11, 1, 2), "proportion")
 })
+
+test_that("three-level, unequal cluster sizes: equals powerlmm's unequal_clusters()", {
+  # powerlmm 0.4.0 get_power(study_parameters(n1 = 11, n2 = unequal_clusters(rep(sizes, length.out = n3)), T_end = 10,
+  # icc_pre_subject = 0.5, var_ratio = 0.02, effect_size = -2.7, sigma_error = 10, ...))$power, 11 Dec 2026
+  x <- calc_multilevel_three_level(11, c(5, 10, 15, 20, 30), 10, 0.02, 0.1, delta = -2.7, icc_pre_cluster = 0.1)
+  expect_equal(x$n_clusters_per_arm, 88)              # powerlmm: 87 clusters give 0.79781000
+  expect_equal(x$achieved_power, 0.80258835, tolerance = 1e-7)
+  expect_equal(x$n_total_subjects, 2780)
+  expect_equal(x$n_clusters_per_arm_equal, calc_multilevel_three_level(11, 16, 10, 0.02, 0.1, delta = -2.7)$n_clusters_per_arm)
+  y <- calc_multilevel_three_level(11, c(2, 40), 10, 0.02, 0.2, delta = -2.7, icc_pre_cluster = 0.2, cor_cluster = 0.5,
+                                   cor_subject = -0.3)
+  expect_equal(y$n_clusters_per_arm, 146)
+  expect_equal(y$achieved_power, 0.80043050, tolerance = 1e-7)
+  # the same sizes given twice are equal clusters
+  expect_equal(calc_multilevel_three_level(11, c(10, 10), 10, 0.02, 0.1, delta = -2.7)$n_clusters_per_arm,
+               calc_multilevel_three_level(11, 10, 10, 0.02, 0.1, delta = -2.7)$n_clusters_per_arm)
+  # dropout and unequal sizes together: more clusters than either alone
+  z <- calc_multilevel_three_level(11, c(5, 10, 15, 20, 30), 10, 0.02, 0.1, delta = -2.7, icc_pre_cluster = 0.1,
+                                   dropout = multilevel_dropout_weibull(11, 0.3, 1))
+  expect_equal(z$n_clusters_per_arm_no_dropout, 88)
+  expect_gt(z$n_clusters_per_arm, 88)
+  expect_gt(z$achieved_power, 0.8)
+  expect_error(calc_multilevel_three_level(11, c(5, -1), 10, 0.02, 0.1, delta = -2.7), "n2")
+  expect_error(calc_multilevel_three_level(11, c(5, 10), 10, 0.02, 0.1, delta = -2.7, cor_cluster = 2), "cor_cluster")
+})
+
+test_that("three-level, unequal cluster sizes: the per-cluster information matches the full model covariance", {
+  # one cluster of size m, no dropout: the GLS information on (intercept, slope) from the full covariance of its m * n1 values
+  times <- seq(0, 10, length.out = 5); m <- 3
+  G <- diag(c(80, 1.5)); G3 <- matrix(c(20, 1, 1, 0.3), 2); s2 <- 100
+  X <- cbind(1, times); Xc <- do.call(rbind, rep(list(X), m))
+  V <- kronecker(diag(m), X %*% G %*% t(X) + diag(s2, 5)) + Xc %*% G3 %*% t(Xc)
+  full <- crossprod(Xc, solve(V, Xc))
+  M <- .ml_info_per_subject(times, rep(1, 5), G, s2)
+  expect_equal(solve(solve(m * M) + G3), unname(full), tolerance = 1e-10)
+})

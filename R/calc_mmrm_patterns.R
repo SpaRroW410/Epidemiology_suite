@@ -61,6 +61,9 @@
 #' @param alpha Significance level (0, 1)
 #' @param power Desired power (0, 1)
 #' @param alternative "two.sided" or "one.sided"
+#' @param test "z" (normal approximation, as `longpower::power.mmrm()`) or "t": the final test is a t test with N - 2 degrees
+#'   of freedom, a small-sample correction that is exact for complete data and the last visit (then the size is that of
+#'   [stats::power.t.test()]); with missing data the actual (Kenward-Roger) degrees of freedom are somewhat fewer
 #' @return A `ss_result` list: n1, n2, n_total; inflation_1 and inflation_2 (variance of the contrast with the missing data
 #'   divided by that with complete data, per arm); n_total_complete (the total with no missing data); achieved_power (normal
 #'   approximation, at the rounded sizes); inputs.
@@ -74,8 +77,9 @@
 #' @export
 calc_mmrm_patterns <- function(delta, R, sigma = 1, ra = NULL, rb = NULL, patterns = NULL, pa = NULL, pb = NULL, sigma_b = sigma,
                                lambda = 1, contrast = NULL, alpha = 0.05, power = 0.8,
-                               alternative = c("two.sided", "one.sided")) {
+                               alternative = c("two.sided", "one.sided"), test = c("z", "t")) {
   alternative <- match.arg(alternative)
+  test <- match.arg(test)
   .validate_number(delta, "delta")
   if (delta == 0) stop("delta must be nonzero.", call. = FALSE)
   if (!is.matrix(R) || nrow(R) != ncol(R) || nrow(R) < 2 || anyNA(R))
@@ -136,8 +140,25 @@ calc_mmrm_patterns <- function(delta, R, sigma = 1, ra = NULL, rb = NULL, patter
   n1 <- (va + lambda * vb) * zz
   n2 <- n1 / lambda
   n1c <- (va0 + lambda * vb0) * zz
+  # small-sample correction: the final test is a t test with N - 2 degrees of freedom (exact for complete data and the
+  # contrast of the last visit: then this is power.t.test()); the sizes keep the ratio lambda
+  t_power <- function(m1, m2) {
+    df <- m1 + m2 - 2
+    ncp <- abs(delta) / sqrt(va / m1 + vb / m2)
+    if (alternative == "two.sided") {
+      q <- stats::qt(1 - alpha / 2, df)
+      stats::pt(q, df, ncp, lower.tail = FALSE) + stats::pt(-q, df, ncp)
+    } else stats::pt(stats::qt(1 - alpha, df), df, ncp, lower.tail = FALSE)
+  }
+  if (test == "t") {
+    f <- function(m2) t_power(lambda * m2, m2) - power
+    hi <- max(n2, 2 / lambda, 2) * 2 + 10
+    while (f(hi) < 0) hi <- hi * 2
+    n2 <- stats::uniroot(f, c(max(n2, 1.5 / min(lambda, 1)), hi), tol = 1e-10)$root
+    n1 <- lambda * n2
+  }
   N1 <- ceiling(n1 - 1e-9); N2 <- ceiling(n2 - 1e-9)
-  achieved <- stats::pnorm(abs(delta) / sqrt(va / N1 + vb / N2) - z_a)
+  achieved <- if (test == "t") t_power(N1, N2) else stats::pnorm(abs(delta) / sqrt(va / N1 + vb / N2) - z_a)
 
   new_ss_result(list(
     n1 = N1, n2 = N2, n_total = N1 + N2,
@@ -146,7 +167,7 @@ calc_mmrm_patterns <- function(delta, R, sigma = 1, ra = NULL, rb = NULL, patter
     achieved_power = achieved,
     inputs = list(delta = delta, R = R, sigma = sigma, ra = ra, rb = rb, patterns = if (is.null(ra)) patterns else NULL,
                   pa = if (is.null(ra)) pa else NULL, pb = if (is.null(ra)) pb else NULL, sigma_b = sigma_b, lambda = lambda,
-                  contrast = contrast, alpha = alpha, power = power, alternative = alternative)
+                  contrast = contrast, alpha = alpha, power = power, alternative = alternative, test = test)
   ))
 }
 
