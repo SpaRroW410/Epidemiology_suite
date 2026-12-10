@@ -114,7 +114,8 @@ design_nodes <- list(
     question = "Which aberration-detection method?",
     options = list(
       list(label = "EARS C1, C2, C3 (compare each day with the last few days)", next_id = "term_analyze_surveillance_ears"),
-      list(label = "CUSUM (accumulates small excesses over a baseline period; normal or Poisson)", next_id = "term_analyze_surveillance_cusum")
+      list(label = "CUSUM (accumulates small excesses over a baseline period; normal or Poisson)", next_id = "term_analyze_surveillance_cusum"),
+      list(label = "Choosing the CUSUM threshold: false-alarm rate and detection delay (run lengths)", next_id = "term_analyze_surveillance_cusum_arl")
     )
   ),
 
@@ -1131,6 +1132,7 @@ design_nodes <- list(
   term_analyze_outbreak_cfr = .term("term_analyze_outbreak_cfr", "Case fatality", "analyze_outbreak_cfr"),
   term_analyze_surveillance_ears = .term("term_analyze_surveillance_ears", "Aberration detection: EARS C1, C2, C3", "analyze_surveillance_ears"),
   term_analyze_surveillance_cusum = .term("term_analyze_surveillance_cusum", "Aberration detection: CUSUM", "analyze_surveillance_cusum"),
+  term_analyze_surveillance_cusum_arl = .term("term_analyze_surveillance_cusum_arl", "CUSUM run lengths (false-alarm rate)", "analyze_surveillance_cusum_arl"),
   term_epi_model_herd = .term("term_epi_model_herd", "Herd-immunity threshold and coverage needed", "epi_model_herd"),
   term_epi_model_sim = .term("term_epi_model_sim", "SIR / SEIR epidemic with vaccination", "epi_model_sim"),
   term_epi_model_r0 = .term("term_epi_model_r0", "R0 from growth rate or final size", "epi_model_r0"),

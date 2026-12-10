@@ -90,13 +90,17 @@ calc_surveillance_ears <- function(counts, method = c("C1", "C2", "C3"), baselin
 #' @param shift_ratio Poisson: the out-of-control mean as a multiple of the in-control mean (> 1).
 #' @param reset Restart the statistic at 0 after a signal.
 #' @param min_sd Smallest baseline standard deviation allowed (default 0.5), so that a flat baseline does not inflate the statistic.
-#' @return A named list of class `ss_result` (printed by `print()`) with the components `method`, `n_obs`, `n_monitored`, `n_alarms`, `first_alarm`, `threshold`, `baseline`, `baseline_mean`, `baseline_sd`, `reference_value` and `inputs`, the arguments the result was calculated from.
+#' @param sided "upper" (rises only, the default) or "two" (also a lower CUSUM for falls: normal L_t = max(0, L_{t-1} - z_t - k);
+#'   Poisson L_t = max(0, L_{t-1} + k_low - x_t) with k_low = lambda0 (1 - 1/r) / ln r for a fall to lambda0 / r). Each signals
+#'   above h and restarts on its own.
+#' @return A named list of class `ss_result` (printed by `print()`) with the components `method`, `n_obs`, `n_monitored`, `n_alarms`, `n_alarms_lower` (two-sided: signals of a fall, included in `n_alarms`), `first_alarm`, `threshold`, `baseline`, `baseline_mean`, `baseline_sd`, `reference_value`, `reference_value_lower` and `inputs`, the arguments the result was calculated from. The series (attribute `series`) has the lower statistic and its signals as `statistic_lower` and `alarm_lower`.
 #' @examples
 #' calc_surveillance_cusum(rep(5, 40), "poisson")
 #' @export
 calc_surveillance_cusum <- function(counts, type = c("normal", "poisson"), baseline = 14, k = 0.5, h = 4,
-                                    shift_ratio = 2, reset = TRUE, min_sd = 0.5) {
+                                    shift_ratio = 2, reset = TRUE, min_sd = 0.5, sided = c("upper", "two")) {
   type <- match.arg(type)
+  sided <- match.arg(sided)
   if (!is.numeric(baseline) || length(baseline) != 1 || is.na(baseline) || baseline < 3 || baseline != round(baseline)) stop("The baseline must be a whole number of at least 3 observations.")
   .sv_check_counts(counts, baseline + 1)
   .sv_check_pos(h, "The decision threshold h")
@@ -111,17 +115,154 @@ calc_surveillance_cusum <- function(counts, type = c("normal", "poisson"), basel
   if (type == "poisson" && mu0 <= 0) stop("The baseline has no cases, so a Poisson reference mean cannot be set.")
   sigma0 <- max(stats::sd(base), min_sd)
   kp <- if (type == "poisson") mu0 * (shift_ratio - 1) / log(shift_ratio) else NA_real_
-  cs <- rep(NA_real_, n); alarm <- rep(FALSE, n)
-  prev <- 0
+  kp_low <- if (type == "poisson") mu0 * (1 - 1 / shift_ratio) / log(shift_ratio) else NA_real_
+  cs <- cl <- rep(NA_real_, n); alarm <- alarm_low <- rep(FALSE, n)
+  prev <- prev_low <- 0
   for (t in (baseline + 1):n) {
     inc <- if (type == "normal") (counts[t] - mu0) / sigma0 - k else counts[t] - kp
     cs[t] <- max(0, prev + inc)
     if (cs[t] > h) { alarm[t] <- TRUE; prev <- if (reset) 0 else cs[t] } else prev <- cs[t]
+    if (sided == "two") {
+      inc_low <- if (type == "normal") -(counts[t] - mu0) / sigma0 - k else kp_low - counts[t]
+      cl[t] <- max(0, prev_low + inc_low)
+      if (cl[t] > h) { alarm_low[t] <- TRUE; prev_low <- if (reset) 0 else cl[t] } else prev_low <- cl[t]
+    }
   }
-  series <- data.frame(t = seq_len(n), count = counts, statistic = cs, threshold = h, alarm = alarm)
-  .sv_result(list(method = paste0("CUSUM (", type, ")"), n_obs = n, n_monitored = n - baseline, n_alarms = sum(alarm),
-                  first_alarm = if (any(alarm)) which(alarm)[1] else NA_integer_, threshold = h, baseline = baseline,
+  any_alarm <- alarm | alarm_low
+  series <- data.frame(t = seq_len(n), count = counts, statistic = cs, threshold = h, alarm = any_alarm,
+                       statistic_lower = cl, alarm_lower = alarm_low)
+  .sv_result(list(method = paste0(if (sided == "two") "Two-sided " else "", "CUSUM (", type, ")"), n_obs = n,
+                  n_monitored = n - baseline, n_alarms = sum(any_alarm), n_alarms_lower = sum(alarm_low),
+                  first_alarm = if (any(any_alarm)) which(any_alarm)[1] else NA_integer_, threshold = h, baseline = baseline,
                   baseline_mean = mu0, baseline_sd = if (type == "normal") sigma0 else NA_real_,
-                  reference_value = if (type == "normal") k else kp),
-             series, list(type = type, baseline = baseline, k = k, h = h, shift_ratio = shift_ratio, reset = reset))
+                  reference_value = if (type == "normal") k else kp,
+                  reference_value_lower = if (sided == "two") (if (type == "normal") k else kp_low) else NA_real_),
+             series, list(type = type, baseline = baseline, k = k, h = h, shift_ratio = shift_ratio, reset = reset, sided = sided))
+}
+
+# CUSUM run lengths (WB-04). Average run length (ARL) of the one-sided CUSUM C_t = max(0, C_{t-1} + X_t - k), signal when
+# C_t > h, started at 0.
+#   normal  X_t ~ N(delta, 1): Page's (1954) integral equation
+#           L(u) = 1 + L(0) Phi(k - u + ... ) + int_0^h L(y) phi(y - u + k - delta) dy,
+#           solved by the Nystrom method on Gauss-Legendre nodes (Vance 1986; the method spc::xcusum.arl() uses).
+#   Poisson X_t ~ Poisson(lambda): an exact Markov chain on the grid of multiples of 1/m (Brook & Evans 1972), with k
+#           rounded to that grid (m = 100 by default: k to 2 decimals).
+#   two-sided: two one-sided schemes with the same k and h; 1 / ARL = 1 / ARL_up + 1 / ARL_down (Lucas & Crosier 1982),
+#           exact when the two statistics cannot both be positive.
+.gauss_legendre <- function(r) {
+  i <- seq_len(r - 1)
+  J <- matrix(0, r, r)
+  J[cbind(i, i + 1)] <- J[cbind(i + 1, i)] <- i / sqrt(4 * i^2 - 1)
+  e <- eigen(J, symmetric = TRUE)
+  list(x = e$values, w = 2 * e$vectors[1, ]^2)
+}
+
+.cusum_arl_normal <- function(k, h, delta, r = 60) {
+  gl <- .gauss_legendre(r)
+  y <- h / 2 * (gl$x + 1); w <- h / 2 * gl$w
+  u <- c(0, y)
+  # unknowns L(0), L(y_1..y_r); L(u) - L(0) Phi(k - u + delta... ) - sum_j w_j phi(y_j - u + k - delta) L(y_j) = 1
+  A <- diag(r + 1)
+  A[, 1] <- A[, 1] - stats::pnorm(k - u - delta)
+  A[, -1] <- A[, -1] - outer(u, y, function(a, b) stats::dnorm(b - a + k - delta)) * rep(w, each = r + 1)
+  solve(A, rep(1, r + 1))[1]
+}
+
+.cusum_arl_poisson <- function(k, h, lambda, m = 100, lower = FALSE) {
+  K <- round(k * m); M <- floor(h * m + 1e-9)    # states 0, 1/m, ..., M/m; C > h signals
+  P <- matrix(0, M + 1, M + 1)
+  x <- 0:(stats::qpois(1 - 1e-15, lambda) + ceiling((M + K) / m) + 1)
+  pr <- stats::dpois(x, lambda)
+  for (i in 0:M) {
+    # upper: next = i + m x - K; lower: next = i + K - m x (both floored at 0)
+    j <- if (lower) i + K - m * x else i + m * x - K
+    in0 <- j <= 0; inside <- j > 0 & j <= M
+    P[i + 1, 1] <- sum(pr[in0])
+    if (any(inside)) P[cbind(i + 1, j[inside] + 1)] <- P[cbind(i + 1, j[inside] + 1)] + pr[inside]
+  }
+  solve(diag(M + 1) - P, rep(1, M + 1))[1]
+}
+
+.cusum_arl <- function(type, k, h, sided, at, lambda0 = NULL, shift_ratio = NULL, m = 100) {
+  # `at`: the mean shift in SD units (normal) or the mean count (Poisson)
+  if (type == "normal") {
+    up <- .cusum_arl_normal(k, h, at)
+    if (sided == "one") return(up)
+    1 / (1 / up + 1 / .cusum_arl_normal(k, h, -at))
+  } else {
+    up <- .cusum_arl_poisson(k, h, at, m)
+    if (sided == "one") return(up)
+    k_low <- lambda0 * (1 - 1 / shift_ratio) / log(shift_ratio)
+    1 / (1 / up + 1 / .cusum_arl_poisson(k_low, h, at, m, lower = TRUE))
+  }
+}
+
+#' Average run length of a CUSUM: how often it signals falsely, and how fast it detects a change
+#'
+#' The average run length (ARL) of the CUSUM schemes of [calc_surveillance_cusum()], started at 0, signalling when the statistic
+#' exceeds h. In control, ARL0 is the mean number of observations to a false signal (its inverse is the false-alarm rate per
+#' observation); after a change, ARL1 is the mean delay to a signal. Normal form: X standardized, mean shift `shift` in SD units;
+#' Page's (1954) integral equation solved by the Nystrom method on 60 Gauss-Legendre nodes (equal to spc::xcusum.arl()). Poisson
+#' form: counts with usual mean `lambda0`, reference value k = lambda0 (r - 1) / ln r for a rise to r lambda0 (Lucas 1985),
+#' rounded to 2 decimals; an exact Markov chain on the grid of 1/100 (Brook & Evans 1972; equal to surveillance::arlCusum()).
+#' Two-sided: an upper and a lower scheme with the same h (the lower one for a fall to lambda0 / r), combined as
+#' 1 / ARL = 1 / ARL_up + 1 / ARL_down (Lucas & Crosier 1982). With `target_arl0`, h is chosen as the smallest giving at least
+#' that in-control ARL (to 0.01 for the Poisson form).
+#'
+#' @param type "normal" or "poisson".
+#' @param k Normal form: reference value in SD units (0.5 is tuned to a shift of 1 SD).
+#' @param h Decision threshold (SD units, or counts for the Poisson form); ignored when `target_arl0` is given.
+#' @param shift Normal form: the mean shift to detect, in SD units.
+#' @param lambda0 Poisson form: the usual mean count per observation.
+#' @param shift_ratio Poisson form: the rise to detect, as a multiple of `lambda0` (> 1).
+#' @param sided "one" (rises only) or "two" (rises and falls).
+#' @param target_arl0 Optional: the in-control ARL wanted (e.g. 365 for one false signal a year of daily data); h is solved for.
+#' @return A named list of class `ss_result` with `h`, `reference_value`, `arl0`, `arl1`, `false_alarm_rate`
+#'   (1 / ARL0), `false_alarms_per_365` and `inputs`.
+#' @references Page ES (1954) Biometrika 41:100-115; Brook D, Evans DA (1972) Biometrika 59:539-549; Lucas JM, Crosier RB
+#'   (1982) Technometrics 24:199-205; Lucas JM (1985) Technometrics 27:129-144.
+#' @examples
+#' calc_cusum_arl("normal", k = 0.5, h = 4, shift = 1)
+#' calc_cusum_arl("poisson", lambda0 = 4, shift_ratio = 2, target_arl0 = 365)
+#' @export
+calc_cusum_arl <- function(type = c("normal", "poisson"), k = 0.5, h = 4, shift = 1, lambda0 = NULL, shift_ratio = 2,
+                           sided = c("one", "two"), target_arl0 = NULL) {
+  type <- match.arg(type); sided <- match.arg(sided)
+  if (type == "normal") {
+    if (!is.numeric(k) || length(k) != 1 || is.na(k) || k < 0) stop("The reference value k must be a single number, 0 or more.")
+    if (!is.numeric(shift) || length(shift) != 1 || is.na(shift)) stop("The shift must be a single number (in SD units).")
+    ref <- k
+    arl_at <- function(hh, at) .cusum_arl("normal", k, hh, sided, at)
+    at0 <- 0; at1 <- shift
+  } else {
+    .sv_check_pos(lambda0, "The usual mean count lambda0")
+    .sv_check_pos(shift_ratio - 1, "The shift ratio minus 1 (the shift ratio must exceed 1)")
+    ref <- round(lambda0 * (shift_ratio - 1) / log(shift_ratio), 2)
+    if (sided == "two" && lambda0 * (1 - 1 / shift_ratio) / log(shift_ratio) < 0.01) stop("The usual mean is too small for a lower CUSUM.")
+    arl_at <- function(hh, at) .cusum_arl("poisson", ref, hh, sided, at, lambda0, shift_ratio)
+    at0 <- lambda0; at1 <- lambda0 * shift_ratio
+  }
+  if (!is.null(target_arl0)) {
+    .sv_check_pos(target_arl0 - 1, "The target in-control ARL minus 1 (the target must exceed 1)")
+    if (target_arl0 > 1e6) stop("The target in-control ARL must be at most 1,000,000.")
+    f <- function(hh) arl_at(hh, at0) - target_arl0
+    hi <- 1
+    while (f(hi) < 0) { hi <- hi * 2; if (hi > 1000) stop("No threshold up to 1,000 reaches this in-control ARL.") }
+    if (type == "normal") {
+      h <- if (f(1e-6) >= 0) 1e-6 else stats::uniroot(f, c(1e-6, hi), tol = 1e-8)$root
+    } else {
+      lo <- 0; hi_g <- round(hi * 100)        # smallest h on the 0.01 grid with ARL0 >= target
+      while (hi_g - lo > 1) { mid <- (lo + hi_g) %/% 2; if (f(mid / 100) >= 0) hi_g <- mid else lo <- mid }
+      h <- hi_g / 100
+    }
+  } else {
+    .sv_check_pos(h, "The decision threshold h")
+    if (type == "poisson" && h * 100 > 5000) stop("For the Poisson form, h must be at most 50 counts.")
+  }
+  arl0 <- arl_at(h, at0); arl1 <- arl_at(h, at1)
+  new_ss_result(list(
+    h = h, reference_value = ref, arl0 = arl0, arl1 = arl1, false_alarm_rate = 1 / arl0, false_alarms_per_365 = 365 / arl0,
+    inputs = list(type = type, k = k, h = h, shift = shift, lambda0 = lambda0, shift_ratio = shift_ratio, sided = sided,
+                  target_arl0 = target_arl0)
+  ))
 }

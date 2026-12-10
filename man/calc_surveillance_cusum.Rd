@@ -12,7 +12,8 @@ calc_surveillance_cusum(
   h = 4,
   shift_ratio = 2,
   reset = TRUE,
-  min_sd = 0.5
+  min_sd = 0.5,
+  sided = c("upper", "two")
 )
 }
 \arguments{
@@ -29,9 +30,13 @@ calc_surveillance_cusum(
 \item{reset}{Restart the statistic at 0 after a signal.}
 
 \item{min_sd}{Smallest baseline standard deviation allowed (default 0.5), so that a flat baseline does not inflate the statistic.}
+
+\item{sided}{"upper" (rises only, the default) or "two" (also a lower CUSUM for falls: normal L_t = max(0, L_{t-1} - z_t - k);
+Poisson L_t = max(0, L_{t-1} + k_low - x_t) with k_low = lambda0 (1 - 1/r) / ln r for a fall to lambda0 / r). Each signals
+above h and restarts on its own.}
 }
 \value{
-A named list of class \code{ss_result} (printed by \code{print()}) with the components \code{method}, \code{n_obs}, \code{n_monitored}, \code{n_alarms}, \code{first_alarm}, \code{threshold}, \code{baseline}, \code{baseline_mean}, \code{baseline_sd}, \code{reference_value} and \code{inputs}, the arguments the result was calculated from.
+A named list of class \code{ss_result} (printed by \code{print()}) with the components \code{method}, \code{n_obs}, \code{n_monitored}, \code{n_alarms}, \code{n_alarms_lower} (two-sided: signals of a fall, included in \code{n_alarms}), \code{first_alarm}, \code{threshold}, \code{baseline}, \code{baseline_mean}, \code{baseline_sd}, \code{reference_value}, \code{reference_value_lower} and \code{inputs}, the arguments the result was calculated from. The series (attribute \code{series}) has the lower statistic and its signals as \code{statistic_lower} and \code{alarm_lower}.
 }
 \description{
 One-sided upward CUSUM for counts (normal or Poisson form)

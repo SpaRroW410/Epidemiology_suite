@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **CUSUM run lengths and a two-sided CUSUM** (Aberration Detection page): `calc_cusum_arl()` gives the false-alarm rate
+  (in-control average run length) and the detection delay of a normal or Poisson CUSUM, or the threshold h for a target
+  in-control run length (equal to `spc::xcusum.arl()` / `xcusum.crit()` and `surveillance::arlCusum()`);
+  `calc_surveillance_cusum(sided = "two")` also watches for falls.
+
 * **Two non-overlapping correlations: Silver and Raghunathan tests** (`calc_correlation_two_nonoverlap(test = )`, a choice
   on the Correlation page): the sample size for the test to be used in the analysis -- Steiger (1980), Silver, Hittner & May
   (2004) or Raghunathan, Rosenthal & Rubin (1996) -- with the statistic's spread under the planned correlations. Equal to

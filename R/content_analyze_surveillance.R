@@ -63,5 +63,47 @@ analyze_surveillance_content <- list(
     worked_example = "The same series with a baseline of the first 14 days: the normal CUSUM signals first on day 32 (and again on 34, 35, 38 after restarts); the Poisson form with k_p = 6.18 (a doubling of the baseline mean 4.4) signals first on day 31.",
     citation = .surv_citation,
     backend = "closed form recursion; run lengths agree with spc::xcusum.arl() by simulation (tests), no runtime dependency"
+  ),
+  cusum_arl = list(
+    title = "CUSUM run lengths: false-alarm rate and detection delay",
+    formula_latex = paste0(
+      "$$L(u)=1+L(0)\\,\\Phi(k-u-\\delta)+\\int_0^h L(y)\\,\\phi(y-u+k-\\delta)\\,dy,\\qquad \\text{ARL}=L(0)$$",
+      "$$\\text{two-sided: } \\frac{1}{\\text{ARL}}=\\frac{1}{\\text{ARL}_{\\uparrow}}+\\frac{1}{\\text{ARL}_{\\downarrow}},\\qquad ",
+      "\\text{false-alarm rate}=\\frac{1}{\\text{ARL}_0}$$"
+    ),
+    explanation = paste(
+      "Use this **before** monitoring, to choose the CUSUM's threshold $h$: it gives the **average run length** (ARL) -- the mean",
+      "number of observations until the CUSUM signals.",
+      "",
+      "- **In control (ARL0)**: the mean time to a *false* signal when nothing changes. Its inverse is the false-alarm rate per",
+      "  observation; with daily data, 365 / ARL0 is the expected number of false signals a year.",
+      "- **After a change (ARL1)**: the mean delay before the CUSUM signals a rise of the size you give (in SD units for the",
+      "  normal form; as a multiple of the usual mean count for the Poisson form).",
+      "- **Find h for a target ARL0**: give the in-control run length you can accept (e.g. 365: one false signal a year of daily",
+      "  data) and the calculator finds the threshold, then shows the detection delay that buys.",
+      "- **Two-sided** schemes watch for falls too, with a lower CUSUM of the same $h$ (for the Poisson form, a fall to the usual",
+      "  mean divided by the same ratio); false signals then come from either side, so ARL0 is about half.",
+      "",
+      "The normal ARL solves Page's integral equation numerically (Gauss-Legendre, 60 nodes); the Poisson ARL is an exact Markov",
+      "chain with the reference value rounded to 2 decimals and $h$ on a 0.01 grid (so a target ARL0 is met or exceeded, not hit",
+      "exactly). The values assume independent observations and a correctly estimated usual level; day-of-week or seasonal",
+      "patterns, or a baseline estimated from few observations, change them.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Normal form, k = 0.5, h = 4: ARL0 = **335.4** observations (one-sided; 167.7 two-sided) and a rise of 1 SD is detected",
+      "after **8.38** observations on average. For ARL0 = 365, h = 4.08 (detection 8.55). Poisson form, usual mean 4 cases a",
+      "day, rise to 8: k = 5.77, and h = 6.23 gives ARL0 = 411 (at least 365), detecting the doubling in 3.6 days. These equal",
+      "spc::xcusum.arl() / xcusum.crit() and surveillance::arlCusum(); the two-sided values agree with simulation.",
+      sep = "\n"
+    ),
+    citation = paste(
+      .surv_citation,
+      "Brook D, Evans DA. An approach to the probability distribution of CUSUM run length. Biometrika 1972;59:539-549 (Markov",
+      "chain); Lucas JM, Crosier RB. Fast initial response for CUSUM quality-control schemes. Technometrics 1982;24:199-205",
+      "(two-sided combination); Vance LC. Average run lengths of cumulative sum control charts for controlling normal means.",
+      "J Qual Technol 1986;18:189-193 (the integral equation numerically). Not read here; the values are checked against the packages."
+    ),
+    backend = "integral equation (Gauss-Legendre) and exact Markov chain; equal to spc::xcusum.arl() / xcusum.crit() and surveillance::arlCusum(); two-sided checked by simulation"
   )
 )
