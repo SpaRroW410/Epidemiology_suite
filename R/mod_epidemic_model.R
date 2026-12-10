@@ -19,7 +19,8 @@ mod_epidemic_model_ui <- function(id) {
         ns("design"), "What do you want to do?",
         choices = c("Herd-immunity threshold and vaccination coverage needed" = "herd",
                     "Simulate an SIR / SEIR epidemic with vaccination" = "sim",
-                    "Estimate R0 from a growth rate or a final attack fraction" = "r0"),
+                    "Estimate R0 from a growth rate or a final attack fraction" = "r0",
+                    "Endemic infection: births, deaths, waning immunity, vaccination at birth" = "endemic"),
         selected = "herd"
       ),
       conditionalPanel(
@@ -35,6 +36,19 @@ mod_epidemic_model_ui <- function(id) {
         numericInput(ns("population"), "Population size", value = 100000, min = 10, step = 1000),
         numericInput(ns("seed_cases"), "Infectious people at the start", value = 10, min = 1, step = 1),
         numericInput(ns("days"), "Days to simulate (up to 1825)", value = 365, min = 10, max = 1825, step = 5)
+      ),
+      conditionalPanel(
+        condition = design_is("endemic"),
+        p(class = "text-muted", "Coverage above is the share of newborns vaccinated each year."),
+        numericInput(ns("end_infectious"), "Mean infectious period (days)", value = 8, min = 0.5, step = 0.5),
+        numericInput(ns("end_life"), "Life expectancy (years)", value = 70, min = 1, max = 150, step = 1),
+        checkboxInput(ns("end_wane"), "Immunity wanes (SIRS)", value = FALSE),
+        conditionalPanel(
+          condition = sprintf("input['%s']", ns("end_wane")),
+          numericInput(ns("end_immunity"), "Mean duration of immunity (years)", value = 10, min = 0.1, step = 1)
+        ),
+        numericInput(ns("end_population"), "Population size", value = 1e6, min = 100, step = 100000),
+        numericInput(ns("end_years"), "Years to simulate (up to 200)", value = 60, min = 1, max = 200, step = 5)
       ),
       conditionalPanel(
         condition = design_is("r0"),
@@ -54,13 +68,13 @@ mod_epidemic_model_ui <- function(id) {
       hr(),
       h5("Result"),
       uiOutput(ns("result")),
-      conditionalPanel(condition = design_is("sim"), plotOutput(ns("plot"), height = "380px")),
+      conditionalPanel(condition = paste0(design_is("sim"), " || ", design_is("endemic")), plotOutput(ns("plot"), height = "380px")),
       export_controls_ui(ns)
     ),
     tabPanel(
       "Formula / Help",
       br(),
-      lapply(c("herd", "sim", "r0"), function(d) {
+      lapply(c("herd", "sim", "r0", "endemic"), function(d) {
         x <- epidemic_model_content[[d]]
         tagList(h4(x$title), render_formula_block(x$formula_latex), shiny::markdown(x$explanation),
                 h5("Worked example"), shiny::markdown(x$worked_example), hr())
@@ -89,6 +103,13 @@ mod_epidemic_model_server <- function(id) {
             req(input$r0, input$infectious, input$population, input$seed_cases, input$days, pct_value(input, "efficacy"), !is.null(input$latent))
             calc_epidemic_sim(input$r0, input$infectious, input$latent, if (is.null(pct_value(input, "coverage"))) 0 else pct_value(input, "coverage"), pct_value(input, "efficacy"),
                               input$population, input$seed_cases, input$days)
+          },
+          endemic = {
+            req(input$r0, input$end_infectious, input$end_life, input$end_population, input$end_years, pct_value(input, "efficacy"))
+            dur <- if (isTRUE(input$end_wane)) { req(input$end_immunity); input$end_immunity } else Inf
+            calc_endemic_model(input$r0, input$end_infectious, input$end_life, dur,
+                               if (is.null(pct_value(input, "coverage"))) 0 else pct_value(input, "coverage"), pct_value(input, "efficacy"),
+                               population = input$end_population, years = input$end_years)
           },
           r0 = {
             req(input$r0_method)
@@ -137,6 +158,32 @@ mod_epidemic_model_server <- function(id) {
           if (v$epidemic_over == 0) div(class = "text-warning", "The epidemic is still running at the end of the simulated period; lengthen it to see the final size reached."),
           div(class = "text-muted", "A teaching model: random mixing, closed population, constant rates, vaccination before the start only.")
         ),
+        endemic = {
+          per <- function(x) format(round(x), big.mark = ",")
+          tagList(
+            h5(if (v$endemic == 1) sprintf("Endemic: %s of the population infectious at any time (%s people), %s infections a year",
+                                           sprintf("%.4f%%", 100 * v$infectious_share), per(v$infectious_people), per(v$infections_per_year))
+               else "The infection cannot persist: it is eliminated at this coverage"),
+            tags$table(class = "table table-sm", tags$tbody(
+              tags$tr(tags$td("Effective reproduction number in the infection-free state"), tags$td(g(v$effective_r0))),
+              tags$tr(tags$td("Share of newborns that must be made immune to eliminate"),
+                      tags$td(if (v$critical_immune_share > 1) sprintf("%s: not reachable by vaccinating newborns", pct(v$critical_immune_share))
+                              else sprintf("%s (coverage %s with this efficacy%s)", pct(v$critical_immune_share), pct(v$critical_coverage),
+                                           if (v$critical_coverage > 1) ": not reachable" else ""))),
+              if (v$endemic == 1) tagList(
+                tags$tr(tags$td("Equilibrium shares susceptible / infectious / immune"),
+                        tags$td(sprintf("%s / %s / %s", pct(v$susceptible_share), sprintf("%.4f%%", 100 * v$infectious_share), pct(v$immune_share)))),
+                tags$tr(tags$td("Mean age at first infection (unvaccinated)"), tags$td(sprintf("%s years", g(v$mean_age_at_infection, 3)))),
+                tags$tr(tags$td("Period of the epidemic cycles close to equilibrium (large early swings last longer)"),
+                        tags$td(if (is.na(v$cycle_period_years)) "no cycles" else
+                          sprintf("%s years (Anderson-May approximation %s); damping time %s years", g(v$cycle_period_years, 3),
+                                  g(v$cycle_period_years_approx, 3), g(v$damping_time_years, 3))))
+              )
+            )),
+            if (v$fade_out == 1) div(class = "text-warning", "After vaccination starts, the simulated number infectious falls below one person (the 'honeymoon'): a real population of this size would probably lose the infection then, until it is reintroduced."),
+            div(class = "text-muted", "A teaching model: random mixing, no age structure, constant coverage; vaccine-derived and natural immunity wane alike.")
+          )
+        },
         r0 = if (v$method == "growth") tagList(
           h5(sprintf("R0 = %s (%s form)", g(v$r0, 3), v$model)),
           p(sprintf("Growth rate %s per day; doubling time %s days.", g(v$growth_rate, 3), if (is.na(v$doubling_time)) "none" else g(v$doubling_time, 3))),
@@ -151,8 +198,19 @@ mod_epidemic_model_server <- function(id) {
 
     output$plot <- renderPlot({
       res <- result()
-      req(res$ok, res$design == "sim")
+      req(res$ok, res$design %in% c("sim", "endemic"))
       s <- attr(res$value, "series")
+      if (res$design == "endemic") {
+        st <- .plot_start(); pal <- st$pal
+        on.exit(graphics::par(st$op))
+        v <- res$value
+        y <- pmax(s$infectious, 1e-4)
+        graphics::plot(s$year, y, type = "l", lwd = 2, col = pal$line, log = "y", xlab = "Years since newborn vaccination began",
+                       ylab = "People infectious (log scale)", main = "Endemic model: people infectious")
+        if (v$endemic == 1) graphics::abline(h = v$infectious_people, lty = 2, col = pal$accent)
+        graphics::abline(h = 1, lty = 3, col = pal$grey)
+        return(invisible())
+      }
       st <- .plot_start(); cols <- st$pal$series
       on.exit(graphics::par(st$op))
       keep <- names(cols)[c(TRUE, res$value$model == "SEIR", TRUE, TRUE)]
@@ -161,8 +219,14 @@ mod_epidemic_model_server <- function(id) {
       graphics::legend("right", legend = keep, col = cols[keep], lwd = 2, bty = "n")
     }, res = 96, alt = function() {
       res <- result()
-      req(res$ok, res$design == "sim")
+      req(res$ok, res$design %in% c("sim", "endemic"))
       v <- res$value
+      if (res$design == "endemic") {
+        return(sprintf(paste0("Line chart, log scale, of the number of people infectious over %s years after vaccination of newborns ",
+                              "begins, starting from the endemic level without vaccination; %s"), format(v$inputs$years),
+                       if (v$endemic == 1) sprintf("the dashed line is the equilibrium of %s people and the dotted line one person.", format(round(v$infectious_people)))
+                       else "the infection dies out."))
+      }
       sprintf(paste0("Line chart of a %s epidemic over %d days: the number of people who are %s over time. ",
                      "The number infectious peaks at %s people (%.1f%% of the population) on day %s; in the end about %.1f%% of the population has been infected."),
               v$model, max(attr(v, "series")$day), if (v$model == "SEIR") "susceptible, exposed, infectious and removed" else "susceptible, infectious and removed",

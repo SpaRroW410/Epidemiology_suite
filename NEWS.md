@@ -2,6 +2,10 @@
 
 ## New calculators and designs
 
+* **Endemic infection model** (Epidemic Models page, `calc_endemic_model()`): an SIR / SIRS model with births, deaths, waning
+  immunity and vaccination of newborns -- the endemic equilibrium, infections a year, mean age at infection, the share of
+  newborns to immunize for elimination and the period of the epidemic cycles; the simulation equals `deSolve::ode()`.
+
 * **CUSUM run lengths and a two-sided CUSUM** (Aberration Detection page): `calc_cusum_arl()` gives the false-alarm rate
   (in-control average run length) and the detection delay of a normal or Poisson CUSUM, or the threshold h for a target
   in-control run length (equal to `spc::xcusum.arl()` / `xcusum.crit()` and `surveillance::arlCusum()`);

@@ -83,5 +83,44 @@ epidemic_model_content <- list(
     worked_example = "Cases doubling every 3 days with a 5-day infectious period (SIR): r = 0.231 per day, R0 = 2.16. If 80% of a susceptible population is infected over the whole epidemic, R0 = 2.01.",
     citation = .epi_model_citation,
     backend = "closed forms (generation-interval relation for exponential stages; final-size relation); recovered from the stepped simulation in tests"
+  ),
+  endemic = list(
+    title = "Endemic infection: births, deaths, waning immunity and vaccination at birth (SIR / SIRS)",
+    formula_latex = paste0(
+      "$$S'=\\mu(1-pE)-\\beta SI-\\mu S+\\omega R,\\quad I'=\\beta SI-(\\gamma+\\mu)I,\\quad R'=\\gamma I+\\mu pE-(\\mu+\\omega)R,",
+      "\\quad R_0=\\frac{\\beta}{\\gamma+\\mu}$$",
+      "$$S^*=\\frac{1}{R_0},\\quad I^*=\\frac{(\\mu+\\omega)\\left(1-\\frac{1}{R_0}\\right)-\\mu pE}{\\gamma+\\mu+\\omega},\\quad ",
+      "pE_{crit}=\\left(1-\\frac{1}{R_0}\\right)\\frac{\\mu+\\omega}{\\mu}$$"
+    ),
+    explanation = paste(
+      "Use this for an infection that stays in a population year after year (measles before vaccination, pertussis, RSV): new",
+      "susceptible people are **born**, people **die** (life expectancy), immunity may **wane** (SIRS), and a share of",
+      "**newborns is vaccinated** each year (coverage times efficacy).",
+      "",
+      "- **Equilibrium**: the long-run shares susceptible, infectious and immune, the infections per year, and the **mean age at",
+      "  infection** of the unvaccinated (1 / (force of infection + death rate)). The susceptible share settles at 1 / R0 whatever",
+      "  the coverage: vaccination lowers the number infected and raises the age at infection.",
+      "- **Elimination**: the infection dies out when the share of newborns made immune exceeds (1 - 1/R0) x (mu + omega) / mu.",
+      "  With lifelong immunity that is the familiar herd-immunity threshold; when immunity wanes (vaccine-derived immunity",
+      "  wanes at the same rate here) it can exceed 100%, so vaccinating newborns alone cannot eliminate the infection.",
+      "- **Cycles**: the model swings through damped epidemics towards the equilibrium; the period of small swings near it",
+      "  comes from the model's Jacobian at equilibrium (Anderson and May's 2 pi sqrt(A D) is shown beside it); large early swings last longer.",,
+      "",
+      "The chart starts at the endemic level **without** vaccination and starts vaccinating newborns at year 0: infections fall",
+      "for years (the post-vaccination 'honeymoon', while the susceptible newborns build up) and then return in damped",
+      "epidemics to the new equilibrium. The deterministic model can fall to a tiny fraction of one infectious person and still",
+      "recover; a real population would lose the infection then (the page says when). A teaching model: random mixing,",
+      "exponential stage durations and lifetimes, no age structure, constant coverage.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "R0 15, infectious period 8 days, life expectancy 70 years, lifelong immunity, 70% of newborns vaccinated (efficacy 100%):",
+      "endemic; 6.7% susceptible, 73 infectious per million and 3,333 infections a year per million; mean age at infection 15.6",
+      "years; elimination needs 93.3% of newborns immune. Epidemic cycles of 4.2 years (Anderson and May's approximation 3.7).",
+      "These equal the classic closed forms; the simulation equals deSolve::ode() and settles at the equilibrium.",
+      sep = "\n"
+    ),
+    citation = .epi_model_citation,
+    backend = "closed-form equilibrium and threshold, Jacobian eigenvalues for the cycle period, base R Runge-Kutta (quarter-day step); equal to deSolve::ode() in tests"
   )
 )

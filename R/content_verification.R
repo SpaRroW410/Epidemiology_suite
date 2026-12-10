@@ -756,7 +756,13 @@ verification_records <- list(
       "R0 12, efficacy 95%",
       "threshold 91.7%, coverage 96.5%", "96.5%", "Same",
       "round(calc_herd_immunity(r0 = 12, vaccine_efficacy = 0.95)$coverage_needed, 3)", 0.965, tol = 0.0005,
-      test = "test-calc_epidemic_model.R")
+      test = "test-calc_epidemic_model.R"),
+  .vr("epidemic_model", "Endemic SIR with births and deaths", "formula",
+      "I* = mu (1 - 1/R0 - pE) / (g + mu) (lifelong immunity); deSolve::ode() for the simulation",
+      "R0 15, infectious 8 days, life expectancy 70 years, 70% of newborns vaccinated, 1,000,000 people",
+      "73.0 infectious at equilibrium", "73.0", "Same",
+      "round(calc_endemic_model(15, 8, 70, coverage = 0.7, years = 1)$infectious_people, 1)", 73.0, tol = 0.05,
+      test = "test-calc_endemic_model.R")
 )
 
 verification_for <- function(module_id) {

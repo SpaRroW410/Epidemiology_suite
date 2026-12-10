@@ -184,3 +184,119 @@ calc_r0_estimate <- function(method = c("growth", "final_size"), growth_rate = N
   }
   new_ss_result(out)
 }
+
+# Endemic SIR(S) model with births and deaths, waning immunity and routine vaccination at birth (WB-05). Fractions of a
+# population of constant size; mu = 1 / life expectancy (births = deaths), omega = 1 / duration of immunity (0 = lifelong),
+# p E = the share of newborns made immune (coverage times efficacy); vaccine-derived and natural immunity wane alike.
+#   S' = mu (1 - p E) - b S I - mu S + omega R,  I' = b S I - (g + mu) I,  R' = g I + mu p E - (mu + omega) R
+#   R0 = b / (g + mu) (Anderson & May 1991; Hethcote 2000)
+#   disease-free state: R_0 = mu p E / (mu + omega), S_0 = 1 - R_0; the infection persists if R0 S_0 > 1
+#   endemic equilibrium: S* = 1 / R0, I* = (mu + omega) (1 - 1/R0 - p E mu / (mu + omega)) / (g + mu + omega)
+#   critical share of newborns to make immune: p E > (1 - 1/R0) (mu + omega) / mu (lifelong immunity: 1 - 1/R0)
+#   damped oscillation towards the equilibrium: eigenvalues of the Jacobian of (S, I) there, period 2 pi / |Im|;
+#   Anderson & May's approximation 2 pi sqrt(A D), A the mean age at infection, D = 1 / (g + mu)
+#   mean age at infection of the unvaccinated: 1 / (force of infection + mu) (exponential lifetimes; first infection)
+.em_endemic_rates <- function(r0, infectious_period, life_expectancy, immunity_duration) {
+  mu <- 1 / (life_expectancy * 365.25); om <- if (is.infinite(immunity_duration)) 0 else 1 / (immunity_duration * 365.25)
+  gam <- 1 / infectious_period
+  list(mu = mu, omega = om, gamma = gam, beta = r0 * (gam + mu))
+}
+
+#' Endemic infection with births, deaths, waning immunity and vaccination at birth (SIR / SIRS)
+#'
+#' The long-run (endemic) state of an infection in a population with births and deaths, optionally with immunity that
+#' wanes (SIRS), and with routine vaccination of newborns: the equilibrium shares susceptible, infectious and immune, the
+#' yearly number of infections, the mean age at infection, the share of newborns that must be made immune to eliminate
+#' the infection, and the period of the damped epidemic cycles on the way to equilibrium. A deterministic simulation
+#' (fourth-order Runge-Kutta in base R) starts at the endemic equilibrium without vaccination and introduces the newborn
+#' vaccination at time 0, showing the post-vaccination "honeymoon" and the damped cycles towards the new equilibrium (with
+#' R0 <= 1, from the infection-free state with `initial_infected`). Formulas in the source header.
+#'
+#' @param r0 Basic reproduction number, R0 = b / (g + mu).
+#' @param infectious_period Mean infectious period (days).
+#' @param life_expectancy Mean life expectancy (years); births balance deaths.
+#' @param immunity_duration Mean duration of immunity (years); `Inf` for lifelong immunity (SIR).
+#' @param coverage,vaccine_efficacy Share of newborns vaccinated, and the share of those made immune.
+#' @param population Population size (for counts).
+#' @param initial_infected Used only when R0 <= 1 (no pre-vaccination equilibrium): infectious people introduced at time 0.
+#' @param years Years to simulate (up to 200).
+#' @return A named list of class `ss_result` with `endemic` (1 if the infection persists), `effective_r0` (R0 times the
+#'   susceptible share without infection), `critical_immune_share`, `critical_coverage`, `susceptible_share`,
+#'   `infectious_share`, `immune_share`, `infectious_people`, `infections_per_year`, `force_of_infection_per_year`,
+#'   `mean_age_at_infection`, `cycle_period_years`, `cycle_period_years_approx`, `damping_time_years`,
+#'   `simulated_infectious_share_end`, `fade_out` (1 if the simulated number infectious falls below one person: a real
+#'   population would probably lose the infection there) and `inputs`; the series is the attribute `series` (weekly).
+#' @examples
+#' calc_endemic_model(r0 = 15, infectious_period = 8, life_expectancy = 70, coverage = 0.7, years = 60)
+#' @export
+calc_endemic_model <- function(r0, infectious_period = 7, life_expectancy = 70, immunity_duration = Inf, coverage = 0,
+                               vaccine_efficacy = 1, population = 1e6, initial_infected = 10, years = 50) {
+  .em_pos(r0, "R0", 50); .em_pos(infectious_period, "The infectious period", 365)
+  .em_pos(life_expectancy, "The life expectancy", 150)
+  if (!is.numeric(immunity_duration) || length(immunity_duration) != 1 || is.na(immunity_duration) || immunity_duration <= 0)
+    stop("The duration of immunity must be a single positive number of years (Inf for lifelong).")
+  .em_unit(coverage, "Coverage"); .em_pos(vaccine_efficacy, "Vaccine efficacy"); .em_unit(vaccine_efficacy, "Vaccine efficacy")
+  .em_pos(population, "The population", 1e10); .em_pos(initial_infected, "The initial number infectious", population)
+  .em_pos(years, "The number of years", 200)
+  if (infectious_period / 365.25 >= life_expectancy / 10) stop("The infectious period must be much shorter than the life expectancy.")
+  rt <- .em_endemic_rates(r0, infectious_period, life_expectancy, immunity_duration)
+  mu <- rt$mu; om <- rt$omega; gam <- rt$gamma; bet <- rt$beta
+  pe <- coverage * vaccine_efficacy
+  r_free <- mu * pe / (mu + om); s_free <- 1 - r_free
+  endemic <- r0 * s_free > 1
+  crit_immune <- (1 - 1 / r0) * (mu + om) / mu
+  if (endemic) {
+    s_eq <- 1 / r0
+    i_eq <- (mu + om) * (1 - 1 / r0 - pe * mu / (mu + om)) / (gam + mu + om)
+    r_eq <- 1 - s_eq - i_eq
+    foi <- bet * i_eq
+    J <- matrix(c(-foi - mu - om, foi, -bet * s_eq - om, 0), 2, 2)
+    ev <- eigen(J, only.values = TRUE)$values
+    period <- if (any(abs(Im(ev)) > 0)) 2 * pi / max(abs(Im(ev))) / 365.25 else NA_real_
+    damping <- 1 / abs(max(Re(ev))) / 365.25
+    age <- 1 / (foi + mu) / 365.25
+    approx_period <- 2 * pi * sqrt(age * 365.25 * (1 / (gam + mu))) / 365.25
+  } else {
+    s_eq <- s_free; i_eq <- 0; r_eq <- r_free; foi <- 0
+    period <- approx_period <- damping <- age <- NA_real_
+  }
+  # simulation from the endemic equilibrium without vaccination (vaccination of newborns starts at time 0), RK4 with a
+  # quarter-day step, weekly output
+  f <- function(y) {
+    inf <- bet * y[1] * y[2]
+    c(mu * (1 - pe) - inf - mu * y[1] + om * y[3], inf - (gam + mu) * y[2], gam * y[2] + mu * pe - (mu + om) * y[3])
+  }
+  if (r0 > 1) {
+    i_pre <- (mu + om) * (1 - 1 / r0) / (gam + mu + om)
+    y <- c(1 / r0, i_pre, 1 - 1 / r0 - i_pre)
+  } else {
+    i0 <- initial_infected / population
+    y <- c(s_free - i0, i0, r_free)
+  }
+  h <- 0.25; steps_week <- 28L; weeks <- ceiling(years * 365.25 / 7)
+  out <- matrix(NA_real_, weeks + 1, 3); out[1, ] <- y
+  for (w in seq_len(weeks)) {
+    for (k in seq_len(steps_week)) {
+      k1 <- f(y); k2 <- f(y + h / 2 * k1); k3 <- f(y + h / 2 * k2); k4 <- f(y + h * k3)
+      y <- y + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+    }
+    out[w + 1, ] <- y
+  }
+  series <- data.frame(year = (0:weeks) * 7 / 365.25, susceptible = out[, 1] * population, infectious = out[, 2] * population,
+                       immune = out[, 3] * population)
+  res <- new_ss_result(list(
+    endemic = as.numeric(endemic), r0 = r0, effective_r0 = r0 * s_free,
+    critical_immune_share = crit_immune, critical_coverage = crit_immune / vaccine_efficacy,
+    susceptible_share = s_eq, infectious_share = i_eq, immune_share = r_eq,
+    infectious_people = i_eq * population, infections_per_year = bet * s_eq * i_eq * population * 365.25,
+    force_of_infection_per_year = foi * 365.25, mean_age_at_infection = age,
+    cycle_period_years = period, cycle_period_years_approx = approx_period, damping_time_years = damping,
+    simulated_infectious_share_end = out[weeks + 1, 2],
+    fade_out = as.numeric(endemic && min(out[, 2]) * population < 1),
+    inputs = list(r0 = r0, infectious_period = infectious_period, life_expectancy = life_expectancy,
+                  immunity_duration = immunity_duration, coverage = coverage, vaccine_efficacy = vaccine_efficacy,
+                  population = population, initial_infected = initial_infected, years = years)
+  ))
+  attr(res, "series") <- series
+  res
+}

@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 246 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 247 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -986,8 +986,11 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   run-length calculator (`calc_cusum_arl()`, a design of Aberration Detection): false-alarm rate, detection delay and the threshold
   for a target in-control run length; equal to spc::xcusum.arl() / xcusum.crit() and surveillance::arlCusum().
 - [ ] **WB-10** **[optional]** Surveillance extras, open half of WB-04: seasonal / day-of-week baselines (Farrington-type or regression).
-- [ ] **WB-05** **[optional]** Model extras: waning immunity, births and deaths (endemic SIRS), vaccination during the epidemic, age
-  structure.
+- [x] **WB-05** **[optional]** Model extras: waning immunity, births and deaths (endemic SIRS). Built 11 Dec 2026: `calc_endemic_model()`,
+  a design of the epidemic-model page -- equilibrium, infections a year, mean age at infection, the newborn share to immunize,
+  the cycle period (Jacobian), and a simulation equal to deSolve::ode().
+- [ ] **WB-11** **[optional]** Model extras, open half of WB-05: vaccination during an epidemic (campaigns, a time-varying coverage)
+  and age structure.
 - [ ] **WB-06** **[optional]** Planning: minimization / covariate-adaptive allocation, cluster- and stepped-wedge randomization lists, a
   downloadable protocol section (partly covered by Studies).
 - [x] **WB-07** **[optional]** Analyze: exact (conditional) intervals for the stratified rate ratio. Built 11 Dec 2026: the conditional
