@@ -263,6 +263,53 @@ group_sequential_content <- list(
     backend = "closed-form reimplementation (bivariate-normal boundary solve via mvtnorm)"
   ),
 
+  blinded_ssr = list(
+    title = "Blinded Sample-Size Re-Estimation (Internal Pilot Study)",
+    formula_latex = paste0(
+      "$$n = \\frac{(1+r)^2}{r}\\,\\frac{(z_{1-\\alpha} + z_{1-\\beta})^2\\,\\hat\\sigma^2_{OS}}{\\delta^2}, \\quad n_1 \\le n \\le n_{\\max}$$",
+      "$$\\frac{(n_1 - 1)\\,\\hat\\sigma^2_{OS}}{\\sigma^2} \\sim \\chi^2_{n_1-1}\\!\\left(n_1 \\frac{r}{(1+r)^2} \\frac{\\delta_{\\text{true}}^2}{\\sigma^2}\\right)$$"
+    ),
+    explanation = paste(
+      "Use this when the sample size of a two-arm trial with a continuous outcome hinges on a standard deviation you are",
+      "unsure of. The trial is planned with an assumed SD; after the first n1 patients (the *internal pilot*), the SD is",
+      "re-estimated **without unblinding** -- simply the ordinary variance of all n1 outcomes pooled over both arms -- and the",
+      "total sample size is recalculated with the same formula. The trial then continues to the new size, and the final",
+      "analysis is the usual t test on everyone. Because nobody looks at the treatment difference, the procedure needs no",
+      "alpha adjustment: the type I error rate stays essentially at its nominal level (Kieser & Friede 2003).",
+      "",
+      "- **delta** - the difference in means the trial is powered for (kept fixed at the recalculation).",
+      "- **Planning SD** - the SD assumed now; it gives the initially planned sample size.",
+      "- **True SD (scenario)** - an SD to evaluate the procedure under: what if the planning SD is wrong?",
+      "- **Internal pilot size n1** - patients (both arms) at the blinded review; they count towards the final total.",
+      "- **Maximum total size** - an upper cap on the recalculated size (0 or blank for none).",
+      "- **alpha** - the page's two-sided significance level; the final t test is one-sided at alpha / 2.",
+      "",
+      "The pooled (\"one-sample\") variance also contains the between-arm difference, so under the alternative it slightly",
+      "overestimates the SD -- which costs a few patients but is what keeps the type I error rate intact. The result",
+      "gives the exact distribution of the final total sample size (from the noncentral chi-square above) and the",
+      "simulated power and type I error rate of the final t test (100,000 simulated trials, from the sufficient statistics).",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Planned for delta = 5 with an assumed SD of 10 (one-sided alpha 2.5%, 80% power, 1:1), a fixed design needs 126",
+      "patients. If the true SD is 12, those 126 give only 64.1% power -- a fixed design would have needed 181. With a",
+      "blinded review after n1 = 60 patients, the final total averages 189 (5%, 25%, 50%, 75% and 95% quantiles 136, 165,",
+      "187, 211 and 250), the simulated power is 79.6% and the type I error rate 2.51%. The R package blindrecalc",
+      "(Baumann & Pilz) gives the same power, type I error rate and sample-size distribution within simulation error",
+      "in five scenarios, including unequal allocation and a cap on the sample size.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Kieser M, Friede T. Simple procedures for blinded sample size adjustment that do not affect the type I error rate.",
+      "Stat Med. 2003;22(23):3571-3581. doi:10.1002/sim.1585; Friede T, Kieser M. A comparison of methods for adaptive",
+      "sample size adjustment. Stat Med. 2001;20(24):3861-3873. doi:10.1002/sim.972; Wittes J, Brittain E. The role of",
+      "internal pilot studies in increasing the efficiency of clinical trials. Stat Med. 1990;9(1-2):65-72.",
+      "",
+      "Verified against the R package blindrecalc 1.1.1 (setupStudent(), pow(), toer(), n_dist()) in five scenarios, and",
+      "by simulating the whole procedure from raw data with t.test()."
+    ),
+    backend = "closed-form reimplementation (exact sample-size distribution) plus simulation (power, type I error)"
+  ),
   conditional_power_ssr = list(
     title = "Interim Conditional Power / Sample-Size Re-Estimation (SSR)",
     formula_latex = paste0(

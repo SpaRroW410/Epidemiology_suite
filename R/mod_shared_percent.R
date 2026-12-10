@@ -275,7 +275,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   epidemic_model = list(pct = paste0("^(coverage|coverage_needed|final_attack_rate|final_attack_rate_no_vaccination|final_size_fraction|",
                                      "final_size_fraction_no_vaccination|herd_immunity_threshold|immune_share|max_reduction_in_r0|",
                                      "peak_infectious_fraction|simulated_attack_fraction|vaccine_efficacy)$")),
-  group_sequential = list(pct = "^alpha_spent$"),
+  group_sequential = list(pct = "^(alpha_spent|power_recalc|type1_recalc|power_fixed_planned|p_n_max)$"),
   lqas = list(pct = "^(alpha_achieved|beta_achieved)$"),
   multiplicity = list(pct = "^(alpha_adjusted|alpha_star|p[0-9]+|pi[0-9]+)$"),
   proportion = list(pct = "^(epsilon_relative|p[0-9]+)$", points = "^d_absolute$"),

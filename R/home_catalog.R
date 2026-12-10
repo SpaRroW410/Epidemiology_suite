@@ -2380,6 +2380,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Group Sequential Design",
        module_input_id = "group_sequential-design", design_value = "lan_demets_normal"),
 
+  list(key = "blinded_ssr",
+       label = "Blinded sample-size re-estimation with an internal pilot study (continuous outcome)",
+       answers = paste(
+         "Answers: \"I am unsure of the SD my sample size depends on: if I re-estimate it blindly after the first patients and",
+         "recalculate the sample size, how large will the trial end up, and does it keep its power and its type I error rate?\""
+       ),
+       outcome_type = "mean", groups = "2", dependency = "independent", reference_based = NA,
+       built = TRUE, nav_target = "Group Sequential Design",
+       module_input_id = "group_sequential-design", design_value = "blinded_ssr"),
+
   list(key = "tsa_rr",
        label = "Trial sequential analysis, risk ratio",
        answers = paste(
@@ -2762,7 +2772,7 @@ study_design_families <- list(
                          "noninferiority_means", "noninferiority_proportions",
                          "noninferiority_or", "noninferiority_rr", "noninferiority_hr",
                          "group_sequential_normal", "group_sequential_binary",
-                         "group_sequential_survival", "lan_demets_normal", "lan_demets_k",
+                         "group_sequential_survival", "lan_demets_normal", "lan_demets_k", "blinded_ssr",
                          "stepped_wedge_normal", "stepped_wedge_binary")),
   list(id = "regression", label = "Regression",
        hint = "Testing whether a multiple regression model explains more variance than chance, whether adding predictors increases R-squared, a logistic regression predictor's effect (simple or covariate-adjusted), or two groups on an ordinal outcome (proportional odds).",
@@ -2963,7 +2973,8 @@ test_families <- list(
   list(id = "group_sequential_designs", label = "Group Sequential Designs",
        hint = "Interim-monitoring trial designs with Pocock-to-O'Brien-Fleming efficacy/futility boundaries, for continuous, binary, or time-to-event outcomes; or the literal Lan-DeMets alpha-spending-function method for a continuous outcome (2 looks).",
        catalog_keys = c("group_sequential_normal", "group_sequential_binary",
-                         "group_sequential_survival", "lan_demets_normal", "lan_demets_k")),
+                         "group_sequential_survival", "lan_demets_normal", "lan_demets_k",
+                         "blinded_ssr")),
   list(id = "trial_sequential_analysis", label = "Trial Sequential Analysis (Meta-Analysis)",
        hint = "Fixed-effect required/optimal information size (RIS/OIS) for a planned or cumulatively-updated meta-analysis, across risk ratio, odds ratio, risk difference, and mean difference outcomes.",
        catalog_keys = c("tsa_rr", "tsa_or", "tsa_rd", "tsa_md")),

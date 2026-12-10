@@ -2,6 +2,12 @@
 
 ## New calculators and designs
 
+* **Blinded sample-size re-estimation** (Group Sequential Design page, `calc_blinded_ssr()`): a two-arm trial with a continuous
+  outcome re-estimates the SD after an internal pilot, without unblinding, and recalculates its sample size (Kieser & Friede
+  2003). For a true SD that differs from the planning one, gives the exact distribution of the final sample size and the simulated
+  power and type I error rate, beside what a fixed design would have achieved. Agrees with the R package blindrecalc. The design
+  guide offers it among the interim-analysis designs.
+
 * **One-way MANOVA for three or more groups** (MANOVA page, `calc_manova_k_groups()`): subjects per group for the overall test
   that k groups share the same mean vector, from the expected means and the outcomes' SDs and correlation, with Pillai's trace,
   Wilks' lambda or the Hotelling-Lawley trace. Exact for one outcome (ANOVA) and two groups (Hotelling's T-squared); checked by
