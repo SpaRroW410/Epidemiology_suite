@@ -164,7 +164,7 @@ calc_enbs_optimal_n <- function(mean_inb, sd_inb, sampling_sd, cost_per_patient,
 }
 
 # ---------------------------------------------------------------------------------------------------------------------------------
-# Partial perfect information (EVPPI) for several, possibly correlated, parameters (HE-03, built 11 Dec 2026). When the incremental
+# Partial perfect information (EVPPI) for several, possibly correlated, parameters (HE-03, built 10 Dec 2026). When the incremental
 # net benefit is linear in parameters that are jointly normal, INB = a0 + a' theta with theta ~ N(mu, Sigma), the expected INB
 # given the parameters of interest phi is itself normal, with mean a0 + a' mu and variance a' Sigma[, phi] Sigma[phi, phi]^-1
 # Sigma[phi, ] a (the part of the INB's variance that phi explains). EVPPI is then the unit normal loss at that SD -- exact, the

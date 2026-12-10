@@ -1239,7 +1239,7 @@ design_nodes <- list(
   term_growth_curve = .term("term_growth_curve", "Growth-curve mixed model (Monte Carlo)", "growth_curve_lmm"),
   term_cochran_q = .term("term_cochran_q", "Cochran's Q test", "cochran_q"),
   term_friedman = .term("term_friedman", "Friedman test", "friedman"),
-  # MANOVA (GEN-73, k groups built 11 Dec 2026): one question, the number of groups, decides between the module's two designs
+  # MANOVA (GEN-73, k groups built 10 Dec 2026): one question, the number of groups, decides between the module's two designs
   manova_groups = list(
     id = "manova_groups", stage = 3,
     question = "How many groups are compared on the outcomes?",

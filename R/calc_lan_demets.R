@@ -303,7 +303,7 @@ calc_ssr_normal <- function(z1, timing, n_max, boundary_final, target_power = 0.
   p
 }
 
-# Futility (open item of TRIAL-29, built 11 Dec 2026): a non-binding futility boundary from a beta-spending function, as
+# Futility (open item of TRIAL-29, built 10 Dec 2026): a non-binding futility boundary from a beta-spending function, as
 # gsDesign's test.type = 4. The efficacy boundaries stay those computed without futility (non-binding: the trial may continue
 # past the futility boundary without inflating alpha). For a drift theta, the futility boundary a_k solves P_theta(a_j < Z_j < b_j
 # for j < k, Z_k < a_k) = beta(t_k) - beta(t_{k-1}), capped at b_k; theta is then found so that the final futility boundary

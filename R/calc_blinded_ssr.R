@@ -138,7 +138,7 @@ calc_blinded_ssr <- function(delta, sd_plan, sigma_true = sd_plan, n1, alpha = 0
 }
 
 # ---------------------------------------------------------------------------------------------------------------------------------
-# Binary outcome (open item of TRIAL-29, built 11 Dec 2026): Friede & Kieser (2004). The trial is planned for a difference
+# Binary outcome (open item of TRIAL-29, built 10 Dec 2026): Friede & Kieser (2004). The trial is planned for a difference
 # delta = pE - pC with the sample size of the one-sided chi-square (pooled z) test, n = (1 + r) / r (z_a sqrt((1 + r) p (1 - p)) +
 # z_b sqrt(r pC (1 - pC) + pE (1 - pE)))^2 / delta^2 with p the overall rate (1 + r) / (1 + r) weighted, pE = p + delta / (1 + r),
 # pC = pE - delta. After the internal pilot the overall rate is estimated blindly, p_hat = (events) / n1, and the size

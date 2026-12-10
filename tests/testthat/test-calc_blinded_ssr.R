@@ -1,5 +1,5 @@
 # Blinded sample-size re-estimation (TRIAL-29): Kieser & Friede (2003). Reference values from the R package blindrecalc 1.1.1
-# (setupStudent(alpha = 0.025, beta = 0.2, delta = 5), pow() / toer() / n_dist() with 100,000 iterations), run 11 Dec 2026.
+# (setupStudent(alpha = 0.025, beta = 0.2, delta = 5), pow() / toer() / n_dist() with 100,000 iterations), run 10 Dec 2026.
 
 test_that("the planned size and the exact distribution of the final size", {
   x <- calc_blinded_ssr(delta = 5, sd_plan = 10, sigma_true = 10, n1 = 30, iters = 2e4)
@@ -78,7 +78,7 @@ test_that("blinded re-estimation: input checks", {
 })
 
 test_that("non-inferiority margin agrees with blindrecalc (setupStudent(delta_NI = margin))", {
-  # blindrecalc 1.1.1, 11 Dec 2026: pow(), toer(), mean of n_dist(), 100,000 iterations
+  # blindrecalc 1.1.1, 10 Dec 2026: pow(), toer(), mean of n_dist(), 100,000 iterations
   ref <- list(
     list(delta = 0, margin = 1.5, sd = 5.5, n1 = 20, n_max = Inf, power = 0.7710, toer = 0.0254, en = 422.90),
     list(delta = 0.5, margin = 2, sd = 6, n1 = 40, n_max = Inf, power = 0.7860, toer = 0.0265, en = 181.80),

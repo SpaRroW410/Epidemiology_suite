@@ -2,7 +2,7 @@ test_that("binary predictor: the noncentrality is the G-squared of the expected 
   x <- calc_multinomial_logistic(c(0.5, 0.3, 0.2), c(1.5, 2), "binary")
   expect_equal(x$n, 484)
   expect_equal(c(x$n_group_1, x$n_group_2), c(242, 242))
-  expect_equal(x$ncp_per_subject, 0.0199685747, tolerance = 1e-8)   # nnet::multinom() on the expected counts, 11 Dec 2026
+  expect_equal(x$ncp_per_subject, 0.0199685747, tolerance = 1e-8)   # nnet::multinom() on the expected counts, 10 Dec 2026
   expect_equal(x$p_second, c(0.5, 0.45, 0.4) / 1.35)
   # the same from a Poisson log-linear model (equivalent to the multinomial logit) fitted to expected counts
   n <- 1000; tab <- rbind(0.5 * c(0.5, 0.3, 0.2), 0.5 * x$p_second) * n
@@ -55,7 +55,7 @@ test_that("Gauss-Hermite rule integrates normal moments", {
 })
 
 test_that("simulation of nnet::multinom() (recorded) and input checks", {
-  # 3,000 simulated studies per setting, likelihood-ratio test of multinom(y ~ x) against multinom(y ~ 1), 11 Dec 2026:
+  # 3,000 simulated studies per setting, likelihood-ratio test of multinom(y ~ x) against multinom(y ~ 1), 10 Dec 2026:
   # binary, K = 3, n = 484: power 0.818 (SE 0.007), type I 0.053; continuous, K = 3, n = 218: power 0.813, type I 0.046;
   # binary, K = 4, 30% in group 2, n = 493: 0.792, type I 0.050; continuous, K = 4, n = 216: 0.807, type I 0.049
   expect_error(calc_multinomial_logistic(c(0.5, 0.5), 2), "at least 3")

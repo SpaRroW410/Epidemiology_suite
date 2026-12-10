@@ -55,7 +55,7 @@ test_that("inputs are checked", {
 })
 
 test_that("a non-binding futility boundary: boundaries, inflation and expected sizes equal gsDesign(test.type = 4)", {
-  # stored gsDesign values (sfu, sfl = sfLDOF / sfLDPocock; alpha 0.025 one-sided, beta 0.2), run 11 Dec 2026
+  # stored gsDesign values (sfu, sfl = sfLDOF / sfLDPocock; alpha 0.025 one-sided, beta 0.2), run 10 Dec 2026
   x <- calc_lan_demets_k("continuous", timing = c(1/3, 2/3), delta = 0.5, sd = 1, futility = "OF")
   expect_equal(x$futility_boundaries, c(-0.2361446, 1.1703720, 1.9930475), tolerance = 1e-6)
   expect_equal(x$inflation_factor, 1.104334, tolerance = 1e-6)

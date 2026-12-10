@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 256 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 256 designs of the app's catalog are built (10 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -153,10 +153,10 @@ The guide's end points for designs not built yet are tested to be listed here (`
   spending-function design with any number of looks, for a continuous, binary or time-to-event outcome (`calc_lan_demets_k()`):
   boundaries and inflation factors equal gsDesign to 6-7 digits (2 to 5 looks, OF- and Pocock-type), events equal gsDesign's
   for n.fix = nEvents(); the binary design was simulated (20,000 trials: power 0.793, one-sided error 0.026). Efficacy boundaries
-  only (no futility). Blinded re-estimation built 11 Dec 2026:
+  only (no futility). Blinded re-estimation built 10 Dec 2026:
   `calc_blinded_ssr()` (Kieser & Friede 2003, the one-sample variance of the internal pilot): exact distribution of the final
   sample size (noncentral chi-square), simulated power and type I error rate; equal to blindrecalc 1.1.1 within simulation error in
-  five scenarios (unequal allocation, a cap), and to a raw-data simulation with t.test(). Completed 11 Dec 2026: non-binding
+  five scenarios (unequal allocation, a cap), and to a raw-data simulation with t.test(). Completed 10 Dec 2026: non-binding
   futility boundaries from beta spending (`calc_lan_demets_k(futility =)`), equal to gsDesign test.type = 4 to 6 digits (bounds,
   inflation, expected sample sizes) and simulated (20,000 trials); a non-inferiority margin (`calc_blinded_ssr(margin =)`, Friede &
   Kieser 2003), equal to blindrecalc's setupStudent(delta_NI) within simulation error in three scenarios; and a binary outcome
@@ -370,44 +370,44 @@ The guide's end points for designs not built yet are tested to be listed here (`
   PMC via the PubMed connector): effective indirect sample size, heterogeneity penalty, information fraction and power of one
   comparison; reproduces the paper's worked example and Table 4. A design on Meta-Analysis Power; the guide's network
   meta-analysis end point now leads to it.
-- [x] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation). Built 11 Dec 2026: the
+- [x] **GEN-70** Multilevel 2- / 3-level, open half: with dropout (`powerlmm`'s missing-data calculation). Built 10 Dec 2026: the
   `dropout` argument of `calc_multilevel_two_level()` / `calc_multilevel_three_level()` (cumulative dropout per occasion, or
   `multilevel_dropout_weibull()`), the expected GLS information over the dropout patterns. Two levels: standard errors equal
   powerlmm 0.4.0's matrix calculation to 8 digits (three settings, and a different dropout per arm); simulated with lme4::lmer()
   (3,000 trials at the computed 156 per arm: power 0.795 for 0.801, type I error 0.046, lmer's SE within 0.2% of the formula).
   Three levels: every cluster with the expected mix of dropouts, standard errors 0.1-0.8% below powerlmm's (which spreads the
-  dropouts over the clusters at random). Unequal cluster sizes added 11 Dec 2026 (`n2` as the sizes, used in turn; each cluster's
+  dropouts over the clusters at random). Unequal cluster sizes added 10 Dec 2026 (`n2` as the sizes, used in turn; each cluster's
   information ((n2_j M)^-1 + G3)^-1 with the cluster random intercept and its correlation with the slope): power equal to
   powerlmm's unequal_clusters() to eight digits in three scenarios, also with dropout in the model.
-- [x] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design. Built 11 Dec 2026:
+- [x] **GEN-71** MMRM, open half: general missing-data patterns beyond the AR(1) / dropout design. Built 10 Dec 2026:
   `calc_mmrm_patterns()`, any correlation (unstructured, compound symmetry, AR(1), Toeplitz; `mmrm_correlation()`), an SD per
   visit, dropout per arm or any patterns of missed visits with their shares, the last-visit or average contrast (Lu, Luo & Chen
   2008, generalized). Equals longpower::power.mmrm() 1.0.27 for dropout (four correlations, to 1e-6); intermittent patterns
   checked by a simulation of the known-covariance GLS estimate (4,000 trials, variance within 6%) and by fitting nlme::gls()
   (unstructured correlation, a variance per visit) to 1,500 simulated trials with four patterns, unequal across arms, at the
   computed 81 per arm: power 0.793 (SE 0.010) for 0.804, SD of the estimate 0.210 for 0.213, type I error 0.050. Small-sample t
-  correction added 11 Dec 2026 (`test = "t"`: noncentral t with N - 2 df), equal to power.t.test() and pwr.t2n.test() for
+  correction added 10 Dec 2026 (`test = "t"`: noncentral t with N - 2 df), equal to power.t.test() and pwr.t2n.test() for
   complete data.
 - [x] **GEN-72** GEE marginal models, the damped-exponential correlation. Built 30 Nov 2026 in the Diggle design of Longitudinal / MMRM:
   correlation rho^(|lag|^gamma) (Munoz et al. 1992, not read; the form is checked): gamma = 0 reproduces the exchangeable case
   (Diggle et al. p. 29, n = 313), gamma = 1 the continuous-time AR(1), and a simulation of the GLS slope estimate matches the variance
   used.
-- [x] **GEN-73** MANOVA: the global test for k > 2 groups. Built 11 Dec 2026: `calc_manova_k_groups()`, a design of the MANOVA
+- [x] **GEN-73** MANOVA: the global test for k > 2 groups. Built 10 Dec 2026: `calc_manova_k_groups()`, a design of the MANOVA
   page, from expected mean vectors and a common covariance (or SDs and a common correlation), with Pillai's trace, Wilks' lambda
   or the Hotelling-Lawley trace; noncentral F with the O'Brien-Shieh noncentrality N x s x f^2 (as G*Power; Shieh 2003,
   Multivariate Behav Res 38:285, doi:10.1207/S15327906MBR3803_01, found through the PubMed connector but not read). Exact
   against pwr.anova.test() for one outcome and Hotelling's T-squared for two groups (all three statistics); simulations of the
   MANOVA test agree within 0.03 (R's manova() at the worked example's 48 per group: 0.802 against 0.807). Muller & Peterson's
-  (1984) df2-based noncentrality was compared and was further from the simulations. Unequal group sizes added 11 Dec 2026
+  (1984) df2-based noncentrality was compared and was further from the simulations. Unequal group sizes added 10 Dec 2026
   (`allocation =`, B weighted by each group's share): exact against the unequal-n ANOVA F test and Hotelling's T-squared with
   n1 != n2; manova() on 2,000 simulated data sets with groups 2 : 1 : 1 : 1 rejected 78.5% for 80.0%. Open: special-effect
   contrasts.
 - [x] **GEN-74** Two dependent correlations, non-overlapping case (four variables, six correlations). Built 24 Nov 2026 from Steiger's
   (1980) form as implemented in the R package cocor (formula read from its code; the paper itself was not read): the Z statistic
-  equals cocor's to 10 digits on random matrices and a 1,500-study simulation reaches the target power. 11 Dec 2026: the
+  equals cocor's to 10 digits on random matrices and a 1,500-study simulation reaches the target power. 10 Dec 2026: the
   Silver (2004) and Raghunathan (1996) tests (`test =`), equal to cocor's statistics, with the spread under the alternative
   from the planned correlations; simulated power 80.3-80.5%. Open: the papers' text (not read).
-- [x] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model. Built 11 Dec 2026:
+- [x] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model. Built 10 Dec 2026:
   `calc_multinomial_logistic()`, a design of Logistic Regression: K unordered categories, one predictor (two groups, or
   continuous per SD), likelihood-ratio test of the K - 1 coefficients with the expected noncentrality of Self, Mauritsen & Ohara
   (1992) and Shieh (2000), Gauss-Hermite quadrature for the normal predictor. The noncentrality equals nnet::multinom()'s
@@ -420,7 +420,7 @@ The guide's end points for designs not built yet are tested to be listed here (`
   means, Wishart variances by the Bartlett decomposition); power to reject all, each, or at least one endpoint, with the Bonferroni
   n beside it. Checked against exact results: one endpoint is pwr.t.test; uncorrelated endpoints match the closed forms from
   noncentral-t powers; correlated endpoints at large n match the bivariate normal (mvtnorm); the family-wise error holds with no
-  effects. A design on the Multiplicity page. Hochberg's step-up and the fixed-sequence procedure added 11 Dec 2026
+  effects. A design on the Multiplicity page. Hochberg's step-up and the fixed-sequence procedure added 10 Dec 2026
   (`procedure =`), on the same simulated tests: equal to their closed forms for uncorrelated endpoints (200,000 trials), Hochberg
   rejects whatever Holm rejects, family-wise error at most alpha with correlated endpoints and no effects. Open: binary endpoints,
   graphical procedures.
@@ -496,7 +496,7 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [x] **HE-01** Value of information (EVPI) for a cost-effectiveness decision
 - [x] **HE-02** Value of sample information (EVSI) and optimal sample size (ENBS)
 
-- [x] **HE-03** Value of information, open half: multi-parameter EVPPI. Built 11 Dec 2026: `calc_evppi_normal()`, a design of the
+- [x] **HE-03** Value of information, open half: multi-parameter EVPPI. Built 10 Dec 2026: `calc_evppi_normal()`, a design of the
   Value of Information page -- the value of learning the incremental effect or the incremental cost, correlated, when the net
   benefit is linear in normal parameters (exact; checked against voi::evppi() and numerical integration).
 - [ ] **HE-04** Value of information for non-normal outcomes or a net benefit that is not linear in its parameters (EVPPI and
@@ -980,44 +980,44 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   papers were not read. Not covered: pooling from raw counts, REML / Paule-Mandel, Hartung-Knapp, prediction intervals, subgroups,
   meta-regression, funnel plots.
 - [ ] **WB-02** Teaching mode: interactive power curves, sampling-distribution and CI-coverage demos.
-- [x] **WB-03** **[optional]** Survey extras: raking, weight trimming and an AAPOR response-rate table. Built 11 Dec 2026:
+- [x] **WB-03** **[optional]** Survey extras: raking, weight trimming and an AAPOR response-rate table. Built 10 Dec 2026:
   `calc_survey_rake()` (equal to survey::rake() and trimWeights()) and `calc_survey_response_rates()` (RR1-RR6, COOP1-4,
   REF1-3, CON1-3), two designs of the Survey Weights page.
 - [x] **WB-12** **[optional]** Survey extras, open half of WB-03: variance estimation for the selected design and two-stage selection
-  inside clusters. Built 11 Dec 2026: `calc_survey_estimate()` (a mean or proportion with its Taylor-linearization standard error
+  inside clusters. Built 10 Dec 2026: `calc_survey_estimate()` (a mean or proportion with its Taylor-linearization standard error
   from weights, strata, clusters and an optional fpc; equal to survey::svymean() / svyciprop(method = "logit") to 1e-10), a design
   of the Survey Weights page; `calc_survey_select_two_stage()` (PPS clusters, then a simple random sample of the listed units in
   each, with weights), a design of the Survey Sample Selection page.
-- [x] **WB-04** **[optional]** Surveillance extras: two-sided CUSUM and a false-alarm-rate calculator. Built 11 Dec 2026: the two-sided CUSUM (`calc_surveillance_cusum(sided = "two")`) and a CUSUM
+- [x] **WB-04** **[optional]** Surveillance extras: two-sided CUSUM and a false-alarm-rate calculator. Built 10 Dec 2026: the two-sided CUSUM (`calc_surveillance_cusum(sided = "two")`) and a CUSUM
   run-length calculator (`calc_cusum_arl()`, a design of Aberration Detection): false-alarm rate, detection delay and the threshold
   for a target in-control run length; equal to spc::xcusum.arl() / xcusum.crit() and surveillance::arlCusum().
 - [x] **WB-10** **[optional]** Surveillance extras, open half of WB-04: seasonal / day-of-week baselines (Farrington-type or regression).
-  Built 11 Dec 2026: `calc_surveillance_farrington()`, a design of Aberration Detection -- the Farrington et al. (1996) algorithm
+  Built 10 Dec 2026: `calc_surveillance_farrington()`, a design of Aberration Detection -- the Farrington et al. (1996) algorithm
   (same weeks of past years, quasi-Poisson with trend, down-weighting of past outbreaks, 2/3-power limits); limits, trend
   decisions and alarms equal surveillance::algo.farrington() (1.27.0) on its data and on simulated weekly and monthly series.
 - [x] **WB-14** **[optional]** Surveillance extras, open half of WB-10: the improved Farrington algorithm (Noufaily et al. 2013,
-  negative-binomial limits) and day-of-week baselines for daily data. Built 11 Dec 2026 (the improved half):
+  negative-binomial limits) and day-of-week baselines for daily data. Built 10 Dec 2026 (the improved half):
   `calc_surveillance_farrington(method = "improved")`, a choice on the Farrington design; equal to
   surveillance::farringtonFlexible() with the improvements (noPeriods 10, pastWeeksNotIncluded 26, weightsThreshold 2.58,
   pThresholdTrend 1, nbPlugin).
 - [ ] **WB-16** **[optional]** Surveillance extras, open half of WB-14: day-of-week baselines for daily counts (a regression with
   day-of-week and seasonal terms).
-- [x] **WB-05** **[optional]** Model extras: waning immunity, births and deaths (endemic SIRS). Built 11 Dec 2026: `calc_endemic_model()`,
+- [x] **WB-05** **[optional]** Model extras: waning immunity, births and deaths (endemic SIRS). Built 10 Dec 2026: `calc_endemic_model()`,
   a design of the epidemic-model page -- equilibrium, infections a year, mean age at infection, the newborn share to immunize,
   the cycle period (Jacobian), and a simulation equal to deSolve::ode().
 - [x] **WB-11** **[optional]** Model extras, open half of WB-05: vaccination during an epidemic (campaigns, a time-varying coverage)
-  and age structure. Built 11 Dec 2026 (the campaign half): `calc_epidemic_campaign()`, a design of Epidemic Models -- an SIR /
+  and age structure. Built 10 Dec 2026 (the campaign half): `calc_epidemic_campaign()`, a design of Epidemic Models -- an SIR /
   SEIR epidemic with doses a day from a start day or a case trigger plus a delay, up to a coverage cap, doses to people not ill
   (wasted on the latent and recovered), all-or-nothing efficacy; with and without the campaign; equal to deSolve::ode().
 - [ ] **WB-15** **[optional]** Model extras, open half of WB-11: age structure (contact matrices) and a delay from dose to
   protection.
 - [x] **WB-06** **[optional]** Planning: minimization / covariate-adaptive allocation, cluster- and stepped-wedge randomization lists. Built
-  11 Dec 2026: three designs of the Randomization List page -- minimization (`calc_randomization_minimization()`, Pocock-Simon range
+  10 Dec 2026: three designs of the Randomization List page -- minimization (`calc_randomization_minimization()`, Pocock-Simon range
   or variance rule with probability p; every deterministic choice equals Minirand::Minirand()), cluster allocation within strata and
   stepped-wedge sequences (`calc_randomization_clusters()`, checked by property tests).
 - [ ] **WB-13** **[optional]** Planning extras, open half of WB-06: a downloadable protocol section (partly covered by Studies), and
   constrained / covariate-balanced cluster randomization.
-- [x] **WB-07** **[optional]** Analyze: exact (conditional) intervals for the stratified rate ratio. Built 11 Dec 2026: the conditional
+- [x] **WB-07** **[optional]** Analyze: exact (conditional) intervals for the stratified rate ratio. Built 10 Dec 2026: the conditional
   MLE, exact and mid-P limits and the exact test (Martin & Austin 1996), on the stratified-rates design; one stratum equals
   binom.test(), the estimate equals stratified Poisson regression, tails equal brute-force enumeration.
 - [ ] **WB-08** **[blocked]** Analyze: Ury-Wiggins (1985) SMR limits (epiR's own comment says its reference code was wrong). *Unblock:*

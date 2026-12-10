@@ -16,7 +16,7 @@ test_that("EVPPI of the effect and of the cost: exact one-dimensional integrals"
 })
 
 test_that("EVPPI agrees with voi::evppi() (recorded) and the population scaling", {
-  # voi 1.0.3, 11 Dec 2026: 200,000 draws, EVPI 489.03, EVPPI(effect) 382.82, EVPPI(cost) 173.18 (GAM regression);
+  # voi 1.0.3, 10 Dec 2026: 200,000 draws, EVPI 489.03, EVPPI(effect) 382.82, EVPPI(cost) 173.18 (GAM regression);
   # 300,000 draws of the second setting: EVPI 353.75, EVPPI 288.56 and 288.96
   x <- calc_evppi_normal(0.05, 0.04, 1500, 800, 0.3, 30000)
   expect_equal(c(x$evpi, x$evppi_effect, x$evppi_cost), c(489.03, 382.82, 173.18), tolerance = 0.02)

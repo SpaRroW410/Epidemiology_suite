@@ -1,4 +1,4 @@
-# MMRM with any correlation and missing-data pattern (GEN-71). References from longpower::power.mmrm() 1.0.27, run 11 Dec 2026.
+# MMRM with any correlation and missing-data pattern (GEN-71). References from longpower::power.mmrm() 1.0.27, run 10 Dec 2026.
 
 ra <- c(1, 0.76, 0.63, 0.52); rb <- c(1, 0.87, 0.81, 0.78)
 

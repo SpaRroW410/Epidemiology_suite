@@ -26,7 +26,7 @@
 # `icc_slope` (the fraction of *slope* variance that is between-cluster, not
 # between-subject) does matter for the 3-level case and is kept.
 #
-# Dropout (GEN-70, 11 Dec 2026): with `dropout`, the closed form gives way to the matrix calculation powerlmm uses for
+# Dropout (GEN-70, 10 Dec 2026): with `dropout`, the closed form gives way to the matrix calculation powerlmm uses for
 # missing data (get_power() with dropout_manual() or dropout_weibull(), "matrix" type). A subject who drops out after
 # occasion m is observed at occasions 1..m; with X_m = (1, t_1..t_m) and V_m = X_m G X_m' + sigma^2 I (G the random intercept
 # and slope covariance), the expected information per subject is M = sum_m pi_m X_m' V_m^{-1} X_m, pi_m the share whose last

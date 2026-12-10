@@ -1,4 +1,4 @@
-# Multilevel models with dropout (GEN-70). References from powerlmm 0.4.0 (get_power(), matrix calculation), run 11 Dec 2026.
+# Multilevel models with dropout (GEN-70). References from powerlmm 0.4.0 (get_power(), matrix calculation), run 10 Dec 2026.
 
 dm <- c(0, 0.05, 0.1, 0.15, 0.2, 0.2, 0.25, 0.3, 0.3, 0.35, 0.4)
 se_two_level <- function(n2, times, dropout, dropout_b, icc, cor, var_ratio, sigma) {
@@ -88,7 +88,7 @@ test_that("multilevel dropout: input checks", {
 
 test_that("three-level, unequal cluster sizes: equals powerlmm's unequal_clusters()", {
   # powerlmm 0.4.0 get_power(study_parameters(n1 = 11, n2 = unequal_clusters(rep(sizes, length.out = n3)), T_end = 10,
-  # icc_pre_subject = 0.5, var_ratio = 0.02, effect_size = -2.7, sigma_error = 10, ...))$power, 11 Dec 2026
+  # icc_pre_subject = 0.5, var_ratio = 0.02, effect_size = -2.7, sigma_error = 10, ...))$power, 10 Dec 2026
   x <- calc_multilevel_three_level(11, c(5, 10, 15, 20, 30), 10, 0.02, 0.1, delta = -2.7, icc_pre_cluster = 0.1)
   expect_equal(x$n_clusters_per_arm, 88)              # powerlmm: 87 clusters give 0.79781000
   expect_equal(x$achieved_power, 0.80258835, tolerance = 1e-7)

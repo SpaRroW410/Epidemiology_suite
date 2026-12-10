@@ -1,5 +1,5 @@
 # Nominal (unordered) outcome: multinomial logistic regression with one predictor (GEN-75, the open half of the ordinal /
-# multinomial item; built 11 Dec 2026). The likelihood-ratio test that the predictor has no effect on any category (K - 1
+# multinomial item; built 10 Dec 2026). The likelihood-ratio test that the predictor has no effect on any category (K - 1
 # coefficients, df = K - 1) has, for large n, a noncentral chi-square distribution whose noncentrality is n times twice the
 # expected Kullback-Leibler divergence between the true category probabilities given the predictor and the best fit of the
 # model without it -- the marginal category probabilities (Self, Mauritsen & Ohara 1992; for a continuous predictor, Shieh
