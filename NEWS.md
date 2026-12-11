@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **Every stratum's clusters in one step** (Survey Sampling Plan, `calc_survey_plan_clusters_strata()`): head each stratum's
+  clusters in the step 4 list with a line such as [Urban] and choose "every stratum at once" in step 3b; each stratum's clusters
+  are selected from its own part of the list with its own seed, in one table with a stratum column, and the methods paragraph
+  gives each stratum's selection. With one stratum picked, step 4 now uses that stratum's part of the list.
+
 * **Teaching Demos** (new page "Teaching Demos (Sampling, CIs, Power)"; `calc_teach_sampling()`, `calc_teach_coverage()`,
   `calc_teach_power()`): the sampling distribution of a mean or proportion drawn from a normal, skewed, uniform or 0/1
   population, with its standard error; 100 confidence intervals for a mean (t or z) or a proportion (Wald, Wilson,

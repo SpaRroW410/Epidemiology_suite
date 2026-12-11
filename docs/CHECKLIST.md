@@ -110,8 +110,10 @@ The guide's end points for designs not built yet are tested to be listed here (`
   selects the clusters of one stratum at a time, and the methods paragraph describes the stratified design. The other parts are
   now FIELD-09.
 - [ ] **FIELD-09** Survey sampling plan, open part of FIELD-08: save and reopen a plan; the same step-by-step plan for a
-  cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n; per-stratum cluster lists in one
-  step (now one stratum at a time).
+  cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n. (The per-stratum cluster lists in
+  one step were built on 11 Dec 2026: `calc_survey_plan_clusters_strata()`; a line such as [Urban] in the step 4 list heads each
+  stratum's clusters, and "every stratum at once" in step 3b selects them all, stratum h with the seed + h - 1. Tested in
+  `test-calc_survey_plan_strata.R`.)
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 

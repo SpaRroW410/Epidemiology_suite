@@ -480,7 +480,25 @@ survey_plan_methods_text <- function(size, clusters = NULL, household_rule = NUL
                  sprintf(" (%s relative)", pct(size$epsilon_achieved)))
   out <- c(s1, s2, s3, s3b)
   if (!is.null(strata)) out <- .splan_strata_sentences(strata, deff_txt, prec, p_source, population)
-  if (!is.null(clusters)) {
+  if (!is.null(clusters) && !is.null(attr(clusters, "by_stratum"))) {
+    st4 <- attr(clusters, "strata")
+    meth <- switch(clusters$method,
+      pps = "with probability proportional to size (systematic, Madow), with the same number of participants in each cluster, so that each stratum's sample is self-weighting",
+      srs = "by simple random sampling", systematic = "by systematic sampling")
+    if (clusters$method == "pps" && clusters$n_certainty > 0) meth <- paste(meth, "apart from the certainty clusters")
+    if (clusters$method != "pps") {
+      meth <- paste0(meth, if (identical(attr(clusters, "by_stratum")[[1]]$inputs$allocation, "proportional"))
+        ", with the number of participants in each cluster proportional to its size" else ", with the same number of participants in each cluster; design weights correct for the cluster sizes")
+    }
+    per <- sprintf("%s, %d of %d%s, seed %s", st4$stratum, as.integer(st4$n_clusters), as.integer(st4$n_list),
+                   if (clusters$method == "srs") "" else sprintf(" (interval %s, random start %s)", format(round(st4$interval, 1)), format(round(st4$random_start, 1))),
+                   st4$seed)
+    out <- c(out, sprintf(paste("The clusters of each stratum were selected independently from that stratum's own list %s: %s",
+                                "(R, Mersenne-Twister generator; epidemiologysuite). The design weights, which differ between strata, are used",
+                                "for estimates of the whole population."),
+                          meth, paste(per, collapse = "; ")),
+             if (clusters$n_certainty > 0) sprintf("%d cluster(s) were taken with certainty because of their size.", as.integer(clusters$n_certainty)))
+  } else if (!is.null(clusters)) {
     ci <- clusters$inputs
     how <- switch(clusters$method,
       pps = sprintf(paste("The %d clusters were selected from a list of %d with probability proportional to size (systematic, Madow; interval %s,",
@@ -496,6 +514,7 @@ survey_plan_methods_text <- function(size, clusters = NULL, household_rule = NUL
       manual = sprintf("The %d clusters were chosen purposively from a list of %d [give the reasons]; this stage is not a probability sample.",
                        as.integer(clusters$n_clusters), as.integer(ci$n_list)))
     if (clusters$method != "manual") how <- paste(how, sprintf("The selection is reproducible from the seed %s (R, Mersenne-Twister generator; epidemiologysuite).", clusters$seed))
+    if (identical(strata_selected, "__each__")) strata_selected <- NULL
     if (!is.null(strata) && .splan_has(strata_selected)) how <- paste0("In the ", strata_selected, " stratum: ", tolower(substr(how, 1, 1)), substr(how, 2, nchar(how)),
                                                                   " [Repeat for each stratum from its own list.]")
     if (!is.null(strata) && !.splan_has(strata_selected)) how <- paste(how, "[This selection follows the plan without strata; select the clusters of each stratum from its own list.]")
@@ -612,4 +631,110 @@ calc_survey_plan_strata <- function(strata, values, sizes, fpc = FALSE, indicato
                 paste(sprintf("%s %s", tb$stratum, pct(tb$weight)), collapse = ", "),
                 if (i$indicator == "proportion") paste(format(round(100 * st$d_combined, 2)), "points") else .prec_fmt(st$d_combined))
   c(s1, s2, s3, s4)
+}
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Clusters of every stratum in one step (FIELD-09, part, 11 Dec 2026): each stratum's clusters are selected from its own part of the
+# list, independently, with calc_survey_plan_clusters() and the stratum's own number of clusters; stratum h uses the seed + h - 1,
+# so each selection is reproducible on its own and the strata get different random starts.
+
+#' Select the clusters of every stratum in one step
+#'
+#' A stratified two-stage plan selects the clusters of each stratum separately, from that stratum's own list. This applies
+#' [calc_survey_plan_clusters()] in every stratum, with the number of clusters the stratum's plan needs (for example the `clusters`
+#' column of the table that [calc_survey_plan_strata()] attaches), and stacks the results. Stratum h (in the order of `n_clusters`)
+#' uses the seed `seed + h - 1`, so the strata get independent selections and each can be checked on its own.
+#'
+#' Within a stratum the properties are those of [calc_survey_plan_clusters()] (PPS with the same take in each cluster is
+#' self-weighting in that stratum). Across strata the chance of selection differs unless the sample is allocated in proportion to
+#' the strata's sizes, so the design weights (or the stratum weights) are used for estimates of the whole population.
+#'
+#' @param sizes Sizes (populations) of the clusters in the whole list, in list order.
+#' @param strata The stratum of each cluster in the list (one per cluster).
+#' @param n_clusters Number of clusters to select in each stratum: a vector named by stratum (every stratum in `strata` must be named).
+#' @param labels Optional cluster names, one per cluster (unique across the list).
+#' @param m People analyzed per cluster (the same in every stratum).
+#' @param method "pps" (default), "srs" or "systematic" (clusters chosen by hand are chosen stratum by stratum with
+#'   [calc_survey_plan_clusters()]).
+#' @param seed Whole-number seed of the first stratum; stratum h uses `seed + h - 1`.
+#' @param households Optional number of households in each cluster of the list, in list order.
+#' @param ... Passed on to [calc_survey_plan_clusters()]: `allocation`, `nonresponse`, `per_household`, `eligible_per_household`,
+#'   `households_with_eligible`, `household_nonresponse`.
+#' @return A named list of class `ss_result` with `method`, `n_clusters`, `n_analyzed`, `n_select`, `n_certainty`, `self_weighting`
+#'   (within every stratum), `seed`, `notes` and `inputs`; attribute `"strata"`: one row per stratum (`stratum`, `n_list`,
+#'   `n_clusters`, `n_analyzed`, `n_select`, `interval`, `random_start`, `seed`, `self_weighting`); attribute `"clusters"`: the
+#'   selected clusters of all strata, as in [calc_survey_plan_clusters()] with a `stratum` column first (`position` is the place in
+#'   the whole list); attribute `"households"`: the household numbers, with a `stratum` column (when `households` is given); and
+#'   attribute `"by_stratum"`: the result of [calc_survey_plan_clusters()] for each stratum.
+#' @examples
+#' sizes <- c(1200, 300, 5000, 800, 950, 400, 2500, 60, 700, 1500, 880, 1750)
+#' r <- calc_survey_plan_clusters_strata(sizes, strata = rep(c("Urban", "Rural"), each = 6),
+#'                                       n_clusters = c(Urban = 2, Rural = 3), m = 10, seed = 2026)
+#' attr(r, "strata")
+#' attr(r, "clusters")[, c("stratum", "cluster", "size", "design_weight")]
+#' @export
+calc_survey_plan_clusters_strata <- function(sizes, strata, n_clusters, labels = NULL, m, method = c("pps", "srs", "systematic"), seed,
+                                             households = NULL, ...) {
+  method <- match.arg(method)
+  if (!is.numeric(sizes) || length(sizes) < 2) stop("Give at least two clusters, each with a positive size.", call. = FALSE)
+  K <- length(sizes)
+  lab <- .survey_labels(labels, K)
+  if (anyDuplicated(lab)) stop(sprintf("The cluster name '%s' is listed twice.", lab[anyDuplicated(lab)]), call. = FALSE)
+  if (length(strata) != K || anyNA(strata) || any(!nzchar(trimws(as.character(strata))))) {
+    stop("Give the stratum of every cluster in the list.", call. = FALSE)
+  }
+  strata <- trimws(as.character(strata))
+  if (!is.numeric(n_clusters) || is.null(names(n_clusters)) || anyNA(n_clusters) || anyDuplicated(names(n_clusters))) {
+    stop("Give the number of clusters of each stratum as a vector named by stratum, for example c(Urban = 12, Rural = 18).", call. = FALSE)
+  }
+  missing_list <- setdiff(names(n_clusters), strata)
+  if (length(missing_list)) {
+    stop(sprintf("No clusters are listed for the stratum %s.", paste0("'", missing_list, "'", collapse = ", ")), call. = FALSE)
+  }
+  extra <- setdiff(unique(strata), names(n_clusters))
+  if (length(extra)) stop(sprintf("The list has clusters of %s, which is not one of the strata.", paste0("'", extra, "'", collapse = ", ")), call. = FALSE)
+  if (missing(seed)) stop("Give a whole-number seed (it is what makes the selection reproducible).", call. = FALSE)
+  .survey_check_seed(seed)
+  if (!is.null(households) && length(households) != K) {
+    stop("Give the number of households of every cluster in the list as a whole number (or none).", call. = FALSE)
+  }
+
+  by <- list(); tabs <- list(); hhs <- list(); rows <- list(); notes <- character()
+  for (h in seq_along(n_clusters)) {
+    s <- names(n_clusters)[h]
+    idx <- which(strata == s)
+    if (length(idx) < 2) stop(sprintf("The stratum '%s' needs at least two clusters in its list.", s), call. = FALSE)
+    if (n_clusters[[h]] > length(idx)) {
+      stop(sprintf("The %s stratum needs %d clusters but its list has %d: list more clusters, or take more people per cluster.",
+                   s, as.integer(n_clusters[[h]]), length(idx)), call. = FALSE)
+    }
+    r <- calc_survey_plan_clusters(sizes[idx], labels = lab[idx], n_clusters = n_clusters[[h]], m = m, method = method,
+                                   seed = seed + h - 1, households = if (!is.null(households)) households[idx], ...)
+    by[[s]] <- r
+    t <- attr(r, "clusters")
+    t$position <- idx[t$position]
+    tabs[[s]] <- cbind(data.frame(stratum = s, stringsAsFactors = FALSE), t)
+    if (!is.null(attr(r, "households"))) hhs[[s]] <- cbind(data.frame(stratum = s, stringsAsFactors = FALSE), attr(r, "households"))
+    if (length(r$notes)) notes <- c(notes, paste0(s, ": ", r$notes))
+    rows[[s]] <- data.frame(stratum = s, n_list = length(idx), n_clusters = r$n_clusters, n_analyzed = r$n_analyzed, n_select = r$n_select,
+                            interval = r$interval, random_start = r$random_start, seed = r$seed, self_weighting = r$self_weighting,
+                            stringsAsFactors = FALSE)
+  }
+  st <- do.call(rbind, unname(rows))
+  self_w <- all(st$self_weighting)
+  notes <- c(notes, paste("The clusters of each stratum were selected separately, from that stratum's own list; the chance of selection",
+                          "differs between strata unless the sample is allocated in proportion to their sizes, so estimates for the whole",
+                          "population use the design weights (or weight the strata by their population shares)."))
+  res <- new_ss_result(list(
+    method = method, n_clusters = sum(st$n_clusters), n_analyzed = sum(st$n_analyzed), n_select = sum(st$n_select),
+    n_certainty = sum(vapply(by, function(r) r$n_certainty, numeric(1))), self_weighting = self_w, probability_sample = TRUE,
+    seed = seed, notes = unique(notes),
+    inputs = list(n_list = K, n_clusters = n_clusters, m = m, method = method, allocation = by[[1]]$inputs$allocation, seed = seed)
+  ))
+  attr(res, "strata") <- st
+  attr(res, "clusters") <- do.call(rbind, unname(tabs))
+  rownames(attr(res, "clusters")) <- NULL
+  attr(res, "households") <- if (length(hhs)) `rownames<-`(do.call(rbind, unname(hhs)), NULL) else NULL
+  attr(res, "by_stratum") <- by
+  res
 }
