@@ -149,6 +149,60 @@ randomization_content <- list(
     ),
     backend = "base R sample() per stratum with a pinned generator (Mersenne-Twister, rejection sampling); verified by property tests"
   ),
+  constrained = list(
+    title = "Constrained randomization (clusters balanced on their covariates)",
+    formula_latex = paste0(
+      "$$z_{ik}=w_k\\,\\frac{x_{ik}-\\bar x_k}{s_k},\\qquad B_{\\ell_2}=\\sum_k\\Big(\\sum_{i\\in T} z_{ik}\\Big)^2,\\quad ",
+      "B_{\\ell_1}=\\sum_k\\Big|\\sum_{i\\in T} z_{ik}\\Big|$$",
+      "$$\\text{keep the allocations with the lowest } B \\text{ (the best share, e.g. 10\\%), then choose one at random}$$"
+    ),
+    explanation = paste(
+      "With few clusters, simple or stratified randomization often leaves the arms unequal on things that matter (size, baseline",
+      "rate, urban or rural), and stratification runs out of room after one or two factors. **Constrained randomization**",
+      "(also called covariate-constrained or restricted randomization) balances several cluster characteristics at once:",
+      "",
+      "1. list every possible way of choosing which clusters get the first arm (or, when there are more than 50,000, the distinct",
+      "   ones among 50,000 random draws);",
+      "2. give each a **balance score** B: every covariate is standardized over the clusters (a categorical one becomes 0/1",
+      "   indicators of every level but the first), and B adds up the squared (l2) or absolute (l1) sums of the standardized values",
+      "   in the first arm -- 0 is perfect balance; optional weights make some covariates count more;",
+      "3. keep the best-balanced share (the **constrained space**, often 10%; or a fixed number) and choose **one of them at",
+      "   random**.",
+      "",
+      "Paste one line per cluster: a header line with `cluster` and the covariate names, then the name and its values (numbers,",
+      "or words for categories). The result shows the means in each arm and the standardized differences.",
+      "",
+      "**Validity.** The allocation is still random, but only within the constrained space. If it is too small, some pairs of",
+      "clusters are always together or always apart, the design is close to deterministic and a permutation test loses its",
+      "meaning; the page lists the pairs together in more than 75% or fewer than 25% of the kept allocations, and flags any",
+      "always together or always apart. Keep a larger share if it does. Analyse with an adjustment for the balancing covariates,",
+      "or with a permutation test over the same constrained space (Li et al. 2016).",
+      "",
+      .rand_concealment,
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "The page's 12 clinics (patients, share uninsured, urban or rural), 6 to each arm, l2 score, best 10%, seed 2026: 924",
+      "possible allocations, 92 kept (scores up to 0.40, against a median of 5.44 over all of them); the chosen one has a score",
+      "of 0.14, 3 urban clinics in each arm and standardized differences of -0.07 (patients) and 0.10 (uninsured). Simple cluster",
+      "randomization with the same seed gave differences of 0.37 and -0.52. No pair of clinics is always together or apart; 4",
+      "pairs are together in fewer than 25% of the kept allocations. Checked against cvcrand::cvrall() on the 16 Colorado counties of",
+      "Dickinson et al. (2015): the same chosen allocation, scores, cutoff, number kept and validity counts, for l1 and l2,",
+      "weights, categorical covariates, a fixed number kept, and drawn (not enumerated) allocations.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Moulton LH. Covariate-based constrained randomization of group-randomized trials. Clin Trials 2004;1:297-305",
+      "(doi:10.1191/1740774504cn024oa; PMID 16279255); Raab GM, Butcher I. Balance in cluster randomized trials. Stat Med",
+      "2001;20:351-365 (PMID 11180306); Li F, Lokhnygina Y, Murray DM, Heagerty PJ, DeLong ER. An evaluation of constrained",
+      "randomization for the design and analysis of group-randomized trials. Stat Med 2016;35:1565-1579 (doi:10.1002/sim.6813;",
+      "PMID 26598212); Dickinson LM, Beaty B, Fox C, et al. Pragmatic cluster randomized trials using covariate constrained",
+      "randomization: a method for practice-based research networks (PBRNs). J Am Board Fam Med 2015;28:663-672",
+      "(doi:10.3122/jabfm.2015.05.150001; PMID 26355139). The steps follow the R package cvcrand (Yu, Li, Gallis & Turner),",
+      "its source read for this implementation and its results reproduced."
+    ),
+    backend = "base R (combn(), a balance score from standardized covariates, sample()) with a pinned generator; equal to cvcrand::cvrall() 0.1.1"
+  ),
   stepped_wedge = list(
     title = "Stepped-wedge randomization (clusters to sequences)",
     formula_latex = "$$X_{st}=\\begin{cases}0 & t\\le s\\\\ 1 & t>s\\end{cases},\\qquad s=1,\\dots,S,\\ t=1,\\dots,S+1$$",

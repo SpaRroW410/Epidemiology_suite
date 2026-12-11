@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 256 designs of the app's catalog are built (10 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 257 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -1019,8 +1019,15 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   10 Dec 2026: three designs of the Randomization List page -- minimization (`calc_randomization_minimization()`, Pocock-Simon range
   or variance rule with probability p; every deterministic choice equals Minirand::Minirand()), cluster allocation within strata and
   stepped-wedge sequences (`calc_randomization_clusters()`, checked by property tests).
-- [ ] **WB-13** **[optional]** Planning extras, open half of WB-06: a downloadable protocol section (partly covered by Studies), and
-  constrained / covariate-balanced cluster randomization.
+- [x] **WB-13** **[optional]** Planning extras, open half of WB-06: a downloadable protocol section (partly covered by Studies), and
+  constrained / covariate-balanced cluster randomization. Built 11 Dec 2026 (the constrained
+  half): `calc_randomization_constrained()`, a design of the Randomization List page -- covariate-constrained randomization of
+  clusters to two arms (Moulton 2004; Raab & Butcher 2001; Li et al. 2016): every allocation (or 50,000 random draws) scored by
+  the l2 or l1 balance score of the standardized covariates, the best share kept and one chosen at random, with the pairs of
+  clusters that threaten validity; equal to cvcrand::cvrall() (the chosen allocation, scores, cutoff, number kept and validity
+  counts on the Dickinson et al. 2015 counties). The protocol-section half is now WB-17.
+- [ ] **WB-17** **[optional]** Planning extras, open half of WB-13: a downloadable protocol section (sample size, randomization
+  and analysis paragraphs together; partly covered by Studies).
 - [x] **WB-07** **[optional]** Analyze: exact (conditional) intervals for the stratified rate ratio. Built 10 Dec 2026: the conditional
   MLE, exact and mid-P limits and the exact test (Martin & Austin 1996), on the stratified-rates design; one stratum equals
   binom.test(), the estimate equals stratified Poisson regression, tails equal brute-force enumeration.

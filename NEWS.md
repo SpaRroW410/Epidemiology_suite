@@ -21,6 +21,11 @@
   equal to `survey::svymean()` and `svyciprop()`. `calc_survey_select_two_stage()` (Survey Sample Selection page) selects
   clusters by PPS and then a random sample of the units listed in each, with every unit's weight.
 
+* **Constrained (covariate-balanced) randomization of clusters** (Randomization List page,
+  `calc_randomization_constrained()`): with few clusters, every possible allocation to two arms is scored for balance on the
+  clusters' covariates (numbers or categories), the best-balanced share is kept and one of them is chosen at random; the pairs
+  of clusters always together or apart are flagged. Equal to `cvcrand::cvrall()`.
+
 * **Minimization, cluster and stepped-wedge randomization** (Randomization List page): `calc_randomization_minimization()`
   allocates participants in enrolment order by the Pocock-Simon rule (range or variance, probability p of the minimizing arm,
   factor weights; equal to `Minirand::Minirand()`), and `calc_randomization_clusters()` allocates clusters to arms within strata

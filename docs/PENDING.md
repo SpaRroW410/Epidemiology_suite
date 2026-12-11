@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**55 open** of 399 items (344 done).
+**55 open** of 400 items (345 done).
 
 ## Next, in order
 
@@ -197,8 +197,8 @@
 - [ ] **WB-02** Teaching mode: interactive power curves, sampling-distribution and CI-coverage demos.
 - [ ] **WB-15** **[optional]** Model extras, open half of WB-11: age structure (contact matrices) and a delay from dose to
   protection.
-- [ ] **WB-13** **[optional]** Planning extras, open half of WB-06: a downloadable protocol section (partly covered by Studies), and
-  constrained / covariate-balanced cluster randomization.
+- [ ] **WB-17** **[optional]** Planning extras, open half of WB-13: a downloadable protocol section (sample size, randomization
+  and analysis paragraphs together; partly covered by Studies).
 - [ ] **WB-08** **[blocked]** Analyze: Ury-Wiggins (1985) SMR limits (epiR's own comment says its reference code was wrong). *Unblock:*
   paper
   access.

@@ -63,6 +63,25 @@ randomization_meta <- list(
       .rand_table(show)
     ))
   }
+  if (design == "constrained") {
+    bal <- attr(v, "balance"); names(bal) <- c("Covariate", names(bal)[2:3], "SD over clusters", "Standardized difference")
+    pairs <- attr(v, "pairs"); names(pairs) <- c("Cluster", "Cluster", "Share of kept allocations in the same arm")
+    tb <- a; names(tb) <- c("Cluster", "Arm")
+    return(tagList(
+      p(sprintf("%s of %s %s allocations kept (the best-balanced %s by the %s score; cutoff score %s, median of all %s). Chosen at random among them (seed %s): score %s.",
+                format(v$n_accepted, big.mark = ","), format(v$n_checked, big.mark = ","), if (v$simulated) "distinct randomly drawn" else "possible",
+                if (is.na(v$inputs$cutoff)) "ones" else paste0(format(100 * v$inputs$cutoff), "%"), v$metric,
+                format(signif(v$score_cutoff, 3)), format(signif(v$score_median, 3)), v$seed, format(signif(v$score_chosen, 3)))),
+      if (v$pairs_always_same + v$pairs_always_apart > 0)
+        div(class = "text-danger", sprintf("%d pair(s) of clusters are always in the same arm and %d always apart in the kept allocations: the design is close to deterministic. Keep a larger share.",
+                                          v$pairs_always_same, v$pairs_always_apart)),
+      h6("Balance of the chosen allocation"), .rand_table(bal),
+      h6(sprintf("%s: %d clusters; %s: %d clusters", v$arm_1, v$n_treated, v$arm_2, v$n_clusters - v$n_treated)), .rand_table(tb),
+      if (nrow(pairs) > 0) tagList(h6(sprintf("Pairs together in more than 75%% or fewer than 25%% of the kept allocations (%d)", nrow(pairs))),
+                                   .rand_table(utils::head(pairs, 30)))
+      else p(class = "text-muted", "Every pair of clusters is together in 25% to 75% of the kept allocations.")
+    ))
+  }
   if (design == "cluster") {
     tb <- as.data.frame.matrix(table(factor(a$stratum, levels = unique(a$stratum)), a$arm))
     tb <- cbind(Stratum = rownames(tb), tb, Total = rowSums(tb))
@@ -81,6 +100,22 @@ randomization_meta <- list(
     h6("Allocation"), .rand_table(a)
   )
 }
+# Constrained randomization (WB-13): a header line "cluster, covariate, ..." then one line per cluster -> list(cluster, covariates);
+# a column whose every entry is a number is numeric, any other is a category.
+.rand_parse_cluster_table <- function(x) {
+  fx <- .rand_parse_factors(x)
+  if (ncol(fx) < 2) stop("Give the cluster name and at least one covariate on each line (a header line first).")
+  cov <- fx[, -1, drop = FALSE]
+  for (j in seq_along(cov)) {
+    v <- suppressWarnings(as.numeric(cov[[j]]))
+    if (!anyNA(v)) cov[[j]] <- v
+  }
+  list(cluster = fx[[1]], covariates = cov)
+}
+.rand_constrained_example <- paste(c("cluster, patients, uninsured %, area",
+  sprintf("Clinic %d, %d, %d, %s", 1:12, c(420, 1150, 310, 860, 540, 1320, 275, 690, 980, 455, 760, 1040),
+          c(18, 9, 24, 12, 15, 7, 27, 14, 10, 21, 13, 8),
+          c("rural", "urban", "rural", "urban", "rural", "urban", "rural", "rural", "urban", "rural", "urban", "urban"))), collapse = "\n")
 # "Site A, Site B" / one per line -> c("Site A", "Site B"); NULL for blank.
 .rand_parse_labels <- function(x) {
   x <- trimws(x)
@@ -107,6 +142,7 @@ mod_randomization_ui <- function(id) {
                     "Simple randomization (independent assignments)" = "simple",
                     "Minimization (balance several factors as participants enrol)" = "minimization",
                     "Cluster randomization (clusters to arms, optionally within strata)" = "cluster",
+                    "Constrained randomization (clusters balanced on several covariates)" = "constrained",
                     "Stepped wedge (clusters to the sequences that switch to the intervention)" = "stepped_wedge"),
         selected = "block"
       ),
@@ -128,6 +164,20 @@ mod_randomization_ui <- function(id) {
         condition = design_is("cluster", "stepped_wedge"),
         textAreaInput(ns("clusters"), "Clusters, one per line (cluster randomization: add \", stratum\" to allocate within strata)",
                       value = paste(sprintf("Clinic %d, %s", 1:10, rep(c("urban", "rural"), each = 5)), collapse = "\n"), rows = 8)
+      ),
+      conditionalPanel(
+        condition = design_is("constrained"),
+        textAreaInput(ns("con_data"), "Clusters and their covariates: a header line (cluster, then the covariate names), then one line per cluster",
+                      value = .rand_constrained_example, rows = 10),
+        fluidRow(
+          column(4, textInput(ns("con_arms"), "Two arm labels", value = "Intervention, Control")),
+          column(4, numericInput(ns("con_n_treated"), "Clusters in the first arm (empty = half)", value = NA, min = 1, step = 1)),
+          column(4, numericInput(ns("con_cutoff"), "Share of best-balanced allocations kept", value = 0.1, min = 0.001, max = 0.999, step = 0.05))
+        ),
+        fluidRow(
+          column(6, radioButtons(ns("con_metric"), "Balance score", choices = c("l2: sum of squares" = "l2", "l1: sum of absolute values" = "l1"), inline = TRUE)),
+          column(6, textInput(ns("con_weights"), "Covariate weights, one per covariate (blank = equal)", value = ""))
+        )
       ),
       conditionalPanel(
         condition = design_is("stepped_wedge"),
@@ -183,6 +233,7 @@ mod_randomization_ui <- function(id) {
       p(randomization_content$block$citation),
       p(randomization_content$minimization$citation),
       p(randomization_content$cluster$citation),
+      p(randomization_content$constrained$citation),
       p(randomization_content$stepped_wedge$citation),
       hr(),
       p(strong("Implemented via: "), code(randomization_content$block$backend)),
@@ -203,6 +254,16 @@ mod_randomization_server <- function(id) {
         if (input$design == "stepped_wedge") {
           cl <- .rand_parse_clusters(input$clusters)
           value <- calc_randomization_clusters(cl$cluster, "stepped_wedge", n_sequences = input$n_sequences, seed = input$seed)
+          return(list(ok = TRUE, design = input$design, value = value))
+        }
+        if (input$design == "constrained") {
+          cl <- .rand_parse_cluster_table(input$con_data)
+          arms <- .rand_parse_labels(input$con_arms)
+          if (length(arms) != 2) stop("Give two arm labels, separated by a comma.")
+          nt <- if (is.null(input$con_n_treated) || is.na(input$con_n_treated)) NULL else input$con_n_treated
+          req(input$con_cutoff, input$con_metric)
+          value <- calc_randomization_constrained(cl$cluster, cl$covariates, nt, arms, metric = input$con_metric, cutoff = input$con_cutoff,
+                                                  weights = .rand_parse_numbers(input$con_weights), seed = input$seed)
           return(list(ok = TRUE, design = input$design, value = value))
         }
         arms <- .rand_parse_labels(input$arms)
@@ -239,7 +300,7 @@ mod_randomization_server <- function(id) {
         return(div(class = "text-danger", res$message))
       }
       v <- res$value
-      if (res$design %in% c("minimization", "cluster", "stepped_wedge")) return(.rand_result_more(res$design, v))
+      if (res$design %in% c("minimization", "cluster", "constrained", "stepped_wedge")) return(.rand_result_more(res$design, v))
       a <- attr(v, "allocation")
       sm <- randomization_summary_table(v)
       show <- utils::head(a[, c("id", "stratum", "block", "block_size", "arm")], 20)

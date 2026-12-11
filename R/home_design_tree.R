@@ -224,6 +224,7 @@ design_nodes <- list(
       list(label = "Simple (unrestricted) randomization", next_id = "term_plan_randomization_simple"),
       list(label = "Minimization: balance several factors (sex, age, site) as participants enrol", next_id = "term_plan_randomization_minimization"),
       list(label = "Whole clusters (clinics, villages) to arms, optionally within strata", next_id = "term_plan_randomization_cluster"),
+      list(label = "Few clusters, balanced on several of their characteristics at once (constrained randomization)", next_id = "term_plan_randomization_constrained"),
       list(label = "A stepped wedge: clusters to the sequences that switch to the intervention", next_id = "term_plan_randomization_stepped_wedge")
     )
   ),
@@ -1164,6 +1165,7 @@ design_nodes <- list(
   term_plan_randomization_simple = .term("term_plan_randomization_simple", "Randomization list: simple", "plan_randomization_simple"),
   term_plan_randomization_minimization = .term("term_plan_randomization_minimization", "Randomization: minimization", "plan_randomization_minimization"),
   term_plan_randomization_cluster = .term("term_plan_randomization_cluster", "Randomization: clusters to arms", "plan_randomization_cluster"),
+  term_plan_randomization_constrained = .term("term_plan_randomization_constrained", "Randomization: constrained, covariate-balanced clusters", "plan_randomization_constrained"),
   term_plan_randomization_stepped_wedge = .term("term_plan_randomization_stepped_wedge", "Randomization: stepped wedge", "plan_randomization_stepped_wedge"),
   term_plan_attrition_stages = .term("term_plan_attrition_stages", "Enroll extra for attrition and non-response", "plan_attrition_stages"),
   term_plan_attrition_arms = .term("term_plan_attrition_arms", "Enroll extra, per arm", "plan_attrition_arms"),

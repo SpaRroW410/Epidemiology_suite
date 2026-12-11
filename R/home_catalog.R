@@ -172,6 +172,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Randomization List",
        module_input_id = "randomization-design", design_value = "cluster"),
 
+  list(key = "plan_randomization_constrained",
+       label = "Randomization: constrained (covariate-balanced) allocation of clusters to two arms",
+       answers = paste(
+         "Answers: \"I have only 12 clinics that differ in size, baseline rate and region -- how do I randomize them so the arms",
+         "are balanced on all of these at once?\""
+       ),
+       outcome_type = "planning", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Randomization List",
+       module_input_id = "randomization-design", design_value = "constrained"),
+
   list(key = "plan_randomization_stepped_wedge",
        label = "Randomization: stepped wedge, clusters to the sequences that switch to the intervention",
        answers = paste(
@@ -2754,7 +2764,7 @@ study_design_families <- list(
   list(id = "randomization_list", label = "Randomization list",
        hint = "Not a sample-size calculation: a reproducible randomization list (simple, permuted blocks, blocks within strata, minimization, clusters or a stepped wedge).",
        catalog_keys = c("plan_randomization_block", "plan_randomization_stratified", "plan_randomization_simple",
-                        "plan_randomization_minimization", "plan_randomization_cluster", "plan_randomization_stepped_wedge")),
+                        "plan_randomization_minimization", "plan_randomization_cluster", "plan_randomization_constrained", "plan_randomization_stepped_wedge")),
   list(id = "attrition", label = "Attrition and non-response",
        hint = "Not a sample-size calculation on its own: inflate a required sample size for attrition, non-response and non-compliance.",
        catalog_keys = c("plan_attrition_stages", "plan_attrition_arms", "plan_attrition_noncompliance")),
@@ -3014,7 +3024,7 @@ test_families <- list(
   list(id = "planning_randomization", label = "Randomization List",
        hint = "Reproducible allocation lists: permuted blocks (fixed or random block sizes), blocks within strata, simple randomization, minimization, cluster and stepped-wedge allocation, with a methods paragraph.",
        catalog_keys = c("plan_randomization_block", "plan_randomization_stratified", "plan_randomization_simple",
-                        "plan_randomization_minimization", "plan_randomization_cluster", "plan_randomization_stepped_wedge")),
+                        "plan_randomization_minimization", "plan_randomization_cluster", "plan_randomization_constrained", "plan_randomization_stepped_wedge")),
   list(id = "planning_attrition", label = "Attrition and Non-response",
        hint = "Inflate a required sample size for losses at one or several stages, for different losses per arm, or for drop-out and drop-in.",
        catalog_keys = c("plan_attrition_stages", "plan_attrition_arms", "plan_attrition_noncompliance")),
