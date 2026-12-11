@@ -2,6 +2,15 @@
 
 ## New calculators and designs
 
+* **Cluster Trial Plan** (Plan > Trials and Experiments, `calc_crt_plan()`, `calc_crt_plan_allocate()`): the Survey Sampling Plan's
+  step-by-step page for a two-arm cluster randomized trial. Step 1, the sample size if individuals were randomized (two proportions
+  or two means); step 2, the design effect for the people analyzed per cluster, the ICC and the variation in cluster size; step 3,
+  the clusters per arm (as on the Cluster Randomized Trial page), the clusters to randomize and the people to recruit in each
+  when some drop out, and, given the clusters that could take part, whether they are enough or which cluster size would be; step
+  4, the randomization of your list of clusters (balanced within strata, or constrained on the numbers given for each cluster),
+  after drawing the clusters needed at random when the list has more; step 5, how participants are found and consent is sought.
+  A methods paragraph follows each step. In the example, 30 schools per arm analyzed gave power 0.81 in simulated trials.
+
 * **"Use a sample size worked out here"** on Attrition and Non-response, Subgroup / Interaction Testing and the base sample size
   of Cluster / Design Effect: the link lists the sample sizes of your recent calculations and your studies, and the one chosen goes
   into the field, so a chain such as Proportions, then the design effect, then non-response needs no retyping. Opening the list

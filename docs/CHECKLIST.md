@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 264 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 265 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -109,8 +109,12 @@ The guide's end points for designs not built yet are tested to be listed here (`
   the totals, and the precision of the population estimate (strata weighted by their shares; checked by simulation); step 4
   selects the clusters of one stratum at a time, and the methods paragraph describes the stratified design. The other parts are
   now FIELD-09.
-- [ ] **FIELD-09** Survey sampling plan, open part of FIELD-08: the same step-by-step plan for a cluster-randomized trial; "use
-  this n" links from Attrition, Subgroup and the cluster base n. Built on 11 Dec 2026: the "use this n" links (R/mod_shared_n_link.R:
+- [x] **FIELD-09** Survey sampling plan, open part of FIELD-08: the same step-by-step plan for a cluster-randomized trial; "use
+  this n" links from Attrition, Subgroup and the cluster base n. Built on 11 Dec 2026: the Cluster Trial Plan page (`calc_crt_plan()`,
+  `calc_crt_plan_allocate()`, R/mod_crt_plan.R: individual n, design effect, clusters per arm from `calc_crt()`, losses of people and of
+  whole clusters, the clusters available and the cluster size that would do, the randomization of the list -- balanced within strata or
+  constrained -- after drawing the clusters needed, recruitment and consent, and a methods paragraph; simulated power 0.81 in the worked
+  example; `test-calc_crt_plan.R`), the "use this n" links (R/mod_shared_n_link.R:
   "Use a sample size worked out here" under the base n of Attrition, Subgroup and the three Cluster designs lists the sample sizes
   of the recent calculations and the studies, newest first, the asking calculator's own left out; `test-n_links.R`, and a browser
   chain Proportions 384 -> Cluster 557 -> Attrition); the per-stratum cluster lists in one step

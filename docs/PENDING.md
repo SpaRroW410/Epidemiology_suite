@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**51 open** of 405 items (354 done).
+**50 open** of 405 items (355 done).
 
 ## Next, in order
 
@@ -27,19 +27,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 17 open
-
-### Plan, Estimate: Surveys and Descriptive Studies: Survey & Field Tools (FIELD)
-
-- [ ] **FIELD-09** Survey sampling plan, open part of FIELD-08: the same step-by-step plan for a cluster-randomized trial; "use
-  this n" links from Attrition, Subgroup and the cluster base n. Built on 11 Dec 2026: the "use this n" links (R/mod_shared_n_link.R:
-  "Use a sample size worked out here" under the base n of Attrition, Subgroup and the three Cluster designs lists the sample sizes
-  of the recent calculations and the studies, newest first, the asking calculator's own left out; `test-n_links.R`, and a browser
-  chain Proportions 384 -> Cluster 557 -> Attrition); the per-stratum cluster lists in one step
-  (`calc_survey_plan_clusters_strata()`; a line such as [Urban] in the step 4 list heads each stratum's clusters, and "every
-  stratum at once" in step 3b selects them all, stratum h with the seed + h - 1; `test-calc_survey_plan_strata.R`), and save and
-  reopen a plan ("Save this plan" writes the page's settings to a small CSV file, "Open a saved plan" restores them, the same
-  results and methods text in a browser check; `test-survey_plan_save.R`).
+## 2. Calculators (Plan: Sample Size and Analyze) -- 16 open
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 

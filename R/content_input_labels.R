@@ -28,6 +28,14 @@
   # browser); their labels from the help pages of calc_analyze_dx_single() / _combined(), calc_analyze_dsr() / _indirect() / _smr(),
   # calc_survey_weights() and calc_survey_effective_n().
   # 9 Dec 2026: from the help pages of calc_survey_plan_size() and calc_survey_plan_clusters()
+  # 11 Dec 2026: from the help pages of calc_crt_plan() and calc_crt_plan_allocate()
+  crt_plan = c(outcome = "Primary outcome", p1 = "Proportion, control arm", p2 = "Proportion, intervention arm",
+               delta = "Difference in means", sd = "Standard deviation", alpha = "Significance level (two-sided)", power = "Power",
+               m = "People analyzed per cluster", icc = "Intracluster correlation (ICC)", cv_size = "Coefficient of variation of cluster size",
+               add_one = "One cluster per arm added for few clusters", loss_people = "People in a cluster not analyzed",
+               loss_clusters = "Whole clusters dropping out", clusters_available = "Clusters that could take part",
+               n_per_arm = "Clusters per arm needed", method = "Allocation method", arms = "Arms",
+               strata = "Strata", choose_first = "Clusters drawn at random from the list first", seed = "Seed"),
   survey_plan = c(indicator = "Main indicator", m = "People analyzed per cluster", icc = "Intracluster correlation (ICC)",
                   deff = "Design effect (reported or assumed)", deff_m = "People per cluster in the survey that reported the design effect",
                   N = "Size of the population surveyed", per_household = "People interviewed per household",

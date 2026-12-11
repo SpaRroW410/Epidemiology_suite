@@ -172,6 +172,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
                     points = c("prec_ppv", "prec_npv"), switch = c("prec_sens", "prec_spec")),
   agreement = list(pct = c("conf_level", "props", "power", "alpha")),
   crt = list(pct = c("alpha", "power", "p1", "p2")),
+  crt_plan = list(pct = c("alpha", "power", "p1", "p2", "loss_people", "loss_clusters", "cutoff")),
   simon = list(pct = c("alpha", "beta", "pa", "pu")),
   tost = list(pct = c("alpha", "power", "p_new", "p_standard", "cv", "cv_ref"), points = "margin"),
   noninferiority = list(pct = c("alpha", "power", "p_new", "p_standard", "p1", "pt", "pc", "d"), points = "margin"),

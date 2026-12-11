@@ -185,6 +185,7 @@ design_wizard_server <- function(input, output, session) {
     .design_wizard_go(session, "cluster_deff")
   }, ignoreInit = TRUE)
   observeEvent(input$design_wizard_jump_crt, .design_wizard_go(session, "crt_icc"), ignoreInit = TRUE)
+  observeEvent(input$design_wizard_jump_crt_plan, .design_wizard_go(session, "crt_plan"), ignoreInit = TRUE)
   observeEvent(input$design_wizard_jump_rank, {
     node <- design_nodes[[state$node_id]]
     .design_wizard_go(session, .rank_alternative(.terminal_catalog_key(node, state$flags)))
@@ -328,7 +329,7 @@ design_wizard_server <- function(input, output, session) {
 
 # Terminals that already account for clustering themselves -- no need to
 # tell the user to inflate their n afterwards.
-.cluster_aware_keys <- c("crt_icc", "crt_k", "cluster_deff", "cluster_deff_calc", "cluster_deff_variable", "cluster_survey",
+.cluster_aware_keys <- c("crt_icc", "crt_k", "crt_plan", "cluster_deff", "cluster_deff_calc", "cluster_deff_variable", "cluster_survey",
                          "cluster_pps_optimal", "stepped_wedge_normal",
                          "glmm_lmm_continuous", "glmm_binary", "multilevel_three_level")
 
@@ -444,6 +445,8 @@ design_wizard_server <- function(input, output, session) {
         "Cluster Randomized Trial calculator; or inflate n by the design effect, DEFF = 1 + (m - 1) x ICC",
         "(or the unequal-cluster-size version); or simulate the mixed-model analysis directly.")),
       actionButton("design_wizard_jump_crt", "Go to: Cluster Randomized Trial (clusters per arm)", class = "btn-primary btn-sm"),
+      " ",
+      actionButton("design_wizard_jump_crt_plan", "Go to: Cluster Trial Plan (step by step)", class = "btn-light btn-sm"),
       " ",
       actionButton("design_wizard_jump_deff", "Go to: Cluster / Design Effect", class = "btn-light btn-sm"),
       " ",
