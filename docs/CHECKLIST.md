@@ -110,7 +110,10 @@ The guide's end points for designs not built yet are tested to be listed here (`
   selects the clusters of one stratum at a time, and the methods paragraph describes the stratified design. The other parts are
   now FIELD-09.
 - [ ] **FIELD-09** Survey sampling plan, open part of FIELD-08: the same step-by-step plan for a cluster-randomized trial; "use
-  this n" links from Attrition, Subgroup and the cluster base n. Built on 11 Dec 2026: the per-stratum cluster lists in one step
+  this n" links from Attrition, Subgroup and the cluster base n. Built on 11 Dec 2026: the "use this n" links (R/mod_shared_n_link.R:
+  "Use a sample size worked out here" under the base n of Attrition, Subgroup and the three Cluster designs lists the sample sizes
+  of the recent calculations and the studies, newest first, the asking calculator's own left out; `test-n_links.R`, and a browser
+  chain Proportions 384 -> Cluster 557 -> Attrition); the per-stratum cluster lists in one step
   (`calc_survey_plan_clusters_strata()`; a line such as [Urban] in the step 4 list heads each stratum's clusters, and "every
   stratum at once" in step 3b selects them all, stratum h with the seed + h - 1; `test-calc_survey_plan_strata.R`), and save and
   reopen a plan ("Save this plan" writes the page's settings to a small CSV file, "Open a saved plan" restores them, the same

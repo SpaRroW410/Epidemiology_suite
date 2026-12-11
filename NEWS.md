@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **"Use a sample size worked out here"** on Attrition and Non-response, Subgroup / Interaction Testing and the base sample size
+  of Cluster / Design Effect: the link lists the sample sizes of your recent calculations and your studies, and the one chosen goes
+  into the field, so a chain such as Proportions, then the design effect, then non-response needs no retyping. Opening the list
+  does not count as a calculation of its own.
+
 * **Weighted kappa between two raters** (Agreement / Reliability, `calc_kappa_weighted()`): the number of subjects for a
   confidence interval of a given width around a quadratic- or linear-weighted (or unweighted) kappa, or for a one-sided test
   that kappa exceeds a lower value, from the expected share of each category and kappa or from a full expected table

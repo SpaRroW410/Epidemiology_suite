@@ -40,6 +40,7 @@ mod_cluster_ui <- function(id) {
         condition = design_is("deff"),
         numericInput(ns("n_base"), "Base sample size (simple random sampling)",
                      value = 200, min = 1, step = 1),
+        n_link_ui(ns, "n_base"),
         radioButtons(ns("deff_route"), tagList("Design effect", info_tip("deff")),
                      choices = c("Work it out from the ICC and the cluster size" = "icc",
                                  "Enter the design effect itself (1.5 if not known)" = "deff")),
@@ -85,12 +86,14 @@ mod_cluster_ui <- function(id) {
           condition = sprintf("input['%s'] == 'design'", ns("dc_from")),
           fluidRow(column(6, numericInput(ns("dc_vdesign"), "Variance of the estimate, cluster design", value = 0.0021, min = 0.000001, step = 0.0001)),
                    column(6, numericInput(ns("dc_vsrs"), "Variance of the estimate, simple random sampling (same total size)", value = 0.0014, min = 0.000001, step = 0.0001)))),
-        numericInput(ns("dc_nbase"), "Base sample size to inflate (optional)", value = NA, min = 1, step = 1)
+        numericInput(ns("dc_nbase"), "Base sample size to inflate (optional)", value = NA, min = 1, step = 1),
+        n_link_ui(ns, "dc_nbase")
       ),
       conditionalPanel(
         condition = design_is("deff_variable"),
         numericInput(ns("n_base_var"), "Base sample size (simple random sampling)",
                      value = 100, min = 1, step = 1),
+        n_link_ui(ns, "n_base_var"),
         numericInput(ns("icc_var"), with_tip("Intraclass correlation coefficient (ICC / rho)", "icc"),
                      value = 0.05, min = 0, max = 0.999, step = 0.01),
         numericInput(ns("cluster_size_var"), "Average cluster size (subjects per cluster)",
@@ -209,6 +212,7 @@ mod_cluster_ui <- function(id) {
 
 mod_cluster_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    n_links_server(input, session)
     output$precision_equiv_survey <- renderUI({
       precision_equivalents_ui(precision_equivalents_pct(pct_value(input, "p_survey", quiet = TRUE), pct_value(input, "epsilon_survey", quiet = TRUE), input$error_survey,
                                                          conf_choice_value(input, "conf_level_survey"), "p"))
