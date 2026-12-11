@@ -863,6 +863,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Agreement / Reliability",
        module_input_id = "agreement-design", design_value = "kappa"),
 
+  list(key = "agreement_kappa_weighted",
+       label = "Weighted kappa between two raters (ordinal categories; precision or test)",
+       answers = paste(
+         "Answers: \"How many subjects must two raters classify on an ordinal scale to estimate the weighted kappa to a",
+         "given precision, or to show that it exceeds a lower value?\""
+       ),
+       outcome_type = "agreement", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Agreement / Reliability",
+       module_input_id = "agreement-design", design_value = "kappa_weighted"),
+
   list(key = "agreement_icc",
        label = "Intraclass correlation - ICC (continuous agreement, no gold standard)",
        answers = paste(
@@ -2884,7 +2894,7 @@ study_design_families <- list(
                          "correlation_spearman")),
   list(id = "agreement", label = "Agreement / Reliability",
        hint = "Inter-rater/method agreement when there is no gold standard (Cohen's kappa, ICC, Cronbach's alpha, Bland-Altman, Lin's CCC).",
-       catalog_keys = c("agreement_kappa", "agreement_icc", "agreement_cronbach",
+       catalog_keys = c("agreement_kappa", "agreement_kappa_weighted", "agreement_icc", "agreement_cronbach",
                          "agreement_bland_altman", "agreement_ccc")),
   list(id = "chi_square", label = "Chi-Square Tests",
        hint = "Categorical distribution/association testing (goodness of fit, R x C tables, paired proportions, stratified/Mantel-Haenszel, dose-response trend, k >= 3 paired binary measurements).",
@@ -3150,7 +3160,7 @@ test_families <- list(
                          "rmst_comparison", "survival_one_sample")),
   list(id = "agreement_statistics", label = "Agreement Statistics",
        hint = "Cohen's kappa, ICC, Cronbach's alpha, Bland-Altman limits of agreement, and Lin's CCC.",
-       catalog_keys = c("agreement_kappa", "agreement_icc", "agreement_cronbach",
+       catalog_keys = c("agreement_kappa", "agreement_kappa_weighted", "agreement_icc", "agreement_cronbach",
                          "agreement_bland_altman", "agreement_ccc")),
   list(id = "equivalence_noninferiority", label = "Equivalence / Non-Inferiority Test Forms",
        hint = "Two one-sided tests (TOST) for equivalence (incl. expected-power/assurance bioequivalence), non-inferiority margins, and crossover designs.",

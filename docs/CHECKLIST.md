@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 263 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 264 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -469,10 +469,15 @@ The guide's end points for designs not built yet are tested to be listed here (`
 
 - [ ] **AGR-06** **[blocked]** Method comparison by Deming / Passing-Bablok regression: `deming`, `mcr`, `MethComp` are analysis-only; the
   literature is simulation-based. *Unblock:* a citable simulation protocol (e.g. Linnet) to reproduce.
-- [ ] **AGR-07** **[blocked]** Agreement, open half: weighted kappa. No source with a formula and a worked example that I could read
+- [x] **AGR-07** Agreement, open half: weighted kappa. No source with a formula and a worked example that I could read
   (19 Nov 2026). 10 Dec 2026: searched PubMed again ("sample size weighted kappa", 207 hits): Cohen 1968 (Psychol Bull 70:213,
   doi:10.1037/h0026256) has the variance, and Sim & Wright 2005 (Phys Ther 85:257, PMID 15733050) tabulates sample sizes, but
-  neither has a free full text. *Unblock:* a readable paper with the sample-size formula for weighted kappa (e.g. a PMC article).
+  neither has a free full text. Built 11 Dec 2026 from Vanbelle, Engelhart & Blix 2024 (BMC Med Res Methodol 24:310,
+  doi:10.1186/s12874-024-02431-y, PMC11660713, read in full): its CI-width and one-sided-test equations with the Fleiss, Cohen &
+  Everitt (1969) variance (the one `calc_analyze_kappa()` reports, equal in the tests), on an expected table given in full or
+  built from the category shares and kappa, and the simulation check the paper recommends (`calc_kappa_weighted()`, Agreement /
+  Reliability, design "Weighted kappa"; `test-calc_kappa_weighted.R`). The paper's own tables are for 5 to 8 raters (its
+  supplementary SE formulas were not readable), so the check for two raters is by simulation.
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Prediction Models (PRED)
 
 - [x] **PRED-01** Prediction model development -- binary outcome -- Riley et al. 2019; `pmsampsize::pmsampsize`

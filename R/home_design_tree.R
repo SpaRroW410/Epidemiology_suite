@@ -419,6 +419,7 @@ design_nodes <- list(
     question = "What is the scale of the outcome being rated or measured?",
     options = list(
       list(label = "Categorical (e.g. present/absent, disease grade)", next_id = "term_kappa"),
+      list(label = "Ordinal categories, two raters, near-misses count partly (weighted kappa)", next_id = "term_kappa_weighted"),
       list(label = "Continuous -- reliability coefficient (ICC)", next_id = "term_icc"),
       list(label = "Continuous -- limits of agreement (Bland-Altman)", next_id = "term_bland_altman"),
       list(label = "Continuous -- concordance correlation (CCC)", next_id = "term_ccc"),
@@ -1028,6 +1029,7 @@ design_nodes <- list(
   term_auc_paired = .term("term_auc_paired", "Two correlated (paired) ROC AUCs", "roc_compare_two_aucs"),
 
   term_kappa = .term("term_kappa", "Cohen's kappa (categorical agreement)", "agreement_kappa"),
+  term_kappa_weighted = .term("term_kappa_weighted", "Weighted kappa between two raters (ordinal categories)", "agreement_kappa_weighted"),
   term_icc = .term("term_icc", "Intraclass correlation (ICC)", "agreement_icc"),
   term_bland_altman = .term("term_bland_altman", "Limits of agreement (Bland-Altman)", "agreement_bland_altman"),
   term_ccc = .term("term_ccc", "Concordance correlation coefficient (CCC)", "agreement_ccc"),
@@ -1594,7 +1596,7 @@ design_nodes <- list(
   term_diag_two_paired = "diagnostic_accuracy", term_ppv_npv = "diagnostic_accuracy", term_diag_lr = "diagnostic_accuracy",
   term_diag_dor = "diagnostic_accuracy", term_auc_single = "diagnostic_accuracy", term_auc_paired = "diagnostic_accuracy",
   term_auc_unpaired = "diagnostic_accuracy", term_mrmc = "diagnostic_accuracy",
-  term_kappa = "agreement", term_icc = "agreement", term_bland_altman = "agreement", term_ccc = "agreement", term_deming = "agreement",
+  term_kappa = "agreement", term_kappa_weighted = "agreement", term_icc = "agreement", term_bland_altman = "agreement", term_ccc = "agreement", term_deming = "agreement",
   term_pred_binary = "prediction", term_pred_continuous = "prediction", term_pred_survival = "prediction",
   term_pred_extval = "prediction", term_pred_extval_tte = "prediction", term_pred_updating = "prediction",
   term_sccs = "sccs", term_case_cohort = "case_cohort", term_psm = "psm", term_time_varying = "time_varying",

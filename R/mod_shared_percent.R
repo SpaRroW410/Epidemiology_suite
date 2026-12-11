@@ -170,7 +170,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   diagnostic = list(pct = c("alpha", "power", "conf_level", "nonresponse", "p1", "p2", "prevalence", "sens", "sens0", "sens1",
                             "spec", "spec0", "spec1"),
                     points = c("prec_ppv", "prec_npv"), switch = c("prec_sens", "prec_spec")),
-  agreement = list(pct = c("conf_level", "props")),
+  agreement = list(pct = c("conf_level", "props", "power", "alpha")),
   crt = list(pct = c("alpha", "power", "p1", "p2")),
   simon = list(pct = c("alpha", "beta", "pa", "pu")),
   tost = list(pct = c("alpha", "power", "p_new", "p_standard", "cv", "cv_ref"), points = "margin"),

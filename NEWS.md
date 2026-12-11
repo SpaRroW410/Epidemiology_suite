@@ -2,6 +2,12 @@
 
 ## New calculators and designs
 
+* **Weighted kappa between two raters** (Agreement / Reliability, `calc_kappa_weighted()`): the number of subjects for a
+  confidence interval of a given width around a quadratic- or linear-weighted (or unweighted) kappa, or for a one-sided test
+  that kappa exceeds a lower value, from the expected share of each category and kappa or from a full expected table
+  (Vanbelle, Engelhart & Blix 2024; Fleiss, Cohen & Everitt 1969). Each n is checked by simulating studies of that size; for
+  the test, the n that reaches the power by simulation is given too.
+
 * **Save and reopen a survey sampling plan**: "Save this plan" downloads the page's settings as a small CSV file; "Open a saved
   plan" puts them back, strata, cluster list, seed and the clusters chosen by hand included, so the same plan, clusters and
   methods paragraph come back.
