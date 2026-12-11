@@ -1000,8 +1000,12 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   `calc_surveillance_farrington(method = "improved")`, a choice on the Farrington design; equal to
   surveillance::farringtonFlexible() with the improvements (noPeriods 10, pastWeeksNotIncluded 26, weightsThreshold 2.58,
   pThresholdTrend 1, nbPlugin).
-- [ ] **WB-16** **[optional]** Surveillance extras, open half of WB-14: day-of-week baselines for daily counts (a regression with
-  day-of-week and seasonal terms).
+- [x] **WB-16** **[optional]** Surveillance extras, open half of WB-14: day-of-week baselines for daily counts (a regression with
+  day-of-week and seasonal terms). Built 11 Dec 2026: `calc_surveillance_farrington(day_of_week = TRUE)`, a choice on the
+  Farrington design for daily counts with the improved method -- a 7-level weekday factor added to the quasi-Poisson model with
+  the seasonal factor; equal to glm(y ~ season + weekday) on the same baseline, and without it still equal to
+  farringtonFlexible() on daily counts; in simulations a weekend rise is found (76% of outbreak days) that the model without
+  the factor misses (Noufaily et al. 2019, doi:10.1093/bioinformatics/bty997).
 - [x] **WB-05** **[optional]** Model extras: waning immunity, births and deaths (endemic SIRS). Built 10 Dec 2026: `calc_endemic_model()`,
   a design of the epidemic-model page -- equilibrium, infections a year, mean age at infection, the newborn share to immunize,
   the cycle period (Jacobian), and a simulation equal to deSolve::ode().

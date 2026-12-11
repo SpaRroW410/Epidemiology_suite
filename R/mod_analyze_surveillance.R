@@ -46,6 +46,10 @@ mod_analyze_surveillance_ui <- function(id) {
           column(4, numericInput(ns("farr_alpha"), "alpha (upper limit at 1 - alpha/2)", value = 0.05, min = 0.001, max = 0.4, step = 0.01)),
           column(4, numericInput(ns("farr_n_check"), "Check the last ... observations (empty = all with a full baseline)", value = NA, min = 1, step = 1)),
           column(4, checkboxInput(ns("farr_trend"), "Allow a time trend", value = TRUE), checkboxInput(ns("farr_reweight"), "Down-weight past outbreaks", value = TRUE))
+        ),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'improved' && input['%s'] == '365'", ns("farr_method"), ns("farr_freq")),
+          checkboxInput(ns("farr_dow"), "Day-of-week effect: compare each day with the usual level for its weekday", value = TRUE)
         )
       ),
       conditionalPanel(
@@ -160,7 +164,8 @@ mod_analyze_surveillance_server <- function(id) {
                                                 reweight = isTRUE(input$farr_reweight),
                                                 method = if (is.null(input$farr_method)) "original" else input$farr_method,
                                                 n_periods = if (as.numeric(input$farr_freq) == 12) 4 else 10,
-                                                past_excluded = if (as.numeric(input$farr_freq) == 12) 6 else if (as.numeric(input$farr_freq) == 365) 182 else 26)
+                                                past_excluded = if (as.numeric(input$farr_freq) == 12) 6 else if (as.numeric(input$farr_freq) == 365) 182 else 26,
+                                                day_of_week = identical(input$farr_method, "improved") && input$farr_freq == "365" && isTRUE(input$farr_dow))
           list(ok = TRUE, design = "farrington", value = value)
         }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))))
       }
@@ -216,8 +221,9 @@ mod_analyze_surveillance_server <- function(id) {
             tags$tbody(lapply(seq_len(min(nrow(sig), 30)), function(i) tags$tr(tags$td(sig$time[i]), tags$td(sig$count[i]), tags$td(g(sig$expected[i])),
                                                                          tags$td(gu(sig$upper[i])), tags$td(if (sig$trend_used[i]) "yes" else "no"))))),
           p(if (v$method == "improved")
-              sprintf("Baseline: the whole of the %d previous years, in %d seasonal periods, leaving out the last %d observations; upper limit = the %s%% quantile of a negative binomial; a trend was used for %d of the %d checks.",
-                      v$b, v$inputs$n_periods, v$inputs$past_excluded, format(100 * (1 - v$alpha)), sum(s$trend_used, na.rm = TRUE), nrow(s))
+              sprintf("Baseline: the whole of the %d previous years, in %d seasonal periods%s, leaving out the last %d observations; upper limit = the %s%% quantile of a negative binomial; a trend was used for %d of the %d checks.",
+                      v$b, v$inputs$n_periods, if (isTRUE(v$inputs$day_of_week)) " with a day-of-week effect (each day is compared with its own weekday)" else "",
+                      v$inputs$past_excluded, format(100 * (1 - v$alpha)), sum(s$trend_used, na.rm = TRUE), nrow(s))
             else sprintf("Baseline: the %d observations around the same time of year in each of the %d previous years; a trend was used for %d of the %d checks.",
                          2 * v$w + 1, v$b, sum(s$trend_used), nrow(s))),
           div(class = "text-muted", "A signal also needs at least 5 cases in the last 4 observations. It is a prompt to look at the data, not a finding.")

@@ -143,6 +143,14 @@ analyze_surveillance_content <- list(
       "quantile of a **negative binomial** with the predicted mean and variance $\\phi\\mu_0$ (a one-sided limit, so",
       "$\\alpha = 0.05$ gives the 95% quantile). It signals less often at random and handles long baselines better. For monthly",
       "counts the page uses 4 periods and leaves out the last 6 months.",
+      "",
+      "**Daily counts and the day of the week.** Many daily series (emergency visits, laboratory reports, calls) are much",
+      "lower at weekends. A baseline that ignores this sets one limit for every day, too high for a Saturday and too low for a",
+      "Monday: a weekend outbreak is missed and busy weekdays signal at random. With daily counts (365 a year) and the improved",
+      "version, tick **Day-of-week effect** to add a 7-level weekday factor to the regression, $\\log\\mu_t = \\alpha + \\beta t +",
+      "\\text{season}_t + \\text{weekday}_t$, so each day is compared with the usual level for its own weekday. The weekday is",
+      "taken from the position in the series (every 7th count is the same weekday), so the series must have no missing days.",
+      "For daily counts the page leaves out the last 182 days.",
       sep = "\n"
     ),
     worked_example = paste(
@@ -150,6 +158,12 @@ analyze_surveillance_content <- list(
       "checked, signals in weeks 286 to 289 (22, 24, 21 and 13 cases against upper limits of 14.1, 17.0, 16.5 and 12.7). The",
       "upper limits, the trend decisions and the signals equal surveillance::algo.farrington() on this and other series. The",
       "improved version signals in weeks 286 to 288 (limits 16, 16 and 15), as surveillance::farringtonFlexible() does.",
+      "",
+      "Day of week: two years and six weeks of simulated daily counts with weekends at about 40% of the weekday level, and 15",
+      "extra cases on each of the last four weekend days (b = 2, w = 3, alpha = 0.01, last 14 days checked). Without the",
+      "day-of-week effect nothing signals (a Saturday limit of 56 for an expected 25); with it, 3 of the 4 weekend days signal",
+      "(28 cases against a limit of 21). On 60 simulated series with no outbreak, 1.4% of days signalled at alpha = 0.01; with",
+      "the outbreak added on 4 weekend days, 76% of them signalled with the effect and none without it.",
       sep = "\n"
     ),
     citation = paste(
@@ -158,7 +172,9 @@ analyze_surveillance_content <- list(
       "Noufaily A, Enki DG, Farrington P, Garthwaite P, Andrews N, Charlett A. An improved algorithm for outbreak detection in",
       "multiple surveillance systems. Stat Med 2013;32:1206-1222 (doi:10.1002/sim.5595; PMID 22941770); Enki DG et al.",
       "Comparison of statistical algorithms for the detection of infectious disease outbreaks in large multiple surveillance",
-      "systems. PLoS One 2016;11:e0160759 (doi:10.1371/journal.pone.0160759). The steps follow surveillance::algo.farrington()",
+      "systems. PLoS One 2016;11:e0160759 (doi:10.1371/journal.pone.0160759); Noufaily A, Morbey RA, Colon-Gonzalez FJ, et al.",
+      "Comparison of statistical algorithms for daily syndromic surveillance aberration detection. Bioinformatics",
+      "2019;35:3110-3118 (doi:10.1093/bioinformatics/bty997; PMID 30689731). The steps follow surveillance::algo.farrington()",
       "(Hoehle M. surveillance: an R package for the monitoring of infectious diseases. Comput Stat 2007;22:571-582), its source",
       "read for this implementation."
     ),

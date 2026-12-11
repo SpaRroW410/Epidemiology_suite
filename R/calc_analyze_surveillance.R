@@ -334,6 +334,8 @@ calc_cusum_arl <- function(type = c("normal", "poisson"), k = 0.5, h = 4, shift 
 #'   negative-binomial (1 - alpha) quantile as the limit).
 #' @param n_periods,past_excluded Improved method: levels of the seasonal factor (10) and recent observations left out of
 #'   the baseline (26).
+#' @param day_of_week Daily counts with the improved method only: add a day-of-week factor (7 levels) to the model, so each
+#'   day is compared with the usual level for its weekday (default FALSE).
 #' @return An `ss_result` with `n_checked`, `n_signals`, the last observation's `last_count`, `last_expected`, `last_upper`,
 #'   `last_signal`, and `inputs`; the per-observation table (expected, upper limit, signal, trend used, dispersion) is
 #'   `attr(result, "series")`.
@@ -347,8 +349,10 @@ calc_cusum_arl <- function(type = c("normal", "poisson"), k = 0.5, h = 4, shift 
 #' @export
 calc_surveillance_farrington <- function(counts, freq = 52, b = 5, w = 3, alpha = 0.05, n_check = NULL, trend = TRUE,
                                          reweight = TRUE, min_cases = 5, min_period = 4, method = c("original", "improved"),
-                                         n_periods = 10, past_excluded = 26) {
+                                         n_periods = 10, past_excluded = 26, day_of_week = FALSE) {
   method <- match.arg(method)
+  if (!is.logical(day_of_week) || length(day_of_week) != 1 || is.na(day_of_week)) stop("day_of_week must be TRUE or FALSE.")
+  if (day_of_week && (method != "improved" || freq != 365)) stop("The day-of-week effect is for daily counts (365 a year) with the improved method.")
   if (!is.numeric(freq) || length(freq) != 1 || !freq %in% c(12, 52, 365)) stop("The frequency must be 12 (monthly), 52 (weekly) or 365 (daily).")
   for (a in list(list(b, "The number of past years"), list(w, "The window half-width"))) {
     if (!is.numeric(a[[1]]) || length(a[[1]]) != 1 || is.na(a[[1]]) || a[[1]] != round(a[[1]]) || a[[1]] < 0) stop(sprintf("%s must be a whole number.", a[[2]]))
@@ -374,7 +378,7 @@ calc_surveillance_farrington <- function(counts, freq = 52, b = 5, w = 3, alpha 
         past_excluded != round(past_excluded) || past_excluded >= freq) stop("The recent observations left out must be a whole number less than a year.")
     ser <- do.call(rbind, lapply(rng, function(k) {
       enough <- sum(counts[max(1, k - min_period + 1):k]) >= min_cases
-      pt <- .farr_improved_point(counts, k, freq, b, w, n_periods, past_excluded, 2.58, 1, alpha, trend, reweight)
+      pt <- .farr_improved_point(counts, k, freq, b, w, n_periods, past_excluded, 2.58, 1, alpha, trend, reweight, day_of_week)
       if (is.null(pt)) return(data.frame(time = k, count = counts[k], expected = NA_real_, upper = NA_real_, signal = FALSE,
                                          trend_used = NA, dispersion = NA_real_, score = NA_real_))
       score <- (counts[k] - pt$eta0) / (pt$upper - pt$eta0)
@@ -389,7 +393,7 @@ calc_surveillance_farrington <- function(counts, freq = 52, b = 5, w = 3, alpha 
                       ser,
                       list(n = N, freq = freq, b = b, w = w, alpha = alpha, n_check = if (is.null(n_check)) "all" else n_check,
                            trend = trend, reweight = reweight, min_cases = min_cases, min_period = min_period, method = method,
-                           n_periods = n_periods, past_excluded = past_excluded)))
+                           n_periods = n_periods, past_excluded = past_excluded, day_of_week = day_of_week)))
   }
   ser <- lapply(rng, function(k) {
     wt <- unlist(lapply(b:1, function(i) (k - freq * i - w):(k - freq * i + w)))
@@ -452,14 +456,20 @@ calc_surveillance_farrington <- function(counts, freq = 52, b = 5, w = 3, alpha 
   v
 }
 
-.farr_improved_point <- function(counts, k, freq, b, w, p, past, thr, ptrend, alpha, trend, reweight) {
+.farr_improved_point <- function(counts, k, freq, b, w, p, past, thr, ptrend, alpha, trend, reweight, dow = FALSE) {
   bl <- .farr_blocks(k, freq, b, w, p)
   bl[max(1, k - past):k] <- NA
   idx <- which(!is.na(bl))
   y <- counts[idx]; tt <- idx; g <- factor(bl[idx])
   lev <- levels(g)
+  # Day of week (WB-16): observation t falls on weekday t mod 7 whatever the first day was, so a 7-level factor of t mod 7
+  # is the day-of-week effect; the day checked gets the indicator of its own weekday.
+  wd <- if (dow) factor(tt %% 7) else NULL
+  wlev <- levels(wd)
+  if (dow && length(wlev) < 7) stop("The day-of-week effect needs every weekday in the baseline.")
   fit <- function(use_trend) {
-    X <- cbind(1, if (use_trend) tt, if (p > 1 && length(lev) > 1) stats::model.matrix(~ g)[, -1, drop = FALSE])
+    X <- cbind(1, if (use_trend) tt, if (p > 1 && length(lev) > 1) stats::model.matrix(~ g)[, -1, drop = FALSE],
+               if (dow) stats::model.matrix(~ wd)[, -1, drop = FALSE])
     one <- function(wt) suppressWarnings(stats::glm.fit(X, y, weights = wt, family = stats::quasipoisson()))
     f <- one(rep(1, length(y)))
     if (!f$converged && use_trend) return(fit(FALSE))
@@ -476,7 +486,8 @@ calc_surveillance_farrington <- function(counts, freq = 52, b = 5, w = 3, alpha 
       W <- f$weights; V <- solve(crossprod(X * sqrt(W)))
       phi <- max(1, sum(W * f$residuals^2) / f$df.residual)
     }
-    x0 <- c(1, if (use_trend) k, if (p > 1 && length(lev) > 1) as.numeric(lev[-1] == as.character(p)))
+    x0 <- c(1, if (use_trend) k, if (p > 1 && length(lev) > 1) as.numeric(lev[-1] == as.character(p)),
+            if (dow) as.numeric(wlev[-1] == as.character(k %% 7)))
     list(f = f, V = V, phi = phi, trend = use_trend, eta0 = sum(x0 * f$coefficients),
          disp = sum((W * f$residuals^2)[W > 0]) / f$df.residual)
   }

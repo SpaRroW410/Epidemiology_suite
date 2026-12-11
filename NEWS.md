@@ -11,7 +11,9 @@
   each week (or month) is compared with the same time of year in the past years, with a quasi-Poisson baseline, an optional
   trend and down-weighting of past outbreaks. The limits, trend decisions and signals equal `surveillance::algo.farrington()`.
   `method = "improved"` is the Noufaily et al. (2013) version (whole past years with a seasonal factor, the last 26 weeks
-  left out, negative-binomial limits), equal to `surveillance::farringtonFlexible()`.
+  left out, negative-binomial limits), equal to `surveillance::farringtonFlexible()`. For daily counts, `day_of_week = TRUE`
+  adds a weekday factor to the improved model, so each day is compared with the usual level for its own weekday (a weekend
+  rise that a single daily level misses is found).
 
 * **Survey estimates with their standard error, and two-stage selection**: `calc_survey_estimate()` (Survey Weights page)
   gives a mean or proportion from respondent data with its design-based standard error (Taylor linearization with weights,

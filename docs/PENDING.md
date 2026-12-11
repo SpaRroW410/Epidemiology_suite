@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**56 open** of 399 items (343 done).
+**55 open** of 399 items (344 done).
 
 ## Next, in order
 
@@ -192,11 +192,9 @@
   non-inferiority margin preserving at least half the control effect; both come from regulatory guidance (bioequivalence; FDA 2016
   non-inferiority) that is not in PubMed and was not read. *Unblock:* reading the guidance documents.
 
-## 10. Bigger workbenches and extensions (WB) -- 6 open
+## 10. Bigger workbenches and extensions (WB) -- 5 open
 
 - [ ] **WB-02** Teaching mode: interactive power curves, sampling-distribution and CI-coverage demos.
-- [ ] **WB-16** **[optional]** Surveillance extras, open half of WB-14: day-of-week baselines for daily counts (a regression with
-  day-of-week and seasonal terms).
 - [ ] **WB-15** **[optional]** Model extras, open half of WB-11: age structure (contact matrices) and a delay from dose to
   protection.
 - [ ] **WB-13** **[optional]** Planning extras, open half of WB-06: a downloadable protocol section (partly covered by Studies), and

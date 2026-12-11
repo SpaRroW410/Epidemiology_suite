@@ -87,3 +87,37 @@ test_that("the improved method gives the recorded limits and equals surveillance
   set.seed(5); m <- 1:(12 * 9); cmp(rnbinom(length(m), mu = exp(2.5 + 0.5 * cos(2 * pi * m / 12)), size = 3), freq = 12, b = 4, w = 1, np = 4, past = 6)
   e <- new.env(); utils::data("salmonella.agona", package = "surveillance", envir = e); cmp(e$salmonella.agona$observed)
 })
+
+test_that("the day-of-week effect (WB-16) finds a weekend rise that a daily baseline without it misses", {
+  set.seed(11); N <- 365 * 2 + 42; t <- 1:N
+  mu <- 20 * exp(0.5 * sin(2 * pi * t / 365)) * c(1.3, 1.2, 1.1, 1.1, 1, 0.45, 0.4)[t %% 7 + 1]
+  y <- rnbinom(N, mu = mu, size = 30); wk <- which(t > N - 14 & t %% 7 %in% 5:6); y[wk] <- y[wk] + 15
+  run <- function(dw) attr(calc_surveillance_farrington(y, freq = 365, b = 2, w = 3, alpha = 0.01, n_check = 14, method = "improved",
+                                                        past_excluded = 182, day_of_week = dw), "series")
+  s0 <- run(FALSE); s1 <- run(TRUE)
+  expect_equal(wk, c(761, 762, 768, 769))
+  expect_equal(sum(s0$signal), 0)
+  expect_equal(s1$time[s1$signal], c(762, 768, 769))
+  expect_equal(s1$upper[3:4], c(25, 21)); expect_equal(s1$expected[3:4], c(12.218567, 9.380424), tolerance = 1e-6)
+  # by hand: glm() with the seasonal factor and a weekday factor (b = 2, so no trend), no reweighting
+  k <- N; bl <- .farr_blocks(k, 365, 2, 3, 10); bl[(k - 182):k] <- NA; idx <- which(!is.na(bl))
+  d <- data.frame(y = y[idx], g = factor(bl[idx]), wd = factor(idx %% 7))
+  m <- stats::glm(y ~ g + wd, family = stats::quasipoisson(), data = d)
+  mu0 <- stats::predict(m, data.frame(g = factor(10, levels = levels(d$g)), wd = factor(k %% 7, levels = levels(d$wd))), type = "response")
+  phi <- max(1, summary(m)$dispersion)
+  pt <- .farr_improved_point(y, k, 365, 2, 3, 10, 182, 2.58, 1, 0.05, TRUE, FALSE, TRUE)
+  expect_equal(pt$expected, unname(mu0), tolerance = 1e-10); expect_equal(pt$phi, phi, tolerance = 1e-10)
+  expect_equal(pt$upper, stats::qnbinom(0.95, mu0 / (phi - 1), 1 / phi))
+  # without it, daily counts still equal surveillance::farringtonFlexible()
+  skip_if_not_installed("surveillance")
+  f <- suppressWarnings(surveillance::farringtonFlexible(surveillance::sts(observed = y, frequency = 365), control = list(
+    range = s0$time, b = 2, w = 3, alpha = 0.01, noPeriods = 10, pastWeeksNotIncluded = 182, weightsThreshold = 2.58,
+    pThresholdTrend = 1, thresholdMethod = "nbPlugin", glmWarnings = FALSE)))
+  expect_equal(s0$upper, as.numeric(surveillance::upperbound(f)))
+})
+
+test_that("the day-of-week effect is refused outside daily counts with the improved method", {
+  expect_error(calc_surveillance_farrington(rpois(400, 5), day_of_week = TRUE), "daily counts")
+  expect_error(calc_surveillance_farrington(rpois(800, 5), freq = 365, b = 2, day_of_week = TRUE), "improved")
+  expect_error(calc_surveillance_farrington(rpois(400, 5), day_of_week = NA), "TRUE or FALSE")
+})
