@@ -312,6 +312,10 @@ calc_endemic_model <- function(r0, infectious_period = 7, life_expectancy = 70, 
 # `delay` days after the cumulative infections first reach `trigger_cases` (a reactive campaign). Integrated with RK4 at
 # `steps_per_day` steps; the dose rate is switched on and off between steps, and the last step before the cap is shortened
 # so the cap is met exactly. Without doses the model is calc_epidemic_sim().
+# Delay from dose to protection (WB-18): with `protection_delay` > 0, a dose reaching S moves the person to a waiting
+# compartment P (dosed, not yet protected; still fully susceptible) that is left after a delay with mean
+# `protection_delay` days -- Erlang-distributed with `delay_stages` stages (1: exponential; more stages: closer to a fixed
+# delay) -- to V (probability VE) or Sv; people infected while waiting go to Ev / Iv. With no delay the model is as above.
 
 #' A vaccination campaign during an epidemic (SIR / SEIR)
 #'
@@ -322,11 +326,15 @@ calc_endemic_model <- function(r0, infectious_period = 7, life_expectancy = 70, 
 #' @param delay Days from the trigger to the first doses.
 #' @param max_coverage The campaign stops when the doses given reach this share of the population.
 #' @param vaccine_efficacy Share of vaccinated susceptible people protected.
+#' @param protection_delay Mean days from a dose to protection (default 0: protected at once); people can be infected while
+#'   they wait.
+#' @param delay_stages Stages of the delay (Erlang distribution; 1 = exponential, more = closer to a fixed delay).
 #' @return An `ss_result` with `final_size_cases` and `final_size_cases_no_campaign` (infections by the end of the
 #'   simulation, with and without the campaign), `infections_averted`, `doses_given`, `doses_wasted` (doses to people
 #'   already infected or recovered), `doses_per_infection_averted`, `coverage_reached`, `campaign_start_day`,
 #'   `campaign_end_day`, `peak_infectious`, `peak_day`, `peak_infectious_no_campaign`, `peak_day_no_campaign`,
-#'   `effective_r_at_start` (R0 times the susceptible share when the campaign starts) and `inputs`; the daily series of both
+#'   `effective_r_at_start` (R0 times the susceptible share when the campaign starts), `infected_before_protection` (people
+#'   infected between their dose and its protection) and `inputs`; the daily series of both
 #'   runs is `attr(result, "series")`.
 #' @examples
 #' calc_epidemic_campaign(2.5, infectious_period = 7, population = 1e5, initial_infected = 10,
@@ -334,7 +342,7 @@ calc_endemic_model <- function(r0, infectious_period = 7, life_expectancy = 70, 
 #' @export
 calc_epidemic_campaign <- function(r0, infectious_period = 7, latent_period = 0, population = 100000, initial_infected = 10,
                                    doses_per_day = 1000, start_day = 30, trigger_cases = NULL, delay = 7, max_coverage = 0.7,
-                                   vaccine_efficacy = 0.9, days = 365, steps_per_day = 20) {
+                                   vaccine_efficacy = 0.9, days = 365, steps_per_day = 20, protection_delay = 0, delay_stages = 1) {
   .em_pos(r0, "R0", 50); .em_pos(infectious_period, "The infectious period", 365)
   if (!is.numeric(latent_period) || length(latent_period) != 1 || is.na(latent_period) || latent_period < 0 || latent_period > 365) stop("The latent period must be a single number from 0 to 365 days (0 gives an SIR model).")
   .em_pos(population, "The population", 1e10); .em_pos(initial_infected, "The initial number infectious", population)
@@ -344,32 +352,45 @@ calc_epidemic_campaign <- function(r0, infectious_period = 7, latent_period = 0,
   if (!is.null(trigger_cases)) .em_pos(trigger_cases, "The trigger (cumulative infections)", population)
   if (!is.numeric(delay) || length(delay) != 1 || is.na(delay) || delay < 0) stop("The delay must be 0 or more days.")
   .em_unit(max_coverage, "The maximum coverage"); .em_unit(vaccine_efficacy, "Vaccine efficacy")
+  if (!is.numeric(protection_delay) || length(protection_delay) != 1 || is.na(protection_delay) || protection_delay < 0 || protection_delay > 365)
+    stop("The delay from dose to protection must be 0 to 365 days.")
+  if (!is.numeric(delay_stages) || length(delay_stages) != 1 || is.na(delay_stages) || delay_stages < 1 || delay_stages > 50 || delay_stages != round(delay_stages))
+    stop("The number of delay stages must be a whole number from 1 to 50.")
+  if (protection_delay > 0 && protection_delay / delay_stages < 0.5)
+    stop("Give a delay of at least half a day per stage (or 0 for protection at once).")
   if (!is.numeric(steps_per_day) || length(steps_per_day) != 1 || is.na(steps_per_day) || steps_per_day < 1 || steps_per_day > 200 || steps_per_day != round(steps_per_day)) stop("Steps per day must be a whole number from 1 to 200.")
   days <- ceiling(days)
   N <- population; seir <- latent_period > 0
   gam <- 1 / infectious_period; sig <- if (seir) 1 / latent_period else NA_real_; bet <- r0 * gam
-  # y: S, E, I, R, Sv, Ev, Iv, Rv, V, doses given, doses that reached susceptible people (counts)
+  # y: S, E, I, R, Sv, Ev, Iv, Rv, V, doses given, doses that reached susceptible people (counts), infected while waiting
+  # for protection, then the delay stages P_1..P_m (only with a delay)
+  wait <- protection_delay > 0
+  m <- if (wait) delay_stages else 0
+  rate <- if (wait) delay_stages / protection_delay else 0
   f <- function(y, D) {
     inf <- bet * (y[3] + y[7]) / N
     pool <- y[1] + y[2] + y[4]
     nu <- if (D > 0 && pool > 1e-9) D / pool else 0
-    to_e <- inf * y[1]; to_ev <- inf * y[5]
+    P <- if (wait) y[12 + seq_len(m)] else numeric(0)
+    to_e <- inf * y[1]; to_ev <- inf * (y[5] + sum(P))
     prog <- if (seir) sig * y[2] else 0; progv <- if (seir) sig * y[6] else 0
+    done <- if (wait) rate * P[m] else nu * y[1]                       # leaving the delay (or dosed directly)
     dS <- -to_e - nu * y[1]
     dE <- if (seir) to_e - prog - nu * y[2] else 0
     dI <- (if (seir) prog else to_e) - gam * y[3]
     dR <- gam * y[3] - nu * y[4]
-    dSv <- -to_ev + (1 - vaccine_efficacy) * nu * y[1]
+    dSv <- -inf * y[5] + (1 - vaccine_efficacy) * done
     dEv <- if (seir) to_ev - progv + nu * y[2] else 0
     dIv <- (if (seir) progv else to_ev) - gam * y[7]
     dRv <- gam * y[7] + nu * y[4]
-    dV <- vaccine_efficacy * nu * y[1]
-    c(dS, dE, dI, dR, dSv, dEv, dIv, dRv, dV, if (nu > 0) D else 0, nu * y[1])
+    dV <- vaccine_efficacy * done
+    dP <- if (wait) c(nu * y[1], rate * P[-m]) - rate * P - inf * P else numeric(0)
+    c(dS, dE, dI, dR, dSv, dEv, dIv, dRv, dV, if (nu > 0) D else 0, nu * y[1], inf * sum(P), dP)
   }
   run <- function(D0) {
     h <- 1 / steps_per_day
-    y <- c(N - initial_infected, 0, initial_infected, 0, 0, 0, 0, 0, 0, 0, 0)
-    out <- matrix(NA_real_, days + 1, 11); out[1, ] <- y
+    y <- c(N - initial_infected, 0, initial_infected, 0, 0, 0, 0, 0, 0, 0, 0, 0, rep(0, m))
+    out <- matrix(NA_real_, days + 1, 12 + m); out[1, ] <- y
     cap <- max_coverage * N
     start <- if (is.null(trigger_cases)) start_day else Inf
     for (d in seq_len(days)) {
@@ -413,11 +434,13 @@ calc_epidemic_campaign <- function(r0, infectious_period = 7, latent_period = 0,
     effective_r_at_start = if (started) r0 * (a$out[sidx, 1] + a$out[sidx, 5]) / N else NA_real_,
     peak_infectious = max(inf_a), peak_day = which.max(inf_a) - 1,
     peak_infectious_no_campaign = max(inf_b), peak_day_no_campaign = which.max(inf_b) - 1,
+    infected_before_protection = a$out[days + 1, 12],
     inputs = list(r0 = r0, infectious_period = infectious_period, latent_period = latent_period, population = N,
                   initial_infected = initial_infected, doses_per_day = doses_per_day,
                   start_day = if (is.null(trigger_cases)) start_day else NA_real_,
                   trigger_cases = if (is.null(trigger_cases)) NA_real_ else trigger_cases, delay = delay,
-                  max_coverage = max_coverage, vaccine_efficacy = vaccine_efficacy, days = days, steps_per_day = steps_per_day)
+                  max_coverage = max_coverage, vaccine_efficacy = vaccine_efficacy, days = days, steps_per_day = steps_per_day,
+                  protection_delay = protection_delay, delay_stages = delay_stages)
   ))
   attr(res, "series") <- series
   res

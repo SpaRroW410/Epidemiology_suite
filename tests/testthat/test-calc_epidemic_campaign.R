@@ -63,3 +63,39 @@ test_that("a reactive campaign starts the given delay after the trigger is reach
   expect_error(calc_epidemic_campaign(2, doses_per_day = -1), "Doses per day")
   expect_error(calc_epidemic_campaign(2, max_coverage = 1.5), "maximum coverage")
 })
+
+test_that("a delay from dose to protection (WB-18) equals deSolve::ode(), and a short delay approaches none", {
+  r <- calc_epidemic_campaign(2.5, 7, 3, 1e5, 10, doses_per_day = 1000, start_day = 30, max_coverage = 0.6, vaccine_efficacy = 0.9,
+                              protection_delay = 14, delay_stages = 2)
+  expect_equal(r$final_size_cases, 55898.22297, tolerance = 1e-9)
+  skip_if_not_installed("deSolve")
+  N <- 1e5; bet <- 2.5 / 7; rt <- 2 / 14
+  fn <- function(t, y, p) {
+    nu <- if (p > 0) p / (y[1] + y[2] + y[4]) else 0
+    inf <- bet * (y[3] + y[7]) / N; P <- y[10:11]
+    list(c(-inf * y[1] - nu * y[1], inf * y[1] - y[2] / 3 - nu * y[2], y[2] / 3 - y[3] / 7, y[3] / 7 - nu * y[4],
+           -inf * y[5] + 0.1 * rt * P[2], inf * (y[5] + sum(P)) - y[6] / 3 + nu * y[2], y[6] / 3 - y[7] / 7, y[7] / 7 + nu * y[4],
+           0.9 * rt * P[2], c(nu * y[1], rt * P[1]) - rt * P - inf * P))
+  }
+  o1 <- deSolve::ode(c(N - 10, 0, 10, rep(0, 8)), 0:30, fn, 0, rtol = 1e-11, atol = 1e-9)
+  o2 <- deSolve::ode(o1[31, -1], 30:90, fn, 1000, rtol = 1e-11, atol = 1e-9)    # 60,000 doses at 1,000 a day: days 30 to 90
+  o3 <- deSolve::ode(o2[61, -1], 90:365, fn, 0, rtol = 1e-11, atol = 1e-9)
+  yf <- o3[276, -1]
+  expect_equal(r$final_size_cases, sum(yf[c(2, 3, 4, 6, 7, 8)]), tolerance = 1e-9)
+  expect_equal(r$protected, yf[[9]], tolerance = 1e-8)
+  # the longer (and the less variable) the delay, the fewer infections averted; half a day is close to none
+  base <- calc_epidemic_campaign(2.5, 7, 3, 1e5, 10, 1500, start_day = 20, max_coverage = 0.7, days = 300)
+  av <- vapply(list(c(0.5, 1), c(7, 1), c(14, 1), c(14, 10)), function(d) calc_epidemic_campaign(2.5, 7, 3, 1e5, 10, 1500, start_day = 20,
+                 max_coverage = 0.7, days = 300, protection_delay = d[1], delay_stages = d[2])$infections_averted, 1)
+  expect_equal(round(av[3:4]), c(63432, 62058))
+  expect_true(all(diff(c(base$infections_averted, av)) < 0))
+  expect_lt(abs(av[1] - base$infections_averted) / base$infections_averted, 0.01)
+  # a nearly fixed 14-day delay costs about what a 14-day later start costs
+  late <- calc_epidemic_campaign(2.5, 7, 3, 1e5, 10, 1500, start_day = 34, max_coverage = 0.7, days = 300)$infections_averted
+  expect_lt(abs(av[4] - late) / late, 0.01)
+  expect_equal(base$infected_before_protection, 0); expect_gt(calc_epidemic_campaign(2.5, 7, 3, 1e5, 10, 1500, start_day = 20,
+    max_coverage = 0.7, days = 300, protection_delay = 14, delay_stages = 10)$infected_before_protection, 6000)
+  expect_error(calc_epidemic_campaign(2, protection_delay = -1), "delay from dose")
+  expect_error(calc_epidemic_campaign(2, protection_delay = 1, delay_stages = 5), "half a day per stage")
+  expect_error(calc_epidemic_campaign(2, protection_delay = 14, delay_stages = 2.5), "stages")
+})

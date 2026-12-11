@@ -17,7 +17,9 @@ calc_epidemic_campaign(
   max_coverage = 0.7,
   vaccine_efficacy = 0.9,
   days = 365,
-  steps_per_day = 20
+  steps_per_day = 20,
+  protection_delay = 0,
+  delay_stages = 1
 )
 }
 \arguments{
@@ -34,13 +36,19 @@ calc_epidemic_campaign(
 \item{max_coverage}{The campaign stops when the doses given reach this share of the population.}
 
 \item{vaccine_efficacy}{Share of vaccinated susceptible people protected.}
+
+\item{protection_delay}{Mean days from a dose to protection (default 0: protected at once); people can be infected while
+they wait.}
+
+\item{delay_stages}{Stages of the delay (Erlang distribution; 1 = exponential, more = closer to a fixed delay).}
 }
 \value{
 An \code{ss_result} with \code{final_size_cases} and \code{final_size_cases_no_campaign} (infections by the end of the
 simulation, with and without the campaign), \code{infections_averted}, \code{doses_given}, \code{doses_wasted} (doses to people
 already infected or recovered), \code{doses_per_infection_averted}, \code{coverage_reached}, \code{campaign_start_day},
 \code{campaign_end_day}, \code{peak_infectious}, \code{peak_day}, \code{peak_infectious_no_campaign}, \code{peak_day_no_campaign},
-\code{effective_r_at_start} (R0 times the susceptible share when the campaign starts) and \code{inputs}; the daily series of both
+\code{effective_r_at_start} (R0 times the susceptible share when the campaign starts), \code{infected_before_protection} (people
+infected between their dose and its protection) and \code{inputs}; the daily series of both
 runs is \code{attr(result, "series")}.
 }
 \description{

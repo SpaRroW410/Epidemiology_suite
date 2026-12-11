@@ -56,6 +56,11 @@ mod_epidemic_model_ui <- function(id) {
           column(4, pct_input(ns("camp_cap"), "Stop when the doses reach this share of the population", 0.7, min = 0.01, max = 1, step = 0.05)),
           column(4, pct_input(ns("camp_efficacy"), "Vaccine efficacy against infection", 0.9, min = 0, max = 1, step = 0.01))
         ),
+        fluidRow(
+          column(6, numericInput(ns("camp_protection_delay"), "Mean days from a dose to protection (0 = at once)", value = 0, min = 0, max = 365, step = 1)),
+          column(6, selectInput(ns("camp_delay_stages"), "How much that delay varies",
+                                choices = c("A lot (exponential)" = "1", "Moderately (3 stages)" = "3", "Little: close to fixed (10 stages)" = "10"), selected = "10"))
+        ),
         radioButtons(ns("camp_when"), "The campaign starts", choices = c("On a given day" = "day", "After a number of infections, with a delay (reactive)" = "cases"),
                      selected = "day", inline = TRUE),
         conditionalPanel(
@@ -172,16 +177,21 @@ mod_epidemic_model_server <- function(id) {
           campaign = {
             req(input$camp_r0, input$camp_infectious, !is.null(input$camp_latent), input$camp_population, input$camp_seed, input$camp_days,
                 !is.null(input$camp_doses), !is.na(input$camp_doses), pct_value(input, "camp_cap"), !is.null(pct_value(input, "camp_efficacy")), input$camp_when)
+            pd <- if (is.null(input$camp_protection_delay) || is.na(input$camp_protection_delay)) 0 else input$camp_protection_delay
+            ds <- if (is.null(input$camp_delay_stages)) 10 else as.numeric(input$camp_delay_stages)
+            if (pd >= 0.5) ds <- max(1, min(ds, floor(pd / 0.5)))     # a short delay has room for fewer stages (half a day each)
             if (input$camp_when == "day") {
               req(!is.null(input$camp_start), !is.na(input$camp_start))
               calc_epidemic_campaign(input$camp_r0, input$camp_infectious, input$camp_latent, input$camp_population, input$camp_seed,
                                      doses_per_day = input$camp_doses, start_day = input$camp_start, max_coverage = pct_value(input, "camp_cap"),
-                                     vaccine_efficacy = pct_value(input, "camp_efficacy"), days = input$camp_days)
+                                     vaccine_efficacy = pct_value(input, "camp_efficacy"), days = input$camp_days,
+                                     protection_delay = pd, delay_stages = ds)
             } else {
               req(input$camp_trigger, !is.null(input$camp_delay), !is.na(input$camp_delay))
               calc_epidemic_campaign(input$camp_r0, input$camp_infectious, input$camp_latent, input$camp_population, input$camp_seed,
                                      doses_per_day = input$camp_doses, trigger_cases = input$camp_trigger, delay = input$camp_delay,
-                                     max_coverage = pct_value(input, "camp_cap"), vaccine_efficacy = pct_value(input, "camp_efficacy"), days = input$camp_days)
+                                     max_coverage = pct_value(input, "camp_cap"), vaccine_efficacy = pct_value(input, "camp_efficacy"), days = input$camp_days,
+                                     protection_delay = pd, delay_stages = ds)
             }
           },
           age = {
@@ -287,11 +297,14 @@ mod_epidemic_model_server <- function(id) {
               tags$tr(tags$td("Doses given; people protected"), tags$td(sprintf("%s (%s of the population); %s", per(v$doses_given), pct(v$coverage_reached), per(v$protected)))),
               tags$tr(tags$td("Doses that reached people already infected or recovered"), tags$td(sprintf("%s (%s of the doses)", per(v$doses_wasted),
                                                                                                          if (v$doses_given > 0) pct(v$doses_wasted / v$doses_given) else "-"))),
+              if (v$inputs$protection_delay > 0) tags$tr(tags$td(sprintf("People infected after their dose but before protection (mean delay %s days)", g(v$inputs$protection_delay, 3))),
+                                                         tags$td(per(v$infected_before_protection))),
               tags$tr(tags$td("Doses per infection averted"), tags$td(if (is.na(v$doses_per_infection_averted)) "-" else g(v$doses_per_infection_averted, 3))),
               tags$tr(tags$td("Peak infectious, with / without"), tags$td(sprintf("%s on day %d / %s on day %d", per(v$peak_infectious), v$peak_day,
                                                                                   per(v$peak_infectious_no_campaign), v$peak_day_no_campaign)))
             )),
-            div(class = "text-muted", "A teaching model: random mixing, doses at random among people who are not ill, protection from the day of the dose.")
+            div(class = "text-muted", if (v$inputs$protection_delay > 0) "A teaching model: random mixing, doses at random among people who are not ill." else
+              "A teaching model: random mixing, doses at random among people who are not ill, protection from the day of the dose.")
           )
         },
         age = {

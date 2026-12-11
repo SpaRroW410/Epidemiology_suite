@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**55 open** of 401 items (346 done).
+**54 open** of 401 items (347 done).
 
 ## Next, in order
 
@@ -192,10 +192,9 @@
   non-inferiority margin preserving at least half the control effect; both come from regulatory guidance (bioequivalence; FDA 2016
   non-inferiority) that is not in PubMed and was not read. *Unblock:* reading the guidance documents.
 
-## 10. Bigger workbenches and extensions (WB) -- 5 open
+## 10. Bigger workbenches and extensions (WB) -- 4 open
 
 - [ ] **WB-02** Teaching mode: interactive power curves, sampling-distribution and CI-coverage demos.
-- [ ] **WB-18** **[optional]** Model extras, open half of WB-15: a delay from dose to protection (campaign and age-group models).
 - [ ] **WB-17** **[optional]** Planning extras, open half of WB-13: a downloadable protocol section (sample size, randomization
   and analysis paragraphs together; partly covered by Studies).
 - [ ] **WB-08** **[blocked]** Analyze: Ury-Wiggins (1985) SMR limits (epiR's own comment says its reference code was wrong). *Unblock:*
