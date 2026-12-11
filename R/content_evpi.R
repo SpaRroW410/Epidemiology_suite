@@ -58,6 +58,52 @@ evpi_content <- list(
     ),
     backend = "closed form (linear-normal EVPPI, conditional variance of the net benefit); checked against voi::evppi() and numerical integration"
   ),
+  psa = list(
+    title = "EVPI and EVPPI from Your PSA Draws (Any Decision Model)",
+    formula_latex = paste0(
+      "$$EVPI = \\frac{1}{S}\\sum_{s=1}^{S} \\max_d NB_d^{(s)} - \\max_d \\frac{1}{S}\\sum_{s=1}^{S} NB_d^{(s)}$$",
+      "$$EVPPI(\\phi) = \\frac{1}{S}\\sum_{s=1}^{S} \\max_d \\hat g_d(\\phi^{(s)}) - \\max_d \\frac{1}{S}\\sum_{s=1}^{S} \\hat g_d(\\phi^{(s)}), ",
+      "\\quad \\hat g_d(\\phi) \\approx E[NB_d - NB_1 \\mid \\phi], \\ \\hat g_1 = 0$$"
+    ),
+    explanation = paste(
+      "Use this for **any decision model** - a decision tree, a Markov model, a microsimulation - once you have run its",
+      "**probabilistic sensitivity analysis (PSA)**: draw the uncertain parameters many times, and for each draw record the",
+      "**net benefit** of each option (willingness to pay x effect - cost). Paste the draws: one column per parameter and one",
+      "per option, one line per draw, in the same order.",
+      "",
+      "- **EVPI** is the average, over the draws, of the best option's net benefit, minus the net benefit of the option that is",
+      "  best on average: what resolving all the uncertainty would be worth.",
+      "- **EVPPI** of a parameter (or a group of parameters learnt together) is the same with the net benefit replaced by its",
+      "  **expected value given that parameter**. That expectation is estimated by **non-parametric regression** of each",
+      "  option's net benefit, relative to the first option, on the parameter (Strong, Oakley & Brennan 2014): a smoothing",
+      "  spline for one parameter, natural-spline main effects plus their pairwise products for a group. No second (nested)",
+      "  simulation is needed, and the parameters may be correlated.",
+      "- **Sorting into blocks** (Strong & Oakley 2013) is the older one-parameter method: sort the draws by the parameter,",
+      "  cut them into blocks and average within each. It runs higher than regression with few draws per block.",
+      "- **Population** - as for EVPI.",
+      "",
+      "A parameter with a large EVPPI is worth researching; one near zero is not, however uncertain it is. Use a few thousand",
+      "draws or more: the estimates carry Monte Carlo error, so a group can come out slightly above EVPI.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "The built-in example draws the response to usual care p0 ~ Beta(30, 70), the log odds ratio of response on the new drug",
+      "~ N(log 1.8, 0.25^2), the QALYs gained per response ~ Gamma (mean 0.6) and the drug's extra cost ~ Gamma (mean 4,000),",
+      "with net benefit at 50,000 per QALY; 5,000 draws. EVPI = **764.73** per patient (`voi::evpi()` the same). EVPPI by",
+      "regression: odds ratio **675.0**, QALYs 261.8, cost 114.0, p0 43.1; odds ratio and QALYs together 743.2; all four",
+      "765.1. `voi::evppi()` (1.0.3, GAM regression) on the same draws gives 674.7, 262.0, 114.0, 43.7, 742.1 and 765.0.",
+      "Sorting into 50 blocks gives 677.1, 275.9, 129.2 and 74.8, identical to `voi::evppi(method = \"so\")`. The research",
+      "priority is the drug's effect.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Strong M, Oakley JE, Brennan A. Estimating multiparameter partial expected value of perfect information from a",
+      "probabilistic sensitivity analysis sample: a nonparametric regression approach. Med Decis Making 2014;34(3):311-326.",
+      "doi:10.1177/0272989X13505910. Strong M, Oakley JE. An efficient method for computing single-parameter partial",
+      "expected value of perfect information. Med Decis Making 2013;33(6):755-766. doi:10.1177/0272989X12465123."
+    ),
+    backend = "reimplementation (smoothing-spline / natural-spline regression; sorting into blocks); checked against voi::evpi() and voi::evppi()"
+  ),
   shared = list(
     explanation = paste(
       "**Value of Information (VOI)** answers a different question from",

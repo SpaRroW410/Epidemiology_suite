@@ -3015,3 +3015,12 @@
 "epidemic_model","age","inputs.initial_infected",10
 "epidemic_model","age","inputs.days",365
 "epidemic_model","age","inputs.steps_per_day",20
+"evpi","psa","evpi",764.7293051
+"evpi","psa","evpi_population",764.7293051
+"evpi","psa","n_draws",5000
+"evpi","psa","n_options",2
+"evpi","psa","best_option_mean",9134.343542
+"evpi","psa","prob_best_optimal",0.4772
+"evpi","psa","inputs.n_draws",5000
+"evpi","psa","inputs.n_options",2
+"evpi","psa","inputs.population",1

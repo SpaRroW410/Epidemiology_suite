@@ -221,3 +221,130 @@ calc_evppi_normal <- function(mean_effect, sd_effect, mean_cost, sd_cost, cor = 
   ev <- vapply(sds, function(s) if (s > 0) .evpi_unit_normal_loss(m, s) else 0, numeric(1))
   list(mean = m, sd = sds, evppi = ev)
 }
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Value of information from a probabilistic sensitivity analysis (PSA) sample (HE-04, the EVPPI half). The user's own model,
+# however non-linear and whatever its distributions, has been run for many parameter draws theta_s, giving the net benefit
+# NB_d(theta_s) of each option d. EVPI = mean_s max_d NB_d - max_d mean_s NB_d. For the EVPPI of a parameter or group phi, the
+# expected incremental net benefit given phi, E[NB_d - NB_1 | phi], is estimated by regressing the simulated differences on phi
+# (Strong, Oakley & Brennan 2014): a smoothing spline with the smoothness chosen by generalized cross-validation for one
+# parameter (stats::smooth.spline()), and for a group a least-squares fit on natural cubic splines (4 df per parameter, with a
+# full tensor product for two parameters and all pairwise products of 3-df bases for three to six). Then EVPPI =
+# mean_s max(0, g_2(phi_s), ...) - max(0, mean g_2, ...). The regression smooths out the noise that would otherwise bias the
+# estimate upwards. For one parameter, the method of Strong & Oakley (2013) is also offered: sort the draws by the parameter,
+# cut them into blocks, and take the mean over blocks of the best option's block mean; it equals voi::evppi(method = "so").
+
+.evppi_regress <- function(X, D, df = 4) {
+  X <- as.matrix(X); p <- ncol(X)
+  if (p == 1) {
+    return(apply(D, 2, function(y) stats::predict(stats::smooth.spline(X[, 1], y), X[, 1])$y))
+  }
+  B <- lapply(seq_len(p), function(j) splines::ns(X[, j], df))
+  M <- if (p == 2) {
+    cbind(B[[1]], B[[2]], do.call(cbind, lapply(seq_len(df), function(i) B[[1]][, i] * B[[2]])))
+  } else {
+    B3 <- lapply(seq_len(p), function(j) splines::ns(X[, j], 3))
+    inter <- unlist(lapply(seq_len(p - 1), function(a) lapply((a + 1):p, function(b) {
+      do.call(cbind, lapply(1:3, function(i) B3[[a]][, i] * B3[[b]]))
+    })), recursive = FALSE)
+    cbind(do.call(cbind, B), do.call(cbind, inter))
+  }
+  apply(D, 2, function(y) stats::lm.fit(cbind(1, M), y)$fitted.values)
+}
+
+.evppi_from_fitted <- function(Fm) mean(apply(cbind(0, Fm), 1, max)) - max(0, colMeans(Fm))
+
+#' Value of information from a probabilistic sensitivity analysis (EVPI and EVPPI by regression)
+#'
+#' For any decision model, however non-linear: give the parameter draws of a probabilistic sensitivity analysis and the net
+#' benefit of each option for every draw. Returns the EVPI and the EVPPI of single parameters or groups of parameters,
+#' estimated by non-parametric regression (Strong, Oakley & Brennan 2014), as the R package voi does.
+#'
+#' @param inputs Data frame of parameter draws, one row per draw, one numeric column per parameter.
+#' @param outputs Matrix or data frame of net benefits, one row per draw (same order) and one column per option (2 to 10).
+#' @param parameters List of parameter names (character vectors) whose EVPPI is wanted: each element one parameter or a group
+#'   (up to 6). Default: every parameter alone.
+#' @param method "regression" (default) or "so" (Strong & Oakley 2013 sorting into blocks; single parameters only).
+#' @param n_blocks For method "so": number of blocks, which must divide the number of draws (default: the divisor nearest the
+#'   square root of the number of draws).
+#' @param population People affected by the decision; the values are also given times this number.
+#' @return An `ss_result` with `evpi`, `evpi_population`, `n_draws`, `n_options`, the option with the highest mean net benefit
+#'   (`best_option`) and the share of draws in which it is best, and `inputs`; the EVPPI table (parameters, EVPPI, share of
+#'   EVPI, population value) is `attr(result, "evppi")`.
+#' @references Strong M, Oakley JE, Brennan A. Estimating multiparameter partial expected value of perfect information from a
+#'   probabilistic sensitivity analysis sample: a nonparametric regression approach. Med Decis Making 2014;34:311-326.
+#' @examples
+#' set.seed(1)
+#' n <- 2000
+#' x <- data.frame(effect = rnorm(n, 0.05, 0.04), cost = rnorm(n, 1500, 800))
+#' nb <- cbind(old = 0, new = 30000 * x$effect - x$cost)
+#' r <- calc_evppi_psa(x, nb)
+#' attr(r, "evppi")
+#' @export
+calc_evppi_psa <- function(inputs, outputs, parameters = NULL, method = c("regression", "so"), n_blocks = NULL, population = 1) {
+  method <- match.arg(method)
+  X <- as.data.frame(inputs)
+  NB <- as.matrix(outputs)
+  if (!is.numeric(NB) || ncol(NB) < 2 || ncol(NB) > 10) stop("Give the net benefit of 2 to 10 options, one column each.")
+  if (anyNA(NB) || any(!is.finite(NB))) stop("The net benefits must all be numbers.")
+  n <- nrow(NB)
+  if (nrow(X) != n) stop("Give one row of parameter values for each row of net benefits (the same draws, in the same order).")
+  if (n < 200) stop("Give at least 200 draws (thousands are better).")
+  if (n > 100000) stop("At most 100,000 draws are supported.")
+  if (ncol(X) < 1 || !all(vapply(X, is.numeric, TRUE)) || anyNA(X)) stop("Every parameter column must be numeric, with no missing values.")
+  if (is.null(colnames(NB))) colnames(NB) <- paste("Option", seq_len(ncol(NB)))
+  .validate_positive(population, "population")
+  if (is.null(parameters)) parameters <- as.list(names(X))
+  if (is.character(parameters)) parameters <- as.list(parameters)
+  for (pp in parameters) {
+    if (!is.character(pp) || length(pp) < 1 || length(pp) > 6 || !all(pp %in% names(X)))
+      stop(sprintf("Unknown parameter in %s; use the column names of the draws (groups of up to 6).", paste(pp, collapse = " + ")))
+  }
+  means <- colMeans(NB)
+  evpi <- mean(apply(NB, 1, max)) - max(means)
+  D <- NB[, -1, drop = FALSE] - NB[, 1]
+  if (method == "so") {
+    if (any(lengths(parameters) > 1)) stop("The sorting method (so) values one parameter at a time; use the regression method for groups.")
+    if (is.null(n_blocks)) {
+      dv <- which(n %% seq_len(n) == 0)
+      n_blocks <- dv[which.min(abs(dv - sqrt(n)))]
+    }
+    if (!is.numeric(n_blocks) || length(n_blocks) != 1 || n_blocks < 2 || n %% n_blocks != 0) stop("The number of blocks must divide the number of draws.")
+  }
+  ev <- vapply(parameters, function(pp) {
+    x <- as.matrix(X[, pp, drop = FALSE])
+    if (any(apply(x, 2, function(v) length(unique(v))) < 5)) stop(sprintf("The parameter %s takes fewer than 5 distinct values.", paste(pp, collapse = " + ")))
+    if (method == "so") {
+      o <- order(x[, 1]); J <- n / n_blocks
+      U <- array(NB[o, ], dim = c(J, n_blocks, ncol(NB)))
+      mk <- apply(U, c(2, 3), mean)
+      return(mean(apply(mk, 1, max)) - max(means))
+    }
+    max(0, .evppi_from_fitted(.evppi_regress(x, D)))
+  }, numeric(1))
+  tab <- data.frame(parameters = vapply(parameters, paste, "", collapse = " + "), evppi = ev,
+                    share_of_evpi = if (evpi > 0) ev / evpi else NA_real_, evppi_population = ev * population, stringsAsFactors = FALSE)
+  best <- which.max(means)
+  res <- new_ss_result(list(
+    evpi = evpi, evpi_population = evpi * population, n_draws = n, n_options = ncol(NB),
+    best_option = colnames(NB)[best], best_option_mean = means[[best]],
+    prob_best_optimal = mean(apply(NB, 1, which.max) == best),
+    method = method,
+    inputs = list(n_draws = n, n_options = ncol(NB), options = paste(colnames(NB), collapse = " | "),
+                  parameters = paste(tab$parameters, collapse = "; "), method = method,
+                  n_blocks = if (method == "so") n_blocks else NA, population = population)))
+  attr(res, "evppi") <- tab
+  res
+}
+
+# The built-in example: 5,000 draws of a non-linear two-option model. Response to usual care p0 ~ Beta(30, 70); the new drug
+# multiplies the odds of response by exp(log_or), log_or ~ N(log 1.8, 0.25^2); QALYs gained per response ~ Gamma (mean 0.6,
+# shape 25); extra cost of the new drug ~ Gamma (mean 4,000, shape 100); net benefit at 50,000 per QALY.
+evppi_psa_example <- function(n = 5000, seed = 2026) {
+  .rand_with_seed(seed, {
+    p0 <- stats::rbeta(n, 30, 70); lor <- stats::rnorm(n, log(1.8), 0.25)
+    q <- stats::rgamma(n, 25, 25 / 0.6); cst <- stats::rgamma(n, 100, 100 / 4000)
+    p1 <- stats::plogis(stats::qlogis(p0) + lor)
+    data.frame(p0 = p0, log_or = lor, qaly = q, cost = cst, usual_care = 50000 * p0 * q, new_drug = 50000 * p1 * q - cst)
+  })
+}

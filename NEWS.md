@@ -2,6 +2,12 @@
 
 ## New calculators and designs
 
+* **EVPI and EVPPI from your PSA draws** (Value of Information page, `calc_evppi_psa()`): paste the draws of a probabilistic
+  sensitivity analysis of any decision model (the parameters and each option's net benefit) and get the EVPI and the value
+  of learning each parameter, or a group of parameters together, by non-parametric regression (Strong, Oakley & Brennan 2014)
+  or by sorting into blocks (Strong & Oakley 2013). Agrees with `voi::evppi()`: identical for the sorting method, within
+  about 1% of its GAM regression. A built-in example (a non-linear model with an odds ratio, QALYs and cost) shows the use.
+
 * **Epidemic with age groups and a contact matrix** (Epidemic Models page, `calc_epidemic_age()`): groups that differ in size,
   in whom they meet, in susceptibility and in vaccination coverage. R0 and the effective R come from the next-generation
   matrix, the final size by group from the multi-group final-size equations (equal to the simulation and to `deSolve::ode()`);

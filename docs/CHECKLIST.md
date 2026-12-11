@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 258 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 259 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -499,8 +499,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [x] **HE-03** Value of information, open half: multi-parameter EVPPI. Built 10 Dec 2026: `calc_evppi_normal()`, a design of the
   Value of Information page -- the value of learning the incremental effect or the incremental cost, correlated, when the net
   benefit is linear in normal parameters (exact; checked against voi::evppi() and numerical integration).
-- [ ] **HE-04** Value of information for non-normal outcomes or a net benefit that is not linear in its parameters (EVPPI and
-  EVSI by regression on simulated draws, as in voi).
+- [x] **HE-04** Value of information for non-normal outcomes or a net benefit that is not linear in its parameters (EVPPI and
+  EVSI by regression on simulated draws, as in voi). EVPPI half built 11 Dec 2026: `calc_evppi_psa()`, a design of the Value of
+  Information page -- EVPI and the EVPPI of single parameters or groups from pasted PSA draws of any decision model, by
+  non-parametric regression (Strong, Oakley & Brennan 2014) or sorting into blocks (Strong & Oakley 2013); checked against
+  voi::evpi() and voi::evppi(). The EVSI half is now HE-05.
+- [ ] **HE-05** Value of information, open half of HE-04: EVSI of a proposed study from PSA draws by regression on summary
+  statistics of simulated study data (Strong et al. 2015), with the optimal sample size (ENBS).
 ### Plan, Other Designs and General Tools: Infectious Disease Models (IDM)
 
 - [x] **IDM-01** Herd-immunity threshold and vaccination coverage needed (with imperfect vaccine efficacy) -- Kermack & McKendrick 1927;
