@@ -111,7 +111,7 @@ test_that("the Plan sidebar has the groups agreed for the remap (docs/ui_remap_p
                          "Diagnosis, Agreement, Prediction and Measurement", "Other Designs and General Tools"))
   expect_equal(plan$groups[[1]]$module_ids, "effect_size")
   expect_true("attrition" %in% plan$groups[[8]]$module_ids)
-  expect_equal(length(unlist(lapply(plan$groups, `[[`, "module_ids"))), 62)   # 59 at the remap; Cluster Randomised Trial added 1 Dec 2026, Survey Sampling Plan 9 Dec 2026, Regression Discontinuity 10 Dec 2026
+  expect_equal(length(unlist(lapply(plan$groups, `[[`, "module_ids"))), 63)   # 59 at the remap; Cluster Randomised Trial added 1 Dec 2026, Survey Sampling Plan 9 Dec 2026, Regression Discontinuity 10 Dec 2026, Teaching Demos 11 Dec 2026
 })
 
 test_that("Browse by study design uses the sidebar's group names, and every family and design is still listed (remap step 2)", {

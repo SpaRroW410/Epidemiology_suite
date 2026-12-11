@@ -247,7 +247,7 @@ correlation_content <- list(
     title = "Compare Two Dependent, Non-Overlapping Pearson Correlations",
     formula_latex = paste0(
       "$$r_p = \\frac{r_{jk}+r_{hm}}{2}, \\quad c = \\frac{(r_{jh}-r_p r_{kh})(r_{km}-r_{kh}r_p)+(r_{jm}-r_{jh}r_p)(r_{kh}-r_p r_{jh})+(r_{jh}-r_{jm}r_p)(r_{km}-r_p r_{jm})+(r_{jm}-r_p r_{km})(r_{kh}-r_{km}r_p)}{2(1-r_p^2)^2}$$",
-      "$$n = \\left(\\frac{(Z_{1-\\alpha/2}+Z_{1-\\beta})\\sqrt{2-2c}}{|Z'_{jk}-Z'_{hm}|}\\right)^2 + 3$$"
+      "$$n = \\left(\\frac{Z_{1-\\alpha/2}\\sqrt{2-2c}+Z_{1-\\beta}\\sqrt{2-2c_1}}{|Z'_{jk}-Z'_{hm}|}\\right)^2 + 3$$"
     ),
     explanation = paste(
       "Use this to test whether the correlation between two variables (j and k) differs from the correlation between two other",
@@ -260,14 +260,22 @@ correlation_content <- list(
       "  All six together must form a valid (positive-definite) 4x4 correlation matrix; the calculator says when they do not.",
       "- **alpha, power, Alternative hypothesis** - as elsewhere.",
       "",
-      "This is Steiger (1980)'s Fisher z' test, in the form implemented by the R package cocor. The sample size solves the Z-test for n.",
+      "- **Test to be used in the analysis** - the three Fisher z' tests differ only in the correlation r_p put into c. Steiger",
+      "  (1980) averages the two correlations; Silver, Hittner & May (2004) back-transform the average Fisher z; Raghunathan,",
+      "  Rosenthal & Rubin (1996) use r_jk and r_hm themselves (the same statistic as Dunn & Clark 1969). The sample sizes",
+      "  rarely differ by more than a subject or two.",
+      "",
+      "The statistics are those of the R package cocor. The sample size solves the Z-test for n, with the spread of the",
+      "statistic under the planned correlations taken from the covariance c_1 of the two Fisher z values there (Raghunathan's).",
       sep = "\n"
     ),
     worked_example = paste(
       "r_jk = 0.6, r_hm = 0.4, r_jh = 0.3, r_jm = 0.2, r_kh = 0.2, r_km = 0.3, alpha = 0.05 (two-sided), 80% power -> n = 203.",
       "Checked: the Z statistic equals cocor's Steiger (1980) statistic to 10 digits for random correlation matrices, and a simulation of",
       "1,500 studies at the computed n (four-variable normal data, each tested with cocor's Steiger test) gives power close to 0.80",
-      "(tests).",
+      "(tests). With r_jk = 0.8, r_hm = 0.5 and cross correlations 0.6, 0.4, 0.5, 0.6, Steiger and Silver need 40 and",
+      "Raghunathan 39; 4,000 simulated studies at those sizes, each tested with cocor's statistic, reject 80.3%, 80.5% and",
+      "80.5% of the time.",
       sep = "\n"
     ),
     citation = paste(
@@ -275,9 +283,12 @@ correlation_content <- list(
       "read from the R package cocor).",
       "",
       "Diedenhofen B, Musch J. cocor: a comprehensive solution for the statistical comparison of correlations. PLoS ONE.",
-      "2015;10(4):e0121945 (not read). The package's Steiger (1980) implementation is used only to check this calculator."
+      "2015;10(4):e0121945 (not read). The package's implementations are used only to check this calculator.",
+      "Raghunathan TE, Rosenthal R, Rubin DB. Comparing correlated but nonoverlapping correlations. Psychol Methods.",
+      "1996;1(2):178-183; Silver NC, Hittner JB, May K. Testing dependent correlations with nonoverlapping variables: a Monte",
+      "Carlo simulation. J Exp Educ. 2004;73(1):53-69 (neither read; the forms are cocor's)."
     ),
-    backend = "base R, Steiger (1980) form as in cocor; Z statistic equals cocor::cocor.dep.groups.nonoverlap()"
+    backend = "base R, Steiger (1980), Silver (2004) and Raghunathan (1996) forms as in cocor; Z statistics equal cocor::cocor.dep.groups.nonoverlap()"
   ),
 
   two_dependent = list(

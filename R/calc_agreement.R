@@ -222,3 +222,159 @@ calc_agreement_bland_altman <- function(conf_width = 1, conf_level = 0.95) {
     inputs = list(conf_width = conf_width, conf_level = conf_level)
   ))
 }
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Weighted kappa (AGR-07, 11 Dec 2026). Vanbelle, Engelhart & Blix (BMC Med Res Methodol 2024;24:310) set out the sample size for a
+# weighted kappa: the n at which the Wald interval kappa +/- z SE has the width wanted, or at which the one-sided test of kappa <=
+# kappa0 has the power wanted, Phi((kappaA - kappa0) / SE(kappaA) - z_(1 - alpha)) >= 1 - beta, with SE from the delta method and the
+# anticipated table of the two raters' ratings. For two raters the delta-method variance is that of Fleiss, Cohen & Everitt (1969),
+# the one calc_analyze_kappa() reports; it is Var = V1 / n, so n follows in closed form. As the paper recommends, the n is then
+# checked by simulating tables of that size (the achieved width and coverage, or the power of the test as it is done on the data).
+
+.kappa_weights <- function(k, weights) {
+  switch(weights,
+    unweighted = diag(k),
+    linear = 1 - abs(outer(1:k, 1:k, "-")) / (k - 1),
+    quadratic = 1 - (abs(outer(1:k, 1:k, "-")) / (k - 1))^2)
+}
+
+# pm: the table as proportions; w: agreement weights -> c(kappa, V1) with Var(kappa-hat) = V1 / n (Fleiss, Cohen & Everitt 1969)
+.kappa_w_v1 <- function(pm, w) {
+  r <- rowSums(pm); cl <- colSums(pm)
+  pe <- sum(w * outer(r, cl))
+  if (pe >= 1 - 1e-12) return(c(kappa = NA_real_, V1 = NA_real_))
+  ka <- (sum(w * pm) - pe) / (1 - pe)
+  inner <- w - outer(as.vector(w %*% cl), as.vector(t(w) %*% r), "+") * (1 - ka)
+  c(kappa = ka, V1 = max(0, (sum(pm * inner^2) - (ka - pe * (1 - ka))^2) / (1 - pe)^2))
+}
+
+#' Sample size for a weighted (or unweighted) Cohen's kappa between two raters
+#'
+#' The number of subjects rated by both raters so that the confidence interval of the weighted kappa has the width wanted, or so
+#' that a one-sided test that kappa exceeds `kappa0` has the power wanted (Vanbelle, Engelhart & Blix 2024). The standard error is
+#' the large-sample one of Fleiss, Cohen & Everitt (1969), worked out on the table of the two raters' ratings that is expected.
+#' That table is given in full (`table`), or built from the expected share of subjects in each category (`props`, the same for
+#' both raters) and the expected kappa: p_ij = (1 - kappa) p_i p_j + kappa p_i (i = j), on which every weighted kappa equals
+#' `kappa`.
+#'
+#' The formulas are large-sample ones, so the n is checked by simulating `n_sims` studies of that size (multinomial tables): the
+#' average width and the coverage of the Wald interval, or the share of studies in which the test, done with the estimated
+#' standard error, rejects. With few subjects or a kappa near 1 the achieved values fall somewhat short; the simulated figures
+#' show by how much.
+#'
+#' @param kappa Expected kappa (weighted with `weights`) when the table is built from `props`; for `target = "test"`, the kappa
+#'   under the alternative.
+#' @param props Expected share of subjects in each category (2 to 6 categories, summing to 1).
+#' @param table Instead of `kappa` and `props`: the expected table of the two raters' ratings (rows rater 1, columns rater 2), as
+#'   proportions or counts.
+#' @param weights "quadratic" (default), "linear" or "unweighted" agreement weights.
+#' @param target "precision" (a confidence interval of width `conf_width`) or "test" (one-sided test of kappa <= `kappa0`).
+#' @param conf_width Full width of the confidence interval wanted.
+#' @param conf_level Confidence level.
+#' @param kappa0 For `target = "test"`: the kappa under the null hypothesis (below the expected kappa).
+#' @param power,alpha For `target = "test"`: the power and the one-sided significance level.
+#' @param n_sims Number of simulated studies for the check (0 = no check).
+#' @param seed Seed for the simulated studies.
+#' @return An `ss_result` with `n`, `kappa` (of the expected table), `se_one` (sqrt(V1): the standard error times sqrt(n)), `se`
+#'   and the expected interval at `n` (precision) or `power_formula` (test), the simulated `width_simulated`, `coverage_simulated`
+#'   and `share_within_width` (precision) or `power_simulated` with its Monte Carlo SE and `n_simulated`, the smallest n whose
+#'   simulated power reaches `power` (test), and `inputs`; the expected table is `attr(result, "table")`.
+#' @references Vanbelle S, Engelhart CH, Blix E. A comprehensive guide to study the agreement and reliability of multi-observer
+#'   ordinal data. BMC Med Res Methodol 2024;24:310. Fleiss JL, Cohen J, Everitt BS. Large sample standard errors of kappa and
+#'   weighted kappa. Psychol Bull 1969;72:323-327.
+#' @examples
+#' calc_kappa_weighted(kappa = 0.75, props = c(0.4, 0.4, 0.2), conf_width = 0.2)[c("n", "width_simulated")]
+#' calc_kappa_weighted(kappa = 0.8, props = c(0.4, 0.4, 0.2), target = "test", kappa0 = 0.7)[c("n", "power_simulated")]
+#' @export
+calc_kappa_weighted <- function(kappa = NULL, props = NULL, table = NULL, weights = c("quadratic", "linear", "unweighted"),
+                                target = c("precision", "test"), conf_width = 0.2, conf_level = 0.95, kappa0 = NULL,
+                                power = 0.8, alpha = 0.05, n_sims = 4000, seed = 1) {
+  weights <- match.arg(weights)
+  target <- match.arg(target)
+  if (!is.null(table)) {
+    pm <- tryCatch(as.matrix(table), error = function(e) NULL)
+    if (is.null(pm) || !is.numeric(pm) || nrow(pm) != ncol(pm) || nrow(pm) < 2 || nrow(pm) > 6) {
+      stop("The expected table must be square, with 2 to 6 categories.", call. = FALSE)
+    }
+    if (anyNA(pm) || any(pm < 0) || sum(pm) <= 0) stop("Every cell of the expected table must be a number >= 0.", call. = FALSE)
+    pm <- pm / sum(pm)
+  } else {
+    if (is.null(props) || !is.numeric(props) || length(props) < 2 || length(props) > 6 || anyNA(props) || any(props <= 0)) {
+      stop("Give the expected share of subjects in each of 2 to 6 categories (each above 0).", call. = FALSE)
+    }
+    if (abs(sum(props) - 1) > 1e-6) stop("The shares of the categories must add up to 1 (100%).", call. = FALSE)
+    if (is.null(kappa) || !is.numeric(kappa) || length(kappa) != 1 || is.na(kappa) || kappa < 0 || kappa >= 1) {
+      stop("Give the expected kappa, from 0 to below 1.", call. = FALSE)
+    }
+    pm <- (1 - kappa) * outer(props, props) + kappa * diag(props)
+  }
+  k <- nrow(pm)
+  w <- .kappa_weights(k, weights)
+  st <- .kappa_w_v1(pm, w)
+  if (is.na(st[["kappa"]])) stop("With this table the agreement expected by chance is complete, so kappa is not defined.", call. = FALSE)
+  ka <- st[["kappa"]]; v1 <- st[["V1"]]
+  if (v1 <= 0) stop("With this table kappa has no sampling variation (perfect agreement): no sample size is needed.", call. = FALSE)
+  if (!is.numeric(n_sims) || length(n_sims) != 1 || is.na(n_sims) || n_sims < 0 || n_sims > 20000 || n_sims != round(n_sims)) {
+    stop("n_sims must be a whole number from 0 to 20,000.", call. = FALSE)
+  }
+  .teach_check_seed(seed)
+
+  if (target == "precision") {
+    if (!is.numeric(conf_width) || length(conf_width) != 1 || is.na(conf_width) || conf_width <= 0 || conf_width >= 2) {
+      stop("The width of the confidence interval must be above 0 and below 2.", call. = FALSE)
+    }
+    .validate_unit_interval(conf_level, "Confidence level")
+    z <- stats::qnorm(1 - (1 - conf_level) / 2)
+    n <- max(2, ceiling(round(z^2 * v1 / (conf_width / 2)^2, 9)))
+  } else {
+    if (is.null(kappa0) || !is.numeric(kappa0) || length(kappa0) != 1 || is.na(kappa0) || kappa0 >= ka || kappa0 <= -1) {
+      stop(sprintf("Give the kappa under the null hypothesis (kappa0), below the expected kappa (%s).", format(round(ka, 4))), call. = FALSE)
+    }
+    .validate_unit_interval(power, "Power")
+    .validate_unit_interval(alpha, "Significance level")
+    n <- max(2, ceiling(round((stats::qnorm(1 - alpha) + stats::qnorm(power))^2 * v1 / (ka - kappa0)^2, 9)))
+  }
+  se <- sqrt(v1 / n)
+
+  simulate <- function(nn) {
+    tabs <- .rand_with_seed(seed, stats::rmultinom(n_sims, nn, as.vector(pm)))
+    s <- t(apply(tabs, 2, function(x) .kappa_w_v1(matrix(x, k) / nn, w)))
+    s[!is.na(s[, "kappa"]), , drop = FALSE]
+  }
+  sim_power <- function(nn, s = simulate(nn)) mean((s[, "kappa"] - kappa0) / sqrt(s[, "V1"] / nn) > stats::qnorm(1 - alpha))
+  sim <- if (n_sims > 0) simulate(n) else NULL
+  out <- list(n = n, kappa = ka, se_one = sqrt(v1), se = se, weights = weights, target = target, categories = k)
+  if (target == "precision") {
+    out$expected_lower <- ka - z * se; out$expected_upper <- ka + z * se
+    if (!is.null(sim)) {
+      s_se <- sqrt(sim[, "V1"] / n)
+      out$width_simulated <- mean(2 * z * s_se)
+      out$coverage_simulated <- mean(sim[, "kappa"] - z * s_se <= ka & sim[, "kappa"] + z * s_se >= ka)
+      out$share_within_width <- mean(2 * z * s_se <= conf_width)
+    }
+  } else {
+    out$power_formula <- stats::pnorm((ka - kappa0) / se - stats::qnorm(1 - alpha))
+    if (!is.null(sim)) {
+      out$power_simulated <- sim_power(n, sim)
+      out$power_simulated_mc_se <- sqrt(out$power_simulated * (1 - out$power_simulated) / nrow(sim))
+      # the smallest n whose simulated power reaches the target (the same simulated studies at each n: bisection up to 4 n)
+      out$n_simulated <- if (out$power_simulated >= power) n else {
+        lo <- n; hi <- 4 * n
+        if (sim_power(hi) < power) NA_real_ else {
+          while (hi - lo > 1) { mid <- (lo + hi) %/% 2; if (sim_power(mid) >= power) hi <- mid else lo <- mid }
+          hi
+        }
+      }
+    }
+  }
+  if (!is.null(sim)) out$n_sims <- nrow(sim)
+  out$inputs <- Filter(Negate(is.null), list(
+    kappa = if (is.null(table)) kappa, props = if (is.null(table)) props, table = if (!is.null(table)) paste(signif(as.vector(t(pm)), 6), collapse = ","),
+    weights = weights, target = target,
+    conf_width = if (target == "precision") conf_width, conf_level = if (target == "precision") conf_level,
+    kappa0 = if (target == "test") kappa0, power = if (target == "test") power, alpha = if (target == "test") alpha,
+    n_sims = n_sims, seed = seed))
+  res <- new_ss_result(out)
+  attr(res, "table") <- pm
+  res
+}

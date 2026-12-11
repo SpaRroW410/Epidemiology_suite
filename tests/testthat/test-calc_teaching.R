@@ -1,0 +1,77 @@
+test_that("Sampling distribution: the SD of the means is the standard error; the skewness shrinks as 1 / sqrt(n)", {
+  r <- calc_teach_sampling("skewed", mean = 10, sd = 8, n = 30, n_samples = 5000)
+  expect_equal(r$se_theory, 8 / sqrt(30))
+  expect_equal(r$sd_of_means, r$se_theory, tolerance = 0.03)
+  expect_equal(r$sd_of_means, 1.461, tolerance = 1e-3)  # recorded (verification record)
+  expect_equal(r$mean_of_means, 10, tolerance = 0.01)
+  expect_equal(r$skewness_population, (0.64 + 3) * 0.8)  # log-normal: (cv^2 + 3) cv
+  expect_equal(r$skewness_means, r$skewness_means_theory, tolerance = 0.25)
+  expect_equal(r$share_within_1.96_se, 0.95, tolerance = 0.02)
+  expect_length(attr(r, "means"), 5000)
+  b <- calc_teach_sampling("binary", p = 0.3, n = 50, n_samples = 4000)
+  expect_equal(b$population_sd, sqrt(0.21))
+  expect_equal(b$sd_of_means, sqrt(0.21 / 50), tolerance = 0.05)
+  u <- calc_teach_sampling("uniform", mean = 0, sd = 1, n = 5, n_samples = 4000)
+  expect_equal(u$sd_of_means, 1 / sqrt(5), tolerance = 0.05)
+  expect_equal(stats::sd(attr(calc_teach_sampling("normal", mean = 0, sd = 2, n = 1, n_samples = 4000), "means")), 2, tolerance = 0.05)
+})
+
+test_that("Coverage: exact coverage by the binomial sum; the limits are those of the Confidence Interval page", {
+  for (x in c(0, 3, 30)) {
+    a <- calc_analyze_ci_proportion(x, 30)
+    expect_equal(as.numeric(.teach_prop_ci(x, 30, "wald", 0.95)), c(a$wald_lower, a$wald_upper))
+    expect_equal(as.numeric(.teach_prop_ci(x, 30, "wilson", 0.95)), c(a$wilson_lower, a$wilson_upper))
+    expect_equal(as.numeric(.teach_prop_ci(x, 30, "exact", 0.95)), c(a$exact_lower, a$exact_upper))
+    expect_equal(as.numeric(.teach_prop_ci(x, 30, "agresti_coull", 0.95)), c(a$agresti_coull_lower, a$agresti_coull_upper))
+  }
+  w <- calc_teach_coverage("proportion", "wald", true_value = 0.1, n = 30, n_intervals = 20000)
+  # by hand: outcomes 0..30 whose Wald interval contains 0.1
+  ok <- sapply(0:30, function(x) { ph <- x / 30; h <- qnorm(0.975) * sqrt(ph * (1 - ph) / 30); max(0, ph - h) <= 0.1 && min(1, ph + h) >= 0.1 })
+  expect_equal(w$coverage_exact, sum(dbinom(0:30, 30, 0.1)[ok]))
+  expect_equal(w$coverage_exact, 0.8085, tolerance = 1e-4)
+  expect_equal(w$coverage_simulated, w$coverage_exact, tolerance = 0.01)
+  ex <- calc_teach_coverage("proportion", "exact", true_value = 0.1, n = 30)
+  expect_gte(ex$coverage_exact, 0.95)
+  expect_gt(calc_teach_coverage("proportion", "wilson", true_value = 0.1, n = 30)$coverage_exact, w$coverage_exact)
+  t <- calc_teach_coverage("mean", "t", 50, 10, n = 8, n_intervals = 20000)
+  expect_equal(t$coverage_exact, 0.95)
+  expect_equal(t$coverage_simulated, 0.95, tolerance = 0.01)
+  z <- calc_teach_coverage("mean", "z", 50, 10, n = 5)
+  expect_equal(z$coverage_exact, 2 * pt(qnorm(0.975), 4) - 1)
+  iv <- attr(t, "intervals")
+  expect_equal(iv$covers, iv$lower <= 50 & iv$upper >= 50)
+  expect_equal(t$n_missed, sum(!iv$covers))
+})
+
+test_that("Power by simulation agrees with stats::power.t.test(); d = 0 gives the type I error; the t statistics are t.test's", {
+  p <- calc_teach_power(d = 0.5, n = 64, n_sims = 20000)
+  expect_equal(p$power_formula, stats::power.t.test(n = 64, delta = 0.5, sd = 1)$power, tolerance = 1e-5)
+  expect_lt(abs(p$power_simulated - p$power_formula), 3 * p$mc_se)
+  expect_equal(p$power_simulated, 0.7982, tolerance = 1e-4)  # recorded (verification record)
+  z <- calc_teach_power(d = 0, n = 20, n_sims = 20000)
+  expect_equal(z$power_formula, 0.05)
+  expect_lt(abs(z$power_simulated - 0.05), 3 * sqrt(0.05 * 0.95 / 20000))
+  # the vectorized t statistic equals t.test(var.equal = TRUE) on the same draws
+  .rand_with_seed(1, { a <- matrix(rnorm(10 * 100), nrow = 100); b <- matrix(rnorm(10 * 100, 0.3), nrow = 100) })
+  tt <- attr(calc_teach_power(d = 0.3, n = 10, n_sims = 100), "t")
+  expect_equal(tt[1:5], sapply(1:5, function(i) unname(t.test(b[i, ], a[i, ], var.equal = TRUE)$statistic)))
+})
+
+test_that("Reproducible from the seed, without touching the caller's random numbers", {
+  set.seed(5); u1 <- runif(1)
+  set.seed(5); a <- calc_teach_power(seed = 7); u2 <- runif(1)
+  expect_identical(u1, u2)
+  expect_identical(a$power_simulated, calc_teach_power(seed = 7)$power_simulated)
+  expect_false(identical(attr(a, "t"), attr(calc_teach_power(seed = 8), "t")))
+})
+
+test_that("Bad settings are refused with a plain message", {
+  expect_error(calc_teach_sampling("skewed", mean = -1), "positive mean")
+  expect_error(calc_teach_sampling(n = 0), "from 1 to 10,000")
+  expect_error(calc_teach_sampling(n = 2000, n_samples = 2000), "2 million")
+  expect_error(calc_teach_coverage("proportion", "wald", true_value = 1.2), "true_value")
+  expect_error(calc_teach_coverage("mean", "wald"), "should be one of")
+  expect_error(calc_teach_coverage(n_intervals = 5), "from 20 to 20,000")
+  expect_error(calc_teach_power(n = 1), "from 2 to 5,000")
+  expect_error(calc_teach_power(seed = 1.5), "whole number")
+})

@@ -63,6 +63,56 @@ agreement_content <- list(
     backend = "Cohen's kappa: the presize::prec_kappa() logic written out, with kappaSize's cell probabilities (CIBinary, CI3Cats, CI4Cats, CI5Cats) re-derived in closed form (4 Nov 2026); equal to kappaSize and presize::prec_kappa() in the tests"
   ),
 
+  kappa_weighted = list(
+    title = "Weighted Kappa Between Two Raters - Sample Size for Precision or a Test",
+    formula_latex = paste0(
+      "$$\\kappa_w = \\frac{\\sum w_{ij} p_{ij} - \\sum w_{ij} p_{i.} p_{.j}}{1 - \\sum w_{ij} p_{i.} p_{.j}}, \\quad ",
+      "\\mathrm{Var}(\\hat\\kappa_w) = \\frac{V_1}{n}$$",
+      "$$V_1 = \\frac{\\sum_{ij} p_{ij}\\,[w_{ij} - (\\bar w_{i.} + \\bar w_{.j})(1 - \\kappa_w)]^2 - [\\kappa_w - p_e(1 - \\kappa_w)]^2}{(1 - p_e)^2}$$",
+      "$$n_{\\text{precision}} = \\frac{z_{1-\\alpha/2}^2\\, V_1}{(w/2)^2}, \\qquad ",
+      "n_{\\text{test}} = \\frac{(z_{1-\\alpha} + z_{1-\\beta})^2\\, V_1(\\kappa_A)}{(\\kappa_A - \\kappa_0)^2}$$"
+    ),
+    explanation = paste(
+      "Use this when two raters (or two methods) classify each subject on an **ordinal scale** -- normal / suspicious /",
+      "pathological, a 5-point severity grade -- and disagreements by one category matter less than disagreements by two.",
+      "The **weighted kappa** gives partial credit to near-misses: **quadratic** weights (equal to an intraclass correlation",
+      "for large samples) or **linear** weights; **unweighted** is Cohen's kappa for any number of categories.",
+      "",
+      "- **Expected ratings** - either the share of subjects in each category and the expected kappa (the two raters are",
+      "  assumed to use the categories equally often; on that table every weighted kappa equals the kappa given), or the full",
+      "  table you expect, from a pilot or a published study.",
+      "- **Aim** - a confidence interval of a given width around kappa, or a one-sided test that kappa is above a lower",
+      "  value kappa0 (for example, that agreement is at least substantial, kappa0 = 0.6), with the power wanted.",
+      "",
+      "The standard error is the large-sample one of Fleiss, Cohen & Everitt (1969), the one the analysis of a kappa table",
+      "on this site reports; the sample-size equations are those of Vanbelle, Engelhart & Blix (2024). Because they are",
+      "large-sample formulas, the n is **checked by simulating** thousands of studies of that size, as the paper recommends:",
+      "the average width and coverage of the interval, or the power of the test done on the data. With a kappa near 1 or a",
+      "small n the test falls short of the target; the result then also gives the n that reaches it by simulation.",
+      "",
+      "For two categories, the Cohen's kappa design above uses the Donner & Eliasziw (1987) goodness-of-fit interval, which",
+      "gives a somewhat smaller n than this Wald interval (211 against 257 subjects for kappa 0.6, 40%/60%, width 0.2).",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "A cardiotocography (CTG) study: two obstetricians classify each tracing as normal, suspicious or pathological, and",
+      "40%, 40% and 20% of the tracings are expected in these categories (the planning example of Vanbelle et al. 2024).",
+      "With an expected quadratic-weighted kappa of 0.75 and a 95% confidence interval 0.2 wide, 207 tracings are needed;",
+      "the simulated intervals average 0.198 wide and cover the true kappa 94% of the time. To show that kappa exceeds 0.7",
+      "when it is 0.8 (one-sided 5%, power 80%), the formula gives 273 tracings, which reach about 76% power when simulated;",
+      "310 tracings reach 80%.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Vanbelle S, Engelhart CH, Blix E. A comprehensive guide to study the agreement and reliability of multi-observer",
+      "ordinal data. BMC Med Res Methodol. 2024;24(1):310. doi:10.1186/s12874-024-02431-y. Fleiss JL, Cohen J, Everitt BS.",
+      "Large sample standard errors of kappa and weighted kappa. Psychol Bull. 1969;72(5):323-327. doi:10.1037/h0028106.",
+      "Cohen J. Weighted kappa: nominal scale agreement with provision for scaled disagreement or partial credit. Psychol",
+      "Bull. 1968;70(4):213-220. doi:10.1037/h0026256."
+    ),
+    backend = "calc_kappa_weighted(): the Fleiss-Cohen-Everitt variance of calc_analyze_kappa() on the expected table, the sample-size equations of Vanbelle et al. (2024), and a multinomial simulation check"
+  ),
+
   icc = list(
     title = "Intraclass Correlation Coefficient (ICC) - Continuous Agreement (No Gold Standard)",
     formula_latex = paste0(

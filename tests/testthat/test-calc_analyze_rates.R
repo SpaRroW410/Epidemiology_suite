@@ -224,3 +224,85 @@ test_that("stratified (simulation): MH interval covers, the CMH test and both ho
   })
   expect_lt(abs(mean(null) - 0.05), 0.015)
 })
+
+# ---- stratified rates: exact conditional inference (Martin & Austin 1996) ---------------------
+
+test_that("stratified exact: one stratum equals binom.test and the two-group tool's exact and mid-P limits", {
+  for (x in list(c(7, 1000, 3, 1500), c(0, 500, 4, 800), c(12, 300, 12, 900))) {
+    r <- .rate_exact_stratified(x[1], x[2], x[3], x[4], 0.95)
+    b <- calc_analyze_rate_ratio(x[1], x[2], x[3], x[4], 1000, 0.95)
+    expect_equal(c(r$exact_lower, r$exact_upper, r$mid_p_lower, r$mid_p_upper),
+                 c(b$rate_ratio_exact_lower, b$rate_ratio_exact_upper, b$rate_ratio_mid_p_lower, b$rate_ratio_mid_p_upper),
+                 tolerance = 1e-7)
+    expect_equal(c(r$exact_p, r$mid_p_p), c(b$exact_test_p, b$mid_p_test_p), tolerance = 1e-8)
+  }
+})
+
+full_pmf <- function(f, n) { v <- numeric(n + 1); v[f$off + seq_along(f$p)] <- f$p; v }
+
+test_that("stratified exact: the tail sums equal a brute-force enumeration of the strata", {
+  d1 <- c(3, 2, 4); d0 <- c(1, 3, 2); t1 <- c(100, 250, 80); t0 <- c(300, 200, 150)
+  D <- d1 + d0
+  g <- expand.grid(lapply(D, function(n) 0:n))
+  brute <- function(theta) {
+    p <- theta * t1 / (theta * t1 + t0)
+    pr <- apply(g, 1, function(z) prod(stats::dbinom(z, D, p)))
+    tapply(pr, rowSums(g), sum)
+  }
+  for (theta in c(0.3, 1, 2.7)) {
+    expect_equal(full_pmf(.rate_exact_pmf(D, t1, t0, theta), sum(D)), as.numeric(brute(theta)), tolerance = 1e-12)
+  }
+  r <- .rate_exact_stratified(d1, t1, d0, t0, 0.95)
+  s <- sum(d1)
+  expect_equal(sum(brute(r$exact_lower)[(s + 1):(sum(D) + 1)]), 0.025, tolerance = 1e-7)
+  expect_equal(sum(brute(r$exact_upper)[1:(s + 1)]), 0.025, tolerance = 1e-7)
+})
+
+test_that("stratified exact: strata with the same exposed share of person-time collapse to binom.test", {
+  m <- rbind(c(9, 200, 4, 400), c(3, 50, 6, 100), c(14, 1000, 7, 2000))
+  r <- calc_analyze_rate_stratified(m)
+  ci <- stats::binom.test(26, 43)$conf.int
+  expect_equal(c(r$exact_rate_ratio_lower, r$exact_rate_ratio_upper), as.numeric(ci / (1 - ci) * 2), tolerance = 1e-7)
+  expect_equal(r$exact_test_p, stats::binom.test(26, 43, p = 1 / 3)$p.value, tolerance = 1e-8)
+})
+
+test_that("stratified exact: conditional MLE equals stratified Poisson regression; FFT branch equals the direct one", {
+  m <- rbind(c(20, 3000, 10, 4000), c(12, 2000, 8, 2500), c(5, 1000, 9, 3000))
+  r <- calc_analyze_rate_stratified(m)
+  y <- c(m[, 1], m[, 3]); pt <- c(m[, 2], m[, 4])
+  fit <- stats::glm(y ~ factor(rep(1:3, 2)) + rep(1:0, each = 3) + offset(log(pt)), family = stats::poisson)
+  expect_equal(r$exact_rate_ratio, unname(exp(stats::coef(fit))[4]), tolerance = 1e-7)
+  expect_true(r$exact_rate_ratio_lower < r$exact_rate_ratio && r$exact_rate_ratio < r$exact_rate_ratio_upper)
+  expect_true(r$exact_rate_ratio_lower < r$mid_p_rate_ratio_lower && r$mid_p_rate_ratio_upper < r$exact_rate_ratio_upper)
+  # large counts: the trimmed convolution against a direct sum and an untrimmed FFT
+  D <- c(2500, 1800, 3000); t1 <- c(1, 2, 1); t0 <- c(2, 1, 1)
+  f_fft <- .rate_exact_pmf(D, t1, t0, 1.3)
+  f_dir <- stats::dbinom(0:2500, 2500, 1.3 / 3.3)
+  f_dir <- vapply(0:4300, function(s) sum(f_dir[pmax(0, s - 1800):min(2500, s) + 1] *
+                                            stats::dbinom(s - pmax(0, s - 1800):min(2500, s), 1800, 2.6 / 3.6)), 0)
+  f12 <- full_pmf(.rate_exact_pmf(D[1:2], t1[1:2], t0[1:2], 1.3), 4300)
+  expect_equal(f12, f_dir / sum(f_dir), tolerance = 1e-10)
+  expect_equal(sum(f_fft$p), 1)
+  expect_true(all(f_fft$p >= 0))
+  # untrimmed FFT convolution of all three strata agrees with the trimmed direct one
+  g <- lapply(1:3, function(i) stats::dbinom(0:D[i], D[i], 1.3 * t1[i] / (1.3 * t1[i] + t0[i])))
+  big <- Re(stats::convolve(Re(stats::convolve(g[[1]], rev(g[[2]]), type = "open")), rev(g[[3]]), type = "open"))
+  expect_equal(full_pmf(f_fft, sum(D)), big / sum(big), tolerance = 1e-9)
+})
+
+test_that("stratified exact: zero exposed events give a lower limit of 0; the interval covers at least 95%", {
+  r <- calc_analyze_rate_stratified(rbind(c(0, 1000, 3, 1000), c(0, 500, 2, 800)))
+  expect_equal(r$exact_rate_ratio_lower, 0)
+  expect_equal(r$exact_rate_ratio, 0)
+  expect_true(is.finite(r$exact_rate_ratio_upper))
+  skip_on_cran()
+  set.seed(7)
+  t1 <- c(400, 300, 200); t0 <- c(600, 300, 800); lam0 <- c(0.01, 0.02, 0.005); theta <- 1.8
+  cover <- replicate(800, {
+    d1 <- stats::rpois(3, theta * lam0 * t1); d0 <- stats::rpois(3, lam0 * t0)
+    if (sum(d1 + d0) == 0) return(TRUE)
+    e <- .rate_exact_stratified(d1, t1, d0, t0, 0.95)
+    e$exact_lower <= theta && theta <= e$exact_upper
+  })
+  expect_gt(mean(cover), 0.95 - 2 * sqrt(0.95 * 0.05 / 800))
+})

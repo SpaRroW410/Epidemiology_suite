@@ -100,7 +100,12 @@ manova_content <- list(
       "into an effect size f-squared and power comes from the noncentral F distribution of the usual F approximation, with",
       "noncentrality N x s x f-squared (the O'Brien-Shieh form, also used by G*Power). This is exact for one outcome (the",
       "one-way ANOVA F test) and for two groups (Hotelling's T-squared); for the cases in between, simulations of the MANOVA",
-      "test agree with it within a few percentage points. Equal group sizes are assumed.",
+      "test agree with it within a few percentage points.",
+      "",
+      "- **Relative group sizes** - leave blank for equal groups, or give one number per group (e.g. 2, 1, 1, 1 for a control",
+      "  group twice the size of the others). B then weights each group by its share of the sample, and each group is",
+      "  rounded up to a whole number; the result lists the size of every group. Still exact for one outcome and for two",
+      "  groups.",
       sep = "\n"
     ),
     worked_example = paste(
@@ -109,6 +114,9 @@ manova_content <- list(
       "0.0817 and f-squared = 0.0817 / (3 - 0.0817) = 0.0280. With 48 per group (N = 192) the noncentrality is 192 x 3 x 0.0280",
       "= 16.1 on 9 and 564 degrees of freedom: power 80.7%, so **48 per group** (192 in all); 47 per group with Wilks' lambda or",
       "the Hotelling-Lawley trace. R's own manova() on 3,000 simulated data sets of that size rejected 80.2% of the time.",
+      "With the first group twice the size of the others (2, 1, 1, 1): 81, 41, 41 and 41 (204 in all); manova() on 2,000",
+      "simulated data sets rejected 78.5% of the time (SE 0.9), with a type I error rate of 4.7%. One outcome with groups",
+      "1 : 2 : 3 equals the unequal-n ANOVA F test, and two groups 1 : 3 Hotelling's T-squared for n1 = 82, n2 = 244, exactly.",
       sep = "\n"
     ),
     citation = paste(

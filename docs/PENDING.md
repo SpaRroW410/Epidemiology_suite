@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**59 open** of 391 items (332 done).
+**51 open** of 405 items (354 done).
 
 ## Next, in order
 
@@ -27,12 +27,16 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 20 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 17 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Field Tools (FIELD)
 
-- [ ] **FIELD-08** Survey sampling plan, later steps: strata (a plan per stratum, then combined); save and reopen a plan; the same
-  step-by-step plan for a cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n
+- [ ] **FIELD-09** Survey sampling plan, open part of FIELD-08: the same step-by-step plan for a cluster-randomized trial; "use
+  this n" links from Attrition, Subgroup and the cluster base n. Built on 11 Dec 2026: the per-stratum cluster lists in one step
+  (`calc_survey_plan_clusters_strata()`; a line such as [Urban] in the step 4 list heads each stratum's clusters, and "every
+  stratum at once" in step 3b selects them all, stratum h with the seed + h - 1; `test-calc_survey_plan_strata.R`), and save and
+  reopen a plan ("Save this plan" writes the page's settings to a small CSV file, "Open a saved plan" restores them, the same
+  results and methods text in a browser check; `test-survey_plan_save.R`).
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 
@@ -71,7 +75,6 @@
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
   method; partly served by Bayesian assurance and BFDA. *Unblock:* paper access or an implementation to verify against.
-- [ ] **GEN-75** Ordinal / multinomial regression, open half: the nominal (multinomial) model.
 - [ ] **GEN-77** **[blocked]** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
   Bonferroni / Sidak). Candidate sources found 16 Nov 2026, no free full text, not read: Piegorsch 1991-type many-to-one comparisons
   in Stat Med 1995;14:2547 (PMID 8746885) and Stat Med 2003;22:2031 (PMID 12802814). Searched PubMed again 10 Dec 2026 (Dunnett,
@@ -86,10 +89,6 @@
 
 - [ ] **AGR-06** **[blocked]** Method comparison by Deming / Passing-Bablok regression: `deming`, `mcr`, `MethComp` are analysis-only; the
   literature is simulation-based. *Unblock:* a citable simulation protocol (e.g. Linnet) to reproduce.
-- [ ] **AGR-07** **[blocked]** Agreement, open half: weighted kappa. No source with a formula and a worked example that I could read
-  (19 Nov 2026). 10 Dec 2026: searched PubMed again ("sample size weighted kappa", 207 hits): Cohen 1968 (Psychol Bull 70:213,
-  doi:10.1037/h0026256) has the variance, and Sim & Wright 2005 (Phys Ther 85:257, PMID 15733050) tabulates sample sizes, but
-  neither has a free full text. *Unblock:* a readable paper with the sample-size formula for weighted kappa (e.g. a PMC article).
 
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Prediction Models (PRED)
 
@@ -97,11 +96,6 @@
   (`pmvalsampsize` may have a time-to-event branch worth checking first). Reopen: decision D6.
 - [ ] **PRED-06** **[paused]** Model updating / recalibration; machine-learning model sample size; calibration-assessment sample size:
   paused by the owner, same reason.
-
-### Plan, Other Designs and General Tools: Health Economics / Value of Information (HE)
-
-- [ ] **HE-03** Value of information, open half: multi-parameter EVPPI and non-normal outcomes (only the single-parameter, known-SD case
-  ships).
 
 ## 3. Finding a calculator: the guide, search and Find tab (FIND) -- 3 open
 
@@ -193,19 +187,10 @@
   non-inferiority margin preserving at least half the control effect; both come from regulatory guidance (bioequivalence; FDA 2016
   non-inferiority) that is not in PubMed and was not read. *Unblock:* reading the guidance documents.
 
-## 10. Bigger workbenches and extensions (WB) -- 8 open
+## 10. Bigger workbenches and extensions (WB) -- 3 open
 
-- [ ] **WB-02** Teaching mode: interactive power curves, sampling-distribution and CI-coverage demos.
-- [ ] **WB-03** **[optional]** Survey extras: post-stratification / raking, weight trimming, variance estimation for the selected design,
-  two-stage selection inside clusters, an AAPOR-style response-rate table.
-- [ ] **WB-04** **[optional]** Surveillance extras: seasonal / day-of-week baselines (Farrington-type or regression), two-sided CUSUM, a
-  false-alarm-rate calculator.
-- [ ] **WB-05** **[optional]** Model extras: waning immunity, births and deaths (endemic SIRS), vaccination during the epidemic, age
-  structure.
-- [ ] **WB-06** **[optional]** Planning: minimization / covariate-adaptive allocation, cluster- and stepped-wedge randomization lists, a
-  downloadable protocol section (partly covered by Studies).
-- [ ] **WB-07** **[optional]** Analyze: exact (conditional) intervals for the stratified rate ratio (only the Mantel-Haenszel Wald interval
-  is offered).
+- [ ] **WB-19** **[optional]** Protocol text, open part of WB-17: a planned-analysis paragraph written from each sample-size
+  design (the test or model the calculation assumes), in place of the placeholder.
 - [ ] **WB-08** **[blocked]** Analyze: Ury-Wiggins (1985) SMR limits (epiR's own comment says its reference code was wrong). *Unblock:*
   paper
   access.

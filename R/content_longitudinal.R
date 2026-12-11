@@ -101,7 +101,7 @@ longitudinal_content <- list(
     ),
     worked_example = paste(
       "`power.mmrm.ar1()` of the `longpower` package was read and",
-      "reimplemented; on 11 Dec 2026 the installed package (1.0.27) gave",
+      "reimplemented; on 10 Dec 2026 the installed package (1.0.27) gave",
       "the same unrounded sizes (36.92 and 43.69 below).",
       "Verified against the package's own documented \"approximate",
       "simulation results from Table 5\" of Lu, Luo & Chen (2008):",

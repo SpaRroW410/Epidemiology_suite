@@ -478,11 +478,23 @@ calc_fdr_microarray_two_sample <- function(delta, sigma, fdr_level = 0.05, power
 .holm_reject <- function(p, alpha, method) {
   m <- ncol(p)
   if (method == "bonferroni") return(p <= alpha / m)
+  if (method == "fixed_sequence") {
+    # the endpoints in the order given, each at the full alpha; stop at the first that fails
+    ok <- p <= alpha
+    if (m > 1) for (j in 2:m) ok[, j] <- ok[, j] & ok[, j - 1]
+    return(ok)
+  }
   nsim <- nrow(p)
   idx <- order(row(p), p)                      # row by row, smallest p first
   sorted <- matrix(p[idx], nsim, m, byrow = TRUE)
   rank <- matrix(0L, nsim, m)
   rank[idx] <- rep(seq_len(m), nsim)
+  if (method == "hochberg") {
+    # step-up: the largest i with p_(i) <= alpha / (m - i + 1) rejects the i smallest
+    n_rej <- integer(nsim)
+    for (i in seq_len(m)) n_rej[sorted[, i] <= alpha / (m - i + 1)] <- i
+    return(rank <= n_rej)
+  }
   passed <- rep(TRUE, nsim)
   n_rej <- integer(nsim)
   for (i in seq_len(m)) {
@@ -518,9 +530,18 @@ calc_fdr_microarray_two_sample <- function(delta, sigma, fdr_level = 0.05, power
 #' being rejected reaches the target (the smallest of the m marginal
 #' powers). The Bonferroni n for the same target is returned for comparison.
 #'
+#' Two other procedures use the same simulated tests: Hochberg's (1988)
+#' step-up procedure (\code{procedure = "hochberg"}: the largest i with the
+#' i-th smallest p-value at most alpha / (m - i + 1) rejects the i smallest;
+#' at least as powerful as Holm, and it controls the family-wise error for
+#' positively correlated or independent tests), and the fixed-sequence
+#' (hierarchical) procedure (\code{"fixed_sequence"}: the endpoints in the
+#' order given, each at the full alpha, stopping at the first that fails).
+#'
 #' Checked in the tests: with one endpoint the power is the t-test's
 #' (\code{pwr::pwr.t.test}); with uncorrelated endpoints the "any" and "all"
-#' powers equal their closed forms from noncentral-t powers.
+#' powers equal their closed forms from noncentral-t powers, for all three
+#' procedures.
 #'
 #' @param d Cohen's d for each endpoint: one value (the same for all) or m
 #'   values (> 0)
@@ -530,19 +551,25 @@ calc_fdr_microarray_two_sample <- function(delta, sigma, fdr_level = 0.05, power
 #' @param alpha Family-wise two-sided significance level
 #' @param power Target power
 #' @param target \code{"all"}, \code{"any"} or \code{"each"}
+#' @param procedure \code{"holm"} (step-down), \code{"hochberg"} (step-up) or
+#'   \code{"fixed_sequence"} (the endpoints in the order of \code{d}, each at alpha)
 #' @param nsim Simulated trials per n; default 10000
 #' @param seed Random seed; default 20261210
 #' @return An \code{ss_result} list: \code{n_per_group}, \code{n_total},
 #'   \code{achieved_power}, \code{marginal_power} (each endpoint's power at
 #'   that n), \code{n_bonferroni}, \code{m}, \code{target}, \code{inputs}.
 #' @references Holm S. A simple sequentially rejective multiple test
-#'   procedure. Scand J Stat. 1979;6(2):65-70.
+#'   procedure. Scand J Stat. 1979;6(2):65-70. Hochberg Y. A sharper Bonferroni
+#'   procedure for multiple tests of significance. Biometrika. 1988;75(4):800-802.
+#'   doi:10.1093/biomet/75.4.800
 #' @examples
 #' calc_multiplicity_holm(d = c(0.4, 0.5), rho = 0.3, target = "all", nsim = 2000)
 #' @export
 calc_multiplicity_holm <- function(d, m = length(d), rho = 0, alpha = 0.05, power = 0.8,
-                                   target = c("all", "any", "each"), nsim = 10000, seed = 20261210) {
+                                   target = c("all", "any", "each"), nsim = 10000, seed = 20261210,
+                                   procedure = c("holm", "hochberg", "fixed_sequence")) {
   target <- match.arg(target)
+  procedure <- match.arg(procedure)
   if (!is.numeric(d) || length(d) < 1 || anyNA(d) || any(d <= 0)) stop("d must be one or more positive numbers.")
   if (!is.numeric(m) || length(m) != 1 || is.na(m) || m < 1 || m > 10 || m != round(m)) {
     stop("m (number of endpoints) must be a whole number from 1 to 10.")
@@ -569,9 +596,9 @@ calc_multiplicity_holm <- function(d, m = length(d), rho = 0, alpha = 0.05, powe
   }
   power_at <- function(method) function(n) .holm_power(rejections(n, method), target)
 
-  n_holm <- .mc_search_n1(power_at("holm"), power, n_lo = 2, n_hi = 4)
+  n_holm <- .mc_search_n1(power_at(procedure), power, n_lo = 2, n_hi = 4)
   n_bonf <- .mc_search_n1(power_at("bonferroni"), power, n_lo = 2, n_hi = 4)
-  rej <- rejections(n_holm, "holm")
+  rej <- rejections(n_holm, procedure)
 
   new_ss_result(list(
     n_per_group = n_holm,
@@ -581,6 +608,8 @@ calc_multiplicity_holm <- function(d, m = length(d), rho = 0, alpha = 0.05, powe
     n_bonferroni = n_bonf,
     m = m,
     target = target,
-    inputs = list(d = d, m = m, rho = rho, alpha = alpha, power = power, target = target, nsim = nsim)
+    procedure = procedure,
+    inputs = list(d = d, m = m, rho = rho, alpha = alpha, power = power, target = target, nsim = nsim,
+                  procedure = procedure)
   ))
 }

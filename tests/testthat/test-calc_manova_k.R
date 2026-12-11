@@ -76,3 +76,32 @@ test_that("k groups: input checks", {
   expect_error(calc_manova_k_groups(ex_means, sigma = diag(2)), "3 x 3")
   expect_error(calc_manova_k_groups(ex_means, sigma = matrix(1, 3, 3)), "positive definite")
 })
+
+test_that("unequal group sizes: exact for one outcome (ANOVA) and two groups (Hotelling's T-squared)", {
+  mu <- c(0, 0.3, 0.6)
+  x <- calc_manova_k_groups(matrix(mu), sd = 1, allocation = c(1, 2, 3))
+  ni <- x$n_per_group; N <- sum(ni)
+  expect_equal(ni, c(33, 65, 97))
+  ncp <- sum(ni * (mu - sum(ni * mu) / N)^2)
+  expect_equal(x$achieved_power, pf(qf(0.95, 2, N - 3), 2, N - 3, ncp, lower.tail = FALSE), tolerance = 1e-10)
+  # the achieved power is just above the target
+  expect_lt(calc_manova_k_groups(matrix(mu), sd = 1, allocation = c(1, 2, 3), power = 0.8)$achieved_power - 0.8, 0.01)
+  S <- matrix(c(1, 0.5, 0.5, 1), 2); d <- c(0.4, 0.2)
+  y <- calc_manova_k_groups(rbind(c(0, 0), d), sigma = S, allocation = c(1, 3))
+  n1 <- y$n_per_group[1]; n2 <- y$n_per_group[2]; N <- n1 + n2
+  expect_equal(c(n1, n2), c(82, 244))
+  ncp <- n1 * n2 / N * drop(t(d) %*% solve(S, d))
+  expect_equal(y$achieved_power, pf(qf(0.95, 2, N - 3), 2, N - 3, ncp, lower.tail = FALSE), tolerance = 1e-10)
+  for (test in c("wilks", "hotelling_lawley"))   # all three statistics are exact with two groups
+    expect_equal(calc_manova_k_groups(rbind(c(0, 0), d), sigma = S, allocation = c(1, 3), test = test)$n_per_group, c(82, 244))
+})
+
+test_that("unequal group sizes: equal allocation is the usual design, and checks", {
+  m <- rbind(c(0, 0, 0), c(0.3, 0.2, 0.1), c(0.5, 0.1, 0.4), c(0.1, 0.4, 0.2))
+  expect_equal(calc_manova_k_groups(m, rho = 0.4, allocation = c(2, 2, 2, 2))$n_per_group, calc_manova_k_groups(m, rho = 0.4)$n_per_group)
+  x <- calc_manova_k_groups(m, rho = 0.4, allocation = c(2, 1, 1, 1))
+  expect_equal(x$n_per_group, c(81, 41, 41, 41))
+  expect_gte(x$achieved_power, 0.8)
+  expect_error(calc_manova_k_groups(m, allocation = c(1, 2)), "allocation")
+  expect_error(calc_manova_k_groups(m, allocation = c(1, 2, 0, 1)), "allocation")
+})

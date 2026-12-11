@@ -2,6 +2,126 @@
 
 ## New calculators and designs
 
+* **Weighted kappa between two raters** (Agreement / Reliability, `calc_kappa_weighted()`): the number of subjects for a
+  confidence interval of a given width around a quadratic- or linear-weighted (or unweighted) kappa, or for a one-sided test
+  that kappa exceeds a lower value, from the expected share of each category and kappa or from a full expected table
+  (Vanbelle, Engelhart & Blix 2024; Fleiss, Cohen & Everitt 1969). Each n is checked by simulating studies of that size; for
+  the test, the n that reaches the power by simulation is given too.
+
+* **Save and reopen a survey sampling plan**: "Save this plan" downloads the page's settings as a small CSV file; "Open a saved
+  plan" puts them back, strata, cluster list, seed and the clusters chosen by hand included, so the same plan, clusters and
+  methods paragraph come back.
+
+* **More kinds of study for EVSI from PSA draws** (`calc_evsi_psa()`, Value of Information page): a two-arm trial of a
+  continuous outcome, one group whose outcome SD is also uncertain, time to an event with exponential survival and a fixed
+  follow-up (one group, or a two-arm trial on the log hazard ratio), and gamma-distributed costs. Each agrees with `voi::evsi()`
+  run with a matching data-generating function on the same draws. `voi` and `clusterPower`, which the tests use as references,
+  are added to Suggests.
+
+* **Every stratum's clusters in one step** (Survey Sampling Plan, `calc_survey_plan_clusters_strata()`): head each stratum's
+  clusters in the step 4 list with a line such as [Urban] and choose "every stratum at once" in step 3b; each stratum's clusters
+  are selected from its own part of the list with its own seed, in one table with a stratum column, and the methods paragraph
+  gives each stratum's selection. With one stratum picked, step 4 now uses that stratum's part of the list.
+
+* **Teaching Demos** (new page "Teaching Demos (Sampling, CIs, Power)"; `calc_teach_sampling()`, `calc_teach_coverage()`,
+  `calc_teach_power()`): the sampling distribution of a mean or proportion drawn from a normal, skewed, uniform or 0/1
+  population, with its standard error; 100 confidence intervals for a mean (t or z) or a proportion (Wald, Wilson,
+  Agresti-Coull, exact) with the share that miss and the exact coverage; and simulated two-arm trials compared with the power
+  formula. Each demo is reproducible from its seed.
+
+* **Protocol text from a study** (Studies page, "Protocol text (.docx)"): the methods paragraphs of the study's results gathered
+  under Sample size, Sampling, Randomization and Statistical analysis, with the sources numbered, ready to edit into a protocol.
+
+* **Strata in the Survey Sampling Plan** (`calc_survey_plan_strata()`, optional step 3b): a plan for each stratum (urban and
+  rural, districts) with the precision asked for, the totals, and the precision of the estimate for the whole population with
+  the strata weighted by their population shares (checked by simulation). Step 4 selects the clusters of one stratum at a time,
+  and the methods paragraph describes the stratified design.
+
+* **EVSI and the best study size from your PSA draws** (Value of Information page, `calc_evsi_psa()`): for a proposed
+  two-arm trial or one-group study informing some parameters of any decision model, the expected value of sample information
+  at each size tried, by regression on simulated study results (Strong et al. 2015), and the expected net benefit of
+  sampling with the best size. Close to the exact beta-binomial and normal EVSI, and to `voi::evsi()` on the same trials.
+
+* **EVPI and EVPPI from your PSA draws** (Value of Information page, `calc_evppi_psa()`): paste the draws of a probabilistic
+  sensitivity analysis of any decision model (the parameters and each option's net benefit) and get the EVPI and the value
+  of learning each parameter, or a group of parameters together, by non-parametric regression (Strong, Oakley & Brennan 2014)
+  or by sorting into blocks (Strong & Oakley 2013). Agrees with `voi::evppi()`: identical for the sorting method, within
+  about 1% of its GAM regression. A built-in example (a non-linear model with an odds ratio, QALYs and cost) shows the use.
+
+* **Epidemic with age groups and a contact matrix** (Epidemic Models page, `calc_epidemic_age()`): groups that differ in size,
+  in whom they meet, in susceptibility and in vaccination coverage. R0 and the effective R come from the next-generation
+  matrix, the final size by group from the multi-group final-size equations (equal to the simulation and to `deSolve::ode()`);
+  compare which group the same doses protect most.
+
+* **Vaccination campaign during an epidemic** (Epidemic Models page, `calc_epidemic_campaign()`): an SIR / SEIR epidemic with
+  doses given from a start day, or a set delay after a number of infections (reactive vaccination), up to a coverage cap:
+  infections averted, doses per infection averted, doses wasted on people already infected, and the shift of the peak.
+  Equal to an independent `deSolve::ode()` solution. A delay from dose to protection (`protection_delay`, exponential or
+  close to fixed) shows the people infected after their dose but before it protects.
+
+* **Seasonal outbreak detection: the Farrington algorithm** (Aberration Detection page, `calc_surveillance_farrington()`):
+  each week (or month) is compared with the same time of year in the past years, with a quasi-Poisson baseline, an optional
+  trend and down-weighting of past outbreaks. The limits, trend decisions and signals equal `surveillance::algo.farrington()`.
+  `method = "improved"` is the Noufaily et al. (2013) version (whole past years with a seasonal factor, the last 26 weeks
+  left out, negative-binomial limits), equal to `surveillance::farringtonFlexible()`. For daily counts, `day_of_week = TRUE`
+  adds a weekday factor to the improved model, so each day is compared with the usual level for its own weekday (a weekend
+  rise that a single daily level misses is found).
+
+* **Survey estimates with their standard error, and two-stage selection**: `calc_survey_estimate()` (Survey Weights page)
+  gives a mean or proportion from respondent data with its design-based standard error (Taylor linearization with weights,
+  strata, clusters and an optional finite population correction), the t or logit confidence interval and the design effect,
+  equal to `survey::svymean()` and `svyciprop()`. `calc_survey_select_two_stage()` (Survey Sample Selection page) selects
+  clusters by PPS and then a random sample of the units listed in each, with every unit's weight.
+
+* **Constrained (covariate-balanced) randomization of clusters** (Randomization List page,
+  `calc_randomization_constrained()`): with few clusters, every possible allocation to two arms is scored for balance on the
+  clusters' covariates (numbers or categories), the best-balanced share is kept and one of them is chosen at random; the pairs
+  of clusters always together or apart are flagged. Equal to `cvcrand::cvrall()`.
+
+* **Minimization, cluster and stepped-wedge randomization** (Randomization List page): `calc_randomization_minimization()`
+  allocates participants in enrolment order by the Pocock-Simon rule (range or variance, probability p of the minimizing arm,
+  factor weights; equal to `Minirand::Minirand()`), and `calc_randomization_clusters()` allocates clusters to arms within strata
+  or to the sequences of a stepped-wedge trial, with the schedule. Both are reproducible from a seed and write a methods paragraph.
+
+* **Raking with trimming and AAPOR response rates** (Survey Weights page): `calc_survey_rake()` rakes respondent weights to
+  the population totals of two variables and optionally trims them (equal to `survey::rake()` and `trimWeights()`);
+  `calc_survey_response_rates()` gives AAPOR's RR1-RR6, cooperation, refusal and contact rates from case dispositions.
+
+* **Endemic infection model** (Epidemic Models page, `calc_endemic_model()`): an SIR / SIRS model with births, deaths, waning
+  immunity and vaccination of newborns -- the endemic equilibrium, infections a year, mean age at infection, the share of
+  newborns to immunize for elimination and the period of the epidemic cycles; the simulation equals `deSolve::ode()`.
+
+* **CUSUM run lengths and a two-sided CUSUM** (Aberration Detection page): `calc_cusum_arl()` gives the false-alarm rate
+  (in-control average run length) and the detection delay of a normal or Poisson CUSUM, or the threshold h for a target
+  in-control run length (equal to `spc::xcusum.arl()` / `xcusum.crit()` and `surveillance::arlCusum()`);
+  `calc_surveillance_cusum(sided = "two")` also watches for falls.
+
+* **Two non-overlapping correlations: Silver and Raghunathan tests** (`calc_correlation_two_nonoverlap(test = )`, a choice
+  on the Correlation page): the sample size for the test to be used in the analysis -- Steiger (1980), Silver, Hittner & May
+  (2004) or Raghunathan, Rosenthal & Rubin (1996) -- with the statistic's spread under the planned correlations. Equal to
+  cocor's statistics; checked by simulation.
+
+* **Exact rate ratio across strata** (Analyze rates, stratified design; `calc_analyze_rate_stratified()` gains
+  `exact_rate_ratio` and its exact and mid-P limits and tests): the conditional maximum-likelihood rate ratio with exact
+  limits from the convolution of the stratum binomials (Martin & Austin 1996), for small counts where the Mantel-Haenszel
+  Wald interval is unreliable.
+
+* **EVPPI for the effect and the cost** (Value of Information page, `calc_evppi_normal()`): what learning the incremental
+  effect, or the incremental cost, exactly would be worth when the two are uncertain and correlated, for a net benefit
+  that is linear in them (Ades, Lu & Claxton 2004). Exact; checked against `voi::evppi()` and numerical integration.
+
+* **MANOVA for k groups of unequal size** (`calc_manova_k_groups(allocation =)`, a field on the MANOVA page): relative group
+  sizes; exact for one outcome (unequal-n ANOVA) and two groups (Hotelling's T-squared).
+
+* **Several endpoints with Hochberg or a fixed sequence** (Multiplicity page, `calc_multiplicity_holm(procedure =)`):
+  Hochberg's step-up procedure and the fixed-sequence (hierarchical) procedure beside Holm's step-down, on the same simulated
+  t-tests; checked against closed forms for uncorrelated endpoints.
+
+* **Multinomial logistic regression** (Logistic Regression page, `calc_multinomial_logistic()`): sample size to show that one
+  predictor (two groups, or a measurement per SD) changes the mix of an outcome with three or more unordered categories,
+  from the expected likelihood-ratio noncentrality (Self, Mauritsen & Ohara 1992; Shieh 2000). Checked against
+  `nnet::multinom()` fitted to expected counts and by simulation. The design guide offers it among the regression designs.
+
 * **MMRM with any correlation and missing-data pattern** (Longitudinal / MMRM, `calc_mmrm_patterns()`): the two-arm MMRM
   comparison (at the last visit, or averaged over the follow-up visits) with an unstructured, compound-symmetry, AR(1) or Toeplitz
   correlation, an SD that may change over visits, and missing data given as dropout per arm or as any patterns of missed visits

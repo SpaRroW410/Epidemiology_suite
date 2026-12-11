@@ -233,6 +233,10 @@ mod_analyze_rates_server <- function(id) {
               tags$tr(tags$td("Rate ratio"),
                       tags$td(.fmt_ci_pair(v$crude_rate_ratio, v$crude_rate_ratio_lower, v$crude_rate_ratio_upper, .fmt_rr), " (exact)"),
                       tags$td(.fmt_ci_pair(v$mh_rate_ratio, v$mh_rate_ratio_lower, v$mh_rate_ratio_upper, .fmt_rr), " (Wald, log)")),
+              tags$tr(tags$td("Rate ratio, exact conditional"), tags$td(""),
+                      tags$td(.fmt_ci_pair(v$exact_rate_ratio, v$exact_rate_ratio_lower, v$exact_rate_ratio_upper, .fmt_rr),
+                              sprintf(" (conditional MLE, exact limits); mid-P %s to %s",
+                                      .fmt_rr(v$mid_p_rate_ratio_lower), .fmt_rr(v$mid_p_rate_ratio_upper)))),
               tags$tr(tags$td(paste0("Rate difference (per ", per, ")")),
                       tags$td(.fmt_ci_pair(v$crude_rate_difference, v$crude_rate_difference_lower, v$crude_rate_difference_upper)),
                       tags$td(.fmt_ci_pair(v$mh_rate_difference, v$mh_rate_difference_lower, v$mh_rate_difference_upper)))
@@ -248,6 +252,8 @@ mod_analyze_rates_server <- function(id) {
           tags$ul(
             tags$li(sprintf("Mantel-Haenszel-type score test of a common rate ratio of 1 (1 df): chi-square = %s, %s",
                             .fmt_num(v$cmh_chisq, 3), .p_fmt(v$cmh_p))),
+            tags$li(sprintf("Exact conditional test of a common rate ratio of 1: %s; mid-P %s",
+                            .p_fmt(v$exact_test_p), .p_fmt(v$mid_p_test_p))),
             tags$li("Homogeneity of the rate ratios -- Woolf type: ", stat(v$woolf_chisq, v$woolf_df, v$woolf_p)),
             tags$li("Breslow-Day type (derived for this tool, not from a published source): ",
                     stat(v$breslow_day_type_chisq, v$breslow_day_type_df, v$breslow_day_type_p))

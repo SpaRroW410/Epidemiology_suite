@@ -122,7 +122,7 @@ test_that("names that mean one thing everywhere get a label; names whose meaning
   expect_equal(.study_label("k", kind = "result"), "k")
   # every labelled name is an argument of one of the calculator's own functions
   ns <- asNamespace("epidemiologysuite"); fns <- grep("^calc_", ls(ns), value = TRUE)
-  more_files <- list(group_sequential = c("lan_demets", "blinded_ssr"), longitudinal = "mmrm_patterns")   # calculators whose functions span files (calc_*.R)
+  more_files <- list(group_sequential = c("lan_demets", "blinded_ssr"), longitudinal = "mmrm_patterns", logistic = "multinomial")   # calculators whose functions span files (calc_*.R)
   for (id in names(.study_labels_module)) {
     f <- file.path(testthat::test_path("..", ".."), "R", paste0("calc_", c(id, more_files[[id]]), ".R"))
     if (!file.exists(f[1])) next
@@ -133,7 +133,7 @@ test_that("names that mean one thing everywhere get a label; names whose meaning
   }
   expect_equal(names(.study_relabel(list(alpha = "0.05", zz = "1"))), c("Significance level (alpha)", "zz"))
   # Survey Sample Selection (its functions are in calc_survey.R): every labelled name is an argument of one of them
-  sel <- unique(unlist(lapply(c("calc_survey_select_srs", "calc_survey_select_systematic", "calc_survey_select_pps", "calc_survey_epi_clusters"),
+  sel <- unique(unlist(lapply(c("calc_survey_select_srs", "calc_survey_select_systematic", "calc_survey_select_pps", "calc_survey_epi_clusters", "calc_survey_select_two_stage"),
                               function(x) names(formals(get(x, ns))))))
   expect_equal(setdiff(names(.study_labels_module$survey_selection), sel), character(0))
   expect_equal(.study_label("per_cluster", "survey_selection"), "Subjects per cluster (per_cluster)")
@@ -257,6 +257,6 @@ test_that("tools that analyze data lead their entry and paragraph with their fin
   args_of <- function(fs) unique(unlist(lapply(fs, function(x) names(formals(get(x, ns))))))
   fns <- list(analyze_dx = c("calc_analyze_dx_single", "calc_analyze_dx_combined"),
               analyze_std = c("calc_analyze_dsr", "calc_analyze_indirect", "calc_analyze_smr"),
-              survey_weights = c("calc_survey_weights", "calc_survey_effective_n"))
+              survey_weights = c("calc_survey_weights", "calc_survey_effective_n", "calc_survey_rake", "calc_survey_response_rates", "calc_survey_estimate"))
   for (id in names(fns)) expect_equal(setdiff(names(.study_labels_module[[id]]), args_of(fns[[id]])), character(0), info = id)
 })

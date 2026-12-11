@@ -83,5 +83,139 @@ epidemic_model_content <- list(
     worked_example = "Cases doubling every 3 days with a 5-day infectious period (SIR): r = 0.231 per day, R0 = 2.16. If 80% of a susceptible population is infected over the whole epidemic, R0 = 2.01.",
     citation = .epi_model_citation,
     backend = "closed forms (generation-interval relation for exponential stages; final-size relation); recovered from the stepped simulation in tests"
+  ),
+  endemic = list(
+    title = "Endemic infection: births, deaths, waning immunity and vaccination at birth (SIR / SIRS)",
+    formula_latex = paste0(
+      "$$S'=\\mu(1-pE)-\\beta SI-\\mu S+\\omega R,\\quad I'=\\beta SI-(\\gamma+\\mu)I,\\quad R'=\\gamma I+\\mu pE-(\\mu+\\omega)R,",
+      "\\quad R_0=\\frac{\\beta}{\\gamma+\\mu}$$",
+      "$$S^*=\\frac{1}{R_0},\\quad I^*=\\frac{(\\mu+\\omega)\\left(1-\\frac{1}{R_0}\\right)-\\mu pE}{\\gamma+\\mu+\\omega},\\quad ",
+      "pE_{crit}=\\left(1-\\frac{1}{R_0}\\right)\\frac{\\mu+\\omega}{\\mu}$$"
+    ),
+    explanation = paste(
+      "Use this for an infection that stays in a population year after year (measles before vaccination, pertussis, RSV): new",
+      "susceptible people are **born**, people **die** (life expectancy), immunity may **wane** (SIRS), and a share of",
+      "**newborns is vaccinated** each year (coverage times efficacy).",
+      "",
+      "- **Equilibrium**: the long-run shares susceptible, infectious and immune, the infections per year, and the **mean age at",
+      "  infection** of the unvaccinated (1 / (force of infection + death rate)). The susceptible share settles at 1 / R0 whatever",
+      "  the coverage: vaccination lowers the number infected and raises the age at infection.",
+      "- **Elimination**: the infection dies out when the share of newborns made immune exceeds (1 - 1/R0) x (mu + omega) / mu.",
+      "  With lifelong immunity that is the familiar herd-immunity threshold; when immunity wanes (vaccine-derived immunity",
+      "  wanes at the same rate here) it can exceed 100%, so vaccinating newborns alone cannot eliminate the infection.",
+      "- **Cycles**: the model swings through damped epidemics towards the equilibrium; the period of small swings near it",
+      "  comes from the model's Jacobian at equilibrium (Anderson and May's 2 pi sqrt(A D) is shown beside it); large early swings last longer.",
+      "",
+      "The chart starts at the endemic level **without** vaccination and starts vaccinating newborns at year 0: infections fall",
+      "for years (the post-vaccination 'honeymoon', while the susceptible newborns build up) and then return in damped",
+      "epidemics to the new equilibrium. The deterministic model can fall to a tiny fraction of one infectious person and still",
+      "recover; a real population would lose the infection then (the page says when). A teaching model: random mixing,",
+      "exponential stage durations and lifetimes, no age structure, constant coverage.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "R0 15, infectious period 8 days, life expectancy 70 years, lifelong immunity, 70% of newborns vaccinated (efficacy 100%):",
+      "endemic; 6.7% susceptible, 73 infectious per million and 3,333 infections a year per million; mean age at infection 15.6",
+      "years; elimination needs 93.3% of newborns immune. Epidemic cycles of 4.2 years (Anderson and May's approximation 3.7).",
+      "These equal the classic closed forms; the simulation equals deSolve::ode() and settles at the equilibrium.",
+      sep = "\n"
+    ),
+    citation = .epi_model_citation,
+    backend = "closed-form equilibrium and threshold, Jacobian eigenvalues for the cycle period, base R Runge-Kutta (quarter-day step); equal to deSolve::ode() in tests"
+  ),
+  campaign = list(
+    title = "A vaccination campaign during an epidemic (reactive vaccination)",
+    formula_latex = paste0(
+      "$$\\nu(t)=\\frac{D}{S+E+R}\\ \\text{while the campaign runs},\\quad \\dot S=-\\beta S\\frac{I+I_v}{N}-\\nu S,\\quad ",
+      "\\dot V=\\varepsilon\\,\\nu S,\\quad \\dot S_v=(1-\\varepsilon)\\nu S-\\beta S_v\\frac{I+I_v}{N}$$",
+      "$$\\text{doses to } E \\text{ and } R \\text{ are wasted};\\quad \\text{campaign: from day } t_0 \\text{ (or } d \\text{ days after } X \\text{ infections) until } D\\,t=c_{\\max} N$$"
+    ),
+    explanation = paste(
+      "Use this to see **how much a campaign started during an epidemic can still do**, and how the answer depends on how",
+      "fast it starts and how many doses a day can be given. The epidemic is the SIR / SEIR model of the simulation above",
+      "(random mixing, closed population); the difference is that vaccination happens **while it spreads**:",
+      "",
+      "- From the **start day** -- or, for a **reactive** campaign, a set number of days after the cumulative infections reach a",
+      "  trigger -- $D$ doses a day are given at random to people who are not ill (susceptible, latent or recovered), until",
+      "  the doses reach the **maximum coverage**.",
+      "- A dose protects a susceptible person with probability equal to the **efficacy** (all-or-nothing protection). By",
+      "  default protection starts on the day of the dose; real vaccines take one to two weeks. Give a **delay from dose to",
+      "  protection**: dosed people then wait, still fully susceptible, for a time with that mean -- exponentially distributed",
+      "  (it varies a lot) or with several stages (Erlang; 10 stages is close to a fixed delay) -- and some are infected while",
+      "  they wait.",
+      "- Doses that reach people already infected or recovered are **wasted**; the later the campaign, the more of them.",
+      "",
+      "The page runs the same epidemic with and without the campaign and reports the infections averted, the doses per",
+      "infection averted, the wasted doses and the shift of the peak. Comparing start days (or delays) shows the main lesson",
+      "of outbreak-response vaccination: speed matters more than anything else.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "R0 2.5, infectious 7 days, latent 3 days, 100,000 people, 10 infectious at the start; 1,500 doses a day up to 70%,",
+      "efficacy 90%. Starting on day 20: 11,170 infections instead of 89,266 (78,096 averted, 0.90 doses each), 1,972 doses",
+      "wasted, peak on day 63 instead of 79. Starting on day 40 averts 53,408 (1.31 doses each); on day 60, 22,023 (3.18 each).",
+      "With a 14-day delay from dose to protection, starting on day 20 averts 63,432 infections if the delay varies",
+      "exponentially and 62,058 if it is nearly fixed (10 stages; 6,212 people infected after their dose but before",
+      "protection) -- about what an immediately protective vaccine started 14 days later averts (62,598).",
+      "The integration equals an independent deSolve::ode() solution to 1e-9, with and without the delay.",
+      sep = "\n"
+    ),
+    citation = paste(
+      .epi_model_citation,
+      "On the time available for outbreak-response campaigns: Grais RF, de Radigues X, Dubray C, Fermon F, Guerin PJ. Exploring",
+      "the time to intervene with a reactive mass vaccination campaign in measles epidemics. Epidemiol Infect 2006;134:845-849",
+      "(doi:10.1017/S0950268805005716; PMID 16438743; abstract read, not the full paper)."
+    ),
+    backend = "base R Runge-Kutta (1/20 day), the dose cap met exactly within a step; equal to deSolve::ode() (lsoda) in tests"
+  ),
+  age = list(
+    title = "Age groups and a contact matrix",
+    formula_latex = paste0(
+      "$$\\lambda_i=\\beta\\,a_i\\sum_j C_{ij}\\,\\frac{I_j}{N_j},\\qquad K_{ij}=\\beta\\,D\\,a_i\\,C_{ij}\\,\\frac{N_i}{N_j},",
+      "\\qquad R_0=\\rho(K),\\quad R_e=\\rho\\big(\\mathrm{diag}(1-c_i e)\\,K\\big)$$",
+      "$$s_i(\\infty)=s_i(0)\\exp\\Big(-\\beta D a_i\\sum_j C_{ij}\\big(i_j(0)+s_j(0)-s_j(\\infty)\\big)\\Big)$$"
+    ),
+    explanation = paste(
+      "Use this when **who meets whom** matters: children meet mostly children, older people fewer people, and vaccinating one",
+      "group protects others through the contacts between them. The population is split into groups (for example age groups),",
+      "each with its own size $N_i$, relative susceptibility $a_i$ and vaccination coverage $c_i$.",
+      "",
+      "The **contact matrix** $C$ gives, in row $i$, the mean number of people of each group that one person of group $i$",
+      "meets a day (survey-based matrices such as POLYMOD, Mossong et al. 2008, are of this form). Total contacts must match in",
+      "both directions ($C_{ij}N_i=C_{ji}N_j$); measured matrices rarely do exactly, so by default the two directions are averaged",
+      "(the page reports how far apart they were).",
+      "",
+      "**R0** is the largest eigenvalue (spectral radius) of the **next-generation matrix** $K$, whose entry $K_{ij}$ is the",
+      "expected number of people of group $i$ infected by one infectious person of group $j$ in a fully susceptible population",
+      "(Diekmann, Heesterbeek & Metz 1990); the R0 you give fixes the transmission rate $\\beta$. With vaccination before the",
+      "epidemic (efficacy $e$), the effective reproduction number is the largest eigenvalue of $K$ with each row scaled by the",
+      "share left susceptible. The **final size** in each group solves the multi-group final-size equations above (the same for",
+      "SIR and SEIR), and the epidemic over time is simulated; the two agree.",
+      "",
+      "The same number of doses can have very different effects depending on which group gets them: compare coverage patterns",
+      "with the same total. Vaccinating the group that transmits most (often children) lowers $R_e$ for everyone; vaccinating",
+      "the group most at risk of severe disease protects it directly. Uniform coverage needs $(1-1/R_0)/e$, as in one group.",
+      "",
+      "Enter the contact matrix one row per line, in the order of the group names.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Three groups, 0-19, 20-59 and 60+ years (25,000, 55,000 and 20,000 people), contacts a day 7 / 5 / 1, 2.3 / 8 / 1.5 and",
+      "1.2 / 4 / 3 (4% apart from reciprocal before averaging), R0 = 2, infectious period 7 days, SIR: 77.5% of the population",
+      "infected (83.3%, 79.3% and 65.4% of the three groups), the peak 14,732 infectious on day 64. With 18,000 doses of a 90%",
+      "vaccine: given to 90% of the 60+ group, Re = 1.89 and 14,760 infections averted (the 60+ group falls to 9.9% infected);",
+      "given to 72% of the 0-19 group instead, Re = 1.64 and 23,220 averted. The final sizes from the equations equal the",
+      "simulation and an independent deSolve::ode() solution by group; with proportionate mixing (every group meets others in",
+      "proportion to their size) the model equals the one-group SIR / SEIR.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Diekmann O, Heesterbeek JA, Metz JA. On the definition and the computation of the basic reproduction ratio R0 in models",
+      "for infectious diseases in heterogeneous populations. J Math Biol 1990;28:365-382 (doi:10.1007/BF00178324; PMID 2117040);",
+      "Mossong J, Hens N, Jit M, et al. Social contacts and mixing patterns relevant to the spread of infectious diseases. PLoS",
+      "Med 2008;5:e74 (doi:10.1371/journal.pmed.0050074; PMID 18366252); Anderson RM, May RM. Infectious Diseases of Humans:",
+      "Dynamics and Control. Oxford University Press, 1991 (chapter 9)."
+    ),
+    backend = "base R eigen() for R0 and Re, fixed-point iteration for the final size, Runge-Kutta 4 (1/20 day); equal to deSolve::ode() and the one-group model in tests"
   )
 )

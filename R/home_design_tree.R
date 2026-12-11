@@ -114,7 +114,9 @@ design_nodes <- list(
     question = "Which aberration-detection method?",
     options = list(
       list(label = "EARS C1, C2, C3 (compare each day with the last few days)", next_id = "term_analyze_surveillance_ears"),
-      list(label = "CUSUM (accumulates small excesses over a baseline period; normal or Poisson)", next_id = "term_analyze_surveillance_cusum")
+      list(label = "CUSUM (accumulates small excesses over a baseline period; normal or Poisson)", next_id = "term_analyze_surveillance_cusum"),
+      list(label = "Choosing the CUSUM threshold: false-alarm rate and detection delay (run lengths)", next_id = "term_analyze_surveillance_cusum_arl"),
+      list(label = "Seasonal counts with several years of history: compare with the same weeks of past years (Farrington)", next_id = "term_analyze_surveillance_farrington")
     )
   ),
 
@@ -151,7 +153,7 @@ design_nodes <- list(
     id = "planning_type", stage = 1,
     question = "What do you need to plan?",
     options = list(
-      list(label = "A randomization list (permuted blocks, strata or simple), reproducible from a seed", next_id = "planning_rand_type"),
+      list(label = "A randomization list (permuted blocks, strata, simple, minimization, clusters or stepped wedge), reproducible from a seed", next_id = "planning_rand_type"),
       list(label = "How many to enroll to allow for attrition, non-response or non-compliance", next_id = "planning_attr_type"),
       list(label = "Select the units of a survey sample from a list (random, systematic, PPS, WHO EPI 30 x 7 clusters)", next_id = "planning_sel_type"),
       list(label = "Survey weights: design weights, nonresponse adjustment, effective sample size", next_id = "planning_weight_type"),
@@ -183,7 +185,10 @@ design_nodes <- list(
     options = list(
       list(label = "The herd-immunity threshold and the vaccination coverage needed", next_id = "term_epi_model_herd"),
       list(label = "Simulate an epidemic (SIR / SEIR) with vaccination: final size, peak, infections averted", next_id = "term_epi_model_sim"),
-      list(label = "Estimate R0 from a growth rate or a final attack fraction", next_id = "term_epi_model_r0")
+      list(label = "Estimate R0 from a growth rate or a final attack fraction", next_id = "term_epi_model_r0"),
+      list(label = "An endemic infection over years: births, deaths, waning immunity, vaccinating newborns", next_id = "term_epi_model_endemic"),
+      list(label = "A vaccination campaign started during the epidemic: how many infections it averts", next_id = "term_epi_model_campaign"),
+      list(label = "Age groups that mix unevenly (a contact matrix): the epidemic and vaccination by group", next_id = "term_epi_model_age")
     )
   ),
 
@@ -194,7 +199,8 @@ design_nodes <- list(
       list(label = "A simple random sample from a list", next_id = "term_survey_select_srs"),
       list(label = "A systematic sample (every k-th unit from a random start)", next_id = "term_survey_select_systematic"),
       list(label = "Units chosen in proportion to size (PPS), for example clusters", next_id = "term_survey_select_pps"),
-      list(label = "The clusters of a WHO EPI 30 x 7 survey", next_id = "term_survey_select_epi")
+      list(label = "The clusters of a WHO EPI 30 x 7 survey", next_id = "term_survey_select_epi"),
+      list(label = "Two stages: clusters by PPS, then a random sample of the households listed in each", next_id = "term_survey_select_two_stage")
     )
   ),
 
@@ -203,7 +209,10 @@ design_nodes <- list(
     question = "What do you need for the weights?",
     options = list(
       list(label = "Design weights and nonresponse adjustment by weighting class", next_id = "term_survey_weights_classes"),
-      list(label = "Effective sample size and design effect of a list of weights (Kish)", next_id = "term_survey_weights_kish")
+      list(label = "Effective sample size and design effect of a list of weights (Kish)", next_id = "term_survey_weights_kish"),
+      list(label = "Rake the weights to known population totals of two variables (with trimming)", next_id = "term_survey_weights_rake"),
+      list(label = "Response, cooperation, refusal and contact rates from case dispositions (AAPOR)", next_id = "term_survey_response_rates"),
+      list(label = "A mean or proportion from my survey data, with its standard error and design effect", next_id = "term_survey_estimate")
     )
   ),
 
@@ -213,7 +222,11 @@ design_nodes <- list(
     options = list(
       list(label = "Permuted blocks (balanced after every block; fixed or random block sizes)", next_id = "term_plan_randomization_block"),
       list(label = "Permuted blocks within strata (sites or prognostic groups)", next_id = "term_plan_randomization_stratified"),
-      list(label = "Simple (unrestricted) randomization", next_id = "term_plan_randomization_simple")
+      list(label = "Simple (unrestricted) randomization", next_id = "term_plan_randomization_simple"),
+      list(label = "Minimization: balance several factors (sex, age, site) as participants enrol", next_id = "term_plan_randomization_minimization"),
+      list(label = "Whole clusters (clinics, villages) to arms, optionally within strata", next_id = "term_plan_randomization_cluster"),
+      list(label = "Few clusters, balanced on several of their characteristics at once (constrained randomization)", next_id = "term_plan_randomization_constrained"),
+      list(label = "A stepped wedge: clusters to the sequences that switch to the intervention", next_id = "term_plan_randomization_stepped_wedge")
     )
   ),
 
@@ -300,7 +313,18 @@ design_nodes <- list(
       list(label = "An animal / preclinical experiment", next_id = "animal_type"),
       list(label = "A pilot or feasibility study (ahead of a main trial)", next_id = "term_pilot"),
       list(label = "A health-economic value-of-information analysis (EVPI / EVSI)", next_id = "voi_type"),
-      list(label = "A genetic or genomic study (GWAS, gene-environment, microarray)", next_id = "gen_type")
+      list(label = "A genetic or genomic study (GWAS, gene-environment, microarray)", next_id = "gen_type"),
+      list(label = "Not a study: a teaching demonstration (standard error, confidence intervals, power by simulation)", next_id = "teach_type")
+    )
+  ),
+
+  teach_type = list(
+    id = "teach_type", stage = 1,
+    question = "Which demonstration?",
+    options = list(
+      list(label = "The sampling distribution of the mean (standard error, central limit theorem)", next_id = "term_teach_sampling"),
+      list(label = "How often confidence intervals contain the true value (coverage)", next_id = "term_teach_coverage"),
+      list(label = "Power by simulating the trial many times", next_id = "term_teach_power")
     )
   ),
 
@@ -399,7 +423,8 @@ design_nodes <- list(
       list(label = "Continuous -- limits of agreement (Bland-Altman)", next_id = "term_bland_altman"),
       list(label = "Continuous -- concordance correlation (CCC)", next_id = "term_ccc"),
       list(label = "Scale internal consistency (Cronbach's alpha)", next_id = "term_cronbach"),
-      list(label = "Method comparison by regression (Deming / Passing-Bablok)", next_id = "term_deming")
+      list(label = "Method comparison by regression (Deming / Passing-Bablok)", next_id = "term_deming"),
+      list(label = "Ordinal categories, two raters, near-misses count partly (weighted kappa)", next_id = "term_kappa_weighted")
     )
   ),
 
@@ -445,7 +470,8 @@ design_nodes <- list(
       list(label = "Regression with a binary outcome (logistic regression)", next_id = "logit_type"),
       list(label = "Regression with an ordinal outcome (proportional odds)", next_id = "term_ordinal"),
       list(label = "Regression with a count / rate outcome (Poisson regression)", next_id = "term_poisson_reg"),
-      list(label = "Regression with a time-to-event outcome (Cox regression)", next_id = "cox_type")
+      list(label = "Regression with a time-to-event outcome (Cox regression)", next_id = "cox_type"),
+      list(label = "Regression with an unordered outcome of 3+ categories (multinomial logistic regression)", next_id = "term_multinomial")
     )
   ),
 
@@ -554,7 +580,10 @@ design_nodes <- list(
     question = "Which value-of-information quantity?",
     options = list(
       list(label = "Expected value of perfect information (EVPI) -- is more research worth it at all?", next_id = "term_evpi"),
-      list(label = "Expected value of sample information (EVSI) and the optimal study size (ENBS)", next_id = "term_evsi")
+      list(label = "Expected value of sample information (EVSI) and the optimal study size (ENBS)", next_id = "term_evsi"),
+      list(label = "Which parameter is worth researching -- the effect or the cost (EVPPI)", next_id = "term_evppi"),
+      list(label = "EVPI and EVPPI from my decision model's PSA draws (any model, any parameters)", next_id = "term_evppi_psa"),
+      list(label = "EVSI and the best size of a proposed study, from my decision model's PSA draws", next_id = "term_evsi_psa")
     )
   ),
 
@@ -1000,6 +1029,7 @@ design_nodes <- list(
   term_auc_paired = .term("term_auc_paired", "Two correlated (paired) ROC AUCs", "roc_compare_two_aucs"),
 
   term_kappa = .term("term_kappa", "Cohen's kappa (categorical agreement)", "agreement_kappa"),
+  term_kappa_weighted = .term("term_kappa_weighted", "Weighted kappa between two raters (ordinal categories)", "agreement_kappa_weighted"),
   term_icc = .term("term_icc", "Intraclass correlation (ICC)", "agreement_icc"),
   term_bland_altman = .term("term_bland_altman", "Limits of agreement (Bland-Altman)", "agreement_bland_altman"),
   term_ccc = .term("term_ccc", "Concordance correlation coefficient (CCC)", "agreement_ccc"),
@@ -1071,7 +1101,13 @@ design_nodes <- list(
   term_animal_rank = .term("term_animal_rank", "Animal / preclinical K-sample rank test", "animal_rank_test"),
   term_pilot = .term("term_pilot", "Pilot / feasibility study", "pilot_feasibility"),
   term_evpi = .term("term_evpi", "Expected value of perfect information (EVPI)", "evpi"),
+  term_teach_sampling = .term("term_teach_sampling", "Teaching demo: the sampling distribution of the mean", "teach_sampling"),
+  term_teach_coverage = .term("term_teach_coverage", "Teaching demo: coverage of confidence intervals", "teach_coverage"),
+  term_teach_power = .term("term_teach_power", "Teaching demo: power by simulation", "teach_power"),
   term_evsi = .term("term_evsi", "Expected value of sample information (EVSI) / optimal n", "evsi_enbs"),
+  term_evppi = .term("term_evppi", "Partial perfect information (EVPPI) for the effect or the cost", "evppi"),
+  term_evppi_psa = .term("term_evppi_psa", "EVPI and EVPPI from your PSA draws (regression)", "evppi_psa"),
+  term_evsi_psa = .term("term_evsi_psa", "EVSI and the best study size from your PSA draws (regression)", "evsi_psa"),
   term_microarray = .term("term_microarray", "Two-sample microarray study, FDR-controlled", "multiplicity_fdr_microarray",
     note = "Bioconductor tools for RNA-seq designs (RNASeqPower, PROPER, ssize) are not available here -- this is the exact Liu & Hwang FDR design for two-group expression studies."),
 
@@ -1128,18 +1164,31 @@ design_nodes <- list(
   term_analyze_outbreak_cfr = .term("term_analyze_outbreak_cfr", "Case fatality", "analyze_outbreak_cfr"),
   term_analyze_surveillance_ears = .term("term_analyze_surveillance_ears", "Aberration detection: EARS C1, C2, C3", "analyze_surveillance_ears"),
   term_analyze_surveillance_cusum = .term("term_analyze_surveillance_cusum", "Aberration detection: CUSUM", "analyze_surveillance_cusum"),
+  term_analyze_surveillance_cusum_arl = .term("term_analyze_surveillance_cusum_arl", "CUSUM run lengths (false-alarm rate)", "analyze_surveillance_cusum_arl"),
+  term_analyze_surveillance_farrington = .term("term_analyze_surveillance_farrington", "Seasonal outbreak detection (Farrington)", "analyze_surveillance_farrington"),
   term_epi_model_herd = .term("term_epi_model_herd", "Herd-immunity threshold and coverage needed", "epi_model_herd"),
   term_epi_model_sim = .term("term_epi_model_sim", "SIR / SEIR epidemic with vaccination", "epi_model_sim"),
   term_epi_model_r0 = .term("term_epi_model_r0", "R0 from growth rate or final size", "epi_model_r0"),
+  term_epi_model_endemic = .term("term_epi_model_endemic", "Endemic SIR / SIRS with births, deaths and vaccination", "epi_model_endemic"),
+  term_epi_model_campaign = .term("term_epi_model_campaign", "Vaccination campaign during an epidemic", "epi_model_campaign"),
+  term_epi_model_age = .term("term_epi_model_age", "Epidemic with age groups and a contact matrix", "epi_model_age"),
   term_survey_select_srs = .term("term_survey_select_srs", "Survey sample: simple random", "survey_select_srs"),
   term_survey_select_systematic = .term("term_survey_select_systematic", "Survey sample: systematic", "survey_select_systematic"),
   term_survey_select_pps = .term("term_survey_select_pps", "Survey sample: PPS systematic", "survey_select_pps"),
   term_survey_select_epi = .term("term_survey_select_epi", "WHO EPI 30 x 7 clusters", "survey_select_epi"),
+  term_survey_select_two_stage = .term("term_survey_select_two_stage", "Two-stage sample of listed units", "survey_select_two_stage"),
   term_survey_weights_classes = .term("term_survey_weights_classes", "Design weights and nonresponse adjustment", "survey_weights_classes"),
   term_survey_weights_kish = .term("term_survey_weights_kish", "Effective sample size of weights (Kish)", "survey_weights_kish"),
+  term_survey_weights_rake = .term("term_survey_weights_rake", "Raking weights to two sets of totals", "survey_weights_rake"),
+  term_survey_response_rates = .term("term_survey_response_rates", "AAPOR response rates", "survey_response_rates"),
+  term_survey_estimate = .term("term_survey_estimate", "Survey estimate with its standard error", "survey_estimate"),
   term_plan_randomization_block = .term("term_plan_randomization_block", "Randomization list: permuted blocks", "plan_randomization_block"),
   term_plan_randomization_stratified = .term("term_plan_randomization_stratified", "Randomization list: blocks within strata", "plan_randomization_stratified"),
   term_plan_randomization_simple = .term("term_plan_randomization_simple", "Randomization list: simple", "plan_randomization_simple"),
+  term_plan_randomization_minimization = .term("term_plan_randomization_minimization", "Randomization: minimization", "plan_randomization_minimization"),
+  term_plan_randomization_cluster = .term("term_plan_randomization_cluster", "Randomization: clusters to arms", "plan_randomization_cluster"),
+  term_plan_randomization_constrained = .term("term_plan_randomization_constrained", "Randomization: constrained, covariate-balanced clusters", "plan_randomization_constrained"),
+  term_plan_randomization_stepped_wedge = .term("term_plan_randomization_stepped_wedge", "Randomization: stepped wedge", "plan_randomization_stepped_wedge"),
   term_plan_attrition_stages = .term("term_plan_attrition_stages", "Enroll extra for attrition and non-response", "plan_attrition_stages"),
   term_plan_attrition_arms = .term("term_plan_attrition_arms", "Enroll extra, per arm", "plan_attrition_arms"),
   term_plan_attrition_noncompliance = .term("term_plan_attrition_noncompliance", "Inflate for drop-out and drop-in", "plan_attrition_noncompliance"),
@@ -1189,7 +1238,9 @@ design_nodes <- list(
 
   term_chisq_independence_direct = .term("term_chisq_independence_direct", "Chi-square test of independence/association", "chisq_independence"),
   term_ordinal = .term("term_ordinal", "Ordinal outcome, two groups (proportional odds)", "logistic_ordinal",
-    note = "For an ordinal outcome across 3+ groups, a rank-based test (Kruskal-Wallis, or Jonckheere-Terpstra for ordered groups) in Nonparametric Tests is the usual alternative. An unordered outcome with three or more categories needs a multinomial model, which is not built yet (docs/PENDING.md, GEN-75)."),
+    note = "For an ordinal outcome across 3+ groups, a rank-based test (Kruskal-Wallis, or Jonckheere-Terpstra for ordered groups) in Nonparametric Tests is the usual alternative. An unordered outcome with three or more categories needs a multinomial model (Logistic Regression, multinomial design)."),
+  term_multinomial = .term("term_multinomial", "Multinomial logistic regression (unordered outcome, one predictor)", "logistic_multinomial",
+    note = "With two groups and no other covariates the chi-square test of the 2 x K table (Chi-Square Tests) answers the same question and needs about the same number."),
   term_count_rate = .term("term_count_rate", "Comparison of two incidence rates", "rate_comparison"),
   term_nb_rates = .term("term_nb_rates", "Two negative binomial rates", "negative_binomial_rates"),
   term_logrank = .term("term_logrank", "Log-rank test (two survival curves)", "logrank"),
@@ -1212,7 +1263,7 @@ design_nodes <- list(
   term_growth_curve = .term("term_growth_curve", "Growth-curve mixed model (Monte Carlo)", "growth_curve_lmm"),
   term_cochran_q = .term("term_cochran_q", "Cochran's Q test", "cochran_q"),
   term_friedman = .term("term_friedman", "Friedman test", "friedman"),
-  # MANOVA (GEN-73, k groups built 11 Dec 2026): one question, the number of groups, decides between the module's two designs
+  # MANOVA (GEN-73, k groups built 10 Dec 2026): one question, the number of groups, decides between the module's two designs
   manova_groups = list(
     id = "manova_groups", stage = 3,
     question = "How many groups are compared on the outcomes?",
@@ -1265,33 +1316,33 @@ design_nodes <- list(
   term_n_of_1 = .term("term_n_of_1", "Personalized (N-of-1) trials, evaluated against standard of care", "nof1_program"),
   term_auc_unpaired = .term("term_auc_unpaired", "Two independent (unpaired) ROC AUCs", "roc_compare_two_aucs_unpaired"),
   term_mrmc = .term_open("term_mrmc", "Multi-reader multi-case (MRMC) study",
-    would_use = "iMRMC as a verification oracle (Obuchowski-Rockette / DBM); multi-batch effort",
+    would_use = "iMRMC as a verification oracle (Obuchowski-Rockette / DBM); multi-batch effort (docs/PENDING.md, DX-10)",
     citation = "Obuchowski & Rockette (1995) Commun Stat Simul Comput 24:285-308"),
   term_deming = .term_open("term_deming", "Method comparison by Deming / Passing-Bablok regression",
-    would_use = "a citable simulation protocol (e.g. Linnet) -- deming, mcr and MethComp are analysis-only"),
+    would_use = "a citable simulation protocol (e.g. Linnet) -- deming, mcr and MethComp are analysis-only (docs/PENDING.md, AGR-06)"),
   term_pred_extval_tte = .term_open("term_pred_extval_tte", "External validation, time-to-event outcome",
-    would_use = "paused by the project owner pending paper access (Riley et al. 2022)",
+    would_use = "paused by the project owner pending paper access (Riley et al. 2022) (docs/PENDING.md, PRED-05)",
     citation = "Riley et al. (2022) Stat Med 41:1280-1295"),
   term_pred_updating = .term_open("term_pred_updating", "Model updating / recalibration, or a machine-learning model",
-    would_use = "paused by the project owner"),
+    would_use = "paused by the project owner (docs/PENDING.md, PRED-06)"),
   term_nma = .term("term_nma", "Network meta-analysis", "meta_power_nma"),
   term_dose_finding = .term_open("term_dose_finding", "Phase I dose-finding (3+3, CRM)",
-    would_use = "an operating-characteristics simulator verified against dfcrm::crmsim()",
+    would_use = "an operating-characteristics simulator verified against dfcrm::crmsim() (docs/PENDING.md, TRIAL-25)",
     citation = "O'Quigley, Pepe & Fisher (1990) Biometrics 46:33-48"),
   term_platform = .term_open("term_platform", "Platform / basket / umbrella trial",
-    would_use = "the same simulator framework as dose-finding, or a multi-arm group-sequential design verified against rpact",
+    would_use = "the same simulator framework as dose-finding, or a multi-arm group-sequential design verified against rpact (docs/PENDING.md, TRIAL-26)",
     note = "For several arms against one shared control, the multiplicity option (Dunnett) covers the fixed-design case."),
   term_surv_one_sample = .term("term_surv_one_sample", "One-sample survival vs. a historical control", "survival_one_sample"),
   term_psm = .term_open("term_psm", "Propensity-score-matched comparison",
-    would_use = "a published planning heuristic with a worked example (MatchIt/Matching are analysis-only)",
+    would_use = "a published planning heuristic with a worked example (MatchIt/Matching are analysis-only) (docs/PENDING.md, OBS-10)",
     note = "A common interim approach: size the unmatched comparison with the matching calculator for your outcome, then inflate for the expected fraction of unmatched subjects."),
   term_time_varying = .term("term_time_varying", "Time-varying exposure, observational cohort", "time_varying_exposure"),
   term_time_varying_slope = .term("term_time_varying_slope", "Time-varying exposure and rates of change, observational cohort",
                                   "time_varying_slope"),
   term_gwas = .term_open("term_gwas", "Genome-wide / candidate-gene association study",
-    would_use = "genpwr as a verification oracle (numerical-MLE engine); multi-batch effort"),
+    would_use = "genpwr as a verification oracle (numerical-MLE engine); multi-batch effort (docs/PENDING.md, GEN-62)"),
   term_gxe = .term_open("term_gxe", "Gene-environment interaction",
-    would_use = "genpwr as a verification oracle (same engine as GWAS)"),
+    would_use = "genpwr as a verification oracle (same engine as GWAS) (docs/PENDING.md, GEN-63)"),
 
 
   # ================================================================== #
@@ -1545,7 +1596,7 @@ design_nodes <- list(
   term_diag_two_paired = "diagnostic_accuracy", term_ppv_npv = "diagnostic_accuracy", term_diag_lr = "diagnostic_accuracy",
   term_diag_dor = "diagnostic_accuracy", term_auc_single = "diagnostic_accuracy", term_auc_paired = "diagnostic_accuracy",
   term_auc_unpaired = "diagnostic_accuracy", term_mrmc = "diagnostic_accuracy",
-  term_kappa = "agreement", term_icc = "agreement", term_bland_altman = "agreement", term_ccc = "agreement", term_deming = "agreement",
+  term_kappa = "agreement", term_kappa_weighted = "agreement", term_icc = "agreement", term_bland_altman = "agreement", term_ccc = "agreement", term_deming = "agreement",
   term_pred_binary = "prediction", term_pred_continuous = "prediction", term_pred_survival = "prediction",
   term_pred_extval = "prediction", term_pred_extval_tte = "prediction", term_pred_updating = "prediction",
   term_sccs = "sccs", term_case_cohort = "case_cohort", term_psm = "psm", term_time_varying = "time_varying",
