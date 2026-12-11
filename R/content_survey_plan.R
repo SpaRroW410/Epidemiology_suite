@@ -79,6 +79,16 @@ survey_plan_content <- list(
            "$d_{achieved}$ is the precision of $k m$ people ($n_{eq}$ undoes the finite population correction). Non-response $r$ is",
            "allowed for by selecting more people per cluster. Fewer than about 20-30 clusters give unstable confidence intervals.",
            sep = "\n")),
+    list(title = "Step 3b (optional): strata",
+         formula_latex = "$$n_h \\text{ from steps 1-3 with } p_h \\ (\\text{and } N_h),\\qquad W_h=\\frac{N_h}{\\sum_h N_h},\\qquad d_{\\text{all}}=\\sqrt{\\sum_h W_h^2\\, d_{h,\\text{achieved}}^2}$$",
+         explanation = paste(
+           "When an estimate is wanted for **each stratum** (urban and rural, every district) with the precision of step 1, each",
+           "stratum gets its own plan: steps 1-3 with that stratum's expected value $p_h$ (and its size $N_h$ for the finite population",
+           "correction), the same number per cluster and design effect. The clusters of each stratum are then chosen from that",
+           "stratum's own list (step 4, one stratum at a time). The samples add up, and the estimate for the whole population,",
+           "$\\sum_h W_h \\hat p_h$ with the strata weighted by their population shares, has the half-width $d_{all}$ (independent",
+           "samples in the strata; Cochran 1977, chapter 5), better than each stratum's. If only the population estimate is needed,",
+           "one plan without strata needs fewer people.", sep = "\n")),
     list(title = "Step 4: choosing the clusters",
          formula_latex = "$$\\text{PPS: }\\pi_c=\\frac{k\\,M_c}{M},\\ \\pi_{i|c}=\\frac{m}{M_c}\\Rightarrow \\pi_i=\\frac{k\\,m}{M};\\qquad \\text{equal probability: }\\pi_c=\\frac{k}{K},\\ \\pi_{i|c}=\\frac{m_c}{M_c}$$",
          explanation = paste(

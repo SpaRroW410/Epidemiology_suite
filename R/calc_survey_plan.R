@@ -448,7 +448,7 @@ survey_plan_household_rules <- list(
 
 # The plan as a methods paragraph: one sentence per step, with the numbers and the sources.
 survey_plan_methods_text <- function(size, clusters = NULL, household_rule = NULL, person_rule = NULL, p_source = NULL,
-                                     population = NULL) {
+                                     population = NULL, strata = NULL, strata_selected = NULL) {
   i <- size$inputs
   pct <- function(x) paste0(format(round(100 * x, 1), nsmall = 0, trim = TRUE), "%")
   est <- if (i$indicator == "proportion") {
@@ -479,6 +479,7 @@ survey_plan_methods_text <- function(size, clusters = NULL, household_rule = NUL
                  if (i$indicator == "proportion") paste(format(round(100 * size$d_achieved, 2)), "points") else .prec_fmt(size$d_achieved),
                  sprintf(" (%s relative)", pct(size$epsilon_achieved)))
   out <- c(s1, s2, s3, s3b)
+  if (!is.null(strata)) out <- .splan_strata_sentences(strata, deff_txt, prec, p_source, population)
   if (!is.null(clusters)) {
     ci <- clusters$inputs
     how <- switch(clusters$method,
@@ -495,6 +496,9 @@ survey_plan_methods_text <- function(size, clusters = NULL, household_rule = NUL
       manual = sprintf("The %d clusters were chosen purposively from a list of %d [give the reasons]; this stage is not a probability sample.",
                        as.integer(clusters$n_clusters), as.integer(ci$n_list)))
     if (clusters$method != "manual") how <- paste(how, sprintf("The selection is reproducible from the seed %s (R, Mersenne-Twister generator; epidemiologysuite).", clusters$seed))
+    if (!is.null(strata) && .splan_has(strata_selected)) how <- paste0("In the ", strata_selected, " stratum: ", tolower(substr(how, 1, 1)), substr(how, 2, nchar(how)),
+                                                                  " [Repeat for each stratum from its own list.]")
+    if (!is.null(strata) && !.splan_has(strata_selected)) how <- paste(how, "[This selection follows the plan without strata; select the clusters of each stratum from its own list.]")
     out <- c(out, how)
   }
   if (!is.null(household_rule) && !is.null(survey_plan_household_rules[[household_rule]])) {
@@ -506,4 +510,106 @@ survey_plan_methods_text <- function(size, clusters = NULL, household_rule = NUL
     out <- c(out, paste0(r$methods, if (!is.null(r$cite)) paste0(" (", r$cite, ")") else "", "."))
   }
   paste(out, collapse = " ")
+}
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Strata (FIELD-08, first part, 11 Dec 2026): a separate plan in each stratum (urban and rural, districts), each with the precision
+# asked for, as when an estimate is wanted for every stratum; each stratum's plan is calc_survey_plan_size() with that stratum's
+# expected value and, when the finite population correction is used, its size. The strata are then combined: the totals, and the
+# precision of the population estimate, the strata estimates weighted by their population shares W_h = N_h / N. With independent
+# samples in the strata, Var(sum W_h y_h) = sum W_h^2 Var(y_h), and each stratum's variance is (d_h / z)^2 from the precision its
+# rounded design reaches, so the combined half-width is sqrt(sum W_h^2 d_h^2) (Cochran 1977, ch. 5; Lohr 2010, ch. 3).
+
+#' Survey sampling plan in strata: a plan per stratum, then combined
+#'
+#' Plans a two-stage cluster survey separately in each stratum with the same precision in each (an estimate for every stratum), by
+#' [calc_survey_plan_size()], then combines the strata: total clusters and people, and the precision of the population estimate
+#' (the strata estimates weighted by their population shares).
+#'
+#' @param strata Names of the strata (2 to 30, distinct).
+#' @param values Expected proportion (for `indicator = "proportion"`) or mean in each stratum.
+#' @param sizes Population size of each stratum (> 0): the weights of the combined estimate, and the finite population correction
+#'   when `fpc = TRUE`.
+#' @param fpc Use the finite population correction in each stratum (default FALSE).
+#' @param indicator,sd,d,error,conf_level,m,icc,cv,deff,deff_m,nonresponse,per_household,eligible_per_household,households_with_eligible,household_nonresponse
+#'   As in [calc_survey_plan_size()], the same in every stratum (`sd` for a mean).
+#' @return An `ss_result` with the totals (`clusters`, `n_analyzed`, `n_select`), the combined estimate (`combined_value`) and its
+#'   expected precision (`d_combined`, half-width), `n_strata` and `inputs`; the plan of each stratum is `attr(result, "strata")`.
+#' @references Cochran WG. Sampling Techniques, 3rd ed. Wiley 1977, chapter 5.
+#' @examples
+#' calc_survey_plan_strata(c("Urban", "Rural"), values = c(0.25, 0.35), sizes = c(48000, 152000),
+#'                         d = 0.05, m = 15, icc = 0.05, nonresponse = 0.1)
+#' @export
+calc_survey_plan_strata <- function(strata, values, sizes, fpc = FALSE, indicator = c("proportion", "mean"), sd = NULL, d,
+                                    error = c("absolute", "relative"), conf_level = 0.95, m, icc = NULL, cv = 0, deff = NULL,
+                                    deff_m = NULL, nonresponse = 0, per_household = NULL, eligible_per_household = NULL,
+                                    households_with_eligible = 1, household_nonresponse = 0) {
+  indicator <- match.arg(indicator)
+  error <- match.arg(error)
+  strata <- as.character(strata)
+  k <- length(strata)
+  if (k < 2 || k > 30) stop("Give 2 to 30 strata.", call. = FALSE)
+  if (anyNA(strata) || any(!nzchar(trimws(strata))) || anyDuplicated(strata)) stop("Give each stratum a distinct name.", call. = FALSE)
+  if (!is.numeric(values) || length(values) != k || anyNA(values)) stop("Give the expected value of each stratum.", call. = FALSE)
+  if (!is.numeric(sizes) || length(sizes) != k || anyNA(sizes) || any(sizes <= 0) || any(!is.finite(sizes)))
+    stop("Give the population size of each stratum (a positive number).", call. = FALSE)
+  if (!is.logical(fpc) || length(fpc) != 1 || is.na(fpc)) stop("fpc must be TRUE or FALSE.", call. = FALSE)
+  plans <- lapply(seq_len(k), function(h) {
+    args <- list(indicator = indicator, d = d, error = error, conf_level = conf_level, m = m, icc = icc, cv = cv, deff = deff,
+                 deff_m = deff_m, N = if (fpc) sizes[h] else NULL, nonresponse = nonresponse, per_household = per_household,
+                 eligible_per_household = eligible_per_household, households_with_eligible = households_with_eligible,
+                 household_nonresponse = household_nonresponse)
+    if (indicator == "proportion") args$p <- values[h] else { args$mean <- values[h]; args$sd <- sd }
+    tryCatch(do.call(calc_survey_plan_size, args),
+             error = function(e) stop(sprintf("Stratum %s: %s", strata[h], conditionMessage(e)), call. = FALSE))
+  })
+  W <- sizes / sum(sizes)
+  get <- function(f) vapply(plans, function(p) as.numeric(p[[f]]), 0)
+  tab <- data.frame(stratum = strata, value = values, size = sizes, weight = W, n_srs = get("n_srs"), deff = get("deff"),
+                    n_required = get("n_required"), clusters = get("clusters"), n_analyzed = get("n_analyzed"),
+                    per_cluster = get("per_cluster"), n_select = get("n_select"), d_achieved = get("d_achieved"),
+                    stringsAsFactors = FALSE)
+  if (!is.null(per_household)) tab$households_per_cluster <- get("households_per_cluster")
+  d_comb <- sqrt(sum(W^2 * tab$d_achieved^2))
+  comb_value <- sum(W * values)
+  notes <- unique(unlist(lapply(seq_len(k), function(h) {
+    n <- plans[[h]]$notes
+    if (length(n)) paste0(strata[h], ": ", n) else NULL
+  })))
+  res <- new_ss_result(list(
+    clusters = sum(tab$clusters), n_analyzed = sum(tab$n_analyzed), n_select = sum(tab$n_select),
+    households = if (!is.null(per_household)) sum(tab$households_per_cluster * tab$clusters) else NULL,
+    combined_value = comb_value, d_combined = d_comb, epsilon_combined = d_comb / abs(comb_value), n_strata = k,
+    deff = plans[[1]]$deff, deff_route = plans[[1]]$deff_route, icc = plans[[1]]$icc, z = plans[[1]]$z,
+    d_absolute_first = plans[[1]]$d_absolute, notes = notes,
+    inputs = list(strata = paste(strata, collapse = ", "), indicator = indicator, d = d, error = error, conf_level = conf_level,
+                  m = m, icc = icc, cv = cv, deff = deff, deff_m = deff_m, fpc = fpc, nonresponse = nonresponse,
+                  sd = sd, per_household = per_household)))
+  attr(res, "strata") <- tab
+  res
+}
+
+# The sample-size sentences of the methods paragraph for a stratified plan (calc_survey_plan_strata()).
+.splan_strata_sentences <- function(st, deff_txt, prec, p_source = NULL, population = NULL) {
+  i <- st$inputs; tb <- attr(st, "strata")
+  pct <- function(x) paste0(format(round(100 * x, 1), nsmall = 0, trim = TRUE), "%")
+  big <- function(x) format(x, big.mark = ",", trim = TRUE)
+  vals <- paste(sprintf("%s %s", tb$stratum, if (i$indicator == "proportion") pct(tb$value) else format(tb$value)), collapse = ", ")
+  s1 <- sprintf("The survey%s was stratified by %s (%d strata), with a separate sample in each so that each stratum's estimate has %s at %s%% confidence.",
+                if (.splan_has(population)) paste0(" of ", population) else "", paste(tb$stratum, collapse = ", "), nrow(tb), prec,
+                format(100 * i$conf_level))
+  s2 <- sprintf(paste("In each stratum the sample size was calculated from its expected %s (%s)%s by the simple random sampling formula (n = z^2 %s / d^2),",
+                      "allowing for cluster sampling (Kish 1965) with %s%s."),
+                if (i$indicator == "proportion") "proportion" else sprintf("mean (SD %s)", format(i$sd)), vals,
+                if (.splan_has(p_source)) paste0(" (", p_source, ")") else "", if (i$indicator == "proportion") "p(1 - p)" else "SD^2", deff_txt,
+                if (isTRUE(i$fpc)) " and a finite population correction for the stratum's size" else "")
+  s3 <- sprintf("This gives %s: %d clusters and %s participants in all%s.",
+                paste(sprintf("%s %d clusters of %d (%s analyzed)", tb$stratum, as.integer(tb$clusters), as.integer(i$m), big(tb$n_analyzed)), collapse = ", "),
+                as.integer(st$clusters), big(st$n_analyzed),
+                if (i$nonresponse > 0) sprintf("; to allow for %s non-response, %d people are selected in each cluster (%s in total)",
+                                               pct(i$nonresponse), as.integer(tb$per_cluster[1]), big(st$n_select)) else "")
+  s4 <- sprintf("The estimate for the whole population, weighting the strata by their population shares (%s), has an expected precision of +/- %s.",
+                paste(sprintf("%s %s", tb$stratum, pct(tb$weight)), collapse = ", "),
+                if (i$indicator == "proportion") paste(format(round(100 * st$d_combined, 2)), "points") else .prec_fmt(st$d_combined))
+  c(s1, s2, s3, s4)
 }

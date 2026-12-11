@@ -33,7 +33,7 @@
                   N = "Size of the population surveyed", per_household = "People interviewed per household",
                   eligible_per_household = "Eligible people per household", households_with_eligible = "Households with an eligible person",
                   household_nonresponse = "Households not reached or refusing", method = "Choice of the clusters",
-                  allocation = "People per cluster (equal or proportional to size)", seed = "Seed"),
+                  allocation = "People per cluster (equal or proportional to size)", seed = "Seed", strata = "Strata"),
   survey_selection = c(n = "Number of units to select", randomize_order = "Shuffle the list before selecting (random-order systematic PPS)",
                        n_clusters = "Clusters to select", per_cluster = "Subjects per cluster",
                        listed = "Units listed in each cluster"),

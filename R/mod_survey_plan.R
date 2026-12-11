@@ -42,6 +42,27 @@ survey_plan_meta <- list(
   paste(sprintf("Ward %d, %d, %d", i, size, round(size / 5)), collapse = "\n")
 })
 
+# Lines of "name, expected value, population size" (comma, semicolon or tab); for a proportion the value is in percent.
+.splan_parse_strata <- function(text, indicator = "proportion") {
+  lines <- trimws(strsplit(paste0(text, ""), "\n")[[1]])
+  lines <- lines[nzchar(lines)]
+  if (length(lines) < 2) stop("Enter at least two strata, one per line: name, expected value, population size.", call. = FALSE)
+  parts <- lapply(strsplit(lines, "[,;\t]+"), trimws)
+  num <- function(x) suppressWarnings(as.numeric(sub("%$", "", gsub("[ ,]", "", x))))
+  rows <- lapply(seq_along(parts), function(i) {
+    p <- parts[[i]]; k <- length(p)
+    if (k < 3 || is.na(num(p[k])) || is.na(num(p[k - 1])))
+      stop(sprintf("Line %d needs a name, the expected value and the population size, for example: Urban, 25, 48000", i), call. = FALSE)
+    list(name = paste(p[seq_len(k - 2)], collapse = ", "), value = num(p[k - 1]), size = num(p[k]))
+  })
+  v <- vapply(rows, `[[`, 0, "value")
+  if (indicator == "proportion") {
+    if (any(v <= 0 | v >= 100)) stop("For a proportion, give each stratum's expected value in percent, between 0 and 100.", call. = FALSE)
+    v <- v / 100
+  }
+  list(strata = vapply(rows, `[[`, "", "name"), values = v, sizes = vapply(rows, `[[`, 0, "size"))
+}
+
 .splan_num <- function(x, default) if (is.null(x) || length(x) != 1 || is.na(x)) default else x
 
 .splan_step <- function(number, title, ...) {
@@ -119,6 +140,17 @@ mod_survey_plan_ui <- function(id) {
           numericInput(ns("N"), "Size of the population surveyed (N)", value = 12000, min = 2, step = 1)),
         nonresponse_input(ns("nonresponse"), "Expected non-response among the people selected"),
         uiOutput(ns("step3"))
+      ),
+
+      .splan_step("3b", "Strata (optional)",
+        checkboxInput(ns("do_strata"), paste("Plan separately in strata (for example urban and rural, or districts): an estimate for each",
+                                             "stratum with the precision of step 1"), value = FALSE),
+        conditionalPanel(checked("do_strata"),
+          textAreaInput(ns("strata"), label_hint("One stratum per line: name, expected value, population size",
+                                                 "the expected value in percent for a proportion; the sizes weight the population estimate"),
+                        value = "Urban, 25, 48000\nRural, 35, 152000", rows = 4),
+          selectInput(ns("strata_step4"), "In step 4, select the clusters of", choices = c("the whole population (the plan without strata)" = "")),
+          uiOutput(ns("step3b")))
       ),
 
       .splan_step(4, "Choose the clusters",
@@ -226,7 +258,7 @@ mod_survey_plan_server <- function(id) {
            household_nonresponse = { x <- pct_value(input, "household_nonresponse"); if (is.null(x)) 0 else x })
     })
 
-    size <- reactive({
+    plan_args <- reactive({
       req(input$indicator, input$m, input$deff_source)
       conf <- conf_choice_value(input, "conf_level")
       args <- if (identical(input$indicator, "proportion")) {
@@ -240,12 +272,47 @@ mod_survey_plan_server <- function(id) {
         icc = list(icc = input$icc, cv = .splan_num(input$cv, 0)),
         reference = list(deff = input$deff_ref, deff_m = input$deff_m, cv = .splan_num(input$cv, 0)),
         assumed = list(deff = input$deff_assumed))
+      c(args, deff_args, list(conf_level = conf, m = input$m, nonresponse = .nonresponse_pct(input, "nonresponse")), household_args())
+    })
+    size <- reactive({
+      a <- plan_args()
       tryCatch({
-        v <- do.call(calc_survey_plan_size, c(args, deff_args, list(conf_level = conf, m = input$m,
-                       N = if (isTRUE(input$N_known)) input$N else NULL, nonresponse = .nonresponse_pct(input, "nonresponse")),
-                       household_args()))
+        v <- do.call(calc_survey_plan_size, c(a, list(N = if (isTRUE(input$N_known)) input$N else NULL)))
         list(ok = TRUE, value = v)
       }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
+    })
+    strata <- reactive({
+      if (!isTRUE(input$do_strata)) return(NULL)
+      a <- plan_args()
+      tryCatch({
+        st <- .splan_parse_strata(input$strata, a$indicator)
+        a$p <- NULL; a$mean <- NULL
+        if (a$indicator == "proportion") a$sd <- NULL
+        v <- do.call(calc_survey_plan_strata, c(list(strata = st$strata, values = st$values, sizes = st$sizes, fpc = isTRUE(input$N_known)), a))
+        list(ok = TRUE, value = v)
+      }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
+    })
+    strata_seen <- reactiveVal(NULL)
+    observe({
+      st <- strata()
+      names_ok <- if (isTRUE(st$ok)) attr(st$value, "strata")$stratum else character(0)
+      current <- isolate(input$strata_step4)
+      keep <- intersect(current, names_ok)
+      # when strata first appear, step 4 selects the first stratum's clusters; "the whole population" stays available and, once
+      # chosen, is kept
+      fresh <- is.null(isolate(strata_seen()))
+      sel <- if (length(keep)) keep else if (!length(names_ok)) "" else if (fresh || !identical(current, "")) names_ok[1] else ""
+      strata_seen(if (length(names_ok)) TRUE else NULL)
+      updateSelectInput(session, "strata_step4", choices = c("the whole population (the plan without strata)" = "", stats::setNames(names_ok, names_ok)),
+                        selected = sel)
+    })
+    # the stratum whose clusters step 4 selects (NULL: the plan without strata)
+    stratum_pick <- reactive({
+      st <- strata()
+      if (!isTRUE(st$ok) || !.splan_has(input$strata_step4)) return(NULL)
+      tb <- attr(st$value, "strata")
+      if (!input$strata_step4 %in% tb$stratum) return(NULL)
+      tb[tb$stratum == input$strata_step4, ]
     })
 
     clusters <- reactive({
@@ -254,7 +321,8 @@ mod_survey_plan_server <- function(id) {
       u <- units()
       if (!isTRUE(u$ok)) return(list(ok = FALSE, message = u$message))
       tryCatch({
-        k <- s$value$clusters
+        sp <- stratum_pick()
+        k <- if (is.null(sp)) s$value$clusters else sp$clusters
         if (!identical(input$method, "manual") && k > length(u$sizes)) {
           stop(sprintf(paste("The plan needs %d clusters but the list has %d: list more clusters, or take more people per cluster",
                              "(step 2) so that fewer clusters are needed."), as.integer(k), length(u$sizes)), call. = FALSE)
@@ -281,7 +349,7 @@ mod_survey_plan_server <- function(id) {
     })
 
     fmt <- function(x, d = 3) format(signif(x, d), big.mark = ",", trim = TRUE, scientific = FALSE)
-    int <- function(x) format(x, big.mark = ",", trim = TRUE)
+    int <- function(x) format(x, big.mark = ",", trim = TRUE, scientific = FALSE)
     err <- function(res) div(class = "text-danger", res$message)
     notes_ui <- function(notes) if (length(notes)) div(class = "alert alert-warning small py-2 mt-2", lapply(notes, function(n) p(class = "mb-1", n)))
 
@@ -325,6 +393,29 @@ mod_survey_plan_server <- function(id) {
                          if (i$nonresponse > 0) sprintf(" (select %d per cluster, %s in all)", as.integer(v$per_cluster), int(v$n_select)) else ""))),
         notes_ui(Filter(function(n) grepl("clusters:", n), v$notes)))
     })
+    output$step3b <- renderUI({
+      st <- strata(); req(!is.null(st)); if (!isTRUE(st$ok)) return(err(st))
+      v <- st$value; tb <- attr(v, "strata"); i <- v$inputs
+      prop <- i$indicator == "proportion"
+      val <- function(x) if (prop) paste0(fmt(100 * x), "%") else fmt(x)
+      prec <- function(x) if (prop) sprintf("+/- %s points", fmt(100 * x)) else sprintf("+/- %s", fmt(x))
+      cols <- c("Stratum", "Expected", "Population", "Share", "Required", "Clusters", "Analyzed", if (i$nonresponse > 0) "To select", "Precision")
+      tagList(
+        div(class = "table-responsive mt-2", tags$table(class = "table table-sm mb-1",
+          tags$thead(tags$tr(lapply(cols, tags$th))),
+          tags$tbody(
+            lapply(seq_len(nrow(tb)), function(h) tags$tr(tags$td(tb$stratum[h]), tags$td(val(tb$value[h])), tags$td(int(tb$size[h])),
+                                                         tags$td(paste0(fmt(100 * tb$weight[h]), "%")), tags$td(int(tb$n_required[h])),
+                                                         tags$td(int(tb$clusters[h])), tags$td(int(tb$n_analyzed[h])),
+                                                         if (i$nonresponse > 0) tags$td(int(tb$n_select[h])), tags$td(prec(tb$d_achieved[h])))),
+            tags$tr(class = "fw-semibold", tags$td("All strata"), tags$td(val(v$combined_value)), tags$td(int(sum(tb$size))), tags$td("100%"),
+                    tags$td(int(sum(tb$n_required))), tags$td(int(v$clusters)), tags$td(int(v$n_analyzed)),
+                    if (i$nonresponse > 0) tags$td(int(v$n_select)), tags$td(prec(v$d_combined)))))),
+        p(class = "text-muted small mb-1", sprintf(paste("Each stratum gets its own plan with the precision of step 1 and the design effect of step 2%s.",
+                                                         "The population estimate weights the strata by their shares; its precision (%s) is better than each stratum's."),
+                                                   if (isTRUE(i$fpc)) ", with the finite population correction for its own size" else "", prec(v$d_combined))),
+        notes_ui(v$notes))
+    })
     cluster_table <- function(v) {
       t <- attr(v, "clusters")
       cols <- c(cluster = "Cluster", size = "Size", certainty = "Certainty", cluster_probability = "Cluster probability",
@@ -350,6 +441,7 @@ mod_survey_plan_server <- function(id) {
               systematic = sprintf("%d of %d clusters selected systematically: interval %s, random start %s.", as.integer(v$n_clusters),
                                    as.integer(v$inputs$n_list), fmt(v$interval, 4), fmt(v$random_start, 4)),
               manual = sprintf("%d clusters chosen by hand from %d.", as.integer(v$n_clusters), as.integer(v$inputs$n_list))),
+            if (!is.null(stratum_pick())) sprintf(" Stratum %s (step 3b): put this stratum's own list above, and repeat for each stratum.", stratum_pick()$stratum),
             if (isTRUE(v$self_weighting)) " Self-weighting: every person has the same chance of selection."),
         cluster_table(v),
         notes_ui(v$notes))
@@ -399,20 +491,46 @@ mod_survey_plan_server <- function(id) {
         if (c2$method != "pps") inputs$allocation <- c2$inputs$allocation
         if (!is.na(c2$seed)) inputs$seed <- c2$seed
       }
-      value$notes <- unique(c(v$notes, if (isTRUE(cr$ok)) cr$value$notes))
+      st <- strata()
+      if (isTRUE(st$ok)) {
+        sv <- st$value; tb <- attr(sv, "strata")
+        value$strata <- paste(sprintf("%s: %d clusters, %s analyzed", tb$stratum, as.integer(tb$clusters), int(tb$n_analyzed)), collapse = "; ")
+        value$strata_clusters <- sv$clusters
+        value$strata_n_analyzed <- sv$n_analyzed
+        value$strata_n_select <- sv$n_select
+        value$strata_precision <- if (v$inputs$indicator == "proportion") sprintf("+/- %s percentage points", fmt(100 * sv$d_combined)) else sprintf("+/- %s", fmt(sv$d_combined))
+        inputs$strata <- sv$inputs$strata
+        if (!is.null(stratum_pick())) inputs$clusters_selected_for_stratum <- stratum_pick()$stratum
+      }
+      value$notes <- unique(c(v$notes, if (isTRUE(cr$ok)) cr$value$notes, if (isTRUE(st$ok)) st$value$notes))
       value$inputs <- inputs
-      list(ok = TRUE, value = new_ss_result(value), size = v, clusters = if (isTRUE(cr$ok)) cr$value else NULL)
+      list(ok = TRUE, value = new_ss_result(value), size = v, clusters = if (isTRUE(cr$ok)) cr$value else NULL,
+           strata = if (isTRUE(st$ok)) st$value else NULL)
     })
     methods_text <- function(res) {
       survey_plan_methods_text(res$size, res$clusters,
                                household_rule = if (isTRUE(input$do_households)) input$household_rule else NULL,
                                person_rule = if (isTRUE(input$do_households)) (if (identical(input$per_household, "one")) input$person_rule else "all") else NULL,
-                               p_source = input$p_source, population = input$population)
+                               p_source = input$p_source, population = input$population,
+                               strata = res$strata, strata_selected = if (!is.null(stratum_pick())) stratum_pick()$stratum)
     }
 
     output$result <- renderUI({
       res <- result(); if (!isTRUE(res$ok)) return(err(res))
       v <- res$size; i <- v$inputs; c2 <- res$clusters
+      if (!is.null(res$strata)) {
+        sv <- res$strata; tb <- attr(sv, "strata")
+        items <- list(
+          sprintf("Strata: %s", paste(sprintf("%s %d clusters of %d (%s analyzed)", tb$stratum, as.integer(tb$clusters), as.integer(i$m), int(tb$n_analyzed)), collapse = "; ")),
+          sprintf("In all: %d clusters, %s analyzed%s", as.integer(sv$clusters), int(sv$n_analyzed),
+                  if (i$nonresponse > 0) sprintf(" (%s selected, %d per cluster)", int(sv$n_select), as.integer(tb$per_cluster[1])) else ""),
+          sprintf("Design effect: %s%s", fmt(v$deff, 4), if (v$deff_route == "assumed") " (assumed)" else sprintf(" (ICC %s, %d per cluster)", fmt(v$icc), as.integer(i$m))),
+          sprintf("Precision: %s in each stratum; %s for the whole population", if (i$indicator == "proportion") sprintf("+/- %s points or better", fmt(100 * max(tb$d_achieved))) else sprintf("+/- %s or better", fmt(max(tb$d_achieved))),
+                  if (i$indicator == "proportion") sprintf("+/- %s points", fmt(100 * sv$d_combined)) else sprintf("+/- %s", fmt(sv$d_combined))),
+          if (!is.null(c2)) sprintf("Clusters%s: %s", if (!is.null(stratum_pick())) paste0(" (", stratum_pick()$stratum, ")") else "", paste(attr(c2, "clusters")$cluster, collapse = ", ")),
+          if (!is.null(v$households_per_cluster)) sprintf("Households: about %d per cluster", as.integer(v$households_per_cluster)))
+        return(tags$ol(class = "mb-2", lapply(Filter(Negate(is.null), items), tags$li)))
+      }
       items <- list(
         sprintf("Sample size by simple random sampling: %s", int(v$n_srs)),
         sprintf("Design effect: %s%s", fmt(v$deff, 4), if (v$deff_route == "assumed") " (assumed)" else sprintf(" (ICC %s, %d per cluster)", fmt(v$icc), as.integer(i$m))),

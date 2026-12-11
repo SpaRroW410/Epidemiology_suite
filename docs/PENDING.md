@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**54 open** of 403 items (349 done).
+**54 open** of 404 items (350 done).
 
 ## Next, in order
 
@@ -31,8 +31,9 @@
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Field Tools (FIELD)
 
-- [ ] **FIELD-08** Survey sampling plan, later steps: strata (a plan per stratum, then combined); save and reopen a plan; the same
-  step-by-step plan for a cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n
+- [ ] **FIELD-09** Survey sampling plan, open part of FIELD-08: save and reopen a plan; the same step-by-step plan for a
+  cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n; per-stratum cluster lists in one
+  step (now one stratum at a time).
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 

@@ -103,8 +103,15 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [x] **FIELD-07** Survey sampling plan: a multistage cluster survey step by step (sample size, design effect, clusters, PPS or random
   or chosen clusters, households, respondent), with a methods paragraph -- Kish 1965; Bennett et al. 1991; `epiR::epi.ssclus2estb`
   (owner's design, 9 Dec 2026)
-- [ ] **FIELD-08** Survey sampling plan, later steps: strata (a plan per stratum, then combined); save and reopen a plan; the same
-  step-by-step plan for a cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n
+- [x] **FIELD-08** Survey sampling plan, later steps: strata (a plan per stratum, then combined); save and reopen a plan; the same
+  step-by-step plan for a cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n. Strata built
+  11 Dec 2026: `calc_survey_plan_strata()` and an optional step 3b on the page -- a plan per stratum with the precision of step 1,
+  the totals, and the precision of the population estimate (strata weighted by their shares; checked by simulation); step 4
+  selects the clusters of one stratum at a time, and the methods paragraph describes the stratified design. The other parts are
+  now FIELD-09.
+- [ ] **FIELD-09** Survey sampling plan, open part of FIELD-08: save and reopen a plan; the same step-by-step plan for a
+  cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n; per-stratum cluster lists in one
+  step (now one stratum at a time).
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 

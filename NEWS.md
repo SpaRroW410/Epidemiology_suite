@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **Strata in the Survey Sampling Plan** (`calc_survey_plan_strata()`, optional step 3b): a plan for each stratum (urban and
+  rural, districts) with the precision asked for, the totals, and the precision of the estimate for the whole population with
+  the strata weighted by their population shares (checked by simulation). Step 4 selects the clusters of one stratum at a time,
+  and the methods paragraph describes the stratified design.
+
 * **EVSI and the best study size from your PSA draws** (Value of Information page, `calc_evsi_psa()`): for a proposed
   two-arm trial or one-group study informing some parameters of any decision model, the expected value of sample information
   at each size tried, by regression on simulated study results (Strong et al. 2015), and the expected net benefit of
