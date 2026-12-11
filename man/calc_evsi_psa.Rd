@@ -7,14 +7,16 @@
 calc_evsi_psa(
   inputs,
   outputs,
-  study = c("binary", "trial_binary", "trial_binary_or", "normal_known"),
+  study = c("binary", "trial_binary", "trial_binary_or", "normal_known", "trial_normal",
+    "normal_unknown", "survival_exp", "trial_survival_exp", "costs_gamma"),
   pars,
   n = c(25, 50, 100, 200, 400, 800),
   sd = NULL,
   population = 1,
   cost_fixed = 0,
   cost_per_patient = 0,
-  seed = 1
+  seed = 1,
+  followup = NULL
 )
 }
 \arguments{
@@ -23,20 +25,27 @@ calc_evsi_psa(
 \item{outputs}{Net benefit of each option (2 to 10 columns), one row per draw.}
 
 \item{study}{"binary" (one group, number of responders; \code{pars} = its probability), "trial_binary" (two arms; \code{pars} = the
-probability in each arm), "trial_binary_or" (two arms; \code{pars} = the control probability and the log odds ratio), or
-"normal_known" (one group, sample mean of an outcome with known SD \code{sd}; \code{pars} = its mean).}
+probability in each arm), "trial_binary_or" (two arms; \code{pars} = the control probability and the log odds ratio),
+"normal_known" (one group, sample mean of an outcome with known SD \code{sd}; \code{pars} = its mean), "trial_normal" (two arms, an
+outcome with known SD \code{sd}; \code{pars} = the mean in each arm), "normal_unknown" (one group, sample mean and SD of a normal outcome;
+\code{pars} = its mean and SD), "survival_exp" (one group followed for \code{followup}, exponential event times; \code{pars} = the event rate
+per unit of time), "trial_survival_exp" (two arms followed for \code{followup}; \code{pars} = the control event rate and the log hazard
+ratio), or "costs_gamma" (one group, sample mean and SD of gamma-distributed costs; \code{pars} = the mean cost and its SD).
+The first three are those of \code{voi::evsi()}; the others are its "custom data-generating function" route.}
 
 \item{pars}{Names of the input columns the study informs.}
 
 \item{n}{Sample sizes to try (per arm for the two-arm studies).}
 
-\item{sd}{For "normal_known": the SD of one person's outcome.}
+\item{sd}{For "normal_known" and "trial_normal": the SD of one person's outcome.}
 
 \item{population}{People affected by the decision.}
 
 \item{cost_fixed, cost_per_patient}{Cost of setting up the study and of each patient enrolled (both arms counted).}
 
 \item{seed}{Seed for the simulated study data (the result is reproducible).}
+
+\item{followup}{For "survival_exp" and "trial_survival_exp": the follow-up of every patient, in the time unit of the rates.}
 }
 \value{
 An \code{ss_result} with \code{evpi}, \code{evppi_pars} (the value of learning the study's parameters exactly: the limit of EVSI as n

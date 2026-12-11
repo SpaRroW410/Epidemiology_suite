@@ -357,15 +357,49 @@ evppi_psa_example <- function(n = 5000, seed = 2026) {
 # summary takes fewer than 5 distinct values the regression is replaced by the mean within each value (the exact conditional mean
 # for that sample). Expected net benefit of sampling: ENBS(n) = population x EVSI(n) - fixed cost - cost per patient x patients.
 
-.evsi_studies <- c(binary = 1L, trial_binary = 2L, trial_binary_or = 2L, normal_known = 1L)
+.evsi_studies <- c(binary = 1L, trial_binary = 2L, trial_binary_or = 2L, normal_known = 1L, trial_normal = 2L, normal_unknown = 2L,
+                   survival_exp = 1L, trial_survival_exp = 2L, costs_gamma = 2L)
+.evsi_two_arm <- c("trial_binary", "trial_binary_or", "trial_normal", "trial_survival_exp")
 
-.evsi_simulate <- function(study, P, n, sd) {
+# Exponential survival with follow-up `followup` for everyone (administrative censoring): the number of events and the total time
+# at risk, which are sufficient for the rate. Given d events, the event times are exponential truncated at the follow-up.
+.evsi_exp_followup <- function(rate, n, followup) {
+  k <- length(rate)
+  pe <- 1 - exp(-rate * followup)
+  d <- stats::rbinom(k, n, pe)
+  who <- rep.int(seq_len(k), d)
+  u <- stats::runif(length(who))
+  t_ev <- -log(1 - u * pe[who]) / rate[who]
+  time <- (n - d) * followup + as.numeric(vapply(split(t_ev, factor(who, levels = seq_len(k))), sum, numeric(1)))
+  cbind(d, time)
+}
+
+.evsi_simulate <- function(study, P, n, sd, followup = NULL) {
   k <- nrow(P)
   switch(study,
     binary = cbind(X1 = stats::rbinom(k, n, P[, 1])),
     trial_binary = cbind(X1 = stats::rbinom(k, n, P[, 1]), X2 = stats::rbinom(k, n, P[, 2])),
     trial_binary_or = cbind(X1 = stats::rbinom(k, n, P[, 1]), X2 = stats::rbinom(k, n, stats::plogis(stats::qlogis(P[, 1]) + P[, 2]))),
-    normal_known = cbind(X1 = stats::rnorm(k, P[, 1], sd / sqrt(n))))
+    normal_known = cbind(X1 = stats::rnorm(k, P[, 1], sd / sqrt(n))),
+    trial_normal = cbind(X1 = stats::rnorm(k, P[, 1], sd / sqrt(n)), X2 = stats::rnorm(k, P[, 2], sd / sqrt(n))),
+    # the sample mean and SD of n normal outcomes are independent: N(mu, sigma / sqrt(n)) and sigma sqrt(chi^2_{n-1} / (n - 1))
+    normal_unknown = cbind(X1 = stats::rnorm(k, P[, 1], P[, 2] / sqrt(n)), X2 = P[, 2] * sqrt(stats::rchisq(k, n - 1) / (n - 1))),
+    survival_exp = {
+      e <- .evsi_exp_followup(P[, 1], n, followup)
+      cbind(X1 = e[, 1], X2 = log(e[, 2]))
+    },
+    trial_survival_exp = {
+      e1 <- .evsi_exp_followup(P[, 1], n, followup)
+      e2 <- .evsi_exp_followup(P[, 1] * exp(P[, 2]), n, followup)
+      # the log of each arm's event rate (events + 0.5 per time at risk) is the summary
+      cbind(X1 = log((e1[, 1] + 0.5) / e1[, 2]), X2 = log((e2[, 1] + 0.5) / e2[, 2]))
+    },
+    costs_gamma = {
+      # one sample of n costs per draw, gamma with the draw's mean and SD; summarized by the sample mean and SD
+      shape <- (P[, 1] / P[, 2])^2
+      X <- matrix(stats::rgamma(k * n, shape = rep(shape, n), rate = rep(shape / P[, 1], n)), nrow = k)
+      cbind(X1 = rowMeans(X), X2 = if (n > 1) sqrt(rowSums((X - rowMeans(X))^2) / (n - 1)) else rep(0, k))
+    })
 }
 
 .evsi_fit <- function(Tm, D) {
@@ -386,11 +420,17 @@ evppi_psa_example <- function(n = 5000, seed = 2026) {
 #' @param inputs Data frame of parameter draws (one row per draw).
 #' @param outputs Net benefit of each option (2 to 10 columns), one row per draw.
 #' @param study "binary" (one group, number of responders; `pars` = its probability), "trial_binary" (two arms; `pars` = the
-#'   probability in each arm), "trial_binary_or" (two arms; `pars` = the control probability and the log odds ratio), or
-#'   "normal_known" (one group, sample mean of an outcome with known SD `sd`; `pars` = its mean).
+#'   probability in each arm), "trial_binary_or" (two arms; `pars` = the control probability and the log odds ratio),
+#'   "normal_known" (one group, sample mean of an outcome with known SD `sd`; `pars` = its mean), "trial_normal" (two arms, an
+#'   outcome with known SD `sd`; `pars` = the mean in each arm), "normal_unknown" (one group, sample mean and SD of a normal outcome;
+#'   `pars` = its mean and SD), "survival_exp" (one group followed for `followup`, exponential event times; `pars` = the event rate
+#'   per unit of time), "trial_survival_exp" (two arms followed for `followup`; `pars` = the control event rate and the log hazard
+#'   ratio), or "costs_gamma" (one group, sample mean and SD of gamma-distributed costs; `pars` = the mean cost and its SD).
+#'   The first three are those of `voi::evsi()`; the others are its "custom data-generating function" route.
 #' @param pars Names of the input columns the study informs.
 #' @param n Sample sizes to try (per arm for the two-arm studies).
-#' @param sd For "normal_known": the SD of one person's outcome.
+#' @param sd For "normal_known" and "trial_normal": the SD of one person's outcome.
+#' @param followup For "survival_exp" and "trial_survival_exp": the follow-up of every patient, in the time unit of the rates.
 #' @param population People affected by the decision.
 #' @param cost_fixed,cost_per_patient Cost of setting up the study and of each patient enrolled (both arms counted).
 #' @param seed Seed for the simulated study data (the result is reproducible).
@@ -407,9 +447,10 @@ evppi_psa_example <- function(n = 5000, seed = 2026) {
 #'                    cost_per_patient = 50)
 #' attr(r, "evsi")
 #' @export
-calc_evsi_psa <- function(inputs, outputs, study = c("binary", "trial_binary", "trial_binary_or", "normal_known"), pars,
+calc_evsi_psa <- function(inputs, outputs, study = c("binary", "trial_binary", "trial_binary_or", "normal_known", "trial_normal",
+                                                    "normal_unknown", "survival_exp", "trial_survival_exp", "costs_gamma"), pars,
                           n = c(25, 50, 100, 200, 400, 800), sd = NULL, population = 1, cost_fixed = 0, cost_per_patient = 0,
-                          seed = 1) {
+                          seed = 1, followup = NULL) {
   study <- match.arg(study)
   X <- as.data.frame(inputs)
   NB <- as.matrix(outputs)
@@ -428,12 +469,22 @@ calc_evsi_psa <- function(inputs, outputs, study = c("binary", "trial_binary", "
   if (!is.numeric(P) || anyNA(P)) stop("The parameters the study informs must be numbers.")
   if (study %in% c("binary", "trial_binary") && any(P < 0 | P > 1)) stop("Probabilities must lie between 0 and 1.")
   if (study == "trial_binary_or" && any(P[, 1] < 0 | P[, 1] > 1)) stop("The control probability must lie between 0 and 1.")
-  if (study == "normal_known") {
+  if (study %in% c("normal_known", "trial_normal")) {
     if (is.null(sd) || !is.numeric(sd) || length(sd) != 1 || is.na(sd) || sd <= 0) stop("Give the SD of one person's outcome (sd > 0).")
+  }
+  if (study %in% c("normal_unknown", "costs_gamma") && any(P[, 2] <= 0)) stop("The SD column must be positive in every draw.")
+  if (study == "costs_gamma" && any(P[, 1] <= 0)) stop("The mean cost must be positive in every draw.")
+  if (study %in% c("survival_exp", "trial_survival_exp")) {
+    if (any(P[, 1] <= 0)) stop("The event rate must be positive in every draw.")
+    if (is.null(followup) || !is.numeric(followup) || length(followup) != 1 || is.na(followup) || followup <= 0)
+      stop("Give the follow-up of each patient (followup > 0), in the time unit of the event rate.")
   }
   if (!is.numeric(n) || !length(n) || anyNA(n) || any(n < 1) || any(n != round(n)) || length(n) > 20)
     stop("Give 1 to 20 sample sizes, whole numbers of at least 1.")
   n <- sort(unique(n))
+  if (study %in% c("normal_unknown", "costs_gamma") && n[1] < 2) stop("This study needs at least 2 people, for the sample SD.")
+  if (study == "costs_gamma" && as.numeric(max(n)) * ns > 2e7)
+    stop("The costs study simulates every patient: keep the largest sample size times the number of draws under 20 million.")
   .validate_positive(population, "population")
   for (v in c("cost_fixed", "cost_per_patient")) {
     x <- get(v)
@@ -443,8 +494,8 @@ calc_evsi_psa <- function(inputs, outputs, study = c("binary", "trial_binary", "
   evpi <- mean(apply(NB, 1, max)) - max(means)
   D <- NB[, -1, drop = FALSE] - NB[, 1]
   evppi <- max(0, .evppi_from_fitted(.evppi_regress(P, D)))
-  arms <- if (study %in% c("trial_binary", "trial_binary_or")) 2 else 1
-  ev <- .rand_with_seed(seed, vapply(n, function(m) max(0, .evppi_from_fitted(.evsi_fit(.evsi_simulate(study, P, m, sd), D))), numeric(1)))
+  arms <- if (study %in% .evsi_two_arm) 2 else 1
+  ev <- .rand_with_seed(seed, vapply(n, function(m) max(0, .evppi_from_fitted(.evsi_fit(.evsi_simulate(study, P, m, sd, followup), D))), numeric(1)))
   patients <- n * arms
   costed <- cost_fixed > 0 || cost_per_patient > 0
   tab <- data.frame(n = n, patients = patients, evsi = ev, share_of_evpi = if (evpi > 0) ev / evpi else NA_real_,
@@ -458,6 +509,7 @@ calc_evsi_psa <- function(inputs, outputs, study = c("binary", "trial_binary", "
     enbs_best = if (costed) tab$enbs[best] else NA_real_,
     evsi_largest_n = ev[length(ev)], n_draws = ns, study = study,
     inputs = list(study = study, pars = paste(pars, collapse = ", "), n = paste(n, collapse = ", "), sd = if (is.null(sd)) NA else sd,
+                  followup = if (is.null(followup)) NA else followup,
                   population = population, cost_fixed = cost_fixed, cost_per_patient = cost_per_patient, seed = seed)))
   attr(res, "evsi") <- tab
   res

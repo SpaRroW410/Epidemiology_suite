@@ -518,8 +518,12 @@ The guide's end points for designs not built yet are tested to be listed here (`
   `calc_evsi_psa()`, a design of the Value of Information page -- one simulated study per draw (two-arm or one-group binary,
   or a normal mean with known SD), EVSI and ENBS over the sizes tried; checked against the exact beta-binomial and normal
   EVSI and against voi::evsi() on the same simulated trials. Other kinds of study data are HE-06.
-- [ ] **HE-06** **[optional]** EVSI, open half of HE-05: other kinds of study data (survival times, costs, a continuous outcome
-  with unknown SD, two-arm normal), as voi's own data-generating functions allow.
+- [x] **HE-06** **[optional]** EVSI, open half of HE-05: other kinds of study data (survival times, costs, a continuous outcome
+  with unknown SD, two-arm normal), as voi's own data-generating functions allow. Built 11 Dec 2026 in `calc_evsi_psa()`:
+  "trial_normal" (exact preposterior value within 3%, as voi), "normal_unknown" (sample mean and SD), "survival_exp" and
+  "trial_survival_exp" (exponential, fixed follow-up; events and time at risk simulated exactly), "costs_gamma" (sample mean and
+  SD of gamma costs); each within 2% of `voi::evsi()` with a custom data-generating function on the same draws. Tested in
+  `test-calc_evsi_psa_more.R`.
 ### Plan, Other Designs and General Tools: Infectious Disease Models (IDM)
 
 - [x] **IDM-01** Herd-immunity threshold and vaccination coverage needed (with imperfect vaccine efficacy) -- Kermack & McKendrick 1927;

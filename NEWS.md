@@ -2,6 +2,12 @@
 
 ## New calculators and designs
 
+* **More kinds of study for EVSI from PSA draws** (`calc_evsi_psa()`, Value of Information page): a two-arm trial of a
+  continuous outcome, one group whose outcome SD is also uncertain, time to an event with exponential survival and a fixed
+  follow-up (one group, or a two-arm trial on the log hazard ratio), and gamma-distributed costs. Each agrees with `voi::evsi()`
+  run with a matching data-generating function on the same draws. `voi` and `clusterPower`, which the tests use as references,
+  are added to Suggests.
+
 * **Every stratum's clusters in one step** (Survey Sampling Plan, `calc_survey_plan_clusters_strata()`): head each stratum's
   clusters in the step 4 list with a line such as [Urban] and choose "every stratum at once" in step 3b; each stratum's clusters
   are selected from its own part of the list with its own seed, in one table with a stratum column, and the methods paragraph

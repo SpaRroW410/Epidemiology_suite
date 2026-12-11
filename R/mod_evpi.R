@@ -93,11 +93,19 @@ mod_evpi_ui <- function(id) {
           "Two-arm trial, binary outcome: control probability and log odds ratio" = "trial_binary_or",
           "Two-arm trial, binary outcome: the probability in each arm" = "trial_binary",
           "One group, binary outcome: a probability" = "binary",
-          "One group, continuous outcome with known SD: a mean" = "normal_known"), selected = "trial_binary_or"),
+          "One group, continuous outcome with known SD: a mean" = "normal_known",
+          "Two-arm trial, continuous outcome with known SD: the mean in each arm" = "trial_normal",
+          "One group, continuous outcome, SD not known: its mean and SD" = "normal_unknown",
+          "One group followed for a fixed time, exponential survival: the event rate" = "survival_exp",
+          "Two-arm trial followed for a fixed time, exponential survival: control event rate and log hazard ratio" = "trial_survival_exp",
+          "One group, costs (gamma distributed): the mean cost and its SD" = "costs_gamma"), selected = "trial_binary_or"),
         textInput(ns("evsi_pars"), "Parameter columns the study informs (comma-separated, in the order above)", value = "p0, log_or"),
         conditionalPanel(
-          condition = sprintf("input['%s'] == 'normal_known'", ns("evsi_study")),
+          condition = sprintf("['normal_known', 'trial_normal'].indexOf(input['%s']) >= 0", ns("evsi_study")),
           numericInput(ns("evsi_sd"), "SD of one person's outcome", value = 1, min = 0.000001, step = 0.1)),
+        conditionalPanel(
+          condition = sprintf("['survival_exp', 'trial_survival_exp'].indexOf(input['%s']) >= 0", ns("evsi_study")),
+          numericInput(ns("evsi_followup"), "Follow-up of each patient (in the time unit of the event rate)", value = 1, min = 0.000001, step = 0.5)),
         textInput(ns("evsi_n"), "Sample sizes to try (per arm for a trial; comma-separated)", value = "25, 50, 100, 200, 400, 800"),
         numericInput(ns("evsi_population"), "Population (current + future patients over the decision horizon)", value = 10000, min = 1, step = 1000),
         fluidRow(
@@ -193,7 +201,9 @@ mod_evpi_server <- function(id) {
           nn <- suppressWarnings(as.numeric(trimws(strsplit(input$evsi_n, "[,; ]+")[[1]])))
           nn <- nn[!is.na(nn)]
           calc_evsi_psa(d[w$pars], d[w$nb_cols], study = input$evsi_study, pars = sp, n = nn,
-                        sd = if (input$evsi_study == "normal_known") input$evsi_sd else NULL, population = input$evsi_population,
+                        sd = if (input$evsi_study %in% c("normal_known", "trial_normal")) input$evsi_sd else NULL,
+                        followup = if (input$evsi_study %in% c("survival_exp", "trial_survival_exp")) input$evsi_followup else NULL,
+                        population = input$evsi_population,
                         cost_fixed = input$evsi_cost_fixed, cost_per_patient = input$evsi_cost_per_patient)
         } else if (input$design == "psa") {
           req(input$psa_method)

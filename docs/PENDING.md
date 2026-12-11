@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**53 open** of 405 items (352 done).
+**52 open** of 405 items (353 done).
 
 ## Next, in order
 
@@ -27,7 +27,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 19 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 18 open
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Field Tools (FIELD)
 
@@ -99,11 +99,6 @@
   (`pmvalsampsize` may have a time-to-event branch worth checking first). Reopen: decision D6.
 - [ ] **PRED-06** **[paused]** Model updating / recalibration; machine-learning model sample size; calibration-assessment sample size:
   paused by the owner, same reason.
-
-### Plan, Other Designs and General Tools: Health Economics / Value of Information (HE)
-
-- [ ] **HE-06** **[optional]** EVSI, open half of HE-05: other kinds of study data (survival times, costs, a continuous outcome
-  with unknown SD, two-arm normal), as voi's own data-generating functions allow.
 
 ## 3. Finding a calculator: the guide, search and Find tab (FIND) -- 3 open
 
