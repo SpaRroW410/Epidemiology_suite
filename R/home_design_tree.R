@@ -419,12 +419,12 @@ design_nodes <- list(
     question = "What is the scale of the outcome being rated or measured?",
     options = list(
       list(label = "Categorical (e.g. present/absent, disease grade)", next_id = "term_kappa"),
-      list(label = "Ordinal categories, two raters, near-misses count partly (weighted kappa)", next_id = "term_kappa_weighted"),
       list(label = "Continuous -- reliability coefficient (ICC)", next_id = "term_icc"),
       list(label = "Continuous -- limits of agreement (Bland-Altman)", next_id = "term_bland_altman"),
       list(label = "Continuous -- concordance correlation (CCC)", next_id = "term_ccc"),
       list(label = "Scale internal consistency (Cronbach's alpha)", next_id = "term_cronbach"),
-      list(label = "Method comparison by regression (Deming / Passing-Bablok)", next_id = "term_deming")
+      list(label = "Method comparison by regression (Deming / Passing-Bablok)", next_id = "term_deming"),
+      list(label = "Ordinal categories, two raters, near-misses count partly (weighted kappa)", next_id = "term_kappa_weighted")
     )
   ),
 
