@@ -215,6 +215,11 @@ study_view_ui <- function(study) {
                   disabled = if (length(entries) == 0) NA else NULL,
                   onclick = sprintf("Shiny.setInputValue('studies_download', { id: %s, nonce: Math.random() }, { priority: 'event' });", .study_js_str(study$id)),
                   "Download (.docx)"),
+      tags$button(type = "button", class = "btn btn-outline-primary mb-0", id = "studies_protocol",
+                  disabled = if (length(calcs) == 0) NA else NULL,
+                  title = "The methods paragraphs of the results, under Sample size, Sampling, Randomization and Statistical analysis",
+                  onclick = sprintf("Shiny.setInputValue('studies_download', { id: %s, kind: 'protocol', nonce: Math.random() }, { priority: 'event' });", .study_js_str(study$id)),
+                  "Protocol text (.docx)"),
       tags$button(type = "button", class = "btn btn-outline-danger mb-0",
                   onclick = sprintf("esStudies.clear(%s);", .study_js_str(study$id)), "Clear this study")),
     div(class = "mb-3",
@@ -327,12 +332,15 @@ studies_server <- function(input, output, session) {
     st <- state(); id <- input$studies_download$id
     s <- Filter(function(s) identical(s$id, id), st$studies)
     if (length(s) == 0) return()
-    raw <- tryCatch(study_docx(s[[1]]), error = function(e) e)
+    protocol <- identical(input$studies_download$kind, "protocol")
+    raw <- tryCatch(if (protocol) study_protocol_docx(s[[1]]) else study_docx(s[[1]]), error = function(e) e)
     if (inherits(raw, "error")) {
       session$sendCustomMessage("study_note", list(text = paste("The Word file could not be made:", conditionMessage(raw))))
       return()
     }
-    session$sendCustomMessage("study_file", list(name = .study_file_name(s[[1]]$name), b64 = .base64(raw)))
+    fname <- .study_file_name(s[[1]]$name)
+    if (protocol) fname <- sub("\\.docx$", "_protocol.docx", fname)
+    session$sendCustomMessage("study_file", list(name = fname, b64 = .base64(raw)))
   }, ignoreInit = TRUE)
   output$studies_view <- renderUI({
     st <- state()
@@ -636,6 +644,68 @@ latex_plain <- function(latex) {
   df <- data.frame(names(x), vapply(x, as.character, character(1)), stringsAsFactors = FALSE)
   names(df) <- head
   docx_table(df)
+}
+
+# The protocol section of a study (WB-17, 11 Dec 2026): the methods paragraphs of its results, gathered under the headings a protocol
+# uses -- sample size, sampling, randomization, statistical analysis -- with the sources numbered in the text. Each calculator design
+# contributes its first result's paragraph (a section with several results notes how many scenarios were calculated); nothing is
+# computed again, so the text says exactly what the results said. A heading with no result gets a bracketed placeholder.
+.study_protocol_section <- function(module) {
+  if (module %in% c("survey_plan", "survey_selection")) "sampling"
+  else if (identical(module, "randomization")) "randomization"
+  else if (startsWith(module, "analyze_") || identical(module, "survey_weights")) "analysis"
+  else "sample_size"
+}
+.study_protocol_headings <- c(sample_size = "Sample size", sampling = "Sampling", randomization = "Randomization",
+                              analysis = "Statistical analysis")
+.study_protocol_placeholders <- c(
+  sample_size = "[Sample size: add a sample-size result to this study, or describe how the number of participants was chosen.]",
+  sampling = NA, randomization = NA,
+  analysis = paste("[Statistical analysis: state the primary outcome and how it will be summarized, the test or model with its",
+                   "covariates, the significance level, how missing data will be handled, and the software.]"))
+
+# list(sections = named list of character paragraphs, refs = character) -- the text of the protocol section, without Word markup
+study_protocol_text <- function(study) {
+  groups <- study_groups(study$entries)
+  refs <- character()
+  out <- setNames(vector("list", length(.study_protocol_headings)), names(.study_protocol_headings))
+  for (g in groups) {
+    first <- g[[1]]
+    j <- if (is.character(first$justification)) trimws(first$justification) else ""
+    if (!nzchar(j)) next
+    paras <- trimws(strsplit(j, "\n[ \t]*\n")[[1]])
+    paras <- gsub("[ \t]*\n[ \t]*", " ", paras[nzchar(paras)])
+    cit <- if (is.character(first$citation)) trimws(first$citation) else ""
+    if (nzchar(cit)) {
+      if (!cit %in% refs) refs <- c(refs, cit)
+      paras[length(paras)] <- sprintf("%s [%d]", paras[length(paras)], match(cit, refs))
+    }
+    if (length(g) > 1) paras <- c(paras, sprintf("[%d other scenarios of this calculation are in the full report; keep the one this protocol uses.]",
+                                                 length(g) - 1L))
+    sec <- .study_protocol_section(first$module)
+    out[[sec]] <- c(out[[sec]], paras)
+  }
+  for (k in names(out)) if (!length(out[[k]]) && !is.na(.study_protocol_placeholders[[k]])) out[[k]] <- .study_protocol_placeholders[[k]]
+  list(sections = Filter(length, out), refs = refs)
+}
+
+#' The protocol section of one study as a Word file (raw bytes)
+#' @param study list(id, name, entries) as in the Studies tab.
+#' @noRd
+study_protocol_docx <- function(study, time = Sys.time()) {
+  tx <- study_protocol_text(study)
+  body <- c(
+    docx_p(study$name, style = "Title"),
+    docx_p(sprintf(paste("Protocol text drafted from the %d result(s) of this study with Epidemiological suite %s on %s. Edit the bracketed parts,",
+                         "and check every number against the final design."),
+                   length(Filter(Negate(.study_is_design), study$entries)), .release_label, format(as.Date(time), "%d %B %Y")), style = "Small"))
+  for (k in names(tx$sections)) {
+    body <- c(body, docx_p(.study_protocol_headings[[k]], style = "Heading1"), vapply(tx$sections[[k]], docx_p, character(1), USE.NAMES = FALSE))
+  }
+  body <- c(body, docx_p("References", style = "Heading1"),
+            vapply(seq_along(tx$refs), function(i) docx_p(sprintf("%d. %s", i, tx$refs[i])), character(1)),
+            docx_p(sprintf("%d. %s", length(tx$refs) + 1, citation_text("vancouver"))))
+  docx_document(body, title = paste(study$name, "- protocol text"), time = time)
 }
 
 #' The Word file of one study (raw bytes)

@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**54 open** of 404 items (350 done).
+**54 open** of 405 items (351 done).
 
 ## Next, in order
 
@@ -196,8 +196,8 @@
 ## 10. Bigger workbenches and extensions (WB) -- 4 open
 
 - [ ] **WB-02** Teaching mode: interactive power curves, sampling-distribution and CI-coverage demos.
-- [ ] **WB-17** **[optional]** Planning extras, open half of WB-13: a downloadable protocol section (sample size, randomization
-  and analysis paragraphs together; partly covered by Studies).
+- [ ] **WB-19** **[optional]** Protocol text, open part of WB-17: a planned-analysis paragraph written from each sample-size
+  design (the test or model the calculation assumes), in place of the placeholder.
 - [ ] **WB-08** **[blocked]** Analyze: Ury-Wiggins (1985) SMR limits (epiR's own comment says its reference code was wrong). *Unblock:*
   paper
   access.

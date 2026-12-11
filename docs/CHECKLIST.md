@@ -1053,8 +1053,13 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   the l2 or l1 balance score of the standardized covariates, the best share kept and one chosen at random, with the pairs of
   clusters that threaten validity; equal to cvcrand::cvrall() (the chosen allocation, scores, cutoff, number kept and validity
   counts on the Dickinson et al. 2015 counties). The protocol-section half is now WB-17.
-- [ ] **WB-17** **[optional]** Planning extras, open half of WB-13: a downloadable protocol section (sample size, randomization
-  and analysis paragraphs together; partly covered by Studies).
+- [x] **WB-17** **[optional]** Planning extras, open half of WB-13: a downloadable protocol section (sample size, randomization
+  and analysis paragraphs together; partly covered by Studies). Built 11 Dec 2026: "Protocol text (.docx)" on the Studies page
+  (`study_protocol_docx()`) -- the methods paragraphs of a study's results under Sample size, Sampling, Randomization and
+  Statistical analysis, sources numbered, a bracketed placeholder where a heading has no result. An analysis paragraph written
+  from the planned design is WB-19.
+- [ ] **WB-19** **[optional]** Protocol text, open part of WB-17: a planned-analysis paragraph written from each sample-size
+  design (the test or model the calculation assumes), in place of the placeholder.
 - [x] **WB-07** **[optional]** Analyze: exact (conditional) intervals for the stratified rate ratio. Built 10 Dec 2026: the conditional
   MLE, exact and mid-P limits and the exact test (Martin & Austin 1996), on the stratified-rates design; one stratum equals
   binom.test(), the estimate equals stratified Poisson regression, tails equal brute-force enumeration.

@@ -2,6 +2,9 @@
 
 ## New calculators and designs
 
+* **Protocol text from a study** (Studies page, "Protocol text (.docx)"): the methods paragraphs of the study's results gathered
+  under Sample size, Sampling, Randomization and Statistical analysis, with the sources numbered, ready to edit into a protocol.
+
 * **Strata in the Survey Sampling Plan** (`calc_survey_plan_strata()`, optional step 3b): a plan for each stratum (urban and
   rural, districts) with the precision asked for, the totals, and the precision of the estimate for the whole population with
   the strata weighted by their population shares (checked by simulation). Step 4 selects the clusters of one stratum at a time,
