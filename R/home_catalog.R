@@ -1190,6 +1190,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Value of Information (EVPI/EVSI)",
        module_input_id = "evpi-design", design_value = "psa"),
 
+  list(key = "evsi_psa",
+       label = "EVSI and the best study size from your probabilistic sensitivity analysis (PSA) draws, for any decision model",
+       answers = paste(
+         "Answers: \"Would a trial (or a study of one group) measuring these parameters be worth its cost to my decision",
+         "model, and how many patients should it enrol?\""
+       ),
+       outcome_type = "evpi", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Value of Information (EVPI/EVSI)",
+       module_input_id = "evpi-design", design_value = "evsi_psa"),
+
   list(key = "correlation_pearson",
        label = "Pearson correlation",
        answers = paste(
@@ -2909,7 +2919,7 @@ study_design_families <- list(
        catalog_keys = c("efa_cfa_guidance", "sem_rmsea", "irt_calibration")),
   list(id = "evpi", label = "Health Economics / Value of Information",
        hint = "Expected Value of Perfect/Sample Information (EVPI/EVSI), the sample size maximizing the Expected Net Benefit of Sampling (ENBS), and the value of learning the effect or the cost (EVPPI), for a cost-effectiveness decision.",
-       catalog_keys = c("evpi", "evsi_enbs", "evppi", "evppi_psa")),
+       catalog_keys = c("evpi", "evsi_enbs", "evppi", "evppi_psa", "evsi_psa")),
   list(id = "glmm", label = "Monte Carlo Mixed Models",
        hint = "Cluster-randomized trials analyzed with a random-intercept (generalized) linear mixed model, or a longitudinal growth-curve model testing a group difference in slope, sized by direct Monte Carlo simulation since no closed-form formula exists.",
        catalog_keys = c("glmm_lmm_continuous", "glmm_binary", "growth_curve_lmm")),

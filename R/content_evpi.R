@@ -104,6 +104,50 @@ evpi_content <- list(
     ),
     backend = "reimplementation (smoothing-spline / natural-spline regression; sorting into blocks); checked against voi::evpi() and voi::evppi()"
   ),
+  evsi_psa = list(
+    title = "EVSI and the Best Study Size from Your PSA Draws (Any Decision Model)",
+    formula_latex = paste0(
+      "$$T^{(s)} \\sim \\text{study data given } \\theta^{(s)}, \\quad \\hat g_d(T) \\approx E[NB_d - NB_1 \\mid T], \\ \\hat g_1 = 0$$",
+      "$$EVSI(n) = \\frac{1}{S}\\sum_{s=1}^{S} \\max_d \\hat g_d(T^{(s)}) - \\max_d \\frac{1}{S}\\sum_{s=1}^{S} \\hat g_d(T^{(s)})$$",
+      "$$ENBS(n) = N_{pop} \\times EVSI(n) - c_{fixed} - c_{patient} \\times \\text{patients}(n)$$"
+    ),
+    explanation = paste(
+      "Use this to decide **whether a proposed study is worth doing, and how large**, from the PSA of **any decision model**.",
+      "Paste the draws as for EVPPI, choose the study and which parameter columns it would measure, and the sizes to try.",
+      "",
+      "- **Study** - a two-arm trial of a binary outcome (given the control probability and the log odds ratio, or the",
+      "  probability in each arm), one group with a binary outcome (a probability), or one group with a continuous outcome of",
+      "  known SD (a mean).",
+      "- For each size, **one study is simulated for each draw** from that draw's parameter values, and summarized (the",
+      "  responders in each arm, or the sample mean). The net benefit of each option, relative to the first, is regressed on",
+      "  the summaries (Strong, Oakley, Brennan & Breeze 2015): what the decision would be after seeing such results. EVSI",
+      "  is then computed as EVPPI is, with the summaries in place of the parameters. No posterior sampling and no rerun of",
+      "  the model are needed.",
+      "- **EVPPI of the study's parameters** is the most any study of them can be worth: EVSI rises towards it as n grows.",
+      "- **Population, fixed cost and cost per patient** give the expected net benefit of sampling, ENBS = population x EVSI -",
+      "  cost of the study; the best size is the one with the largest ENBS among those tried. A negative ENBS at every size",
+      "  means no such study is worth its cost.",
+      "",
+      "The estimates carry Monte Carlo error (a few percent with a few thousand draws), so treat close ENBS values as a tie.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "The built-in example (5,000 draws; see EVPPI from PSA draws) with a two-arm trial informing the control response and",
+      "the odds ratio: EVSI per patient is 335.0 at 25 per arm, 482.8 at 100, 602.2 at 400 and 632.4 at 800, rising towards",
+      "the EVPPI of the two parameters, **681.5** (EVPI 764.7). For 10,000 patients, a fixed cost of 200,000 and 1,500 per",
+      "patient, the ENBS is 3.07 million at 25 per arm, 4.62 million at 200 and at **400 per arm (best)**, and 3.72 million at",
+      "800. On the same simulated trials `voi::evsi()` (1.0.3, GAM) gives 331.4, 490.0 and 600.1 at 25, 100 and 400 per arm",
+      "(ours 335.0, 489.7, 601.0). For a probability with a Beta(12, 28) prior the exact beta-binomial EVSI is 176.2 at n = 20",
+      "and 317.6 at n = 100; from 20,000 draws this method gives 174.9 and 315.9, and voi 172.7 and 316.2.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Strong M, Oakley JE, Brennan A, Breeze P. Estimating the expected value of sample information using the probabilistic",
+      "sensitivity analysis sample: a fast, nonparametric regression-based method. Med Decis Making 2015;35(5):570-583.",
+      "doi:10.1177/0272989X15575286."
+    ),
+    backend = "reimplementation (simulated study summaries, smoothing-spline / natural-spline regression); checked against exact beta-binomial and normal EVSI and voi::evsi()"
+  ),
   shared = list(
     explanation = paste(
       "**Value of Information (VOI)** answers a different question from",

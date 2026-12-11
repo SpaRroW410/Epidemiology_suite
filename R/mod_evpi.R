@@ -51,12 +51,13 @@ mod_evpi_ui <- function(id) {
           "EVPI (value of perfect information)" = "evpi",
           "EVSI / optimal sample size (ENBS)" = "evsi",
           "EVPPI: the value of learning the effect or the cost" = "evppi",
-          "EVPI and EVPPI from your PSA draws (any decision model)" = "psa"
+          "EVPI and EVPPI from your PSA draws (any decision model)" = "psa",
+          "EVSI and the best study size from your PSA draws (any decision model)" = "evsi_psa"
         ),
         selected = "evpi"
       ),
       conditionalPanel(
-        condition = paste0("!(", design_is("evppi"), " || ", design_is("psa"), ")"),
+        condition = paste0("!(", design_is("evppi"), " || ", design_is("psa"), " || ", design_is("evsi_psa"), ")"),
         numericInput(ns("mean_inb"), "Mean incremental net benefit (mean_inb)", value = 1000, step = 100),
         numericInput(ns("sd_inb"), "SD of incremental net benefit (sd_inb)", value = 3000, min = 0.0001, step = 100)),
       conditionalPanel(
@@ -70,7 +71,7 @@ mod_evpi_ui <- function(id) {
         numericInput(ns("cor_ec"), "Correlation between the incremental effect and cost", value = 0.3, min = -0.99, max = 0.99, step = 0.1),
         numericInput(ns("wtp"), "Willingness to pay per unit of effect", value = 30000, min = 0, step = 1000)),
       conditionalPanel(
-        condition = design_is("psa"),
+        condition = paste(design_is("psa"), "||", design_is("evsi_psa")),
         radioButtons(ns("psa_source"), "Draws", choices = c("Built-in example: 5,000 draws of a non-linear two-option model" = "example",
                                                             "Paste my draws" = "paste"), selected = "example"),
         conditionalPanel(
@@ -78,14 +79,34 @@ mod_evpi_ui <- function(id) {
           textAreaInput(ns("psa_data"), "PSA draws (header line, then one line per draw; tab-, comma- or semicolon-separated)",
                         rows = 8, placeholder = "p_response, cost, usual_care, new_drug\n0.31, 3980, 9120, 8875\n..."),
           p(class = "text-muted", "Copy the columns from your spreadsheet: one column per uncertain parameter and one per option giving its net benefit (willingness to pay x effect - cost) for that draw.")),
-        textInput(ns("psa_nb_cols"), "Net-benefit columns, one per option (comma-separated names)", value = "usual_care, new_drug"),
+        textInput(ns("psa_nb_cols"), "Net-benefit columns, one per option (comma-separated names)", value = "usual_care, new_drug")),
+      conditionalPanel(
+        condition = design_is("psa"),
         textInput(ns("psa_groups"), "Groups of parameters to value together (optional; + within a group, ; between groups)",
                   value = "p0 + log_or; log_or + qaly"),
         radioButtons(ns("psa_method"), "Method", choices = c("Regression (Strong, Oakley & Brennan 2014; single parameters and groups)" = "regression",
                                                             "Sorting into blocks (Strong & Oakley 2013; single parameters)" = "so"),
                      selected = "regression")),
-      numericInput(ns("population"), "Population (current + future patients over the decision horizon)",
-                   value = 1, min = 1, step = 1),
+      conditionalPanel(
+        condition = design_is("evsi_psa"),
+        radioButtons(ns("evsi_study"), "Proposed study", choices = c(
+          "Two-arm trial, binary outcome: control probability and log odds ratio" = "trial_binary_or",
+          "Two-arm trial, binary outcome: the probability in each arm" = "trial_binary",
+          "One group, binary outcome: a probability" = "binary",
+          "One group, continuous outcome with known SD: a mean" = "normal_known"), selected = "trial_binary_or"),
+        textInput(ns("evsi_pars"), "Parameter columns the study informs (comma-separated, in the order above)", value = "p0, log_or"),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'normal_known'", ns("evsi_study")),
+          numericInput(ns("evsi_sd"), "SD of one person's outcome", value = 1, min = 0.000001, step = 0.1)),
+        textInput(ns("evsi_n"), "Sample sizes to try (per arm for a trial; comma-separated)", value = "25, 50, 100, 200, 400, 800"),
+        numericInput(ns("evsi_population"), "Population (current + future patients over the decision horizon)", value = 10000, min = 1, step = 1000),
+        fluidRow(
+          column(6, numericInput(ns("evsi_cost_fixed"), "Fixed cost of the study", value = 200000, min = 0, step = 10000)),
+          column(6, numericInput(ns("evsi_cost_per_patient"), "Cost per patient enrolled", value = 1500, min = 0, step = 100)))),
+      conditionalPanel(
+        condition = paste0("!(", design_is("evsi_psa"), ")"),
+        numericInput(ns("population"), "Population (current + future patients over the decision horizon)",
+                     value = 1, min = 1, step = 1)),
       conditionalPanel(
         condition = design_is("evsi"),
         numericInput(ns("sampling_sd"), "Per-patient outcome SD in the proposed study (sampling_sd)",
@@ -121,7 +142,13 @@ mod_evpi_ui <- function(id) {
       render_formula_block(evpi_content$psa$formula_latex),
       shiny::markdown(evpi_content$psa$explanation),
       h5("Worked example"),
-      shiny::markdown(evpi_content$psa$worked_example)
+      shiny::markdown(evpi_content$psa$worked_example),
+      hr(),
+      h4(evpi_content$evsi_psa$title),
+      render_formula_block(evpi_content$evsi_psa$formula_latex),
+      shiny::markdown(evpi_content$evsi_psa$explanation),
+      h5("Worked example"),
+      shiny::markdown(evpi_content$evsi_psa$worked_example)
     ),
     tabPanel(
       "Reference",
@@ -131,6 +158,8 @@ mod_evpi_ui <- function(id) {
       p(strong("EVPPI, implemented via: "), code(evpi_content$evppi$backend)),
       p(strong("EVPI and EVPPI from PSA draws: "), evpi_content$psa$citation),
       p(strong("Implemented via: "), code(evpi_content$psa$backend)),
+      p(strong("EVSI from PSA draws: "), evpi_content$evsi_psa$citation),
+      p(strong("Implemented via: "), code(evpi_content$evsi_psa$backend)),
       verification_ui("evpi")
     )
   )
@@ -139,12 +168,13 @@ mod_evpi_ui <- function(id) {
 mod_evpi_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     result <- reactive({
-      req(input$design, input$population)
-      if (!input$design %in% c("evppi", "psa")) req(input$mean_inb, input$sd_inb)
+      req(input$design)
+      if (input$design != "evsi_psa") req(input$population)
+      if (!input$design %in% c("evppi", "psa", "evsi_psa")) req(input$mean_inb, input$sd_inb)
 
       tryCatch({
-        value <- if (input$design == "psa") {
-          req(input$psa_source, input$psa_method, !is.null(input$psa_nb_cols))
+        psa_draws <- function() {
+          req(input$psa_source, !is.null(input$psa_nb_cols))
           d <- if (input$psa_source == "example") evppi_psa_example() else .evpi_parse_psa(input$psa_data)
           nb_cols <- trimws(strsplit(input$psa_nb_cols, ",")[[1]])
           nb_cols <- nb_cols[nzchar(nb_cols)]
@@ -153,6 +183,21 @@ mod_evpi_server <- function(id) {
           if (length(miss)) stop(sprintf("No column named %s in the draws (columns: %s).", paste(miss, collapse = ", "), paste(names(d), collapse = ", ")))
           pars <- setdiff(names(d), nb_cols)
           if (!length(pars)) stop("Give at least one parameter column besides the net benefits.")
+          list(d = d, nb_cols = nb_cols, pars = pars)
+        }
+        value <- if (input$design == "evsi_psa") {
+          req(input$evsi_study, !is.null(input$evsi_pars), !is.null(input$evsi_n), input$evsi_population,
+              !is.null(input$evsi_cost_fixed), !is.null(input$evsi_cost_per_patient))
+          w <- psa_draws(); d <- w$d
+          sp <- trimws(strsplit(input$evsi_pars, ",")[[1]]); sp <- sp[nzchar(sp)]
+          nn <- suppressWarnings(as.numeric(trimws(strsplit(input$evsi_n, "[,; ]+")[[1]])))
+          nn <- nn[!is.na(nn)]
+          calc_evsi_psa(d[w$pars], d[w$nb_cols], study = input$evsi_study, pars = sp, n = nn,
+                        sd = if (input$evsi_study == "normal_known") input$evsi_sd else NULL, population = input$evsi_population,
+                        cost_fixed = input$evsi_cost_fixed, cost_per_patient = input$evsi_cost_per_patient)
+        } else if (input$design == "psa") {
+          req(input$psa_method)
+          w <- psa_draws(); d <- w$d; nb_cols <- w$nb_cols; pars <- w$pars
           groups <- if (input$psa_method == "so") list() else .evpi_parse_groups(input$psa_groups)
           calc_evppi_psa(d[pars], d[nb_cols], parameters = c(as.list(pars), groups), method = input$psa_method,
                          population = input$population)
@@ -182,7 +227,28 @@ mod_evpi_server <- function(id) {
       }
 
       v <- res$value
-      money <- function(x) format(round(x, 2), nsmall = 2, big.mark = ",", trim = TRUE)
+      money <- function(x) format(round(x, 2), nsmall = 2, big.mark = ",", trim = TRUE, scientific = FALSE)
+      if (res$design == "evsi_psa") {
+        tb <- attr(v, "evsi")
+        pct <- function(x) ifelse(is.na(x), "", sprintf("%.0f%%", 100 * x))
+        best <- if (!is.na(v$n_best)) which(tb$n == v$n_best) else integer(0)
+        return(tagList(
+          if (length(best)) h5(sprintf("Best of the sizes tried: n = %s%s (ENBS %s)", format(v$n_best, big.mark = ","),
+                                       if (tb$patients[best] > tb$n[best]) sprintf(" per arm, %s patients", format(tb$patients[best], big.mark = ",")) else "",
+                                       money(v$enbs_best)))
+          else h5("No study size tried is worth its cost (the expected net benefit of sampling is negative at every size)."),
+          p(strong("EVPI: "), money(v$evpi), sprintf(" per patient; %s for the population", money(v$evpi_population))),
+          p(strong("Value of learning the study's parameters exactly (EVPPI, the most any study of them can be worth): "),
+            money(v$evppi_pars), sprintf(" per patient; %s for the population", money(v$evppi_pars_population))),
+          tags$table(class = "table table-sm",
+            tags$thead(tags$tr(lapply(c("n", "Patients", "EVSI per patient", "Share of EVPI", "EVSI, population", "Study cost", "ENBS"), tags$th))),
+            tags$tbody(lapply(seq_len(nrow(tb)), function(i) tags$tr(
+              class = if (i %in% best) "table-success" else NULL,
+              tags$td(format(tb$n[i], big.mark = ",")), tags$td(format(tb$patients[i], big.mark = ",")), tags$td(money(tb$evsi[i])),
+              tags$td(pct(tb$share_of_evpi[i])), tags$td(money(tb$evsi_population[i])), tags$td(money(tb$study_cost[i])), tags$td(money(tb$enbs[i])))))),
+          p(class = "text-muted", "Each EVSI comes from one simulated study per draw and a regression on its results, so it carries Monte Carlo error (a few percent with a few thousand draws); the best size is the best of those tried, not an exact optimum. ENBS = population x EVSI - study cost.")
+        ))
+      }
       if (res$design == "psa") {
         tb <- attr(v, "evppi")
         pct <- function(x) ifelse(is.na(x), "", sprintf("%.0f%%", 100 * x))
@@ -241,10 +307,15 @@ mod_evpi_server <- function(id) {
       res <- result()
       if (!isTRUE(res$ok)) return(NULL)
       v <- res$value
-      money <- function(x) format(round(x, 2), nsmall = 2, big.mark = ",", trim = TRUE)
+      money <- function(x) format(round(x, 2), nsmall = 2, big.mark = ",", trim = TRUE, scientific = FALSE)
       # EVPI is a monetary value, shown to two decimals; the EVSI design gives the sample size that maximizes the net benefit
       if (!is.null(v$evpi_per_patient)) return(list(label = "EVPI per patient", value = money(v$evpi_per_patient),
                                                     sub = sprintf("%s for the population", money(v$evpi_population))))
+      if (!is.null(v$evppi_pars)) {
+        return(list(label = if (is.na(v$n_best)) "Best study size: none worth its cost" else "Best study size tried (per arm for a trial)",
+                    value = if (is.na(v$n_best)) "-" else format(v$n_best, big.mark = ","),
+                    sub = sprintf("EVSI at the largest size %s per patient; EVPI %s", money(v$evsi_largest_n), money(v$evpi))))
+      }
       if (!is.null(v$prob_best_optimal)) {
         tb <- attr(v, "evppi"); top <- which.max(tb$evppi)
         return(list(label = "EVPI per patient (from the PSA draws)", value = money(v$evpi),

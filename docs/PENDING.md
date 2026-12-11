@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**54 open** of 402 items (348 done).
+**54 open** of 403 items (349 done).
 
 ## Next, in order
 
@@ -99,8 +99,8 @@
 
 ### Plan, Other Designs and General Tools: Health Economics / Value of Information (HE)
 
-- [ ] **HE-05** Value of information, open half of HE-04: EVSI of a proposed study from PSA draws by regression on summary
-  statistics of simulated study data (Strong et al. 2015), with the optimal sample size (ENBS).
+- [ ] **HE-06** **[optional]** EVSI, open half of HE-05: other kinds of study data (survival times, costs, a continuous outcome
+  with unknown SD, two-arm normal), as voi's own data-generating functions allow.
 
 ## 3. Finding a calculator: the guide, search and Find tab (FIND) -- 3 open
 

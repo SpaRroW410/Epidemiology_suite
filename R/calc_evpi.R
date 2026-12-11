@@ -348,3 +348,117 @@ evppi_psa_example <- function(n = 5000, seed = 2026) {
     data.frame(p0 = p0, log_or = lor, qaly = q, cost = cst, usual_care = 50000 * p0 * q, new_drug = 50000 * p1 * q - cst)
   })
 }
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# EVSI of a proposed study from a PSA sample (HE-05). For each parameter draw theta_s, one data set of the proposed study is
+# simulated and reduced to its summary statistics T_s (the number of responders in each arm, or the sample mean). The expected
+# incremental net benefit after the study, E[NB_d - NB_1 | T], is estimated by regressing the simulated differences on T, as for
+# EVPPI (Strong, Oakley & Brennan 2015; voi::evsi(method = "gam")); EVSI(n) = mean_s max(0, g(T_s)) - max(0, mean g). When a
+# summary takes fewer than 5 distinct values the regression is replaced by the mean within each value (the exact conditional mean
+# for that sample). Expected net benefit of sampling: ENBS(n) = population x EVSI(n) - fixed cost - cost per patient x patients.
+
+.evsi_studies <- c(binary = 1L, trial_binary = 2L, trial_binary_or = 2L, normal_known = 1L)
+
+.evsi_simulate <- function(study, P, n, sd) {
+  k <- nrow(P)
+  switch(study,
+    binary = cbind(X1 = stats::rbinom(k, n, P[, 1])),
+    trial_binary = cbind(X1 = stats::rbinom(k, n, P[, 1]), X2 = stats::rbinom(k, n, P[, 2])),
+    trial_binary_or = cbind(X1 = stats::rbinom(k, n, P[, 1]), X2 = stats::rbinom(k, n, stats::plogis(stats::qlogis(P[, 1]) + P[, 2]))),
+    normal_known = cbind(X1 = stats::rnorm(k, P[, 1], sd / sqrt(n))))
+}
+
+.evsi_fit <- function(Tm, D) {
+  if (any(apply(Tm, 2, function(v) length(unique(v))) < 5)) {
+    key <- do.call(paste, c(as.data.frame(Tm), sep = "_"))
+    return(apply(D, 2, function(y) stats::ave(y, key)))
+  }
+  .evppi_regress(Tm, D)
+}
+
+#' Expected value of sample information (EVSI) of a proposed study, from a PSA sample
+#'
+#' For any decision model: give the parameter draws and each option's net benefit from a probabilistic sensitivity analysis, and
+#' the study that would inform some of the parameters. For each sample size, one data set of the study is simulated per draw and
+#' the expected net benefit after the study is estimated by regression on the study's summary statistics (Strong et al. 2015), as
+#' `voi::evsi()` does. With costs, the expected net benefit of sampling (ENBS) and the best of the sample sizes tried.
+#'
+#' @param inputs Data frame of parameter draws (one row per draw).
+#' @param outputs Net benefit of each option (2 to 10 columns), one row per draw.
+#' @param study "binary" (one group, number of responders; `pars` = its probability), "trial_binary" (two arms; `pars` = the
+#'   probability in each arm), "trial_binary_or" (two arms; `pars` = the control probability and the log odds ratio), or
+#'   "normal_known" (one group, sample mean of an outcome with known SD `sd`; `pars` = its mean).
+#' @param pars Names of the input columns the study informs.
+#' @param n Sample sizes to try (per arm for the two-arm studies).
+#' @param sd For "normal_known": the SD of one person's outcome.
+#' @param population People affected by the decision.
+#' @param cost_fixed,cost_per_patient Cost of setting up the study and of each patient enrolled (both arms counted).
+#' @param seed Seed for the simulated study data (the result is reproducible).
+#' @return An `ss_result` with `evpi`, `evppi_pars` (the value of learning the study's parameters exactly: the limit of EVSI as n
+#'   grows), the sample size with the highest ENBS among those tried (`n_best`, when a cost is given) and `inputs`; the table by
+#'   sample size is `attr(result, "evsi")`.
+#' @references Strong M, Oakley JE, Brennan A, Breeze P. Estimating the expected value of sample information using the
+#'   probabilistic sensitivity analysis sample: a fast, nonparametric regression-based method. Med Decis Making 2015;35:570-583.
+#' @examples
+#' set.seed(1)
+#' x <- data.frame(p = rbeta(3000, 12, 28))
+#' nb <- cbind(old = 0, new = 20000 * (x$p - 0.3))
+#' r <- calc_evsi_psa(x, nb, study = "binary", pars = "p", n = c(20, 100, 500), population = 1000,
+#'                    cost_per_patient = 50)
+#' attr(r, "evsi")
+#' @export
+calc_evsi_psa <- function(inputs, outputs, study = c("binary", "trial_binary", "trial_binary_or", "normal_known"), pars,
+                          n = c(25, 50, 100, 200, 400, 800), sd = NULL, population = 1, cost_fixed = 0, cost_per_patient = 0,
+                          seed = 1) {
+  study <- match.arg(study)
+  X <- as.data.frame(inputs)
+  NB <- as.matrix(outputs)
+  if (!is.numeric(NB) || ncol(NB) < 2 || ncol(NB) > 10) stop("Give the net benefit of 2 to 10 options, one column each.")
+  if (anyNA(NB) || any(!is.finite(NB))) stop("The net benefits must all be numbers.")
+  ns <- nrow(NB)
+  if (nrow(X) != ns) stop("Give one row of parameter values for each row of net benefits (the same draws, in the same order).")
+  if (ns < 200) stop("Give at least 200 draws (thousands are better).")
+  if (ns > 100000) stop("At most 100,000 draws are supported.")
+  if (is.null(colnames(NB))) colnames(NB) <- paste("Option", seq_len(ncol(NB)))
+  if (missing(pars) || !is.character(pars) || length(pars) != .evsi_studies[[study]])
+    stop(sprintf("This study informs %d parameter%s: give %s column name%s.", .evsi_studies[[study]], if (.evsi_studies[[study]] > 1) "s" else "",
+                 if (.evsi_studies[[study]] > 1) "their" else "its", if (.evsi_studies[[study]] > 1) "s" else ""))
+  if (!all(pars %in% names(X))) stop(sprintf("No column named %s in the draws.", paste(setdiff(pars, names(X)), collapse = ", ")))
+  P <- as.matrix(X[, pars, drop = FALSE])
+  if (!is.numeric(P) || anyNA(P)) stop("The parameters the study informs must be numbers.")
+  if (study %in% c("binary", "trial_binary") && any(P < 0 | P > 1)) stop("Probabilities must lie between 0 and 1.")
+  if (study == "trial_binary_or" && any(P[, 1] < 0 | P[, 1] > 1)) stop("The control probability must lie between 0 and 1.")
+  if (study == "normal_known") {
+    if (is.null(sd) || !is.numeric(sd) || length(sd) != 1 || is.na(sd) || sd <= 0) stop("Give the SD of one person's outcome (sd > 0).")
+  }
+  if (!is.numeric(n) || !length(n) || anyNA(n) || any(n < 1) || any(n != round(n)) || length(n) > 20)
+    stop("Give 1 to 20 sample sizes, whole numbers of at least 1.")
+  n <- sort(unique(n))
+  .validate_positive(population, "population")
+  for (v in c("cost_fixed", "cost_per_patient")) {
+    x <- get(v)
+    if (!is.numeric(x) || length(x) != 1 || is.na(x) || x < 0) stop(sprintf("%s must be a single number >= 0.", v))
+  }
+  means <- colMeans(NB)
+  evpi <- mean(apply(NB, 1, max)) - max(means)
+  D <- NB[, -1, drop = FALSE] - NB[, 1]
+  evppi <- max(0, .evppi_from_fitted(.evppi_regress(P, D)))
+  arms <- if (study %in% c("trial_binary", "trial_binary_or")) 2 else 1
+  ev <- .rand_with_seed(seed, vapply(n, function(m) max(0, .evppi_from_fitted(.evsi_fit(.evsi_simulate(study, P, m, sd), D))), numeric(1)))
+  patients <- n * arms
+  costed <- cost_fixed > 0 || cost_per_patient > 0
+  tab <- data.frame(n = n, patients = patients, evsi = ev, share_of_evpi = if (evpi > 0) ev / evpi else NA_real_,
+                    evsi_population = ev * population,
+                    study_cost = cost_fixed + cost_per_patient * patients,
+                    enbs = ev * population - cost_fixed - cost_per_patient * patients)
+  best <- which.max(tab$enbs)
+  res <- new_ss_result(list(
+    evpi = evpi, evpi_population = evpi * population, evppi_pars = evppi, evppi_pars_population = evppi * population,
+    n_best = if (costed && tab$enbs[best] > 0) n[best] else NA_real_,
+    enbs_best = if (costed) tab$enbs[best] else NA_real_,
+    evsi_largest_n = ev[length(ev)], n_draws = ns, study = study,
+    inputs = list(study = study, pars = paste(pars, collapse = ", "), n = paste(n, collapse = ", "), sd = if (is.null(sd)) NA else sd,
+                  population = population, cost_fixed = cost_fixed, cost_per_patient = cost_per_patient, seed = seed)))
+  attr(res, "evsi") <- tab
+  res
+}

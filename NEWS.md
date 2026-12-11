@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **EVSI and the best study size from your PSA draws** (Value of Information page, `calc_evsi_psa()`): for a proposed
+  two-arm trial or one-group study informing some parameters of any decision model, the expected value of sample information
+  at each size tried, by regression on simulated study results (Strong et al. 2015), and the expected net benefit of
+  sampling with the best size. Close to the exact beta-binomial and normal EVSI, and to `voi::evsi()` on the same trials.
+
 * **EVPI and EVPPI from your PSA draws** (Value of Information page, `calc_evppi_psa()`): paste the draws of a probabilistic
   sensitivity analysis of any decision model (the parameters and each option's net benefit) and get the EVPI and the value
   of learning each parameter, or a group of parameters together, by non-parametric regression (Strong, Oakley & Brennan 2014)
