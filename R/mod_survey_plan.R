@@ -84,6 +84,44 @@ survey_plan_meta <- list(
       div(class = "card-body", ...))
 }
 
+# Save and reopen a plan (FIELD-09, 11 Dec 2026): the page's settings as a small CSV file (input, type, value), written and read with
+# utils only. Reading checks the first line and the names, and converts each value back to its type; the step 4 stratum and the
+# clusters chosen by hand are applied once their choices exist (they depend on the strata and on the cluster list).
+.splan_saved_ids <- c("indicator", "p", "d", "error", "mean", "sd", "d_mean", "error_mean", "conf_level", "conf_level_other", "m",
+                      "deff_source", "icc", "cv", "deff_ref", "deff_m", "deff_assumed", "N_known", "N", "nonresponse", "p_source",
+                      "population", "do_strata", "strata", "strata_step4", "do_clusters", "units", "method", "allocation", "chosen",
+                      "seed", "do_households", "per_household", "eligible_per_household", "households_with_eligible",
+                      "household_nonresponse", "household_rule", "person_rule")
+.splan_saved_marker <- "epidemiologysuite survey sampling plan"
+
+# values: a named list of input values -> the data frame written to the file
+.splan_save_table <- function(values) {
+  values <- values[intersect(.splan_saved_ids, names(values))]
+  values <- Filter(Negate(is.null), values)
+  type <- vapply(values, function(v) if (is.logical(v)) "logical" else if (is.numeric(v)) "numeric" else if (length(v) != 1) "multi" else "character",
+                 character(1))
+  value <- vapply(values, function(v) if (length(v) == 0) "" else paste(as.character(v), collapse = "\n"), character(1))
+  rbind(data.frame(input = .splan_saved_marker, type = "version", value = "1", stringsAsFactors = FALSE),
+        data.frame(input = names(values), type = unname(type), value = unname(value), stringsAsFactors = FALSE))
+}
+
+# path -> named list of typed values (only the known settings)
+.splan_read_saved <- function(path) {
+  t <- tryCatch(utils::read.csv(path, colClasses = "character", na.strings = character(0), stringsAsFactors = FALSE),
+                error = function(e) NULL)
+  if (is.null(t) || !all(c("input", "type", "value") %in% names(t)) || !nrow(t) || !identical(t$input[1], .splan_saved_marker)) {
+    stop("This is not a saved survey sampling plan (use a file saved with \"Save this plan\").", call. = FALSE)
+  }
+  t <- t[-1, , drop = FALSE]
+  t <- t[t$input %in% .splan_saved_ids, , drop = FALSE]
+  out <- lapply(seq_len(nrow(t)), function(i) {
+    v <- t$value[i]
+    switch(t$type[i], logical = identical(toupper(v), "TRUE"), numeric = suppressWarnings(as.numeric(v)),
+           multi = if (nzchar(v)) strsplit(v, "\n", fixed = TRUE)[[1]] else character(0), v)
+  })
+  stats::setNames(out, t$input)
+}
+
 mod_survey_plan_ui <- function(id) {
   ns <- NS(id)
   is <- function(input_id, ...) paste(sprintf("input['%s'] == '%s'", ns(input_id), c(...)), collapse = " || ")
@@ -221,7 +259,12 @@ mod_survey_plan_ui <- function(id) {
                           onclick = sprintf("navigator.clipboard.writeText(document.getElementById('%s').innerText)", ns("methods_text"))),
               div(class = "d-flex flex-wrap gap-2",
                   downloadButton(ns("download_clusters"), "Download the clusters (CSV)", class = "btn-sm btn-outline-secondary"),
-                  downloadButton(ns("download_households"), "Download the household numbers (CSV)", class = "btn-sm btn-outline-secondary"))))
+                  downloadButton(ns("download_households"), "Download the household numbers (CSV)", class = "btn-sm btn-outline-secondary"),
+                  downloadButton(ns("save_plan"), "Save this plan (settings file)", class = "btn-sm btn-outline-primary")),
+              div(class = "mt-2",
+                  fileInput(ns("open_plan"), "Open a saved plan", accept = c(".csv", "text/csv"), width = "100%",
+                            buttonLabel = "Choose file...", placeholder = "a file saved with \"Save this plan\""),
+                  uiOutput(ns("open_status")))))
     ),
     tabPanel(
       "Formula / Help",
@@ -272,9 +315,12 @@ mod_survey_plan_server <- function(id) {
            some_households = u$some_households, strata = NULL, part = sp$stratum)
     })
     observe({
+      restore_tick()
       u <- units_used()
       if (!isTRUE(u$ok)) return()
       keep <- intersect(isolate(input$chosen), u$labels)
+      pend <- isolate(pending_chosen())
+      if (!is.null(pend) && all(pend %in% u$labels)) { keep <- pend; pending_chosen(NULL) }
       updateSelectizeInput(session, "chosen", choices = u$labels, selected = keep, server = TRUE)
     })
 
@@ -321,7 +367,10 @@ mod_survey_plan_server <- function(id) {
       }, error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e))))
     })
     strata_seen <- reactiveVal(NULL)
+    # settings from an opened plan that wait for their choices (see output$open_status)
+    pending_step4 <- reactiveVal(NULL); pending_chosen <- reactiveVal(NULL); restore_tick <- reactiveVal(0)
     observe({
+      restore_tick()
       st <- strata()
       names_ok <- if (isTRUE(st$ok)) attr(st$value, "strata")$stratum else character(0)
       current <- isolate(input$strata_step4)
@@ -330,6 +379,8 @@ mod_survey_plan_server <- function(id) {
       # chosen, is kept
       fresh <- is.null(isolate(strata_seen()))
       sel <- if (length(keep)) keep else if (!length(names_ok)) "" else if (fresh || !identical(current, "")) names_ok[1] else ""
+      pend <- isolate(pending_step4())
+      if (!is.null(pend) && pend %in% c("", if (length(names_ok)) c("__each__", names_ok))) { sel <- pend; pending_step4(NULL) }
       strata_seen(if (length(names_ok)) TRUE else NULL)
       updateSelectInput(session, "strata_step4", choices = c("the whole population (the plan without strata)" = "",
                                                              if (length(names_ok)) c("every stratum at once (a [stratum] line before each stratum's clusters)" = "__each__"),
@@ -625,6 +676,28 @@ mod_survey_plan_server <- function(id) {
     output$methods_text <- renderText({ res <- result(); req(isTRUE(res$ok)); methods_text(res) })
 
     study_capture_server(result, function() survey_plan_content$plan, justification_fn = methods_text)
+
+    output$save_plan <- downloadHandler(
+      filename = function() "epidemiologysuite_survey_plan_settings.csv",
+      content = function(file) {
+        vals <- stats::setNames(lapply(.splan_saved_ids, function(i) isolate(input[[i]])), .splan_saved_ids)
+        utils::write.csv(.splan_save_table(vals), file, row.names = FALSE)
+      })
+    open_msg <- reactiveVal(NULL)
+    observeEvent(input$open_plan, {
+      f <- input$open_plan
+      vals <- tryCatch(.splan_read_saved(f$datapath), error = function(e) e)
+      if (inherits(vals, "error")) { open_msg(list(ok = FALSE, text = conditionMessage(vals))); return() }
+      later_ids <- c("strata_step4", "chosen")
+      for (i in setdiff(names(vals), later_ids)) session$sendInputMessage(i, list(value = vals[[i]]))
+      pending_step4(vals$strata_step4); pending_chosen(vals$chosen)
+      restore_tick(restore_tick() + 1)
+      open_msg(list(ok = TRUE, text = sprintf("Opened %s: %d settings restored.", f$name, length(vals))))
+    })
+    output$open_status <- renderUI({
+      m <- open_msg(); if (is.null(m)) return(NULL)
+      div(class = paste("small", if (isTRUE(m$ok)) "text-success" else "text-danger"), m$text)
+    })
 
     output$download_clusters <- downloadHandler(
       filename = function() "epidemiologysuite_survey_plan_clusters.csv",

@@ -2,6 +2,10 @@
 
 ## New calculators and designs
 
+* **Save and reopen a survey sampling plan**: "Save this plan" downloads the page's settings as a small CSV file; "Open a saved
+  plan" puts them back, strata, cluster list, seed and the clusters chosen by hand included, so the same plan, clusters and
+  methods paragraph come back.
+
 * **More kinds of study for EVSI from PSA draws** (`calc_evsi_psa()`, Value of Information page): a two-arm trial of a
   continuous outcome, one group whose outcome SD is also uncertain, time to an event with exponential survival and a fixed
   follow-up (one group, or a two-arm trial on the log hazard ratio), and gamma-distributed costs. Each agrees with `voi::evsi()`

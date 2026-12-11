@@ -31,11 +31,12 @@
 
 ### Plan, Estimate: Surveys and Descriptive Studies: Survey & Field Tools (FIELD)
 
-- [ ] **FIELD-09** Survey sampling plan, open part of FIELD-08: save and reopen a plan; the same step-by-step plan for a
-  cluster-randomized trial; "use this n" links from Attrition, Subgroup and the cluster base n. (The per-stratum cluster lists in
-  one step were built on 11 Dec 2026: `calc_survey_plan_clusters_strata()`; a line such as [Urban] in the step 4 list heads each
-  stratum's clusters, and "every stratum at once" in step 3b selects them all, stratum h with the seed + h - 1. Tested in
-  `test-calc_survey_plan_strata.R`.)
+- [ ] **FIELD-09** Survey sampling plan, open part of FIELD-08: the same step-by-step plan for a cluster-randomized trial; "use
+  this n" links from Attrition, Subgroup and the cluster base n. Built on 11 Dec 2026: the per-stratum cluster lists in one step
+  (`calc_survey_plan_clusters_strata()`; a line such as [Urban] in the step 4 list heads each stratum's clusters, and "every
+  stratum at once" in step 3b selects them all, stratum h with the seed + h - 1; `test-calc_survey_plan_strata.R`), and save and
+  reopen a plan ("Save this plan" writes the page's settings to a small CSV file, "Open a saved plan" restores them, the same
+  results and methods text in a browser check; `test-survey_plan_save.R`).
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 
