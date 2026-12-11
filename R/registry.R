@@ -155,7 +155,9 @@ module_registry <- function() {
     list(id = survey_weights_meta$id, title = survey_weights_meta$nav_title,
          ui = mod_survey_weights_ui, server = mod_survey_weights_server),
     list(id = epidemic_model_meta$id, title = epidemic_model_meta$nav_title,
-         ui = mod_epidemic_model_ui, server = mod_epidemic_model_server)
+         ui = mod_epidemic_model_ui, server = mod_epidemic_model_server),
+    list(id = teaching_meta$id, title = teaching_meta$nav_title,
+         ui = mod_teaching_ui, server = mod_teaching_server)
   )
 }
 
@@ -196,7 +198,7 @@ module_workbenches <- list(
       list(title = "Diagnosis, Agreement, Prediction and Measurement",
            module_ids = c("diagnostic", "roc", "agreement", "prediction", "efa_cfa")),
       list(title = "Other Designs and General Tools",
-           module_ids = c("attrition", "qualitative", "evpi", "epidemic_model"))
+           module_ids = c("attrition", "qualitative", "evpi", "epidemic_model", "teaching"))
        )),
   list(id = "analyze", title = "Analyze", nav_id = "analyze_nav",
        groups = list(

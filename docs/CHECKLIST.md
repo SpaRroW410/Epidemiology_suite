@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 260 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 263 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -996,7 +996,10 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   data. Review read for the estimator: Veroniki et al. 2016; the original DerSimonian & Laird 1986 and Higgins & Thompson 2002
   papers were not read. Not covered: pooling from raw counts, REML / Paule-Mandel, Hartung-Knapp, prediction intervals, subgroups,
   meta-regression, funnel plots.
-- [ ] **WB-02** Teaching mode: interactive power curves, sampling-distribution and CI-coverage demos.
+- [x] **WB-02** Teaching mode: interactive power curves, sampling-distribution and CI-coverage demos. Built 11 Dec 2026 as the
+  Teaching Demos page (`calc_teach_sampling()`, `calc_teach_coverage()`, `calc_teach_power()`): repeated samples from a
+  normal, skewed, uniform or 0/1 population; 100 confidence intervals with the exact coverage by the binomial sum; two-arm
+  trials simulated against `power.t.test()`. Tested in `test-calc_teaching.R`.
 - [x] **WB-03** **[optional]** Survey extras: raking, weight trimming and an AAPOR response-rate table. Built 10 Dec 2026:
   `calc_survey_rake()` (equal to survey::rake() and trimWeights()) and `calc_survey_response_rates()` (RR1-RR6, COOP1-4,
   REF1-3, CON1-3), two designs of the Survey Weights page.

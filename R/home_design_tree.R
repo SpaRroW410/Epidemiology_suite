@@ -313,7 +313,18 @@ design_nodes <- list(
       list(label = "An animal / preclinical experiment", next_id = "animal_type"),
       list(label = "A pilot or feasibility study (ahead of a main trial)", next_id = "term_pilot"),
       list(label = "A health-economic value-of-information analysis (EVPI / EVSI)", next_id = "voi_type"),
-      list(label = "A genetic or genomic study (GWAS, gene-environment, microarray)", next_id = "gen_type")
+      list(label = "A genetic or genomic study (GWAS, gene-environment, microarray)", next_id = "gen_type"),
+      list(label = "Not a study: a teaching demonstration (standard error, confidence intervals, power by simulation)", next_id = "teach_type")
+    )
+  ),
+
+  teach_type = list(
+    id = "teach_type", stage = 1,
+    question = "Which demonstration?",
+    options = list(
+      list(label = "The sampling distribution of the mean (standard error, central limit theorem)", next_id = "term_teach_sampling"),
+      list(label = "How often confidence intervals contain the true value (coverage)", next_id = "term_teach_coverage"),
+      list(label = "Power by simulating the trial many times", next_id = "term_teach_power")
     )
   ),
 
@@ -1088,6 +1099,9 @@ design_nodes <- list(
   term_animal_rank = .term("term_animal_rank", "Animal / preclinical K-sample rank test", "animal_rank_test"),
   term_pilot = .term("term_pilot", "Pilot / feasibility study", "pilot_feasibility"),
   term_evpi = .term("term_evpi", "Expected value of perfect information (EVPI)", "evpi"),
+  term_teach_sampling = .term("term_teach_sampling", "Teaching demo: the sampling distribution of the mean", "teach_sampling"),
+  term_teach_coverage = .term("term_teach_coverage", "Teaching demo: coverage of confidence intervals", "teach_coverage"),
+  term_teach_power = .term("term_teach_power", "Teaching demo: power by simulation", "teach_power"),
   term_evsi = .term("term_evsi", "Expected value of sample information (EVSI) / optimal n", "evsi_enbs"),
   term_evppi = .term("term_evppi", "Partial perfect information (EVPPI) for the effect or the cost", "evppi"),
   term_evppi_psa = .term("term_evppi_psa", "EVPI and EVPPI from your PSA draws (regression)", "evppi_psa"),

@@ -2,6 +2,12 @@
 
 ## New calculators and designs
 
+* **Teaching Demos** (new page "Teaching Demos (Sampling, CIs, Power)"; `calc_teach_sampling()`, `calc_teach_coverage()`,
+  `calc_teach_power()`): the sampling distribution of a mean or proportion drawn from a normal, skewed, uniform or 0/1
+  population, with its standard error; 100 confidence intervals for a mean (t or z) or a proportion (Wald, Wilson,
+  Agresti-Coull, exact) with the share that miss and the exact coverage; and simulated two-arm trials compared with the power
+  formula. Each demo is reproducible from its seed.
+
 * **Protocol text from a study** (Studies page, "Protocol text (.docx)"): the methods paragraphs of the study's results gathered
   under Sample size, Sampling, Randomization and Statistical analysis, with the sources numbered, ready to edit into a protocol.
 

@@ -209,6 +209,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   prediction = list(pct = c("prevalence", "sensitivity", "specificity", "threshold")),
   efa_cfa = list(pct = c("alpha", "power")),
   epidemic_model = list(pct = c("efficacy", "coverage", "final_attack", "immune_share")),
+  teaching = list(pct = c("p", "alpha", "conf_level"), when = list(true_value = list(kind = "pct", field = "indicator", value = "proportion"))),
   effect_size = list(pct = c("p0", "p1", "surv_e", "surv_c", "pe", "pc"), points = "RD"),
   attrition = list(pct = c("losses", "dropout", "dropin")),
   # the Analyze tools: the confidence level
@@ -282,6 +283,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   rate = list(pct = "^epsilon_relative$"),
   rule_of_three = list(pct = "^(approx_bound|exact_bound)$"),
   survey_selection = list(pct = "^sampling_fraction$"),
+  teaching = list(pct = "^(coverage_simulated|coverage_exact|mc_se|share_within_1.96_se|power_simulated|power_formula)$"),
   survey_weights = list(pct = "^(response_rate_.*|unweighted_response_rate|weighted_response_rate)$"),
   analyze_2x2 = list(pct = "^((attributable_fraction_exposed|population_attributable_fraction)(_lower|_upper)?|risk_exposed|risk_unexposed)$",
                      points = "^risk_difference(_lower|_upper)?$"),
