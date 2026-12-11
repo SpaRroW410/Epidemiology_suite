@@ -425,3 +425,150 @@ calc_epidemic_campaign <- function(r0, infectious_period = 7, latent_period = 0,
 # Everyone ever infected (the initial cases included): doses move people only between E / Ev and R / Rv, so the infected
 # compartments of both statuses together hold every infection.
 .em_cum_infected <- function(y) y[2] + y[3] + y[4] + y[6] + y[7] + y[8]
+
+# ---- WB-15: age structure with a contact matrix ------------------------------------------------------------------------
+# A multi-group SIR / SEIR model (Anderson & May 1991, ch. 9; Diekmann, Heesterbeek & Metz 1990; Mossong et al. 2008 for
+# measured contact matrices). Group i has N_i people; C_ij is the mean number of people of group j that one person of group
+# i meets a day. The force of infection on group i is lambda_i = beta a_i sum_j C_ij I_j / N_j (a_i: relative
+# susceptibility). Contacts are made reciprocal by default, C_ij <- (C_ij N_i + C_ji N_j) / (2 N_i) (total contacts from i to
+# j equal those from j to i, as socialmixr does). The next-generation matrix is K_ij = beta D a_i C_ij N_i / N_j (D: mean
+# infectious period) and R0 is its spectral radius, which fixes beta. With vaccination before the start (coverage c_i,
+# efficacy e), the susceptible shares are s_i = 1 - c_i e and the effective reproduction number is the spectral radius of
+# diag(s) K. The final size solves s_i(inf) = s_i(0) exp(-beta D a_i sum_j C_ij (i_j(0) + s_j(0) - s_j(inf))) exactly (SIR
+# and SEIR alike), here by fixed-point iteration from s = 0; the simulation (Runge-Kutta 4) must reach the same.
+
+#' Epidemic model with age groups and a contact matrix
+#'
+#' A multi-group SIR / SEIR epidemic in which groups (for example age groups) differ in size, in whom they meet (a contact
+#' matrix), in susceptibility and in vaccination coverage. R0 is the spectral radius of the next-generation matrix; the
+#' final size by group solves the multi-group final-size equations, and the epidemic is simulated as well.
+#'
+#' @param r0 Basic reproduction number (sets the transmission rate).
+#' @param contacts Square matrix: row i gives the mean number of people of each group that one person of group i meets a day.
+#' @param group_sizes Number of people in each group.
+#' @param groups Group names (default "Group 1", ...).
+#' @param susceptibility Relative susceptibility of each group (default all 1).
+#' @param coverage Share of each group vaccinated before the start (default 0).
+#' @param vaccine_efficacy Share of vaccinated people protected.
+#' @param infectious_period,latent_period Mean periods in days (latent 0 gives an SIR model).
+#' @param initial_infected Infectious people at day 0, spread over the groups in proportion to their size.
+#' @param reciprocal Make the contacts reciprocal (C_ij N_i = C_ji N_j) by averaging the two directions (default TRUE).
+#' @param days,steps_per_day Days to simulate and Runge-Kutta steps per day.
+#' @return An `ss_result` with `r0`, `effective_r`, `final_size_fraction` (equations), `simulated_attack_fraction`,
+#'   `peak_infectious`, `peak_day`, `coverage_needed_uniform`, the largest contact asymmetry and `inputs`; the table by group
+#'   is `attr(result, "groups")`, the contact matrix used `attr(result, "contacts")`, the next-generation matrix
+#'   `attr(result, "ngm")` and the daily series by group `attr(result, "series")`.
+#' @examples
+#' C <- matrix(c(7, 5, 1, 2.3, 8, 1.5, 1.2, 4, 3), 3, byrow = TRUE)
+#' r <- calc_epidemic_age(2, C, c(25000, 55000, 20000), c("0-19", "20-59", "60+"))
+#' attr(r, "groups")
+#' @export
+calc_epidemic_age <- function(r0, contacts, group_sizes, groups = NULL, susceptibility = NULL, coverage = NULL,
+                              vaccine_efficacy = 1, infectious_period = 7, latent_period = 0, initial_infected = 10,
+                              reciprocal = TRUE, days = 365, steps_per_day = 20) {
+  .em_pos(r0, "R0", 50); .em_pos(infectious_period, "The infectious period", 365)
+  if (!is.numeric(latent_period) || length(latent_period) != 1 || is.na(latent_period) || latent_period < 0 || latent_period > 365)
+    stop("The latent period must be a single number from 0 to 365 days (0 gives an SIR model).")
+  .em_pos(vaccine_efficacy, "Vaccine efficacy"); .em_unit(vaccine_efficacy, "Vaccine efficacy")
+  .em_pos(days, "The number of days", 1825)
+  if (!is.numeric(steps_per_day) || length(steps_per_day) != 1 || is.na(steps_per_day) || steps_per_day < 1 || steps_per_day > 200 ||
+      steps_per_day != round(steps_per_day)) stop("Steps per day must be a whole number from 1 to 200.")
+  C <- as.matrix(contacts)
+  if (!is.numeric(C) || nrow(C) != ncol(C) || nrow(C) < 2 || nrow(C) > 12) stop("The contact matrix must be square, with 2 to 12 groups.")
+  if (anyNA(C) || any(C < 0)) stop("Contacts must be numbers, 0 or more.")
+  k <- nrow(C)
+  N <- group_sizes
+  if (!is.numeric(N) || length(N) != k || anyNA(N) || any(N <= 0)) stop(sprintf("Give a positive size for each of the %d groups.", k))
+  if (is.null(groups)) groups <- paste("Group", seq_len(k))
+  groups <- as.character(groups)
+  if (length(groups) != k || anyDuplicated(groups)) stop(sprintf("Give %d distinct group names.", k))
+  a <- if (is.null(susceptibility)) rep(1, k) else susceptibility
+  if (!is.numeric(a) || length(a) != k || anyNA(a) || any(a < 0)) stop("Give a relative susceptibility (0 or more) for each group.")
+  cv <- if (is.null(coverage)) rep(0, k) else coverage
+  if (!is.numeric(cv) || length(cv) != k || anyNA(cv) || any(cv < 0) || any(cv > 1)) stop("Give a coverage between 0 and 1 for each group.")
+  Ntot <- sum(N)
+  .em_pos(initial_infected, "The initial number infectious", Ntot)
+  if (!is.logical(reciprocal) || length(reciprocal) != 1 || is.na(reciprocal)) stop("reciprocal must be TRUE or FALSE.")
+  total <- C * N                                       # total contacts a day from group i to group j
+  asym <- max(abs(total - t(total)) / pmax((total + t(total)) / 2, 1e-12))
+  if (reciprocal) C <- (total + t(total)) / 2 / N
+  dimnames(C) <- list(groups, groups)
+  D <- infectious_period
+  G <- D * a * C * outer(N, N, function(x, y) x / y)  # next-generation matrix for beta = 1
+  rho <- max(Mod(eigen(G, only.values = TRUE)$values))
+  if (rho <= 0) stop("With these contacts and susceptibilities no one can infect anyone.")
+  bet <- r0 / rho
+  K <- bet * G
+  dimnames(K) <- list(groups, groups)
+  v <- cv * vaccine_efficacy
+  i0 <- rep(initial_infected / Ntot, k)
+  s0 <- 1 - v - i0
+  if (any(s0 <= 0)) stop("In some group the vaccinated share plus the initially infectious share leaves no one susceptible.")
+  r_eff <- max(Mod(eigen((1 - v) * K, only.values = TRUE)$values))
+  # final size: s_inf = s0 exp(-M (i0 + s0 - s_inf)), M = beta D a_i C_ij
+  M <- bet * D * a * C
+  s_inf <- rep(0, k)
+  for (it in 1:100000) {
+    nw <- s0 * exp(-as.vector(M %*% (i0 + s0 - s_inf)))
+    if (max(abs(nw - s_inf)) < 1e-14) { s_inf <- nw; break }
+    s_inf <- nw
+  }
+  # no-vaccination final size, for the infections averted
+  s0n <- 1 - i0; sn <- rep(0, k)
+  for (it in 1:100000) {
+    nw <- s0n * exp(-as.vector(M %*% (i0 + s0n - sn)))
+    if (max(abs(nw - sn)) < 1e-14) { sn <- nw; break }
+    sn <- nw
+  }
+  seir <- latent_period > 0
+  gam <- 1 / D; sig <- if (seir) 1 / latent_period else NA_real_
+  f <- function(y) {
+    s <- y[1:k]; e <- y[k + 1:k]; i <- y[2 * k + 1:k]
+    lam <- bet * a * as.vector(C %*% i)
+    inf <- lam * s
+    if (seir) c(-inf, inf - sig * e, sig * e - gam * i, gam * i) else c(-inf, rep(0, k), inf - gam * i, gam * i)
+  }
+  days <- ceiling(days)
+  h <- 1 / steps_per_day
+  y <- c(s0, rep(0, k), i0, v)
+  out <- matrix(NA_real_, days + 1, 4 * k); out[1, ] <- y
+  for (d in seq_len(days)) {
+    for (st in seq_len(steps_per_day)) {
+      k1 <- f(y); k2 <- f(y + h / 2 * k1); k3 <- f(y + h / 2 * k2); k4 <- f(y + h * k3)
+      y <- y + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+    }
+    out[d + 1, ] <- y
+  }
+  Imat <- sweep(out[, 2 * k + 1:k, drop = FALSE], 2, N, `*`)
+  infected_sim <- (1 - v - out[days + 1, 1:k])
+  infected_eq <- 1 - v - s_inf
+  tot_inf <- rowSums(Imat)
+  peak <- which.max(tot_inf)
+  series <- data.frame(day = 0:days, Imat, infectious = tot_inf,
+                       cumulative_infected = as.vector(sweep(1 - out[, 1:k, drop = FALSE], 2, v, `-`) %*% N))
+  names(series)[1 + seq_len(k)] <- paste0("infectious_", make.names(groups))
+  gt <- data.frame(group = groups, size = N, row.names = NULL, contacts_per_day = rowSums(C), susceptibility = a, coverage = cv,
+                   immune_at_start = v, infected_share = infected_eq, infected_share_simulated = infected_sim,
+                   infections = infected_eq * N, share_of_all_infections = infected_eq * N / sum(infected_eq * N),
+                   infected_share_no_vaccination = 1 - sn, stringsAsFactors = FALSE)
+  fin <- list(model = if (seir) "SEIR" else "SIR", n_groups = k, r0 = r0, effective_r = r_eff, transmission_rate = bet,
+              population = Ntot, final_size_fraction = sum(infected_eq * N) / Ntot, final_size_cases = sum(infected_eq * N),
+              final_size_fraction_no_vaccination = sum((1 - sn) * N) / Ntot,
+              infections_averted = sum(((1 - sn) - infected_eq) * N),
+              simulated_attack_fraction = sum(infected_sim * N) / Ntot,
+              peak_infectious = tot_inf[peak], peak_day = peak - 1,
+              coverage_needed_uniform = (1 - 1 / r0) / vaccine_efficacy,
+              contact_asymmetry = asym,
+              epidemic_over = as.numeric((sum(out[days + 1, k + 1:k] * N) + tot_inf[days + 1]) < 1))
+  fin$inputs <- list(r0 = r0, n_groups = k, groups = paste(groups, collapse = " | "), group_sizes = paste(N, collapse = ", "),
+                     contacts = paste(apply(as.matrix(contacts), 1, paste, collapse = " "), collapse = " / "),
+                     susceptibility = paste(a, collapse = ", "), coverage = paste(cv, collapse = ", "),
+                     vaccine_efficacy = vaccine_efficacy, infectious_period = infectious_period, latent_period = latent_period,
+                     initial_infected = initial_infected, reciprocal = reciprocal, days = days, steps_per_day = steps_per_day)
+  res <- new_ss_result(fin)
+  attr(res, "groups") <- gt
+  attr(res, "contacts") <- C
+  attr(res, "ngm") <- K
+  attr(res, "series") <- series
+  res
+}

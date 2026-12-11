@@ -2,6 +2,11 @@
 
 ## New calculators and designs
 
+* **Epidemic with age groups and a contact matrix** (Epidemic Models page, `calc_epidemic_age()`): groups that differ in size,
+  in whom they meet, in susceptibility and in vaccination coverage. R0 and the effective R come from the next-generation
+  matrix, the final size by group from the multi-group final-size equations (equal to the simulation and to `deSolve::ode()`);
+  compare which group the same doses protect most.
+
 * **Vaccination campaign during an epidemic** (Epidemic Models page, `calc_epidemic_campaign()`): an SIR / SEIR epidemic with
   doses given from a start day, or a set delay after a number of infections (reactive vaccination), up to a coverage cap:
   infections averted, doses per infection averted, doses wasted on people already infected, and the shift of the peak.

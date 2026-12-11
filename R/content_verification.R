@@ -819,7 +819,13 @@ verification_records <- list(
       "R0 15, infectious 8 days, life expectancy 70 years, 70% of newborns vaccinated, 1,000,000 people",
       "73.0 infectious at equilibrium", "73.0", "Same",
       "round(calc_endemic_model(15, 8, 70, coverage = 0.7, years = 1)$infectious_people, 1)", 73.0, tol = 0.05,
-      test = "test-calc_endemic_model.R")
+      test = "test-calc_endemic_model.R"),
+  .vr("epidemic_model", "Age groups and a contact matrix", "formula",
+      "Multi-group final-size equations; deSolve::ode() (lsoda) for the simulation; the one-group model under proportionate mixing",
+      "3 age groups (25,000 / 55,000 / 20,000), contacts 7 5 1 / 2.3 8 1.5 / 1.2 4 3, R0 2, infectious 7 days, SIR",
+      "77.53% infected (83.3%, 79.3%, 65.4% by group)", "77.53%", "Same (simulation and deSolve to 1e-6)",
+      "round(100 * calc_epidemic_age(2, matrix(c(7, 5, 1, 2.3, 8, 1.5, 1.2, 4, 3), 3, byrow = TRUE), c(25000, 55000, 20000))$final_size_fraction, 2)",
+      77.53, tol = 0.005, test = "test-calc_epidemic_age.R")
 )
 
 verification_for <- function(module_id) {

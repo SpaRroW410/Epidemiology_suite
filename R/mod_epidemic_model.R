@@ -21,11 +21,12 @@ mod_epidemic_model_ui <- function(id) {
                     "Simulate an SIR / SEIR epidemic with vaccination" = "sim",
                     "Estimate R0 from a growth rate or a final attack fraction" = "r0",
                     "Endemic infection: births, deaths, waning immunity, vaccination at birth" = "endemic",
-                    "A vaccination campaign during an epidemic (doses a day, start day or case trigger)" = "campaign"),
+                    "A vaccination campaign during an epidemic (doses a day, start day or case trigger)" = "campaign",
+                    "Age groups with a contact matrix (who meets whom; vaccination by group)" = "age"),
         selected = "herd"
       ),
       conditionalPanel(
-        condition = sprintf("input['%s'] != 'r0' && input['%s'] != 'campaign'", ns("design"), ns("design")),
+        condition = sprintf("input['%s'] != 'r0' && input['%s'] != 'campaign' && input['%s'] != 'age'", ns("design"), ns("design"), ns("design")),
         numericInput(ns("r0"), "R0 (basic reproduction number)", value = 12, min = 0.1, max = 50, step = 0.1),
         pct_input(ns("efficacy"), "Vaccine efficacy against infection", 0.95, min = 0.01, max = 1, step = 0.01),
         pct_input(ns("coverage"), "Vaccination coverage", 0.9, min = 0, max = 1, step = 0.01)
@@ -70,6 +71,28 @@ mod_epidemic_model_ui <- function(id) {
         )
       ),
       conditionalPanel(
+        condition = design_is("age"),
+        fluidRow(
+          column(4, numericInput(ns("age_r0"), "R0 (basic reproduction number)", value = 2, min = 0.1, max = 50, step = 0.1)),
+          column(4, numericInput(ns("age_infectious"), "Mean infectious period (days)", value = 7, min = 0.5, step = 0.5)),
+          column(4, numericInput(ns("age_latent"), "Mean latent period (days; 0 = SIR)", value = 0, min = 0, step = 0.5))
+        ),
+        textInput(ns("age_groups"), "Group names (separated by commas)", value = "0-19, 20-59, 60+"),
+        textInput(ns("age_sizes"), "People in each group", value = "25000, 55000, 20000"),
+        textAreaInput(ns("age_contacts"), "Contacts a day: one row per group (row i: how many people of each group one person of group i meets)",
+                      value = "7, 5, 1\n2.3, 8, 1.5\n1.2, 4, 3", rows = 4),
+        fluidRow(
+          column(6, textInput(ns("age_coverage"), "Vaccination coverage in each group, 0 to 1 (before the start)", value = "0, 0, 0")),
+          column(6, textInput(ns("age_susceptibility"), "Relative susceptibility of each group (blank = all 1)", value = ""))
+        ),
+        fluidRow(
+          column(4, pct_input(ns("age_efficacy"), "Vaccine efficacy against infection", 0.9, min = 0.01, max = 1, step = 0.01)),
+          column(4, numericInput(ns("age_seed"), "Infectious people at the start (spread over the groups)", value = 10, min = 1, step = 1)),
+          column(4, numericInput(ns("age_days"), "Days to simulate (up to 1825)", value = 365, min = 10, max = 1825, step = 5))
+        ),
+        checkboxInput(ns("age_reciprocal"), "Make the contacts reciprocal (average the two directions)", value = TRUE)
+      ),
+      conditionalPanel(
         condition = design_is("endemic"),
         p(class = "text-muted", "Coverage above is the share of newborns vaccinated each year."),
         numericInput(ns("end_infectious"), "Mean infectious period (days)", value = 8, min = 0.5, step = 0.5),
@@ -101,12 +124,13 @@ mod_epidemic_model_ui <- function(id) {
       h5("Result"),
       uiOutput(ns("result")),
       conditionalPanel(condition = paste0(design_is("sim"), " || ", design_is("endemic"), " || ", design_is("campaign")), plotOutput(ns("plot"), height = "380px")),
+      conditionalPanel(condition = design_is("age"), plotOutput(ns("age_plot"), height = "380px")),
       export_controls_ui(ns)
     ),
     tabPanel(
       "Formula / Help",
       br(),
-      lapply(c("herd", "sim", "r0", "endemic", "campaign"), function(d) {
+      lapply(c("herd", "sim", "r0", "endemic", "campaign", "age"), function(d) {
         x <- epidemic_model_content[[d]]
         tagList(h4(x$title), render_formula_block(x$formula_latex), shiny::markdown(x$explanation),
                 h5("Worked example"), shiny::markdown(x$worked_example), hr())
@@ -120,6 +144,7 @@ mod_epidemic_model_ui <- function(id) {
       hr(),
       p(strong("Implemented via: "), code(epidemic_model_content$sim$backend)),
       p(strong("Vaccination campaign: "), epidemic_model_content$campaign$citation),
+      p(strong("Age groups: "), epidemic_model_content$age$citation),
       verification_ui("epidemic_model")
     )
   )
@@ -158,6 +183,24 @@ mod_epidemic_model_server <- function(id) {
                                      doses_per_day = input$camp_doses, trigger_cases = input$camp_trigger, delay = input$camp_delay,
                                      max_coverage = pct_value(input, "camp_cap"), vaccine_efficacy = pct_value(input, "camp_efficacy"), days = input$camp_days)
             }
+          },
+          age = {
+            req(input$age_r0, input$age_infectious, !is.null(input$age_latent), input$age_seed, input$age_days, pct_value(input, "age_efficacy"))
+            num <- function(x, what) {
+              v <- suppressWarnings(as.numeric(strsplit(trimws(x), "[,;[:space:]]+")[[1]]))
+              if (length(v) == 0 || anyNA(v)) stop(sprintf("Enter the %s as numbers separated by commas.", what))
+              v
+            }
+            grp <- trimws(strsplit(input$age_groups, ",")[[1]]); grp <- grp[nzchar(grp)]
+            rows <- trimws(strsplit(input$age_contacts, "\n")[[1]]); rows <- rows[nzchar(rows)]
+            cm <- lapply(rows, num, what = "contacts")
+            if (length(unique(lengths(cm))) != 1 || length(cm) != length(cm[[1]])) stop("The contact matrix needs as many rows as columns, one row per group.")
+            if (length(cm) != length(grp)) stop(sprintf("Give %d group names, one for each row of the contact matrix.", length(cm)))
+            susc <- if (nzchar(trimws(input$age_susceptibility))) num(input$age_susceptibility, "susceptibilities") else NULL
+            calc_epidemic_age(input$age_r0, do.call(rbind, cm), num(input$age_sizes, "group sizes"), grp, susceptibility = susc,
+                              coverage = num(input$age_coverage, "coverages"), vaccine_efficacy = pct_value(input, "age_efficacy"),
+                              infectious_period = input$age_infectious, latent_period = input$age_latent, initial_infected = input$age_seed,
+                              reciprocal = isTRUE(input$age_reciprocal), days = input$age_days)
           },
           r0 = {
             req(input$r0_method)
@@ -251,6 +294,29 @@ mod_epidemic_model_server <- function(id) {
             div(class = "text-muted", "A teaching model: random mixing, doses at random among people who are not ill, protection from the day of the dose.")
           )
         },
+        age = {
+          per <- function(x) format(round(x), big.mark = ",")
+          gt <- attr(v, "groups")
+          tagList(
+            h5(sprintf("%s epidemic in %d groups: %s of the population infected (%s people)", v$model, v$n_groups, pct(v$final_size_fraction), per(v$final_size_cases))),
+            tags$table(class = "table table-sm", tags$tbody(
+              tags$tr(tags$td("R0 (largest eigenvalue of the next-generation matrix); effective R with the vaccination"), tags$td(sprintf("%s; %s", g(v$r0, 3), g(v$effective_r, 3)))),
+              tags$tr(tags$td("Peak number infectious"), tags$td(sprintf("%s on day %d", per(v$peak_infectious), v$peak_day))),
+              tags$tr(tags$td("Infections averted by the vaccination"), tags$td(per(v$infections_averted))),
+              tags$tr(tags$td("Uniform coverage that would stop spread"), tags$td(if (v$coverage_needed_uniform > 1) sprintf("%s: not reachable with this efficacy", pct(v$coverage_needed_uniform)) else pct(v$coverage_needed_uniform)))
+            )),
+            h6("By group"),
+            tags$table(class = "table table-sm",
+              tags$thead(tags$tr(lapply(c("Group", "People", "Contacts a day", "Coverage", "Infected (final size)", "Simulated", "Share of all infections", "Without vaccination"), tags$th))),
+              tags$tbody(lapply(seq_len(nrow(gt)), function(i) tags$tr(tags$td(gt$group[i]), tags$td(per(gt$size[i])), tags$td(g(gt$contacts_per_day[i], 3)),
+                                                                      tags$td(pct(gt$coverage[i])), tags$td(pct(gt$infected_share[i])), tags$td(pct(gt$infected_share_simulated[i])),
+                                                                      tags$td(pct(gt$share_of_all_infections[i])), tags$td(pct(gt$infected_share_no_vaccination[i])))))),
+            if (v$inputs$reciprocal && v$contact_asymmetry > 0.01)
+              p(class = "text-muted", sprintf("The contacts you gave were up to %s apart from reciprocal (total contacts from one group to another should equal those back); the two directions were averaged.", pct(v$contact_asymmetry))),
+            if (v$epidemic_over == 0) div(class = "text-warning", "The epidemic is still running at the end of the simulated period; the final size column is where it ends."),
+            div(class = "text-muted", "A teaching model: mixing at random within the pattern of the contact matrix, closed population, constant rates, vaccination before the start.")
+          )
+        },
         r0 = if (v$method == "growth") tagList(
           h5(sprintf("R0 = %s (%s form)", g(v$r0, 3), v$model)),
           p(sprintf("Growth rate %s per day; doubling time %s days.", g(v$growth_rate, 3), if (is.na(v$doubling_time)) "none" else g(v$doubling_time, 3))),
@@ -320,6 +386,25 @@ mod_epidemic_model_server <- function(id) {
               v$model, max(attr(v, "series")$day), if (v$model == "SEIR") "susceptible, exposed, infectious and removed" else "susceptible, infectious and removed",
               format(round(v$peak_infectious), big.mark = ","), 100 * v$peak_infectious_fraction, format(round(v$peak_day, 1)),
               100 * v$simulated_attack_fraction)
+    })
+
+    output$age_plot <- renderPlot({
+      res <- result()
+      req(res$ok, res$design == "age")
+      s <- attr(res$value, "series"); gt <- attr(res$value, "groups")
+      st <- .plot_start(); pal <- st$pal
+      on.exit(graphics::par(st$op))
+      cols <- grDevices::hcl.colors(nrow(gt), "Dark 3")
+      graphics::matplot(s$day, as.matrix(s[, 1 + seq_len(nrow(gt)), drop = FALSE]), type = "l", lty = 1, lwd = 2, col = cols,
+                        xlab = "Day", ylab = "People infectious", main = "People infectious in each group")
+      graphics::legend("topright", legend = gt$group, col = cols, lwd = 2, bty = "n")
+    }, res = 96, alt = function() {
+      res <- result()
+      req(res$ok, res$design == "age")
+      v <- res$value; gt <- attr(v, "groups")
+      sprintf("Line chart of the number of people infectious in each of %d groups (%s) over %d days; in total the number infectious peaks at %s on day %d, and %s of the population is infected in the end.",
+              v$n_groups, paste(gt$group, collapse = ", "), max(attr(v, "series")$day), format(round(v$peak_infectious), big.mark = ","), v$peak_day,
+              sprintf("%.1f%%", 100 * v$final_size_fraction))
     })
 
     render_export_handlers(output, result, function() epidemic_model_content[[input$design]])

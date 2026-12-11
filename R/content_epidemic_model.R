@@ -161,5 +161,55 @@ epidemic_model_content <- list(
       "(doi:10.1017/S0950268805005716; PMID 16438743; abstract read, not the full paper)."
     ),
     backend = "base R Runge-Kutta (1/20 day), the dose cap met exactly within a step; equal to deSolve::ode() (lsoda) in tests"
+  ),
+  age = list(
+    title = "Age groups and a contact matrix",
+    formula_latex = paste0(
+      "$$\\lambda_i=\\beta\\,a_i\\sum_j C_{ij}\\,\\frac{I_j}{N_j},\\qquad K_{ij}=\\beta\\,D\\,a_i\\,C_{ij}\\,\\frac{N_i}{N_j},",
+      "\\qquad R_0=\\rho(K),\\quad R_e=\\rho\\big(\\mathrm{diag}(1-c_i e)\\,K\\big)$$",
+      "$$s_i(\\infty)=s_i(0)\\exp\\Big(-\\beta D a_i\\sum_j C_{ij}\\big(i_j(0)+s_j(0)-s_j(\\infty)\\big)\\Big)$$"
+    ),
+    explanation = paste(
+      "Use this when **who meets whom** matters: children meet mostly children, older people fewer people, and vaccinating one",
+      "group protects others through the contacts between them. The population is split into groups (for example age groups),",
+      "each with its own size $N_i$, relative susceptibility $a_i$ and vaccination coverage $c_i$.",
+      "",
+      "The **contact matrix** $C$ gives, in row $i$, the mean number of people of each group that one person of group $i$",
+      "meets a day (survey-based matrices such as POLYMOD, Mossong et al. 2008, are of this form). Total contacts must match in",
+      "both directions ($C_{ij}N_i=C_{ji}N_j$); measured matrices rarely do exactly, so by default the two directions are averaged",
+      "(the page reports how far apart they were).",
+      "",
+      "**R0** is the largest eigenvalue (spectral radius) of the **next-generation matrix** $K$, whose entry $K_{ij}$ is the",
+      "expected number of people of group $i$ infected by one infectious person of group $j$ in a fully susceptible population",
+      "(Diekmann, Heesterbeek & Metz 1990); the R0 you give fixes the transmission rate $\\beta$. With vaccination before the",
+      "epidemic (efficacy $e$), the effective reproduction number is the largest eigenvalue of $K$ with each row scaled by the",
+      "share left susceptible. The **final size** in each group solves the multi-group final-size equations above (the same for",
+      "SIR and SEIR), and the epidemic over time is simulated; the two agree.",
+      "",
+      "The same number of doses can have very different effects depending on which group gets them: compare coverage patterns",
+      "with the same total. Vaccinating the group that transmits most (often children) lowers $R_e$ for everyone; vaccinating",
+      "the group most at risk of severe disease protects it directly. Uniform coverage needs $(1-1/R_0)/e$, as in one group.",
+      "",
+      "Enter the contact matrix one row per line, in the order of the group names.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "Three groups, 0-19, 20-59 and 60+ years (25,000, 55,000 and 20,000 people), contacts a day 7 / 5 / 1, 2.3 / 8 / 1.5 and",
+      "1.2 / 4 / 3 (4% apart from reciprocal before averaging), R0 = 2, infectious period 7 days, SIR: 77.5% of the population",
+      "infected (83.3%, 79.3% and 65.4% of the three groups), the peak 14,732 infectious on day 64. With 18,000 doses of a 90%",
+      "vaccine: given to 90% of the 60+ group, Re = 1.89 and 14,760 infections averted (the 60+ group falls to 9.9% infected);",
+      "given to 72% of the 0-19 group instead, Re = 1.64 and 23,220 averted. The final sizes from the equations equal the",
+      "simulation and an independent deSolve::ode() solution by group; with proportionate mixing (every group meets others in",
+      "proportion to their size) the model equals the one-group SIR / SEIR.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Diekmann O, Heesterbeek JA, Metz JA. On the definition and the computation of the basic reproduction ratio R0 in models",
+      "for infectious diseases in heterogeneous populations. J Math Biol 1990;28:365-382 (doi:10.1007/BF00178324; PMID 2117040);",
+      "Mossong J, Hens N, Jit M, et al. Social contacts and mixing patterns relevant to the spread of infectious diseases. PLoS",
+      "Med 2008;5:e74 (doi:10.1371/journal.pmed.0050074; PMID 18366252); Anderson RM, May RM. Infectious Diseases of Humans:",
+      "Dynamics and Control. Oxford University Press, 1991 (chapter 9)."
+    ),
+    backend = "base R eigen() for R0 and Re, fixed-point iteration for the final size, Runge-Kutta 4 (1/20 day); equal to deSolve::ode() and the one-group model in tests"
   )
 )

@@ -187,7 +187,8 @@ design_nodes <- list(
       list(label = "Simulate an epidemic (SIR / SEIR) with vaccination: final size, peak, infections averted", next_id = "term_epi_model_sim"),
       list(label = "Estimate R0 from a growth rate or a final attack fraction", next_id = "term_epi_model_r0"),
       list(label = "An endemic infection over years: births, deaths, waning immunity, vaccinating newborns", next_id = "term_epi_model_endemic"),
-      list(label = "A vaccination campaign started during the epidemic: how many infections it averts", next_id = "term_epi_model_campaign")
+      list(label = "A vaccination campaign started during the epidemic: how many infections it averts", next_id = "term_epi_model_campaign"),
+      list(label = "Age groups that mix unevenly (a contact matrix): the epidemic and vaccination by group", next_id = "term_epi_model_age")
     )
   ),
 
@@ -1150,6 +1151,7 @@ design_nodes <- list(
   term_epi_model_r0 = .term("term_epi_model_r0", "R0 from growth rate or final size", "epi_model_r0"),
   term_epi_model_endemic = .term("term_epi_model_endemic", "Endemic SIR / SIRS with births, deaths and vaccination", "epi_model_endemic"),
   term_epi_model_campaign = .term("term_epi_model_campaign", "Vaccination campaign during an epidemic", "epi_model_campaign"),
+  term_epi_model_age = .term("term_epi_model_age", "Epidemic with age groups and a contact matrix", "epi_model_age"),
   term_survey_select_srs = .term("term_survey_select_srs", "Survey sample: simple random", "survey_select_srs"),
   term_survey_select_systematic = .term("term_survey_select_systematic", "Survey sample: systematic", "survey_select_systematic"),
   term_survey_select_pps = .term("term_survey_select_pps", "Survey sample: PPS systematic", "survey_select_pps"),

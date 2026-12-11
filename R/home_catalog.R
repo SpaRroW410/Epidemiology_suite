@@ -367,6 +367,14 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Epidemic Models and Herd Immunity",
        module_input_id = "epidemic_model-design", design_value = "campaign"),
 
+  list(key = "epi_model_age",
+       label = "Epidemic with age groups and a contact matrix: R0 from the next-generation matrix, final size and vaccination by group",
+       answers = paste("Answers: \"Children meet mostly children and older people fewer people -- how big is the epidemic in each age group,",
+                       "and do the doses avert more infections given to children or to older people?\""),
+       outcome_type = "planning", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Epidemic Models and Herd Immunity",
+       module_input_id = "epidemic_model-design", design_value = "age"),
+
   list(key = "analyze_compare_proportions",
        label = "Compare two proportions: difference, risk ratio, odds ratio (several interval methods)",
        answers = paste(
@@ -2770,7 +2778,7 @@ study_design_families <- list(
        catalog_keys = c("plan_attrition_stages", "plan_attrition_arms", "plan_attrition_noncompliance")),
   list(id = "epidemic_models", label = "Epidemic models and herd immunity",
        hint = "Herd-immunity threshold and the vaccination coverage needed, SIR / SEIR epidemic simulation, R0 from a growth rate or a final attack fraction, an endemic infection with births, deaths and waning immunity, and a vaccination campaign during an epidemic.",
-       catalog_keys = c("epi_model_herd", "epi_model_sim", "epi_model_r0", "epi_model_endemic", "epi_model_campaign")),
+       catalog_keys = c("epi_model_herd", "epi_model_sim", "epi_model_r0", "epi_model_endemic", "epi_model_campaign", "epi_model_age")),
   list(id = "analyze_counts", label = "Analyze data you already have (summary counts)",
        hint = "Not a sample-size calculation: effect measures and confidence intervals from counts you already have, starting with the 2x2 table.",
        catalog_keys = c("analyze_2x2_cohort", "analyze_2x2_cross_sectional", "analyze_2x2_case_control",
@@ -3011,7 +3019,7 @@ test_families <- list(
        catalog_keys = c("analyze_surveillance_ears", "analyze_surveillance_cusum", "analyze_surveillance_cusum_arl", "analyze_surveillance_farrington")),
   list(id = "epidemic_model", label = "Epidemic Models and Herd Immunity",
        hint = "Herd-immunity threshold and coverage needed, a deterministic SIR / SEIR epidemic with vaccination, R0 from a growth rate or a final attack fraction, an endemic SIR / SIRS model with births, deaths and vaccination at birth, and a reactive vaccination campaign during an epidemic.",
-       catalog_keys = c("epi_model_herd", "epi_model_sim", "epi_model_r0", "epi_model_endemic", "epi_model_campaign")),
+       catalog_keys = c("epi_model_herd", "epi_model_sim", "epi_model_r0", "epi_model_endemic", "epi_model_campaign", "epi_model_age")),
   list(id = "survey_plan", label = "Survey Sampling Plan",
        hint = "A multistage cluster survey planned step by step: sample size, design effect, number of clusters, PPS or random choice of the clusters, households to visit and the person to interview, with a methods paragraph.",
        catalog_keys = c("survey_plan")),
