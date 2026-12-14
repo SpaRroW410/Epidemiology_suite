@@ -16,7 +16,7 @@
 .study_max <- 10L      # studies (S4: three to start, more on request; a soft limit keeps the page light)
 .recent_max <- 20L     # recent calculations kept (S3)
 .recent_delay_ms <- 3000L   # a result is recorded as "recent" once it has stayed the same this long
-.recent_ignore <- "(^study_target$|^study_add$|_acc$)"   # inputs that do not change a calculation (see study_capture_server())
+.recent_ignore <- "(^study_target$|^study_add$|_acc$|^nl_)"   # inputs that do not change a calculation (see study_capture_server()); nl_: R/mod_shared_n_link.R
 
 # --- entries ---------------------------------------------------------------------------------------------------------------
 

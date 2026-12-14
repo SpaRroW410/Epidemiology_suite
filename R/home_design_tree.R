@@ -627,7 +627,9 @@ design_nodes <- list(
       list(label = "Each patient has several eyes, lesions or patches, and gets both treatments (split-face, one eye per arm)", next_id = "term_pu_within"),
       # added last (1 Dec 2026) so that the free-text rules' option numbers stay as they were
       list(label = "Groups/clusters, two arms, and I want the number of clusters per arm directly (cluster randomized trial)", next_id = "crt_measure",
-           set = list(cluster = TRUE, design = "cluster_rct"))
+           set = list(cluster = TRUE, design = "cluster_rct")),
+      list(label = "Groups/clusters, two arms: the whole trial plan step by step (clusters per arm, randomizing my list of clusters, recruitment)",
+           next_id = "term_crt_plan", set = list(cluster = TRUE, design = "cluster_rct"))
     )
   ),
 
@@ -1118,6 +1120,7 @@ design_nodes <- list(
     note = "Logit scale, cross-sectional, constant cluster effect (Xia et al. 2021; power equals the authors' R function). Needs the SD of the cluster effect on the log odds scale."),
   term_crt_icc = .term("term_crt_icc", "Cluster randomized trial, two arms (ICC)", "crt_icc"),
   term_crt_k = .term("term_crt_k", "Cluster randomized trial, two arms (coefficient of variation k)", "crt_k"),
+  term_crt_plan = .term("term_crt_plan", "Cluster randomized trial: the whole plan step by step", "crt_plan"),
   term_glmm_cont = .term("term_glmm_cont", "Cluster-randomized trial, continuous outcome (Monte Carlo LMM)", "glmm_lmm_continuous"),
   term_glmm_binary = .term("term_glmm_binary", "Cluster-randomized trial, binary outcome (Monte Carlo GLMM)", "glmm_binary"),
 

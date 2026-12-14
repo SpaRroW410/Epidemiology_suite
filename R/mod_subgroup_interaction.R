@@ -18,6 +18,7 @@ mod_subgroup_interaction_ui <- function(id) {
       calculator_layout_ui(ns, curves = TRUE,
       numericInput(ns("n_main_total"), "Main-effect total sample size (both arms combined)",
                    value = 100, min = 2, step = 1),
+      n_link_ui(ns, "n_main_total"),
       numericInput(ns("effect_ratio"),
                    "Interaction effect size, relative to the main effect (1.0 = same magnitude)",
                    value = 1, min = 0.001, step = 0.1),
@@ -46,6 +47,7 @@ mod_subgroup_interaction_ui <- function(id) {
 
 mod_subgroup_interaction_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    n_links_server(input, session)
     result <- reactive({
       req(input$n_main_total, input$effect_ratio)
       tryCatch(

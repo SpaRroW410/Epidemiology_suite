@@ -1715,6 +1715,16 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Cluster Randomized Trial",
        module_input_id = "crt-measure", design_value = "k"),
 
+  list(key = "crt_plan",
+       label = "Cluster randomized trial plan step by step (individual n, design effect, clusters per arm, randomizing the clusters, recruitment)",
+       answers = paste(
+         "Answers: \"We will randomize schools (or villages, clinics) to two arms -- how many clusters and people, is our list of",
+         "clusters enough, how do we randomize them, and how do we write it up for the protocol?\""
+       ),
+       outcome_type = "cluster", groups = "2", dependency = "independent", reference_based = NA,
+       built = TRUE, nav_target = "Cluster Trial Plan",
+       module_input_id = NA, design_value = NA),
+
   list(key = "stepped_wedge_normal",
        label = "Stepped-wedge cluster-randomized trial (continuous outcome)",
        answers = paste(
@@ -2961,8 +2971,8 @@ study_design_families <- list(
        hint = "Cluster-randomized trials analyzed with a random-intercept (generalized) linear mixed model, or a longitudinal growth-curve model testing a group difference in slope, sized by direct Monte Carlo simulation since no closed-form formula exists.",
        catalog_keys = c("glmm_lmm_continuous", "glmm_binary", "growth_curve_lmm")),
   list(id = "cluster_trials", label = "Cluster Randomized Trials",
-       hint = "Whole groups (villages, schools, clinics) randomized to two arms: clusters per arm from the ICC or from the between-cluster coefficient of variation, for means, proportions or rates.",
-       catalog_keys = c("crt_icc", "crt_k")),
+       hint = "Whole groups (villages, schools, clinics) randomized to two arms: clusters per arm from the ICC or from the between-cluster coefficient of variation, for means, proportions or rates, and the whole trial plan step by step (randomizing the clusters, recruitment, a methods paragraph).",
+       catalog_keys = c("crt_icc", "crt_k", "crt_plan")),
   list(id = "clinical_trials", label = "Clinical Trials",
        hint = "Pilot/feasibility studies, Phase II designs, crossover and N-of-1 trials, equivalence, non-inferiority, and group-sequential (interim-monitoring) testing.",
        catalog_keys = c("pilot_feasibility", "simon_two_stage", "crossover_2x2", "nof1_program",

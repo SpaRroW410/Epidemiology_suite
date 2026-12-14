@@ -27,6 +27,7 @@ module_blurbs <- c(
   tsa                  = "Trial sequential analysis of a meta-analysis",
   stepped_wedge        = "Stepped-wedge cluster trial, continuous or binary",
   crt                  = "Clusters per arm when whole groups are randomized",
+  crt_plan             = "Cluster trial plan: n, DEFF, clusters, randomization",
   patient_units        = "Several eyes or lesions per patient",
   resource_equation    = "Animal studies: the resource equation",
   randomization        = "Make a reproducible randomization list",
