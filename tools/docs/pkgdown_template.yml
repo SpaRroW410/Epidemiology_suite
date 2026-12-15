@@ -58,3 +58,10 @@ reference:
       - ss_text
       - ss_export
       - ss_curve
+  - title: Helpers for the calculation functions
+    desc: >
+      Building blocks to pass as arguments: the within-person correlation matrix for the repeated-measures (MMRM)
+      calculation, and a Weibull dropout pattern for the two-level multilevel calculation.
+    contents:
+      - mmrm_correlation
+      - multilevel_dropout_weibull
