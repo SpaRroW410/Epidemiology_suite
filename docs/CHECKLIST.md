@@ -958,14 +958,14 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [x] **ENG-08** The sandbox's `R CMD check` ends with a locale warning and a clock note that are not the package's; confirm on a normal
   machine or in CI. Confirmed 4 Dec 2026: the package workflow's `R CMD check` on Ubuntu (R release and R-devel) and Windows
   (run 47202751594, 3 Dec 2026) ends "Status: OK", with "checking for future file timestamps ... OK" and no locale warning.
-- [ ] **ENG-10** Bring `renv.lock` up to the current CRAN versions (lme4 2.1-0, mvtnorm 1.4-2, epiR 3.0.0, officer 0.7.7, ...): the suite
-  passes with them (6 Nov 2026, PKG-11); the test workflow, the server version and the browser build still use the locked ones.
-  4 Dec 2026: not possible on the lock's R 4.3.3 -- the current Matrix and MASS (which lme4 2.x needs) require R 4.4 or later. Moving
-  the lock to R 4.6 needs a snapshot made on R 4.6 (a CI job: install the current packages, run the suite, save the lockfile); the
-  sandbox has R 4.3.3 only. Only the test workflow restores from the lock (Connect records the installed versions, the Docker image
-  is R 4.4.3, the browser build uses webR's own packages).
-  **Next step:** a CI job on R 4.6 that installs the current packages, runs the suite and saves a new `renv.lock` as an artifact
-  (or commits it to a branch); then switch the tests workflow to that lock.
+- [x] **ENG-10** Bring `renv.lock` up to the current CRAN versions. Done 25 Dec 2026: the lock could not move on R 4.3.3 (the
+  current Matrix and MASS, which lme4 2.x needs, require R 4.4 or later), so a new workflow (`renv-lock`, by hand from the Actions
+  tab) installs the current Imports and Suggests on the R release, runs the suite, saves the lockfile, then restores it as the
+  tests workflow does and runs the suite again. The lock is now R 4.6.2 with 249 packages (lme4 2.1-0, Matrix 1.7-8, mvtnorm 1.5-0,
+  epiR 3.0.3, officer 0.7.9, shiny 1.16.1, testthat 3.3.2); restored from it: 0 failures, 19134 passed, 112 skipped. shinytest2
+  (0.6.0) and mirai are in the lock, so the tests workflow no longer installs them separately. `clusterPower`, archived on CRAN in
+  2023, is no longer in Suggests (its cross-checks skip when it is not installed). Still on older versions: the Docker image
+  (R 4.4.3; Connect and the browser build do not use the lock).
 - [x] **ENG-12** The weekly slow-lane test run on `main` failed every Monday (9, 16 and 23 Nov 2026; 9 failures): the UI test
   files share one app, and `test-ui_every_design.R` left every calculator on its last design for the files after it. It now uses
   its own app; slow run on the branch: 0 failures, 13319 passed; Monday 7 Dec on `main`: passed. The docs and docker workflows no

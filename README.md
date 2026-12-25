@@ -111,10 +111,10 @@ Positron addin, *Find a sample size calculator*, wraps both.
 - `testthat` (and `withr`) to run the tests; `epiR`, `rstatix`, `Hmisc`, `tseries` and `BayesFactor` are optional (tests only: they are the
   verification oracles for the closed-form routines that used to call them).
 
-Exact versions are recorded in [`renv.lock`](renv.lock) (R 4.3.3); CI restores
-from it. To reproduce that environment: `renv::restore()`. After adding or updating
-a package, re-snapshot the runtime and test packages with
-`renv::snapshot(packages = c(<DESCRIPTION Imports>, "testthat", "withr", "lmerTest"))`.
+Exact versions are recorded in [`renv.lock`](renv.lock) (R 4.6.2); CI restores
+from it. To reproduce that environment: `renv::restore()`. To update it to the current CRAN
+versions, run the `renv-lock` workflow from the Actions tab: it installs the current Imports and Suggests on the R
+release, runs the tests, saves the lockfile and checks that it restores.
 
 In Claude Code on the web, `.claude/hooks/session-start.sh` rebuilds this
 environment automatically on a fresh container (Ubuntu `r-cran-*` binaries where

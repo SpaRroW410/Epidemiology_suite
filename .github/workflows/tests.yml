@@ -26,8 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # System libraries for packages renv builds from source (the locked
-      # versions are older than the binaries on the package manager):
+      # System libraries for packages renv builds from source when the package manager has no binary:
       # systemfonts/textshaping/ragg/gdtools (fonts, cairo, images), units
       # (udunits2) and sf (GDAL/GEOS/PROJ) -- all pulled in by epiR; libnode for V8 and zlib for haven / readxl (DescTools and
       # gsDesign's dependencies, in renv.lock since 4 Dec 2026).
@@ -53,19 +52,9 @@ jobs:
         env:
           RENV_INSTALL_TEST_LOAD: "false"
 
-      # Browser-driven UI tests (tests/testthat/test-ui_*.R, split by area). shinytest2 is
-      # not in renv.lock: its current release needs a newer rlang than the lock pins,
-      # so the last release that works with the locked packages is installed here.
-      # Chrome is preinstalled on GitHub's ubuntu runners; the tests skip when
-      # shinytest2 or Chrome is missing.
-      - name: Install UI test dependencies
-        run: |
-          Rscript -e 'install.packages("remotes"); remotes::install_version("shinytest2", version = "0.4.1", upgrade = "never")'
-
-      # mirai (background computation, R/background.R) is suggested, not in renv.lock: renv's restore failed to download
-      # its dependency nanonext (the same binary downloads fine with install.packages), so both are installed here.
-      - name: Install mirai
-        run: Rscript -e 'install.packages("mirai"); stopifnot(requireNamespace("mirai"))'
+      # shinytest2 (the browser-driven UI tests, tests/testthat/test-ui_*.R) and mirai (background computation, R/background.R) are
+      # in the lock since it moved to R 4.6.2 (ENG-10, 25 Dec 2026). Chrome is preinstalled on GitHub's ubuntu runners; the UI tests
+      # skip when shinytest2 or Chrome is missing.
 
       - name: Run tests
         run: Rscript -e 'testthat::test_local(".", stop_on_failure = TRUE)'

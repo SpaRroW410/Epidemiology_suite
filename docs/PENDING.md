@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**50 open** of 405 items (355 done).
+**49 open** of 405 items (356 done).
 
 ## Next, in order
 
@@ -154,17 +154,6 @@
 - [ ] **DIST-17** **[optional]** Recheck the system-library step in the docs workflow: it installs udunits2, GDAL, GEOS and PROJ
   itself because pak found no system requirements and `units.so` could not load (7 Dec 2026). Remove the step if a later
   `setup-r-dependencies` finds them again.
-
-## 8. Engineering and quality (ENG) -- 1 open
-
-- [ ] **ENG-10** Bring `renv.lock` up to the current CRAN versions (lme4 2.1-0, mvtnorm 1.4-2, epiR 3.0.0, officer 0.7.7, ...): the suite
-  passes with them (6 Nov 2026, PKG-11); the test workflow, the server version and the browser build still use the locked ones.
-  4 Dec 2026: not possible on the lock's R 4.3.3 -- the current Matrix and MASS (which lme4 2.x needs) require R 4.4 or later. Moving
-  the lock to R 4.6 needs a snapshot made on R 4.6 (a CI job: install the current packages, run the suite, save the lockfile); the
-  sandbox has R 4.3.3 only. Only the test workflow restores from the lock (Connect records the installed versions, the Docker image
-  is R 4.4.3, the browser build uses webR's own packages).
-  **Next step:** a CI job on R 4.6 that installs the current packages, runs the suite and saves a new `renv.lock` as an artifact
-  (or commits it to a branch); then switch the tests workflow to that lock.
 
 ## 9. Sources not yet read (SRC) -- 5 open
 
