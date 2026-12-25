@@ -897,7 +897,9 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [ ] **PKG-13** RStudio / Positron addins that do not block the console and bring results back into the script: start the app in
   the background (Viewer pane), open a calculator in the running app (`?open=<key>`), *Insert sample-size code* (a gadget that
   writes the `calc_*()` call), *Methods sentence for the selected call* (`ss_text()`), stop the app. Plan, milestones and the
-  owner's decisions: [`docs/rstudio_addin_plan.md`](rstudio_addin_plan.md) (25 Dec 2026).
+  owner's decisions: [`docs/rstudio_addin_plan.md`](rstudio_addin_plan.md) (25 Dec 2026). Milestone 1 built 25 Dec 2026:
+  `ss_app_start()` / `ss_app_stop()` (a separate R process, the Viewer pane), the `?open=<key>` link, *Find* opening in the running
+  app, two new addins; start, reuse, link and stop checked in a browser. Next: milestone 2, *Insert sample-size code*.
 
 ## 7. Versions, hosting and distribution (DIST)
 

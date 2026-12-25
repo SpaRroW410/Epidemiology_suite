@@ -7,10 +7,11 @@
 ss_find_addin()
 }
 \value{
-Called for its side effect (starts the app); returns \code{NULL} if the window is cancelled.
+The address of the page opened, invisibly; \code{NULL} if the window is cancelled.
 }
 \description{
-A small search window (the same search as \code{\link[=ss_find]{ss_find()}}); choosing a result starts the app on that calculator.
+A small search window (the same search as \code{\link[=ss_find]{ss_find()}}); choosing a result opens that calculator in the app, started in the
+background by \code{\link[=ss_app_start]{ss_app_start()}} (or the one already running), so the console stays free.
 It appears under \emph{Addins} as "Find a sample size calculator".
 }
 \examples{

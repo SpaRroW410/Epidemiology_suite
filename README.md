@@ -77,8 +77,10 @@ reimplements the verified formula instead of adding a runtime dependency.
 - **Browse** (Home, "I want to browse") -- every built design by study design or by test family (G*Power-style), and a glossary.
 
 From R, without opening the app: `ss_find("eyes per patient")` returns the matching designs, and
-`run_app(calculator = "eyes per patient")` opens the app on one (a design key from `ss_find()` or a few words). An RStudio /
-Positron addin, *Find a sample size calculator*, wraps both.
+`run_app(calculator = "eyes per patient")` opens the app on one (a design key from `ss_find()` or a few words).
+`ss_app_start()` runs the app in the background instead, so the console stays free, and shows it in the RStudio / Positron
+Viewer pane; `ss_app_start("kappa")` points the running app at a calculator, and `ss_app_stop()` ends it. The addins
+*Open Epidemiology Suite*, *Find a sample size calculator* and *Stop Epidemiology Suite* call these.
 
 ## Using a calculator page
 
@@ -165,8 +167,10 @@ worked example taken from a verified test, for scripts, Quarto and R Markdown:
 calc_cluster_deff(n_base = 200, icc = 0.05, cluster_size = 10)   # design effect 1.45, effective n 290
 ```
 
-In RStudio or Positron, *Addins > Find a sample size calculator* does the same from a search window. Setting the
-environment variable `EPIDEMIOLOGYSUITE_OPEN` to a design key makes a deployment open on that calculator.
+In RStudio or Positron, *Addins > Find a sample size calculator* does the same from a search window, and opens the choice in
+the app running in the background (*Addins > Open Epidemiology Suite* starts it; *Stop Epidemiology Suite* ends it). A link
+ending in `?open=<design key>` opens the app on that calculator, and setting the environment variable `EPIDEMIOLOGYSUITE_OPEN`
+to a design key makes a deployment open on it.
 
 On a server, the Monte Carlo calculators run in a background R process (package `mirai`, suggested), so one user's
 simulation does not hold up the others. `EPIDEMIOLOGYSUITE_WORKERS` sets the number of background processes (default 1,

@@ -1,4 +1,14 @@
+Name: Open Epidemiology Suite
+Description: Start the app in the background (the console stays free) and show it in the Viewer pane; shows the running app if it is already open.
+Binding: ss_app_start
+Interactive: false
+
 Name: Find a sample size calculator
-Description: Search the calculators by words and open the app on the one you choose.
+Description: Search the calculators by words and open the one you choose in the app (in the background, in the Viewer pane).
 Binding: ss_find_addin
 Interactive: true
+
+Name: Stop Epidemiology Suite
+Description: Stop the app started in the background.
+Binding: ss_app_stop
+Interactive: false

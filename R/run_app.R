@@ -128,10 +128,13 @@ epidemiologysuite_app <- function(lazy = getOption("epidemiologysuite.lazy", TRU
     sidebar_personal_server(input, session)    # favourites and recent: also saved to a file when run on the user's own computer
     cite_server(input, output, session)
     studies_server(input, output, session)
-    # opened from run_app(calculator = ...): go to that calculator once the page is connected (the navbar's value arrives first)
-    if (!is.null(start_key)) observeEvent(input$main_nav, {
-      entry <- catalog_entry(start_key)
-      catalog_open(session, entry)
+    # opened on one calculator, by a link ending in ?open=<design key> (ss_app_start(), the addins) or by run_app(calculator = ...):
+    # go there once the page is connected (the navbar's value arrives first). The link wins, so a running app can be pointed at
+    # another calculator without a restart.
+    observeEvent(input$main_nav, {
+      key <- .url_open_key(session$clientData$url_search)
+      if (is.null(key)) key <- start_key
+      if (!is.null(key)) catalog_open(session, catalog_entry(key))
     }, once = TRUE)
     for (m in registry[names(registry_by_id) %in% core_ids]) {
       m$server(m$id)

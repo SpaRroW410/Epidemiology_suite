@@ -50,8 +50,15 @@ test_that("the app opens on the requested calculator and design (browser test)",
   expect_equal(app$get_js("(document.querySelector('#plan_nav .nav-link.active')||{}).textContent"), "Eyes / Lesions per Patient")
 })
 
-test_that("the addin is registered for RStudio and Positron", {
+test_that("the addins are registered for RStudio and Positron, each an exported function callable with no arguments", {
   dcf <- read.dcf(system.file("rstudio", "addins.dcf", package = "epidemiologysuite"))
-  expect_equal(unname(dcf[1, "Binding"]), "ss_find_addin")
-  expect_true(is.function(ss_find_addin))
+  expect_setequal(unname(dcf[, "Binding"]), c("ss_app_start", "ss_find_addin", "ss_app_stop"))
+  expect_true(all(dcf[, "Interactive"] %in% c("true", "false")))
+  exported <- getNamespaceExports("epidemiologysuite")
+  for (b in dcf[, "Binding"]) {
+    expect_true(b %in% exported, label = b)
+    f <- get(b, asNamespace("epidemiologysuite"))
+    a <- formals(f)
+    expect_true(all(vapply(a, function(x) !identical(x, quote(expr = )), logical(1))), label = paste(b, "needs no arguments"))
+  }
 })

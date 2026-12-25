@@ -54,9 +54,10 @@ ss_find <- function(query = "", n = 10) {
 
 #' RStudio / Positron addin: find a calculator and open it
 #'
-#' A small search window (the same search as [ss_find()]); choosing a result starts the app on that calculator.
+#' A small search window (the same search as [ss_find()]); choosing a result opens that calculator in the app, started in the
+#' background by [ss_app_start()] (or the one already running), so the console stays free.
 #' It appears under *Addins* as "Find a sample size calculator".
-#' @return Called for its side effect (starts the app); returns `NULL` if the window is cancelled.
+#' @return The address of the page opened, invisibly; `NULL` if the window is cancelled.
 #' @examples
 #' if (interactive()) ss_find_addin()
 #' @export
@@ -76,5 +77,5 @@ ss_find_addin <- function() {
   }
   key <- shiny::runGadget(ui, server, viewer = shiny::dialogViewer("Find a sample size calculator", width = 600, height = 260))
   if (is.null(key)) return(invisible(NULL))
-  run_app(calculator = key)
+  ss_app_start(calculator = key)
 }

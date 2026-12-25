@@ -41,6 +41,8 @@ reference:
     contents:
       - run_app
       - epidemiologysuite_app
+      - ss_app_start
+      - ss_app_stop
   - title: Find a calculator
     contents:
       - ss_find

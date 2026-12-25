@@ -1,6 +1,11 @@
 # Plan: RStudio / Positron addins for the app (PKG-13)
 
-Status: plan, 25 Dec 2026. Nothing below is built yet.
+Status: milestone 1 built 25 Dec 2026 (`R/ss_app.R`, the `?open=` link in `R/run_app.R`); milestones 2-4 are a plan.
+
+As built, milestone 1 differs from step 1 below in one point: the app always runs in a separate R process started with
+`system2()`, also in RStudio, not as an RStudio background job. A background job cannot be stopped from R code, so
+`ss_app_stop()` could not end it; a process can be (`tools::pskill()`), and it is stopped when the R session ends. The Viewer is
+`getOption("viewer")`, which RStudio and Positron both set, so milestone 1 needs neither `rstudioapi` nor `mirai`.
 
 ## Where it stands
 

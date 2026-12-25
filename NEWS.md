@@ -218,6 +218,16 @@
   reproducing the paper's Table 1.
 * The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
 
+## RStudio and Positron
+
+* **The app in the background** (`ss_app_start()`, `ss_app_stop()`; CHECKLIST PKG-13, milestone 1 of
+  `docs/rstudio_addin_plan.md`): the app runs in a separate R process, so the console stays free, and is shown in the RStudio or
+  Positron Viewer pane (or the browser). Calling it again shows the running app instead of starting another, and
+  `ss_app_start("kappa")` points it at a calculator without a restart. The app also stops when the R session ends. Two new
+  addins, *Open Epidemiology Suite* and *Stop Epidemiology Suite*; *Find a sample size calculator* now opens its choice in the
+  background app instead of blocking the console. No new dependencies.
+* A link ending in `?open=<design key>` (a key from `ss_find()`) opens the app on that calculator; an unknown key opens Home.
+
 ## Corrections
 
 * Lan-DeMets designs with any number of looks: the sample size shown at the last look is now the maximum total sample size
