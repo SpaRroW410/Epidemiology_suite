@@ -79,8 +79,7 @@ Suggests:
     officer,
     xml2,
     metafor,
-    voi,
-    clusterPower
+    voi
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 URL: https://sparrow410.github.io/Epidemiology_suite/,
