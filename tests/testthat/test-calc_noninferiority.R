@@ -33,15 +33,23 @@ test_that("calc_noninferiority_proportions rejects invalid inputs", {
   expect_error(calc_noninferiority_proportions(p_new = 0.5, p_standard = 0.5, margin = 0.1, ratio = -1), "positive")
 })
 
-test_that("calc_noninferiority_or matches Chow, Shao & Wang (2003) Example 4.6.4", {
-  # pt=0.4, pc=0.25 (implied OR=2), margin=0.2 (log-OR scale), k=1,
-  # alpha=0.05, power=0.80 -> n=241.512, ceiling -> 242 per group.
-  res <- calc_noninferiority_or(pt = 0.4, pc = 0.25, margin = 0.2, k = 1,
-                                 alpha = 0.05, power = 0.80)
-  expect_equal(res$n_control, 242)
-  expect_equal(res$n_test, 242)
-  expect_equal(res$n_total, 484)
-  expect_equal(res$or, 2)
+test_that("calc_noninferiority_or: cure 60% in both arms, margin -0.5; the formula is that of Chow, Shao & Wang (2003), section 4.6", {
+  res <- calc_noninferiority_or(pt = 0.6, pc = 0.6, margin = -0.5, alpha = 0.025, power = 0.80)
+  expect_equal(res$n_control, ceiling((qnorm(0.975) + qnorm(0.8))^2 / 0.25 * (2 / 0.24)))
+  expect_equal(res$n_total, 524)
+  expect_equal(res$or, 1)
+  # Example 4.6.4 (OR 2, margin +0.2) is superiority by a margin: same formula, 241.5
+  expect_equal(ceiling(.cf_ts_rr_nis(0.05, 0.2, or = 2, k = 1, pt = 0.4, pc = 0.25, margin = 0.2)), 242)
+})
+
+test_that("non-inferiority margins on the wrong side of the expected effect are refused (odds ratio, hazard ratio)", {
+  expect_error(calc_noninferiority_or(pt = 0.4, pc = 0.25, margin = 0.2), "margin is negative")
+  expect_error(calc_noninferiority_or(pt = 0.3, pc = 0.6, margin = -0.5), "must be above the margin")
+  expect_error(calc_noninferiority_hr(hr = 2, margin = 0.5), "must be below the margin")
+  # an unfavourable outcome (relapse): a positive margin
+  expect_equal(calc_noninferiority_or(pt = 0.4, pc = 0.4, margin = 0.5, alpha = 0.025)$n_total, 524)
+  # a better expected odds ratio needs fewer patients
+  expect_lt(calc_noninferiority_or(pt = 0.65, pc = 0.6, margin = -0.5)$n_total, calc_noninferiority_or(pt = 0.6, pc = 0.6, margin = -0.5)$n_total)
 })
 
 test_that("calc_noninferiority_or rejects invalid inputs", {
@@ -50,12 +58,12 @@ test_that("calc_noninferiority_or rejects invalid inputs", {
   expect_error(calc_noninferiority_or(pt = 0.4, pc = 0.25, margin = 0.2, k = -1), "positive")
 })
 
-test_that("calc_noninferiority_hr matches Chow, Shao & Wang (2003) Example 7.3.4", {
-  # hr=2 (loghr=log(2)), margin=0.5 (log-HR scale), p1=0.5, d=0.8,
-  # alpha=0.05, power=0.80 -> n=828.6314, ceiling -> 829.
-  res <- calc_noninferiority_hr(hr = 2, margin = 0.5, p1 = 0.5, d = 0.8,
-                                 alpha = 0.05, power = 0.80)
-  expect_equal(res$n, 829)
+test_that("calc_noninferiority_hr: equal hazards, margin 1.30; the formula is that of Chow, Shao & Wang (2003), section 7.3", {
+  res <- calc_noninferiority_hr(hr = 1, margin = 0.26, p1 = 0.5, d = 0.6, alpha = 0.025, power = 0.80)
+  expect_equal(res$n, ceiling((qnorm(0.975) + qnorm(0.8))^2 / (0.26^2 * 0.25 * 0.6)))
+  expect_equal(res$n, 775)
+  # Example 7.3.4 (HR 2, margin 0.5) is superiority by a margin: same formula, 828.6
+  expect_equal(ceiling(.cf_ts_cox_nis(0.05, 0.2, loghr = log(2), p1 = 0.5, d = 0.8, delta = 0.5)), 829)
 })
 
 test_that("calc_noninferiority_hr rejects invalid inputs", {

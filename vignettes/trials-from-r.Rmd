@@ -54,7 +54,8 @@ c(total = tost$n_total, power = round(tost$achieved_power, 4))
 ## Crossover
 
 Each patient receives both treatments in turn, so the comparison is within patients: a difference of 0.2 with a within-patient SD of
-0.4 (the formula of `TrialSize::TwoSampleCrossOver.Equality()`, Chow, Shao & Wang 2003).
+0.4. The formula (`TrialSize::TwoSampleCrossOver.Equality()`, Chow, Shao & Wang 2003) uses the SD of a patient's difference between
+treatments, which is 0.4 times the square root of 2; give that SD instead with `sd_type = "difference"`.
 
 ```{r crossover}
 co <- calc_crossover_2x2(delta = 0.2, sigma = 0.4, alpha = 0.05, power = 0.8)

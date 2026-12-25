@@ -5,7 +5,7 @@
 \title{Sample size for the Friedman test (k related/repeated measurements,
 distribution-free repeated-measures analysis)}
 \usage{
-calc_friedman(k, f, nscor = 1, alpha = 0.05, power = 0.8)
+calc_friedman(k, f, nscor = 1, alpha = 0.05, power = 0.8, corr = NULL)
 }
 \arguments{
 \item{k}{Number of repeated measurements/conditions (>= 3; use the
@@ -20,6 +20,9 @@ sphericity assumption met (default) -- same as calc_rm_anova()}
 \item{alpha}{Significance level (0,1)}
 
 \item{power}{Desired power (0,1)}
+
+\item{corr}{Correlation between the repeated measurements, as in calc_rm_anova(): given, f is Cohen's f; \code{NULL} (the default), f is
+already adjusted for the repeated measurements}
 }
 \value{
 list(n, n_rm_anova, are, inputs)

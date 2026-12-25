@@ -22,19 +22,23 @@
 #'   "between" or "interaction", since a single group has no between-group
 #'   effect to test)
 #' @param nm Number of repeated measurements/occasions (>= 2)
-#' @param f Cohen's f effect size (> 0)
+#' @param f Effect size f (> 0). With `corr` given: Cohen's f, the SD of the means divided by the SD of one measurement. With
+#'   `corr = NULL`: f as WebPower::wp.rmanova() defines it, already multiplied by the factor below
 #' @param nscor Nonsphericity correction coefficient in (0, 1\]; 1 = sphericity
 #'   assumption met (default)
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
 #' @param type One of "between", "within", "interaction"
-#' @return list(n, inputs)
+#' @param corr Correlation between the repeated measurements, 0 to below 1. Cohen's f is then multiplied by sqrt(nm / (1 - corr)) for
+#'   the within and interaction effects and by sqrt(nm / (1 + (nm - 1) corr)) for the between effect (as G*Power does for "within
+#'   factors" and "between factors"). `NULL` (the default) leaves f as it is
+#' @return list(n, achieved_power, f_used, inputs)
 #' @examples
 #' calc_rm_anova(ng = 3, nm = 4, f = 0.36, nscor = 0.7, alpha = 0.05, power = 0.8, 
 #'     type = "between")
 #' @export
 calc_rm_anova <- function(ng, nm, f, nscor = 1, alpha = 0.05, power = 0.8,
-                           type = c("between", "within", "interaction")) {
+                           type = c("between", "within", "interaction"), corr = NULL) {
   type <- match.arg(type)
 
   if (!is.numeric(ng) || length(ng) != 1 || is.na(ng) || ng < 1 || ng != round(ng)) {
@@ -52,6 +56,7 @@ calc_rm_anova <- function(ng, nm, f, nscor = 1, alpha = 0.05, power = 0.8,
   }
   .validate_unit_interval(alpha, "alpha")
   .validate_unit_interval(power, "power")
+  f_used <- f * .rm_f_factor(nm, corr, type)
 
   power_given_n <- function(n) {
     if (type == "between") {
@@ -65,7 +70,7 @@ calc_rm_anova <- function(ng, nm, f, nscor = 1, alpha = 0.05, power = 0.8,
       df2 <- (n - ng) * (nm - 1) * nscor
     }
     if (df1 <= 0 || df2 <= 0) return(NA_real_)
-    lambda <- f^2 * n * nscor
+    lambda <- f_used^2 * n * nscor
     pf(qf(alpha, df1, df2, lower.tail = FALSE), df1, df2, lambda, lower.tail = FALSE)
   }
 
@@ -80,7 +85,17 @@ calc_rm_anova <- function(ng, nm, f, nscor = 1, alpha = 0.05, power = 0.8,
   new_ss_result(list(
     n = n,
     achieved_power = power_given_n(n),
+    f_used = f_used,
     inputs = list(ng = ng, nm = nm, f = f, nscor = nscor, alpha = alpha,
-                  power = power, type = type)
+                  power = power, type = type, corr = corr)
   ))
+}
+
+# Factor from Cohen's f (SD of the means / SD of one measurement) to the f of the repeated-measures noncentral F; 1 when corr is NULL.
+.rm_f_factor <- function(nm, corr, type) {
+  if (is.null(corr)) return(1)
+  if (!is.numeric(corr) || length(corr) != 1 || is.na(corr) || corr < 0 || corr >= 1) {
+    stop("The correlation between repeated measurements must be a single number from 0 to below 1.", call. = FALSE)
+  }
+  if (type == "between") sqrt(nm / (1 + (nm - 1) * corr)) else sqrt(nm / (1 - corr))
 }

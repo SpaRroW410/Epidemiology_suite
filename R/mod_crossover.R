@@ -25,7 +25,10 @@ mod_crossover_ui <- function(id) {
       conditionalPanel(
         condition = design_is("two_by_two"),
         numericInput(ns("delta"), "True mean difference to detect (delta)", value = 0.2, step = 0.05),
-        numericInput(ns("sigma"), "Within-subject standard deviation (sigma)",
+        radioButtons(ns("sd_type"), "Which standard deviation do you have?",
+                     choices = c("Within-subject SD of one measurement" = "within",
+                                 "SD of the differences between treatments in the same person" = "difference")),
+        numericInput(ns("sigma"), "That standard deviation (sigma)",
                      value = 0.4, min = 0.0001, step = 0.05),
         pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
         pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
@@ -91,7 +94,8 @@ mod_crossover_server <- function(id) {
 
     two_by_two_args <- function() {
       req(input$delta, input$sigma, pct_value(input, "alpha"), pct_value(input, "power"))
-      list(delta = input$delta, sigma = input$sigma, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"))
+      list(delta = input$delta, sigma = input$sigma, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+           sd_type = if (is.null(input$sd_type)) "within" else input$sd_type)
     }
     nof1_args <- function() {
       req(input$n1_sd_effect, !is.null(input$n1_sd_between), !is.na(input$n1_sd_between), input$n1_sd_within,

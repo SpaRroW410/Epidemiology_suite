@@ -30,13 +30,19 @@ nonparametric_content <- list(
       "  estimated from pilot data or a assumed parametric alternative",
       "  distribution.",
       "- **alpha, power** - as elsewhere.",
+      "",
+      "The three probabilities must fit together: for two normal groups, p1 = 0.60, 0.65 and 0.70 go with p2 = p3 = 0.44, 0.50 and 0.56.",
       sep = "\n"
     ),
     worked_example = paste(
       "Chow, Shao & Wang (2003), Example 14.3: with equal group sizes",
       "(k = 1), p1 = 0.7, p2 = 0.8, and p3 = 0.8, at alpha = 0.05 and 80%",
-      "power, this calculator returns n = 54 total (27 per group),",
-      "matching the textbook's own worked answer exactly.",
+      "power, the formula gives n2 = 54, so this calculator returns 54",
+      "**per group** (108 in total). The formula's answer is the size of one",
+      "group: with a shift between two normal groups that gives p1 = 0.65",
+      "(p2 = p3 = 0.50) it gives 57 per group, and in simulated studies the",
+      "rank-sum test then has 80% power with 57 in each group, and about 50%",
+      "with 57 in all.",
       sep = "\n"
     ),
     citation = paste(
@@ -260,6 +266,9 @@ nonparametric_content <- list(
       "  Wilcoxon signed-rank design above for k = 2).",
       "- **f (Cohen's f)** - the same standardized effect size the",
       "  RM-ANOVA within-subjects design uses.",
+      "- **Correlation** - between the repeated measurements. Cohen's f is",
+      "  multiplied by sqrt(k / (1 - rho)), as in the RM-ANOVA module, unless",
+      "  you choose \"already adjusted\".",
       "- **nscor** - nonsphericity correction (1 = sphericity assumption",
       "  met), same as the RM-ANOVA module.",
       "- **alpha, power** - as elsewhere.",
@@ -279,7 +288,10 @@ nonparametric_content <- list(
       sep = "\n"
     ),
     worked_example = paste(
-      "For k = 4 repeated measurements and a medium effect (f = 0.25) at",
+      "For k = 4 measurements, Cohen's f = 0.25 and a correlation of 0.5, f",
+      "becomes 0.707, the RM-ANOVA needs 24 people and the Friedman test **32**.",
+      "",
+      "For k = 4 repeated measurements and an *adjusted* f of 0.25 at",
       "alpha = 0.05 and 80% power, the equivalent one-group within-subjects",
       "RM-ANOVA needs n = 176; the ARE for k = 4 is (3/pi) x 4/5 = 0.764,",
       "so this calculator inflates n to 231 for the Friedman test.",

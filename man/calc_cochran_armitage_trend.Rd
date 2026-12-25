@@ -5,7 +5,15 @@
 \title{Sample size for the Cochran-Armitage trend test (dose-response
 proportions)}
 \usage{
-calc_cochran_armitage_trend(pi, di, ni, delta = 0, alpha = 0.05, power = 0.8)
+calc_cochran_armitage_trend(
+  pi,
+  di,
+  ni,
+  delta = 0,
+  alpha = 0.05,
+  power = 0.8,
+  alternative = c("two.sided", "one.sided")
+)
 }
 \arguments{
 \item{pi}{Numeric vector (length >= 2) of assumed response
@@ -25,6 +33,8 @@ formula's small-sample correction term (Chow, Shao & Wang 2003);
 \item{alpha}{Significance level (0,1)}
 
 \item{power}{Desired power (0,1)}
+
+\item{alternative}{\code{"two.sided"} (the default) or \code{"one.sided"} (the textbook's test, of a trend in the expected direction only)}
 }
 \value{
 list(n_group1, n_per_group, n_total, inputs)
@@ -50,5 +60,5 @@ was adopted instead.
 }
 \examples{
 calc_cochran_armitage_trend(pi = c(0.1, 0.3, 0.5, 0.7), di = c(1, 2, 3, 4), ni = c(10, 
-    10, 10, 10), delta = 1, alpha = 0.05, power = 0.8)
+    10, 10, 10), delta = 1, alpha = 0.05, power = 0.8, alternative = "one.sided")
 }

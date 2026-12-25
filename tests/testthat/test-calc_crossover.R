@@ -1,9 +1,24 @@
-test_that("calc_crossover_2x2 matches TrialSize::TwoSampleCrossOver.Equality() exactly", {
+test_that("calc_crossover_2x2 with the SD of the differences matches TrialSize::TwoSampleCrossOver.Equality() exactly", {
   # alpha=0.05, power=0.8, sigma=0.4, delta=0.2 -> n per sequence = 15.698,
   # ceiling 16, total 32 (TrialSize's own formula, Chow/Shao/Wang 2003).
-  res <- calc_crossover_2x2(delta = 0.2, sigma = 0.4, alpha = 0.05, power = 0.8)
+  res <- calc_crossover_2x2(delta = 0.2, sigma = 0.4, alpha = 0.05, power = 0.8, sd_type = "difference")
   expect_equal(res$n_per_sequence, 16)
   expect_equal(res$n_total, 32)
+})
+
+test_that("calc_crossover_2x2 with a within-subject SD uses sqrt(2) times it, and reaches the power in simulated trials", {
+  res <- calc_crossover_2x2(delta = 0.2, sigma = 0.4)
+  expect_equal(res$n_per_sequence, 32)
+  expect_equal(res$sd_difference, 0.4 * sqrt(2))
+  expect_equal(res$n_total, calc_crossover_2x2(0.2, 0.4 * sqrt(2), sd_type = "difference")$n_total)
+  skip_on_cran()
+  set.seed(20261226)
+  power <- function(n) mean(replicate(4000, {
+    subject <- stats::rnorm(n)
+    stats::t.test(subject + 0.2 + stats::rnorm(n, 0, 0.4), subject + stats::rnorm(n, 0, 0.4), paired = TRUE)$p.value < 0.05
+  }))
+  expect_equal(power(res$n_total), 0.80, tolerance = 0.04)
+  expect_lt(power(32), 0.60)   # the size the page gave for a within-subject SD before
 })
 
 test_that("calc_crossover_2x2 rejects invalid inputs", {

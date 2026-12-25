@@ -106,15 +106,15 @@ calc_noninferiority_proportions <- function(p_new, p_standard, margin,
 #' @param pc Expected probability of the outcome in the control/standard
 #'   group (0,1)
 #' @param margin Non-inferiority margin, on the log-odds-ratio scale
-#'   (i.e. the smallest acceptable log(OR); a negative value if a lower
-#'   odds ratio would still be acceptable for non-inferiority)
+#'   (0 or below for a favourable outcome such as cure: the lowest acceptable log(OR), for example log(0.6) = -0.51; above 0 for
+#'   an unfavourable outcome such as death: the highest acceptable log(OR)). The expected log(OR) must be on the acceptable side
 #' @param k Allocation ratio, n_test / n_control (> 0)
 #' @param alpha One-sided significance level (0,1)
 #' @param power Desired power (0,1)
 #' @return list(n_control, n_test, n_total, or, inputs)
 #' @examples
-#' calc_noninferiority_or(pt = 0.4, pc = 0.25, margin = 0.2, k = 1, alpha = 0.05, 
-#'     power = 0.8)
+#' # cure in 60% with both treatments; an odds ratio down to 0.61 (log -0.5) is acceptable
+#' calc_noninferiority_or(pt = 0.6, pc = 0.6, margin = -0.5, alpha = 0.025, power = 0.8)
 #' @export
 calc_noninferiority_or <- function(pt, pc, margin, k = 1, alpha = 0.05, power = 0.8) {
   .validate_unit_interval(pt, "pt")
@@ -128,6 +128,7 @@ calc_noninferiority_or <- function(pt, pc, margin, k = 1, alpha = 0.05, power = 
   if (isTRUE(all.equal(log(or), margin))) {
     stop("The implied log-odds-ratio equals the margin exactly (no effect to detect).")
   }
+  .ni_check_side(log(or), margin, "log odds ratio")
 
   n_control <- .cf_ts_rr_nis(alpha = alpha, beta = 1 - power, or = or,
                                             k = k, pt = pt, pc = pc, margin = margin)
@@ -212,6 +213,21 @@ calc_noninferiority_rr <- function(p_new, p_standard, rr_margin, alpha = 0.025, 
   ))
 }
 
+# The expected effect must be on the non-inferior side of the margin; otherwise the formula sizes another trial (superiority by a
+# margin), as in Chow, Shao & Wang (2003), Examples 4.6.4 (OR 2, margin 0.2) and 7.3.4 (HR 2, margin 0.5).
+.ni_check_side <- function(effect, margin, label) {
+  if (margin > 0 && effect > margin) {
+    stop(sprintf(paste("With a margin above 0 (an unfavourable outcome) the expected %s (%s) must be below the margin (%s).",
+                       "If a higher value is better, the non-inferiority margin is negative."),
+                 label, format(signif(effect, 3)), format(margin)), call. = FALSE)
+  }
+  if (margin <= 0 && effect < margin) {
+    stop(sprintf(paste("With a margin of 0 or below (a favourable outcome) the expected %s (%s) must be above the margin (%s).",
+                       "If a lower value is better, the non-inferiority margin is positive."),
+                 label, format(signif(effect, 3)), format(margin)), call. = FALSE)
+  }
+}
+
 #' Sample size for a non-inferiority trial, hazard ratio (Cox PH) outcome
 #'
 #' Wraps TrialSize::Cox.NIS() (Chow, Shao & Wang 2003).
@@ -221,14 +237,15 @@ calc_noninferiority_rr <- function(p_new, p_standard, rr_margin, alpha = 0.025, 
 #' @param margin Non-inferiority margin on the log-hazard-ratio scale
 #'   (the largest acceptable log(HR) still considered "not inferior";
 #'   typically a small positive number since a hazard ratio > 1 usually
-#'   means a worse outcome)
+#'   means a worse outcome; negative if the event is a good one). The expected log(HR) must be on the acceptable side
 #' @param p1 Proportion of patients allocated to the treatment group (0,1)
 #' @param d Probability of observing an event during the study (0,1)
 #' @param alpha One-sided significance level (0,1)
 #' @param power Desired power (0,1)
 #' @return list(n, hr, inputs)
 #' @examples
-#' calc_noninferiority_hr(hr = 2, margin = 0.5, p1 = 0.5, d = 0.8, alpha = 0.05, power = 0.8)
+#' # equal hazards expected; a hazard ratio up to 1.30 (log 0.26) is acceptable
+#' calc_noninferiority_hr(hr = 1, margin = 0.26, p1 = 0.5, d = 0.6, alpha = 0.025, power = 0.8)
 #' @export
 calc_noninferiority_hr <- function(hr, margin, p1 = 0.5, d = 0.8, alpha = 0.05, power = 0.8) {
   .validate_positive(hr, "hr")
@@ -242,6 +259,7 @@ calc_noninferiority_hr <- function(hr, margin, p1 = 0.5, d = 0.8, alpha = 0.05, 
   if (isTRUE(all.equal(loghr, margin))) {
     stop("The log-hazard-ratio equals the margin exactly (no effect to detect).")
   }
+  .ni_check_side(loghr, margin, "log hazard ratio")
 
   n <- .cf_ts_cox_nis(alpha = alpha, beta = 1 - power, loghr = loghr,
                            p1 = p1, d = d, delta = margin)

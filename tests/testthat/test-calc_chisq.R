@@ -83,10 +83,24 @@ test_that("calc_cochran_armitage_trend matches Chow, Shao & Wang (2003) Example 
   # the textbook's own worked answer ("~7.5 for one group, total 28-32").
   res <- calc_cochran_armitage_trend(pi = c(0.1, 0.3, 0.5, 0.7), di = c(1, 2, 3, 4),
                                       ni = c(10, 10, 10, 10), delta = 1,
-                                      alpha = 0.05, power = 0.80)
+                                      alpha = 0.05, power = 0.80, alternative = "one.sided")
   expect_equal(res$n_group1, 8)
   expect_equal(res$n_per_group, c(8, 8, 8, 8))
   expect_equal(res$n_total, 32)
+})
+
+test_that("calc_cochran_armitage_trend is two-sided by default, and the size gives the power of the two-sided test", {
+  p <- c(0.10, 0.15, 0.25, 0.35)
+  two <- calc_cochran_armitage_trend(pi = p, di = 0:3, ni = rep(1, 4))
+  one <- calc_cochran_armitage_trend(pi = p, di = 0:3, ni = rep(1, 4), alternative = "one.sided")
+  half <- calc_cochran_armitage_trend(pi = p, di = 0:3, ni = rep(1, 4), alpha = 0.025, alternative = "one.sided")
+  expect_equal(two$n_total, half$n_total)
+  expect_gt(two$n_total, one$n_total)
+  skip_on_cran()
+  set.seed(20261226)
+  power <- function(n) mean(replicate(4000, suppressWarnings(stats::prop.trend.test(stats::rbinom(4, n, p), rep(n, 4))$p.value) < 0.05), na.rm = TRUE)
+  expect_equal(power(two$n_group1), 0.80, tolerance = 0.04)
+  expect_lt(power(one$n_group1), 0.76)
 })
 
 test_that("calc_cochran_armitage_trend scales unequal allocation ratios correctly", {

@@ -20,7 +20,7 @@ new treatment is expected to reduce the hazard}
 \item{margin}{Non-inferiority margin on the log-hazard-ratio scale
 (the largest acceptable log(HR) still considered "not inferior";
 typically a small positive number since a hazard ratio > 1 usually
-means a worse outcome)}
+means a worse outcome; negative if the event is a good one). The expected log(HR) must be on the acceptable side}
 
 \item{p1}{Proportion of patients allocated to the treatment group (0,1)}
 
@@ -37,5 +37,6 @@ list(n, hr, inputs)
 Wraps TrialSize::Cox.NIS() (Chow, Shao & Wang 2003).
 }
 \examples{
-calc_noninferiority_hr(hr = 2, margin = 0.5, p1 = 0.5, d = 0.8, alpha = 0.05, power = 0.8)
+# equal hazards expected; a hazard ratio up to 1.30 (log 0.26) is acceptable
+calc_noninferiority_hr(hr = 1, margin = 0.26, p1 = 0.5, d = 0.6, alpha = 0.025, power = 0.8)
 }

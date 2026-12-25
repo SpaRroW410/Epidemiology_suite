@@ -7,8 +7,8 @@ crossover_content <- list(
   crossover_2x2 = list(
     title = "2x2 Crossover Trial (Continuous Outcome) -- Test for a Difference",
     formula_latex = paste0(
-      "$$n_{sequence} = \\frac{\\left(Z_{1-\\alpha/2}+Z_{1-\\beta}\\right)^2\\sigma^2}",
-      "{2\\delta^2}, \\qquad n_{total} = 2\\,n_{sequence}$$"
+      "$$n_{sequence} = \\frac{\\left(Z_{1-\\alpha/2}+Z_{1-\\beta}\\right)^2\\sigma_d^2}",
+      "{2\\delta^2}, \\qquad n_{total} = 2\\,n_{sequence}, \\qquad \\sigma_d = \\sqrt{2}\\,\\sigma_{within}$$"
     ),
     explanation = paste(
       "Use this for a **2x2 crossover trial** with a continuous outcome,",
@@ -21,7 +21,11 @@ crossover_content <- list(
       "",
       "- **delta** - the true mean difference you want to be able to",
       "  detect (test minus control).",
-      "- **sigma** - the *within-subject* standard deviation in the",
+      "- **sigma** - choose which one you have. The formula needs the SD of a",
+      "  subject's *difference* between the two treatments (as in a paired",
+      "  t-test); if you have the within-subject SD of one measurement, the",
+      "  calculator multiplies it by the square root of 2.",
+      "- **Within-subject SD** - the *within-subject* standard deviation in the",
       "  crossover design (how much an individual subject's response",
       "  varies between periods, absent any treatment effect) -- not the",
       "  between-subject SD you'd use for a parallel-group trial. Because",
@@ -36,12 +40,13 @@ crossover_content <- list(
       sep = "\n"
     ),
     worked_example = paste(
-      "Using this calculator's own formula/backend directly: a",
-      "within-subject SD of sigma = 0.4, targeting a detectable",
-      "difference of delta = 0.2, with alpha = 0.05 (two-sided) and 80%",
-      "power, gives n = 15.7 per sequence -> 16 per sequence (32 total).",
-      "This reproduces `TrialSize::TwoSampleCrossOver.Equality()`'s output",
-      "exactly for these inputs.",
+      "A within-subject SD of 0.4 and a difference of 0.2 to detect, with",
+      "alpha = 0.05 (two-sided) and 80% power: the SD of the differences is",
+      "0.4 x sqrt(2) = 0.566, and n = 31.4 per sequence -> **32 per",
+      "sequence (64 total)**; simulated trials of that size have about 80% power.",
+      "If 0.4 is already the SD of the differences, n = 15.7 -> 16 per",
+      "sequence (32 total), which is `TrialSize::TwoSampleCrossOver.Equality()`'s",
+      "output for these inputs.",
       sep = "\n"
     ),
     citation = "Chow SC, Shao J, Wang H. Sample Size Calculations in Clinical Research. New York: Marcel Dekker; 2003. Chapter 3.",

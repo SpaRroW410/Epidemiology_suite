@@ -14,8 +14,8 @@ group (0,1)}
 group (0,1)}
 
 \item{margin}{Non-inferiority margin, on the log-odds-ratio scale
-(i.e. the smallest acceptable log(OR); a negative value if a lower
-odds ratio would still be acceptable for non-inferiority)}
+(0 or below for a favourable outcome such as cure: the lowest acceptable log(OR), for example log(0.6) = -0.51; above 0 for
+an unfavourable outcome such as death: the highest acceptable log(OR)). The expected log(OR) must be on the acceptable side}
 
 \item{k}{Allocation ratio, n_test / n_control (> 0)}
 
@@ -41,6 +41,6 @@ what the formula actually computes. TrialSize already a project
 dependency (zero package dependencies of its own).
 }
 \examples{
-calc_noninferiority_or(pt = 0.4, pc = 0.25, margin = 0.2, k = 1, alpha = 0.05, 
-    power = 0.8)
+# cure in 60\% with both treatments; an odds ratio down to 0.61 (log -0.5) is acceptable
+calc_noninferiority_or(pt = 0.6, pc = 0.6, margin = -0.5, alpha = 0.025, power = 0.8)
 }
