@@ -894,6 +894,10 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   release on a version tag; green on all four with the current CRAN versions, R-devel 4.7.0 "Status: OK" (6 Nov 2026).
 - [ ] **PKG-12** **[optional]** Ask epiR's maintainer about 3.0.0's population attributable fraction interval for a single 2 x 2 table:
   it is built from the limits of the two risks' intervals, where 2.0.67 reported Jewell's (2004) interval (this app keeps Jewell's).
+- [ ] **PKG-13** RStudio / Positron addins that do not block the console and bring results back into the script: start the app in
+  the background (Viewer pane), open a calculator in the running app (`?open=<key>`), *Insert sample-size code* (a gadget that
+  writes the `calc_*()` call), *Methods sentence for the selected call* (`ss_text()`), stop the app. Plan, milestones and the
+  owner's decisions: [`docs/rstudio_addin_plan.md`](rstudio_addin_plan.md) (25 Dec 2026).
 
 ## 7. Versions, hosting and distribution (DIST)
 

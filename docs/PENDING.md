@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**49 open** of 405 items (356 done).
+**50 open** of 406 items (356 done).
 
 ## Next, in order
 
@@ -114,7 +114,7 @@
   a pass on a real phone is still the owner's. The slimmer phone-only app is not started.
 - [ ] **UI-15** Revisit with real usage: Home quick links and cards, the background loading order and the four start-up calculators.
 
-## 6. The R package (PKG) -- 4 open
+## 6. The R package (PKG) -- 5 open
 
 - [ ] **PKG-06** **[owner]** **[next]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`.
   1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on
@@ -130,6 +130,10 @@
 - [ ] **PKG-09** **[optional]** Split a computation-only core package from the app (CRAN).
 - [ ] **PKG-12** **[optional]** Ask epiR's maintainer about 3.0.0's population attributable fraction interval for a single 2 x 2 table:
   it is built from the limits of the two risks' intervals, where 2.0.67 reported Jewell's (2004) interval (this app keeps Jewell's).
+- [ ] **PKG-13** RStudio / Positron addins that do not block the console and bring results back into the script: start the app in
+  the background (Viewer pane), open a calculator in the running app (`?open=<key>`), *Insert sample-size code* (a gadget that
+  writes the `calc_*()` call), *Methods sentence for the selected call* (`ss_text()`), stop the app. Plan, milestones and the
+  owner's decisions: [`docs/rstudio_addin_plan.md`](rstudio_addin_plan.md) (25 Dec 2026).
 
 ## 7. Versions, hosting and distribution (DIST) -- 11 open
 
