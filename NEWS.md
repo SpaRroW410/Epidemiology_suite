@@ -227,6 +227,13 @@
   addins, *Open Epidemiology Suite* and *Stop Epidemiology Suite*; *Find a sample size calculator* now opens its choice in the
   background app instead of blocking the console. No new dependencies.
 * A link ending in `?open=<design key>` (a key from `ss_find()`) opens the app on that calculator; an unknown key opens Home.
+* **Code for a design** (`ss_code()`, the *Insert sample-size code* addin `ss_insert_addin()`; milestone 2): `ss_code("two means")`
+  writes the `calc_*()` call that the design's page makes, with the page's default inputs or `values = list(...)`, as code that
+  can be run again. The addin opens a window to choose a design, change its inputs (and the function's other arguments, such as
+  `alpha` and `power`), see the result as they change, and insert the code at the cursor. The calls come from a map made from each
+  page (`tools/ui-audit/design_calls.R`, `R/design_calls_data.R`): 245 of the 265 designs; the other 20 (guidance pages, pages
+  that need uploaded data or that change a function's result) say so and point to the page. Each design's code gives the page's
+  numbers (checked against the percent-parity fixture for over 200 designs). `rstudioapi` is added to Suggests.
 
 ## Corrections
 

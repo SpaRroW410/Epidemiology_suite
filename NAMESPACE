@@ -3,6 +3,7 @@
 # shiny is imported whole (the UI code uses ~46 of its functions unqualified);
 # every other runtime package is called with pkg:: and needs no entry here.
 S3method(format, ss_result)
+S3method(print, ss_code)
 S3method(print, ss_result)
 export(epidemiologysuite_app)
 export(run_app)
@@ -268,10 +269,12 @@ export(calc_wilcoxon_rank_sum)
 export(calc_wilcoxon_signed_rank)
 export(ss_app_start)
 export(ss_app_stop)
+export(ss_code)
 export(ss_curve)
 export(ss_export)
 export(ss_find)
 export(ss_find_addin)
+export(ss_insert_addin)
 export(ss_text)
 import(shiny)
 # lme4 and survival are used through .pkg_fn() (R/browser_build.R), so that the browser build can fetch them on demand; these

@@ -42,13 +42,13 @@ ss_find <- function(query = "", n = 10) {
 }
 
 # A design key, or words that identify one: returns the key (the best match), or stops with a clear message.
-.resolve_calculator <- function(x) {
+.resolve_calculator <- function(x, verb = "Opening") {
   if (!is.character(x) || length(x) != 1 || is.na(x) || !nzchar(x)) stop("calculator must be a design key or a few words describing one; see ss_find().")
   keys <- .home_search_table()$key
   if (x %in% keys) return(x)
   hits <- ss_find(x, n = 1)
   if (!nrow(hits)) stop("No calculator matches '", x, "'. Try ss_find() with other words.")
-  message("Opening: ", hits$design[1], " (", hits$calculator[1], ")")
+  message(verb, ": ", hits$design[1], " (", hits$calculator[1], ")")
   hits$key[1]
 }
 

@@ -320,6 +320,10 @@ markdown. `tests/testthat/test-help_pages.R` enforces all of it. Internal helper
 7. Check the new page with `tools/ui-audit/audit.R` and `tools/ui-audit/a11y.R` (no horizontal scroll, no accessibility rule violations).
 8. Add the design to `docs/CHECKLIST.md` (its group, the next free ID, its source and reference package), regenerate
    `docs/PENDING.md` and add a line to `NEWS.md` (section 18).
+9. Rebuild the design-to-function map that `ss_code()` and the *Insert sample-size code* addin read:
+   `Rscript tools/ui-audit/design_calls.R .` rewrites `R/design_calls_data.R` from each page's default inputs (about 4 minutes).
+   `tests/testthat/test-design_calls.R` fails if a design is in neither the map nor its app-only list, or if a design's code no
+   longer gives the page's numbers.
 
 ### 8.2 Shiny patterns that are not plain R
 

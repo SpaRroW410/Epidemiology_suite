@@ -8,6 +8,11 @@ Description: Search the calculators by words and open the one you choose in the 
 Binding: ss_find_addin
 Interactive: true
 
+Name: Insert sample-size code
+Description: Choose a design, change its inputs and see the result; insert the calc_*() call, with the app's numbers, at the cursor.
+Binding: ss_insert_addin
+Interactive: true
+
 Name: Stop Epidemiology Suite
 Description: Stop the app started in the background.
 Binding: ss_app_stop

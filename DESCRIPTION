@@ -76,6 +76,7 @@ Suggests:
     TrialSize,
     digest,
     later,
+    rstudioapi,
     officer,
     xml2,
     metafor,

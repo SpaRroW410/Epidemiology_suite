@@ -1,6 +1,12 @@
 # Plan: RStudio / Positron addins for the app (PKG-13)
 
-Status: milestone 1 built 25 Dec 2026 (`R/ss_app.R`, the `?open=` link in `R/run_app.R`); milestones 2-4 are a plan.
+Status: milestone 1 built 25 Dec 2026 (`R/ss_app.R`, the `?open=` link in `R/run_app.R`); milestone 2 built 26 Dec 2026
+(`R/ss_insert.R`, `R/design_calls_data.R` made by `tools/ui-audit/design_calls.R`); milestones 3-4 are a plan.
+
+Milestone 2 as built: the map is not written by hand. The generator runs each design's page on its default inputs (as the
+percent-parity check does) with every exported `calc_*()` function wrapped, and keeps the call whose value is the page's
+result, so the code gives the page's numbers by construction. It also adds `ss_code()`, the same code from the console. The
+window shows the page's arguments and, folded, the function's other plain arguments (such as `alpha` and `power`).
 
 As built, milestone 1 differs from step 1 below in one point: the app always runs in a separate R process started with
 `system2()`, also in RStudio, not as an RStudio background job. A background job cannot be stopped from R code, so

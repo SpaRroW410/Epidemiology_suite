@@ -80,7 +80,10 @@ From R, without opening the app: `ss_find("eyes per patient")` returns the match
 `run_app(calculator = "eyes per patient")` opens the app on one (a design key from `ss_find()` or a few words).
 `ss_app_start()` runs the app in the background instead, so the console stays free, and shows it in the RStudio / Positron
 Viewer pane; `ss_app_start("kappa")` points the running app at a calculator, and `ss_app_stop()` ends it. The addins
-*Open Epidemiology Suite*, *Find a sample size calculator* and *Stop Epidemiology Suite* call these.
+*Open Epidemiology Suite*, *Find a sample size calculator* and *Stop Epidemiology Suite* call these. `ss_code("two means")`
+writes the `calc_*()` call a design's page makes, with the page's inputs (or `values = list(power = 0.9)`), so a calculation
+can be kept in a script and run again; the addin *Insert sample-size code* does it from a window, shows the result as the
+inputs change, and inserts the code at the cursor.
 
 ## Using a calculator page
 
