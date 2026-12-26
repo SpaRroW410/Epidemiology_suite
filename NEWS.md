@@ -231,9 +231,14 @@
   writes the `calc_*()` call that the design's page makes, with the page's default inputs or `values = list(...)`, as code that
   can be run again. The addin opens a window to choose a design, change its inputs (and the function's other arguments, such as
   `alpha` and `power`), see the result as they change, and insert the code at the cursor. The calls come from a map made from each
-  page (`tools/ui-audit/design_calls.R`, `R/design_calls_data.R`): 245 of the 265 designs; the other 20 (guidance pages, pages
+  page (`tools/ui-audit/design_calls.R`, `R/design_calls_data.R`): 249 of the 265 designs; the other 16 (guidance pages, pages
   that need uploaded data or that change a function's result) say so and point to the page. Each design's code gives the page's
   numbers (checked against the percent-parity fixture for over 200 designs). `rstudioapi` is added to Suggests.
+* **The methods sentence from a script** (`ss_methods()`, the *Methods sentence for the selected call* addin `ss_methods_addin()`;
+  milestone 3): `ss_methods(calc_means_2s_indep(mu1 = 12.5, mu2 = 11.5, sd = 2))` runs the call and returns the sentence the app's
+  Studies tab writes for it, with the design's name and reference. The addin does this for the `calc_*()` call selected in the
+  editor and inserts the sentence as comments below it. `ss_code(methods = TRUE)`, or the box in the *Insert sample-size code*
+  window, adds the sentence to the code.
 
 ## Corrections
 

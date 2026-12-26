@@ -13,6 +13,11 @@ Description: Choose a design, change its inputs and see the result; insert the c
 Binding: ss_insert_addin
 Interactive: true
 
+Name: Methods sentence for the selected call
+Description: Run the calc_*() call selected in the script and insert, as comments below it, the methods sentence the app writes for it.
+Binding: ss_methods_addin
+Interactive: false
+
 Name: Stop Epidemiology Suite
 Description: Stop the app started in the background.
 Binding: ss_app_stop

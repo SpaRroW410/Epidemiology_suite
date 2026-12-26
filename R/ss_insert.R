@@ -16,6 +16,8 @@
 #' @param calculator A design key from [ss_find()] (the `key` column) or a few words describing one (the best match is used).
 #' @param values Optional named list of argument values to use instead of the page's defaults, e.g. `list(alpha = 0.01)`. A
 #'   value is used in every call of the design that has that argument.
+#' @param methods If `TRUE`, the code ends by writing the methods sentence that the app's Studies tab writes (with
+#'   [ss_text()] and the page's design title and reference).
 #' @return The code, a character vector of lines of class `"ss_code"` (it prints as code).
 #' @examples
 #' ss_code("two independent means")
@@ -23,7 +25,7 @@
 #' res <- eval(parse(text = code))
 #' res
 #' @export
-ss_code <- function(calculator, values = NULL) {
+ss_code <- function(calculator, values = NULL, methods = FALSE) {
   key <- .resolve_calculator(calculator, verb = "Code for")
   if (!is.null(values) && (!is.list(values) || is.null(names(values)) || any(!nzchar(names(values))))) {
     stop("values must be a named list, e.g. list(alpha = 0.01).", call. = FALSE)
@@ -38,7 +40,7 @@ ss_code <- function(calculator, values = NULL) {
   unknown <- setdiff(names(values), unlist(lapply(row$calls, function(cl) names(formals(get(cl$fun, asNamespace("epidemiologysuite")))))))
   if (length(unknown)) stop("Not an argument of ", paste(vapply(row$calls, `[[`, "", "fun"), collapse = " or "), ": ",
                             paste(unknown, collapse = ", "), call. = FALSE)
-  .ss_code_lines(key, row, texts)
+  .ss_code_lines(key, row, texts, methods = methods)
 }
 
 #' @export
@@ -76,7 +78,7 @@ print.ss_code <- function(x, ...) {
 }
 
 # The code of a design from its calls and the argument texts (one character vector per call)
-.ss_code_lines <- function(key, row, texts) {
+.ss_code_lines <- function(key, row, texts, methods = FALSE) {
   e <- catalog_entry(key)
   one <- length(row$calls) == 1
   out <- c(paste0("# ", e$label),
@@ -88,6 +90,16 @@ print.ss_code <- function(x, ...) {
     body <- if (length(a)) paste0("  ", names(a), " = ", gsub("\n", "\n  ", a, fixed = TRUE), collapse = ",\n") else ""
     call <- if (length(a)) paste0(obj, " <- ", fun, "(\n", body, "\n)") else paste0(obj, " <- ", fun, "()")
     out <- c(out, strsplit(call, "\n", fixed = TRUE)[[1]], obj)
+  }
+  if (isTRUE(methods) && !is.null(row$text)) {
+    obj <- if (one) "res" else sub("^calc_", "", row$calls[[1]]$fun)
+    dq <- function(x) deparse(x, width.cutoff = 500L)
+    out <- c(out, "# The methods sentence, as the app's Studies tab writes it",
+             paste0("writeLines(ss_text(", obj, ","),
+             paste0("  design = ", dq(row$text$title), ","),
+             paste0("  citation = ", dq(row$text$citation), if (!is.null(row$text$backend)) "," else ""),
+             if (!is.null(row$text$backend)) paste0("  backend = ", dq(row$text$backend)),
+             "))")
   }
   structure(out, class = "ss_code")
 }
@@ -132,6 +144,7 @@ ss_insert_addin <- function(calculator = NULL) {
                           options = list(placeholder = "e.g. two means, kappa, cluster trial")),
     shiny::helpText("The inputs are the page's defaults, as R code: proportions are fractions (0.05, not 5)."),
     shiny::div(class = "ssi-args", shiny::uiOutput("form")),
+    shiny::checkboxInput("methods", "Also write the methods sentence (as the Studies tab does)", value = FALSE),
     shiny::strong("Code"), shiny::verbatimTextOutput("code"),
     shiny::strong("Result"), shiny::verbatimTextOutput("result"),
     shiny::actionButton("insert", "Insert at the cursor", class = "btn-primary"),
@@ -195,7 +208,7 @@ ss_insert_addin <- function(calculator = NULL) {
       keep <- vapply(fs[[i]], `[[`, TRUE, "page") | t != vapply(fs[[i]], `[[`, "", "text")
       t[keep]
     })
-    .ss_code_lines(input$pick, r, texts)
+    .ss_code_lines(input$pick, r, texts, methods = isTRUE(input$methods))
   })
   code_d <- shiny::debounce(code, 600)
   checked <- shiny::reactive({

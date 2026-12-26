@@ -52,7 +52,7 @@ test_that("the app opens on the requested calculator and design (browser test)",
 
 test_that("the addins are registered for RStudio and Positron, each an exported function callable with no arguments", {
   dcf <- read.dcf(system.file("rstudio", "addins.dcf", package = "epidemiologysuite"))
-  expect_setequal(unname(dcf[, "Binding"]), c("ss_app_start", "ss_find_addin", "ss_insert_addin", "ss_app_stop"))
+  expect_setequal(unname(dcf[, "Binding"]), c("ss_app_start", "ss_find_addin", "ss_insert_addin", "ss_methods_addin", "ss_app_stop"))
   expect_true(all(dcf[, "Interactive"] %in% c("true", "false")))
   exported <- getNamespaceExports("epidemiologysuite")
   for (b in dcf[, "Binding"]) {

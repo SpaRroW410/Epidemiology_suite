@@ -4,13 +4,16 @@
 \alias{ss_code}
 \title{R code for a design, as the app computes it}
 \usage{
-ss_code(calculator, values = NULL)
+ss_code(calculator, values = NULL, methods = FALSE)
 }
 \arguments{
 \item{calculator}{A design key from \code{\link[=ss_find]{ss_find()}} (the \code{key} column) or a few words describing one (the best match is used).}
 
 \item{values}{Optional named list of argument values to use instead of the page's defaults, e.g. \code{list(alpha = 0.01)}. A
 value is used in every call of the design that has that argument.}
+
+\item{methods}{If \code{TRUE}, the code ends by writing the methods sentence that the app's Studies tab writes (with
+\code{\link[=ss_text]{ss_text()}} and the page's design title and reference).}
 }
 \value{
 The code, a character vector of lines of class \code{"ss_code"} (it prints as code).

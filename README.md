@@ -83,7 +83,8 @@ Viewer pane; `ss_app_start("kappa")` points the running app at a calculator, and
 *Open Epidemiology Suite*, *Find a sample size calculator* and *Stop Epidemiology Suite* call these. `ss_code("two means")`
 writes the `calc_*()` call a design's page makes, with the page's inputs (or `values = list(power = 0.9)`), so a calculation
 can be kept in a script and run again; the addin *Insert sample-size code* does it from a window, shows the result as the
-inputs change, and inserts the code at the cursor.
+inputs change, and inserts the code at the cursor. `ss_methods(calc_...(...))` gives the methods sentence, with the reference, for a
+calculation in a script; the addin *Methods sentence for the selected call* inserts it below the call.
 
 ## Using a calculator page
 

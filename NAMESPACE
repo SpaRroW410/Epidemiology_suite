@@ -275,6 +275,8 @@ export(ss_export)
 export(ss_find)
 export(ss_find_addin)
 export(ss_insert_addin)
+export(ss_methods)
+export(ss_methods_addin)
 export(ss_text)
 import(shiny)
 # lme4 and survival are used through .pkg_fn() (R/browser_build.R), so that the browser build can fetch them on demand; these

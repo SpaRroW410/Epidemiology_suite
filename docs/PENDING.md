@@ -136,10 +136,11 @@
   owner's decisions: [`docs/rstudio_addin_plan.md`](rstudio_addin_plan.md) (25 Dec 2026). Milestone 1 built 25 Dec 2026:
   `ss_app_start()` / `ss_app_stop()` (a separate R process, the Viewer pane), the `?open=<key>` link, *Find* opening in the running
   app, two new addins; start, reuse, link and stop checked in a browser. Milestone 2 built 25-26 Dec 2026: `ss_code()` and the
-  *Insert sample-size code* addin, from a design-to-function map made from each page (`tools/ui-audit/design_calls.R`): 245 of
-  265 designs, each design's code giving the page's numbers. Open: the 20 designs left to the app (7 give no result with the
-  page's defaults when run outside a browser, among them the chi-square designs; 5 compute without an exported function; 6 change
-  a function's result; 2 need the PSA draws); milestone 3 (methods sentence for a selected call), milestone 4 (optional).
+  *Insert sample-size code* addin, from a design-to-function map made from each page (`tools/ui-audit/design_calls.R`): 249 of
+  265 designs, each design's code giving the page's numbers. Milestone 3 built 26 Dec 2026: `ss_methods()` and the *Methods sentence
+  for the selected call* addin. Open: the 16 designs left to the app (3 guidance or list pages give no result; 5 compute without an
+  exported function; 8 change a function's result or need uploaded data); trying the addins inside RStudio and Positron (owner);
+  milestone 4 (optional).
 
 ## 7. Versions, hosting and distribution (DIST) -- 11 open
 

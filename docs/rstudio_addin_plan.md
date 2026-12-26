@@ -1,7 +1,11 @@
 # Plan: RStudio / Positron addins for the app (PKG-13)
 
 Status: milestone 1 built 25 Dec 2026 (`R/ss_app.R`, the `?open=` link in `R/run_app.R`); milestone 2 built 26 Dec 2026
-(`R/ss_insert.R`, `R/design_calls_data.R` made by `tools/ui-audit/design_calls.R`); milestones 3-4 are a plan.
+(`R/ss_insert.R`, `R/design_calls_data.R` made by `tools/ui-audit/design_calls.R`); milestone 3
+built 26 Dec 2026 (`R/ss_methods.R`); milestone 4 is a plan. The addins have not yet been tried inside RStudio or Positron.
+
+Milestone 3 as built: the generator also keeps each page's title, citation and backend, so `ss_methods()` names the same design and
+reference as the Studies tab. When several pages use one function, the page whose settings agree with the call is taken.
 
 Milestone 2 as built: the map is not written by hand. The generator runs each design's page on its default inputs (as the
 percent-parity check does) with every exported `calc_*()` function wrapped, and keeps the call whose value is the page's
