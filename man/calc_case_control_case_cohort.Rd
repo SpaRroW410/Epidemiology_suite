@@ -4,7 +4,15 @@
 \alias{calc_case_control_case_cohort}
 \title{Sample size (required subcohort size) for a case-cohort study}
 \usage{
-calc_case_control_case_cohort(n, pD, p1, hr, alpha = 0.05, power = 0.8)
+calc_case_control_case_cohort(
+  n,
+  pD,
+  p1,
+  hr,
+  alpha = 0.05,
+  power = 0.8,
+  alternative = c("two.sided", "one.sided")
+)
 }
 \arguments{
 \item{n}{Full cohort size, already assembled (> 0, integer)}
@@ -19,6 +27,9 @@ group 2 is 1 - p1}
 \item{alpha}{Significance level (0,1)}
 
 \item{power}{Desired power (0,1)}
+
+\item{alternative}{\code{"two.sided"} (the default) or \code{"one.sided"}, as in Cai & Zeng's
+tables. Up to version 1.1.1 the calculation was always one-sided and the argument's description did not say so.}
 }
 \value{
 list(subcohort_n, full_cohort_n, inputs)

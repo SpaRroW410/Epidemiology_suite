@@ -33,12 +33,14 @@
 #' @param p2 P(Y_i >= X_j1 and Y_i >= X_j2) for one Y and two independent
 #'   X's
 #' @param p3 P(Y_i1 >= X_j and Y_i2 >= X_j) for two independent Y's and
-#'   one X
-#' @param alpha Significance level (0,1)
+#'   one X. Both p2 and p3 lie between p1^2 and p1 for any real pair of distributions; a note says so when they do not. For
+#'   two normal distributions with p1 = 0.7, both are 0.56.
+#' @param alpha Significance level, two-sided (0,1)
 #' @param power Desired power (0,1)
-#' @return list(n, inputs)
+#' @return list(n_group1, n_group2, n_total, notes, inputs). The formula gives the size of group 2; group 1 is k times that. (Up
+#'   to version 1.1.1 the group size was returned as `n` and described as the total.)
 #' @examples
-#' calc_wilcoxon_rank_sum(k = 1, p1 = 0.7, p2 = 0.8, p3 = 0.8, alpha = 0.05, power = 0.8)
+#' calc_wilcoxon_rank_sum(k = 1, p1 = 0.7, p2 = 0.56, p3 = 0.56, alpha = 0.05, power = 0.8)
 #' @export
 calc_wilcoxon_rank_sum <- function(k = 1, p1, p2, p3, alpha = 0.05, power = 0.8) {
   .validate_positive(k, "k")
@@ -49,11 +51,17 @@ calc_wilcoxon_rank_sum <- function(k = 1, p1, p2, p3, alpha = 0.05, power = 0.8)
   .validate_unit_interval(alpha, "alpha")
   .validate_unit_interval(power, "power")
 
-  n <- .cf_ts_nonpara_two(alpha = alpha, beta = 1 - power, k = k, p1 = p1, p2 = p2, p3 = p3)
+  # the formula's n is the size of group 2 (n1 = k n2), not of the whole study
+  n2 <- ceiling(.cf_ts_nonpara_two(alpha = alpha, beta = 1 - power, k = k, p1 = p1, p2 = p2, p3 = p3))
+  n1 <- ceiling(k * n2)
+  impossible <- any(c(p2, p3) > p1 + 1e-9) || any(c(p2, p3) < p1^2 - 1e-9)
 
-  new_ss_result(list(
-    n = ceiling(n),
-    inputs = list(k = k, p1 = p1, p2 = p2, p3 = p3, alpha = alpha, power = power)
+  new_ss_result(c(
+    list(n_group1 = n1, n_group2 = n2, n_total = n1 + n2),
+    if (impossible) list(notes = sprintf(
+      "p2 and p3 must lie between p1 squared (%.3f) and p1 (%.3f): two observations cannot both exceed a third more often than one does. Check these values.",
+      p1^2, p1)),
+    list(inputs = list(k = k, p1 = p1, p2 = p2, p3 = p3, alpha = alpha, power = power))
   ))
 }
 
@@ -71,9 +79,11 @@ calc_wilcoxon_rank_sum <- function(k = 1, p1, p2, p3, alpha = 0.05, power = 0.8)
 #'   independent observations
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
-#' @return list(n, inputs)
+#' @return list(n, notes, inputs); `notes` appears when p3 is above p2, which no real distribution allows (it is so in Chow, Shao &
+#'   Wang's own example)
 #' @examples
-#' calc_wilcoxon_signed_rank(p2 = 0.3, p3 = 0.4, p4 = 0.05, alpha = 0.05, power = 0.8)
+#' # normal differences with a mean of 0.3 SD
+#' calc_wilcoxon_signed_rank(p2 = 0.332, p3 = 0.230, p4 = 0.071, alpha = 0.05, power = 0.8)
 #' @export
 calc_wilcoxon_signed_rank <- function(p2, p3, p4, alpha = 0.05, power = 0.8) {
   .validate_unit_interval(p2, "p2")
@@ -85,9 +95,10 @@ calc_wilcoxon_signed_rank <- function(p2, p3, p4, alpha = 0.05, power = 0.8) {
 
   n <- .cf_ts_nonpara_one(alpha = alpha, beta = 1 - power, p2 = p2, p3 = p3, p4 = p4)
 
-  new_ss_result(list(
-    n = ceiling(n),
-    inputs = list(p2 = p2, p3 = p3, p4 = p4, alpha = alpha, power = power)
+  new_ss_result(c(
+    list(n = ceiling(n)),
+    if (p3 > p2 + 1e-9) list(notes = "p3 cannot be larger than p2: it asks for the same thing and more. Check these values."),
+    list(inputs = list(p2 = p2, p3 = p3, p4 = p4, alpha = alpha, power = power))
   ))
 }
 
@@ -212,16 +223,17 @@ calc_kruskal_wallis <- function(k, f, alpha = 0.05, power = 0.8) {
 #' @param k Number of repeated measurements/conditions (>= 3; use the
 #'   Wilcoxon signed-rank design above for k = 2)
 #' @param f Cohen's f effect size (> 0), same convention as
-#'   calc_rm_anova()'s within-subjects design
+#'   calc_rm_anova()'s within-subjects design: the usual f when `rho` is given, else f already adjusted for the correlation
 #' @param nscor Nonsphericity correction coefficient in (0, 1\]; 1 =
 #'   sphericity assumption met (default) -- same as calc_rm_anova()
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
-#' @return list(n, n_rm_anova, are, inputs)
+#' @param rho Correlation between two measurements of the same subject, in \[0, 1), or NULL (see [calc_rm_anova()])
+#' @return list(n, n_rm_anova, are, inputs), with f_adjusted when `rho` is given
 #' @examples
-#' calc_friedman(k = 4, f = 0.25, alpha = 0.05, power = 0.8)
+#' calc_friedman(k = 4, f = 0.25, rho = 0.5, alpha = 0.05, power = 0.8)
 #' @export
-calc_friedman <- function(k, f, nscor = 1, alpha = 0.05, power = 0.8) {
+calc_friedman <- function(k, f, nscor = 1, alpha = 0.05, power = 0.8, rho = NULL) {
   if (!is.numeric(k) || length(k) != 1 || is.na(k) || k < 3 || k != round(k)) {
     stop("k must be a whole number, at least 3 (use Wilcoxon signed-rank for k = 2).")
   }
@@ -233,54 +245,80 @@ calc_friedman <- function(k, f, nscor = 1, alpha = 0.05, power = 0.8) {
   .validate_unit_interval(power, "power")
 
   rm_fit <- calc_rm_anova(ng = 1, nm = k, f = f, nscor = nscor, alpha = alpha,
-                           power = power, type = "within")
+                           power = power, type = "within", rho = rho)
   are <- (3 / pi) * k / (k + 1)
   n <- ceiling(rm_fit$n / are)
 
-  new_ss_result(list(
-    n = n,
-    n_rm_anova = rm_fit$n,
-    are = are,
-    inputs = list(k = k, f = f, nscor = nscor, alpha = alpha, power = power)
+  new_ss_result(c(
+    list(n = n, n_rm_anova = rm_fit$n, are = are),
+    if (!is.null(rho)) list(f_adjusted = rm_fit$f_adjusted),
+    list(inputs = c(list(k = k, f = f, nscor = nscor, alpha = alpha, power = power), if (!is.null(rho)) list(rho = rho)))
   ))
 }
 
 #' Sample size for the Jonckheere-Terpstra test (ordered alternatives
 #' across k groups)
 #'
-#' The Jonckheere-Terpstra test looks for a monotonic trend in a
-#' continuous outcome across k *ordered* groups (e.g. increasing dose
-#' levels), without assuming normality. clinfun::jonckheere.test() itself
-#' documents that "the asymptotic version is equivalent to cor.test(x, g,
-#' method = \"k\")" -- i.e. the same statistic as Kendall's tau computed
-#' between the outcome and an ordinal group score -- a classical result
-#' (Terpstra 1952; Jonckheere 1954; see also Hollander & Wolfe,
-#' Nonparametric Statistical Methods). clinfun itself provides no sample
-#' size function at all (jonckheere.test() is an analysis-only function,
-#' like stats::kruskal.test()), so this is a thin wrapper around this
-#' module's own already-verified calc_kendall_tau() (TrialSize::
-#' Nonpara.Independ(), verified exactly against Chow, Shao & Wang (2003)
-#' Example 14.4) -- no new formula, no new verification risk, the same
-#' pattern as the Exact Tests module's sign-test wrap around the binomial
-#' test.
+#' The Jonckheere-Terpstra test looks for a monotonic trend in an outcome across k *ordered* groups (e.g. increasing dose levels),
+#' without assuming normality. Its statistic J counts, over all pairs of subjects from different groups, those in which the subject
+#' of the later group has the larger value. With group shares w_i and average probability p1 of such a pair, J is above its null
+#' mean by N^2 (p1 - 1/2) (1 - sum w_i^2) / 2, and its null variance is N^3 (1 - sum w_i^3) / 36 for large N (Hollander & Wolfe), so
 #'
-#' @param p1 P((X1-X2)(Y1-Y2) > 0) -- concordance probability between the
-#'   outcome and the ordinal group score; 0.5 under no trend
-#' @param p2 Higher-order concordance probability (three independent
-#'   pairs sharing one member), needed for the variance under the
-#'   alternative
-#' @param alpha Significance level (0,1)
+#' N = (z_alpha + z_beta)^2 (1 - sum w_i^3) / (9 (1 - sum w_i^2)^2 (p1 - 1/2)^2),
+#'
+#' the approach of Noether (1987), whose formula for the Wilcoxon rank-sum test it is when k = 2. Simulated trials reach the power
+#' asked for (`tests/testthat/test-power_as_labelled.R`).
+#'
+#' Up to version 1.1.1 this function used the formula for Kendall's tau between two continuous variables. The two statistics are
+#' the same, but subjects of one group are tied, which that formula does not allow for: its sizes gave 54% power instead of 80% with
+#' two groups and 70% with three. The argument `p2` is gone and `k` is new.
+#'
+#' @param p1 Probability that, of two subjects from different groups, the one from the later group has the larger outcome, averaged
+#'   over all such pairs; 0.5 under no trend. Give `p1` or `d`.
+#' @param k Number of ordered groups (whole number, >= 2)
+#' @param d Instead of `p1`: the difference between the means of neighbouring groups in SDs, for a normal outcome that changes by the
+#'   same amount from each group to the next (not 0)
+#' @param ratio Relative group sizes, k positive numbers; NULL (the default) for equal groups
+#' @param alpha Significance level (0,1), two-sided or one-sided as `alternative` says
 #' @param power Desired power (0,1)
-#' @return list(n, tau, inputs)
+#' @param alternative `"two.sided"` (the default) or `"one.sided"`, for a trend in the expected direction only
+#' @return list(n_total, n_per_group, p1, inputs); `n_per_group` has one value for equal groups, else one per group
+#' @references Noether GE. Sample size determination for some common nonparametric tests. J Am Stat Assoc 1987;82(398):645-647.
 #' @examples
-#' calc_jonckheere_terpstra(p1 = 0.6, p2 = 0.7, alpha = 0.05, power = 0.8)
+#' calc_jonckheere_terpstra(p1 = 0.6, k = 3)
+#' # four doses, the mean rising by 0.3 SD from each to the next
+#' calc_jonckheere_terpstra(d = 0.3, k = 4)
 #' @export
-calc_jonckheere_terpstra <- function(p1, p2, alpha = 0.05, power = 0.8) {
-  base <- calc_kendall_tau(p1 = p1, p2 = p2, alpha = alpha, power = power)
+calc_jonckheere_terpstra <- function(p1 = NULL, k = 3, d = NULL, ratio = NULL, alpha = 0.05, power = 0.8,
+                                     alternative = c("two.sided", "one.sided")) {
+  alternative <- match.arg(alternative)
+  if (is.null(p1) == is.null(d)) stop("Give either p1 or d, not both.")
+  if (!is.numeric(k) || length(k) != 1 || is.na(k) || k < 2 || k != round(k)) stop("k must be a whole number, at least 2.")
+  .validate_unit_interval(alpha, "alpha")
+  .validate_unit_interval(power, "power")
+  if (is.null(ratio)) ratio <- rep(1, k)
+  if (!is.numeric(ratio) || length(ratio) != k || anyNA(ratio) || any(ratio <= 0)) stop("ratio must have k positive values.")
+  w <- ratio / sum(ratio)
+  given <- list(p1 = p1, d = d)
+  if (is.null(p1)) {
+    .validate_number(d, "d")
+    if (d == 0) stop("d must not be 0 (no trend to detect).")
+    pairs <- utils::combn(k, 2)
+    ww <- w[pairs[1, ]] * w[pairs[2, ]]
+    p1 <- sum(ww * stats::pnorm((pairs[2, ] - pairs[1, ]) * d / sqrt(2))) / sum(ww)
+  }
+  .validate_unit_interval(p1, "p1")
+  if (isTRUE(all.equal(p1, 0.5))) stop("p1 must differ from 0.5 (no trend to detect).")
+
+  z <- stats::qnorm(if (alternative == "two.sided") 1 - alpha / 2 else 1 - alpha) + stats::qnorm(power)
+  N <- z^2 * (1 - sum(w^3)) / (9 * (1 - sum(w^2))^2 * (p1 - 0.5)^2)
+  n <- ceiling(round(N * w, 9))
+
   new_ss_result(list(
-    n = base$n,
-    tau = base$tau,
-    inputs = list(p1 = p1, p2 = p2, alpha = alpha, power = power)
+    n_total = sum(n),
+    n_per_group = if (length(unique(ratio)) == 1) n[1] else n,
+    p1 = p1,
+    inputs = c(Filter(Negate(is.null), given), list(k = k, ratio = ratio, alpha = alpha, power = power, alternative = alternative))
   ))
 }
 

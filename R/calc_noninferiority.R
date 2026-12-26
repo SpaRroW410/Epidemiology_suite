@@ -105,15 +105,17 @@ calc_noninferiority_proportions <- function(p_new, p_standard, margin,
 #'   group (0,1)
 #' @param pc Expected probability of the outcome in the control/standard
 #'   group (0,1)
-#' @param margin Non-inferiority margin, on the log-odds-ratio scale
-#'   (i.e. the smallest acceptable log(OR); a negative value if a lower
-#'   odds ratio would still be acceptable for non-inferiority)
+#' @param margin Non-inferiority margin, on the log-odds-ratio scale. NEGATIVE when a higher percentage is good (cure, response): the
+#'   lowest log(OR) still acceptable, e.g. log(0.8) = -0.22. POSITIVE when a higher percentage is bad (failure, death): the highest
+#'   log(OR) still acceptable. When the expected odds ratio lies beyond the margin the calculation is not one of non-inferiority,
+#'   and `test` and `notes` say so.
 #' @param k Allocation ratio, n_test / n_control (> 0)
 #' @param alpha One-sided significance level (0,1)
 #' @param power Desired power (0,1)
-#' @return list(n_control, n_test, n_total, or, inputs)
+#' @return list(n_control, n_test, n_total, or, test, notes, inputs)
 #' @examples
-#' calc_noninferiority_or(pt = 0.4, pc = 0.25, margin = 0.2, k = 1, alpha = 0.05, 
+#' # cure expected in 40% against 25%; an odds ratio down to 0.8 would be acceptable
+#' calc_noninferiority_or(pt = 0.4, pc = 0.25, margin = log(0.8), k = 1, alpha = 0.05, 
 #'     power = 0.8)
 #' @export
 calc_noninferiority_or <- function(pt, pc, margin, k = 1, alpha = 0.05, power = 0.8) {
@@ -134,11 +136,27 @@ calc_noninferiority_or <- function(pt, pc, margin, k = 1, alpha = 0.05, power = 
   n_control <- ceiling(n_control)
   n_test <- ceiling(n_control * k)
 
-  new_ss_result(list(
-    n_control = n_control, n_test = n_test, n_total = n_control + n_test,
-    or = or,
-    inputs = list(pt = pt, pc = pc, margin = margin, k = k, alpha = alpha, power = power)
+  side <- .ni_margin_side(log(or), margin, "odds ratio", higher = "a higher percentage")
+  new_ss_result(c(
+    list(n_control = n_control, n_test = n_test, n_total = n_control + n_test, or = or, test = side$test),
+    if (!is.null(side$note)) list(notes = side$note),
+    list(inputs = list(pt = pt, pc = pc, margin = margin, k = k, alpha = alpha, power = power))
   ))
+}
+
+# What a one-sided test of a log ratio against a margin is, given where the expected ratio lies. The sample-size formula squares
+# (effect - margin), so it cannot tell: with a negative margin (higher is good) non-inferiority needs an effect above it, with a
+# positive margin (higher is bad) an effect below it. On the other side it sizes a trial to show a ratio beyond the margin.
+.ni_margin_side <- function(effect, margin, measure, higher) {
+  if (margin == 0) return(list(test = "difference in one direction (margin 0)", note = NULL))
+  if ((margin < 0 && effect > margin) || (margin > 0 && effect < margin)) return(list(test = "non-inferiority", note = NULL))
+  list(test = "not non-inferiority: a ratio beyond the margin",
+       note = sprintf(paste0("This is not a non-inferiority sample size: the expected %s (%.2f) lies beyond the margin (%.2f). ",
+                             "If %s is %s, it sizes a superiority trial, and the non-inferiority margin must be %s (%s instead of %s). ",
+                             "If %s is %s, the new treatment is expected to be worse than the margin allows."),
+                      measure, exp(effect), exp(margin), higher, if (margin > 0) "good" else "bad",
+                      if (margin > 0) "negative" else "positive", format(-margin, digits = 3), format(margin, digits = 3),
+                      higher, if (margin > 0) "bad" else "good"))
 }
 
 #' Sample size for a non-inferiority trial, relative risk (risk ratio) margin
@@ -221,14 +239,15 @@ calc_noninferiority_rr <- function(p_new, p_standard, rr_margin, alpha = 0.025, 
 #' @param margin Non-inferiority margin on the log-hazard-ratio scale
 #'   (the largest acceptable log(HR) still considered "not inferior";
 #'   typically a small positive number since a hazard ratio > 1 usually
-#'   means a worse outcome)
+#'   means a worse outcome, e.g. log(1.3) = 0.26; negative when the event is a good one, such as recovery). The expected hazard
+#'   ratio must be below a positive margin; when it is not, `test` and `notes` say that this is not a non-inferiority trial.
 #' @param p1 Proportion of patients allocated to the treatment group (0,1)
 #' @param d Probability of observing an event during the study (0,1)
 #' @param alpha One-sided significance level (0,1)
 #' @param power Desired power (0,1)
-#' @return list(n, hr, inputs)
+#' @return list(n, hr, test, notes, inputs)
 #' @examples
-#' calc_noninferiority_hr(hr = 2, margin = 0.5, p1 = 0.5, d = 0.8, alpha = 0.05, power = 0.8)
+#' calc_noninferiority_hr(hr = 1, margin = log(1.3), p1 = 0.5, d = 0.8, alpha = 0.05, power = 0.8)
 #' @export
 calc_noninferiority_hr <- function(hr, margin, p1 = 0.5, d = 0.8, alpha = 0.05, power = 0.8) {
   .validate_positive(hr, "hr")
@@ -246,8 +265,10 @@ calc_noninferiority_hr <- function(hr, margin, p1 = 0.5, d = 0.8, alpha = 0.05, 
   n <- .cf_ts_cox_nis(alpha = alpha, beta = 1 - power, loghr = loghr,
                            p1 = p1, d = d, delta = margin)
 
-  new_ss_result(list(
-    n = ceiling(n), hr = hr,
-    inputs = list(hr = hr, margin = margin, p1 = p1, d = d, alpha = alpha, power = power)
+  side <- .ni_margin_side(loghr, margin, "hazard ratio", higher = "a higher event rate")
+  new_ss_result(c(
+    list(n = ceiling(n), hr = hr, test = side$test),
+    if (!is.null(side$note)) list(notes = side$note),
+    list(inputs = list(hr = hr, margin = margin, p1 = p1, d = d, alpha = alpha, power = power))
   ))
 }

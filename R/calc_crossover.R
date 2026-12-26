@@ -13,31 +13,39 @@
 #' Each subject receives both treatments (in one of two sequences, AB or
 #' BA, separated by a washout period), so the analysis uses each subject
 #' as their own control. Sizes the trial to detect a given true mean
-#' difference, given the within-subject standard deviation.
+#' difference, given the standard deviation of the within-subject differences.
 #'
 #' @param delta True mean difference to detect (test minus control), != 0
-#' @param sigma Within-subject standard deviation in the crossover design, > 0
+#' @param sigma Standard deviation, > 0; which one is said by `sd_type`
 #' @param alpha Significance level, two-sided (0,1)
 #' @param power Desired power (0,1)
-#' @return list(n_per_sequence, n_total, inputs)
+#' @param sd_type `"differences"` (the default): `sigma` is the SD of each subject's difference between the two treatments, which
+#'   is what the formula uses. `"within"`: `sigma` is the within-subject SD (of repeated measurements on one treatment, or the
+#'   residual SD of a mixed model), which is multiplied by the square root of 2. Up to version 1.1.1 `sigma` was described as the
+#'   within-subject SD but used as the SD of the differences, which gave half the subjects needed.
+#' @return list(n_per_sequence, n_total, sd_difference, inputs)
 #' @examples
 #' calc_crossover_2x2(delta = 0.2, sigma = 0.4, alpha = 0.05, power = 0.8)
+#' calc_crossover_2x2(delta = 0.2, sigma = 0.4, sd_type = "within")
 #' @export
-calc_crossover_2x2 <- function(delta, sigma, alpha = 0.05, power = 0.8) {
+calc_crossover_2x2 <- function(delta, sigma, alpha = 0.05, power = 0.8, sd_type = c("differences", "within")) {
+  sd_type <- match.arg(sd_type)
   .validate_number(delta, "delta")
   if (isTRUE(all.equal(delta, 0))) stop("delta must differ from 0 (no effect to detect).")
   .validate_positive(sigma, "sigma")
   .validate_unit_interval(alpha, "alpha")
   .validate_unit_interval(power, "power")
 
+  sd_difference <- if (sd_type == "within") sqrt(2) * sigma else sigma
   n_per_sequence <- ceiling(.cf_ts_crossover_equality(
-    alpha = alpha, beta = 1 - power, sigma = sigma, margin = delta
+    alpha = alpha, beta = 1 - power, sigma = sd_difference, margin = delta
   ))
 
   new_ss_result(list(
     n_per_sequence = n_per_sequence,
     n_total = n_per_sequence * 2,
-    inputs = list(delta = delta, sigma = sigma, alpha = alpha, power = power)
+    sd_difference = sd_difference,
+    inputs = list(delta = delta, sigma = sigma, alpha = alpha, power = power, sd_type = sd_type)
   ))
 }
 

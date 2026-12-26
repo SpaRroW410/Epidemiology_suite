@@ -36,7 +36,7 @@
   q <- 1 - p
   ri <- ni / ni[1]
   dmean <- sum(ni * di) / sum(ni)
-  A <- sum(ri * pi * (di - dmean))
+  A <- abs(sum(ri * pi * (di - dmean)))   # a falling trend needs the same size as a rising one
   n0 <- (stats::qnorm(1 - alpha) * sqrt(p * q * sum(ri * (di - dmean)^2)) +
            stats::qnorm(1 - beta) * sqrt(sum(pi * qi * ri * (di - dmean)^2)))^2 / A^2
   n0 * (1 + sqrt(1 + 2 * delta / (A * n0)))^2 / 4

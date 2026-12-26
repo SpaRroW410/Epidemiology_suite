@@ -195,9 +195,9 @@ case_control_content <- list(
   case_cohort = list(
     title = "Case-Cohort Study",
     formula_latex = paste0(
-      "$$B = \\frac{(Z_{1-\\alpha} + Z_{1-\\beta})^2}{\\theta^2\\, p_1(1-p_1)\\, p_D}, ",
+      "$$B = \\frac{(Z_{1-\\alpha/2} + Z_{1-\\beta})^2}{\\theta^2\\, p_1(1-p_1)\\, p_D}, ",
       "\\quad m = \\left\\lceil \\frac{n\\,B\\,p_D}{n - B(1-p_D)} \\right\\rceil$$",
-      "$$\\theta = \\log(HR)$$"
+      "$$\\theta = \\log(HR), \\quad Z_{1-\\alpha} \\text{ for a one-sided test}$$"
     ),
     explanation = paste(
       "In a case-cohort study, a random subcohort is sampled once from an",
@@ -214,6 +214,8 @@ case_control_content <- list(
       "  group 1 (group 2 is 1 - p1).",
       "- **hr** - the hazard ratio you want to be able to detect between",
       "  the two groups.",
+      "- **Test** - two-sided, or one-sided for an effect in the expected",
+      "  direction only.",
       "- **alpha, power** - as elsewhere.",
       "",
       "The result is the required random subcohort size (a subset of the",
@@ -227,7 +229,9 @@ case_control_content <- list(
       "of 1.35 with a one-sided alpha = 0.05 and 80% power, this",
       "calculator returns a required subcohort size of 1,463. At HR =",
       "1.40 the required subcohort drops to 722, and at HR = 1.45 to 468",
-      "-- all three reproduce the paper's own worked table exactly.",
+      "-- all three reproduce the paper's own worked table exactly. A",
+      "two-sided test needs 800 at HR = 1.45. Up to version 1.1.1 this page",
+      "always gave the one-sided size and only this example said so.",
       sep = "\n"
     ),
     citation = paste(

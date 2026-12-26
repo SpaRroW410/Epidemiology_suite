@@ -101,16 +101,16 @@ test_that("calc_case_control_case_cohort matches Cai & Zeng (2004) ARIC example"
   # n = 15792, pD = 0.03, p1 = 0.25, alpha = 0.05, power = 0.8 -- three HR
   # rows from the paper's own worked table.
   res1 <- calc_case_control_case_cohort(n = 15792, pD = 0.03, p1 = 0.25, hr = 1.35,
-                                         alpha = 0.05, power = 0.8)
+                                         alpha = 0.05, power = 0.8, alternative = "one.sided")
   expect_equal(res1$subcohort_n, 1463)
   expect_equal(res1$full_cohort_n, 15792)
 
   res2 <- calc_case_control_case_cohort(n = 15792, pD = 0.03, p1 = 0.25, hr = 1.40,
-                                         alpha = 0.05, power = 0.8)
+                                         alpha = 0.05, power = 0.8, alternative = "one.sided")
   expect_equal(res2$subcohort_n, 722)
 
   res3 <- calc_case_control_case_cohort(n = 15792, pD = 0.03, p1 = 0.25, hr = 1.45,
-                                         alpha = 0.05, power = 0.8)
+                                         alpha = 0.05, power = 0.8, alternative = "one.sided")
   expect_equal(res3$subcohort_n, 468)
 })
 

@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**50 open** of 406 items (356 done).
+**50 open** of 408 items (358 done).
 
 ## Next, in order
 

@@ -25,8 +25,10 @@ mod_crossover_ui <- function(id) {
       conditionalPanel(
         condition = design_is("two_by_two"),
         numericInput(ns("delta"), "True mean difference to detect (delta)", value = 0.2, step = 0.05),
-        numericInput(ns("sigma"), "Within-subject standard deviation (sigma)",
-                     value = 0.4, min = 0.0001, step = 0.05),
+        radioButtons(ns("sd_type"), "The standard deviation I have is",
+                     choices = c("of each subject's difference between the two treatments" = "differences",
+                                 "within-subject (repeated measurements on one treatment, or a mixed model's residual SD)" = "within")),
+        numericInput(ns("sigma"), "Standard deviation (sigma)", value = 0.4, min = 0.0001, step = 0.05),
         pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
         pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
       ),
@@ -91,7 +93,8 @@ mod_crossover_server <- function(id) {
 
     two_by_two_args <- function() {
       req(input$delta, input$sigma, pct_value(input, "alpha"), pct_value(input, "power"))
-      list(delta = input$delta, sigma = input$sigma, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"))
+      list(delta = input$delta, sigma = input$sigma, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+           sd_type = if (is.null(input$sd_type)) "differences" else input$sd_type)
     }
     nof1_args <- function() {
       req(input$n1_sd_effect, !is.null(input$n1_sd_between), !is.na(input$n1_sd_between), input$n1_sd_within,
@@ -138,7 +141,8 @@ mod_crossover_server <- function(id) {
       } else {
         tagList(
           p(strong("Subjects per sequence: "), v$n_per_sequence),
-          p(strong("Total sample size (both sequences): "), v$n_total)
+          p(strong("Total sample size (both sequences): "), v$n_total),
+          if (identical(v$inputs$sd_type, "within")) p(sprintf("SD of the differences used: %.4g x sqrt(2) = %.4g", v$inputs$sigma, v$sd_difference))
         )
       }
     })

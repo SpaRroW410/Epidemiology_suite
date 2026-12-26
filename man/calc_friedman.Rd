@@ -5,14 +5,14 @@
 \title{Sample size for the Friedman test (k related/repeated measurements,
 distribution-free repeated-measures analysis)}
 \usage{
-calc_friedman(k, f, nscor = 1, alpha = 0.05, power = 0.8)
+calc_friedman(k, f, nscor = 1, alpha = 0.05, power = 0.8, rho = NULL)
 }
 \arguments{
 \item{k}{Number of repeated measurements/conditions (>= 3; use the
 Wilcoxon signed-rank design above for k = 2)}
 
 \item{f}{Cohen's f effect size (> 0), same convention as
-calc_rm_anova()'s within-subjects design}
+calc_rm_anova()'s within-subjects design: the usual f when \code{rho} is given, else f already adjusted for the correlation}
 
 \item{nscor}{Nonsphericity correction coefficient in (0, 1]; 1 =
 sphericity assumption met (default) -- same as calc_rm_anova()}
@@ -20,9 +20,11 @@ sphericity assumption met (default) -- same as calc_rm_anova()}
 \item{alpha}{Significance level (0,1)}
 
 \item{power}{Desired power (0,1)}
+
+\item{rho}{Correlation between two measurements of the same subject, in [0, 1), or NULL (see \code{\link[=calc_rm_anova]{calc_rm_anova()}})}
 }
 \value{
-list(n, n_rm_anova, are, inputs)
+list(n, n_rm_anova, are, inputs), with f_adjusted when \code{rho} is given
 }
 \description{
 The Friedman test is the rank-based (distribution-free) analog of a
@@ -61,5 +63,5 @@ convention (which was already verified independently in an earlier
 batch and is reused here as-is).
 }
 \examples{
-calc_friedman(k = 4, f = 0.25, alpha = 0.05, power = 0.8)
+calc_friedman(k = 4, f = 0.25, rho = 0.5, alpha = 0.05, power = 0.8)
 }

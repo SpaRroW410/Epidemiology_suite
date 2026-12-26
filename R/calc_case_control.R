@@ -307,12 +307,16 @@ calc_case_control_nested_continuous <- function(OR = NULL, sigma, nD, nH, R2 = 0
 #' @param hr Hazard ratio to be detected between the two groups (> 0, != 1)
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
+#' @param alternative `"two.sided"` (the default) or `"one.sided"`, as in Cai & Zeng's
+#'   tables. Up to version 1.1.1 the calculation was always one-sided and the argument's description did not say so.
 #' @return list(subcohort_n, full_cohort_n, inputs)
 #' @examples
 #' calc_case_control_case_cohort(n = 15792, pD = 0.03, p1 = 0.25, hr = 1.35, alpha = 0.05, 
 #'     power = 0.8)
 #' @export
-calc_case_control_case_cohort <- function(n, pD, p1, hr, alpha = 0.05, power = 0.8) {
+calc_case_control_case_cohort <- function(n, pD, p1, hr, alpha = 0.05, power = 0.8,
+                                          alternative = c("two.sided", "one.sided")) {
+  alternative <- match.arg(alternative)
   .validate_positive_integer(n, "n")
   .validate_unit_interval(pD, "pD")
   .validate_unit_interval(p1, "p1")
@@ -322,7 +326,7 @@ calc_case_control_case_cohort <- function(n, pD, p1, hr, alpha = 0.05, power = 0
   .validate_unit_interval(power, "power")
 
   theta <- log(hr)
-  z_alpha <- qnorm(alpha, lower.tail = FALSE)
+  z_alpha <- qnorm(if (alternative == "two.sided") alpha / 2 else alpha, lower.tail = FALSE)
   z_beta <- qnorm(1 - power, lower.tail = FALSE)
   B <- (z_alpha + z_beta)^2 / (theta^2 * p1 * (1 - p1) * pD)
   m <- n * B * pD / (n - B * (1 - pD))
@@ -338,6 +342,6 @@ calc_case_control_case_cohort <- function(n, pD, p1, hr, alpha = 0.05, power = 0
   new_ss_result(list(
     subcohort_n = ceiling(m),
     full_cohort_n = n,
-    inputs = list(n = n, pD = pD, p1 = p1, hr = hr, alpha = alpha, power = power)
+    inputs = list(n = n, pD = pD, p1 = p1, hr = hr, alpha = alpha, power = power, alternative = alternative)
   ))
 }

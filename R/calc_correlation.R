@@ -38,7 +38,11 @@ calc_correlation <- function(r, alpha = 0.05, power = 0.8,
 #'
 #' Closed-form (Cohen 1988): Cohen's q effect size via the Fisher z'
 #' transformation of each correlation, then the standard two-sample
-#' normal-test sample size formula for a known-variance difference. No
+#' normal-test sample size formula for a known-variance difference,
+#' n = 2 ((z_alpha + z_beta) / q)^2 + 3 per group: each group's z' has variance
+#' 1 / (n - 3). (Up to version 1.1.1 the factor 2 was missing, which is the size for
+#' comparing one group with a known correlation; two groups of that size had
+#' about 50% power instead of 80%.) No
 #' dedicated function exists in pwr for this two-sample case (only
 #' pwr::pwr.r.test() for a single correlation against zero), so this is
 #' reimplemented directly from the closed-form algebra rather than a
@@ -49,7 +53,7 @@ calc_correlation <- function(r, alpha = 0.05, power = 0.8,
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
 #' @param alternative "two.sided", "less", or "greater"
-#' @return list(n_per_group, q, inputs)
+#' @return list(n_per_group, n_total, q, inputs)
 #' @examples
 #' calc_correlation_two_independent(r1 = 0.89, r2 = 0.76, alpha = 0.05, power = 0.9)
 #' @export
@@ -69,10 +73,11 @@ calc_correlation_two_independent <- function(r1, r2, alpha = 0.05, power = 0.8,
   q <- abs(atanh(r1) - atanh(r2))
   z_alpha <- if (identical(alternative, "two.sided")) qnorm(1 - alpha / 2) else qnorm(1 - alpha)
   z_beta <- qnorm(power)
-  n <- ((z_alpha + z_beta) / q)^2 + 3
+  n <- 2 * ((z_alpha + z_beta) / q)^2 + 3
 
   new_ss_result(list(
     n_per_group = ceiling(n),
+    n_total = 2 * ceiling(n),
     q = q,
     inputs = list(r1 = r1, r2 = r2, alpha = alpha, power = power, alternative = alternative)
   ))

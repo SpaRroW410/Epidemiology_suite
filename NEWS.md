@@ -237,6 +237,44 @@
 
 ## Corrections
 
+**These change sample sizes. If you used one of these designs in version 1.1.1 or earlier, please recalculate.** Each was found by
+following the page's own wording and simulating trials of the size it gave; the simulations are now tests
+(`test-power_as_labelled.R`).
+
+* **Wilcoxon rank-sum** (`calc_wilcoxon_rank_sum()`): the number given is the size of each group, but the page called it the total;
+  half of it per group has about 50% power. The page and the function now give both groups and the total (`n_group1`, `n_group2`,
+  `n_total`; the ambiguous `n` is gone). The default p2 and p3 were values that cannot occur with p1 = 0.7; they are now those of
+  two normal distributions, and impossible values are pointed out. The same for the signed-rank design's p3.
+* **2x2 crossover** (`calc_crossover_2x2()`): the page asked for the within-subject SD but the formula uses the SD of each subject's
+  difference, which is larger by the square root of 2, so half the subjects needed were given. The page now asks which of the two
+  SDs you have (`sd_type = "differences"`, the default and what the function always computed, or `"within"`).
+* **Non-inferiority by odds ratio** (`calc_noninferiority_or()`): when a higher percentage is good the margin must be negative. The
+  page's default, +0.2, sized a superiority trial (242 per group instead of 74); it is now -0.2. The page and the function
+  (`test`, `notes`) say so when the expected ratio lies beyond the margin. The **hazard ratio** design had the same fault in its
+  default (now an expected hazard ratio of 1 with a margin of 0.26, a ratio of 1.3) and has the same check.
+* **One-sided alpha that was not mentioned**: the **Cochran-Armitage trend** test, the **planned contrast** of k means, the
+  **case-cohort** study and the **stratified log-rank** test (whose page even said two-sided) were calculated with a one-sided alpha,
+  as in their published examples. A two-sided test, the usual one, had about 70% power instead of 80%. They now take
+  `alternative`, `"two.sided"` by default, so **their results increase by about a quarter** (by more for the case-cohort
+  subcohort); `"one.sided"` gives the former numbers. The trend test's delta is now described as what it is, the continuity
+  correction, and a falling trend needs the same size as a rising one with it.
+* **Repeated-measures ANOVA and Friedman** (`calc_rm_anova()`, `calc_friedman()`): the formula needs an f that already carries the
+  correlation between a subject's measurements, but the pages asked for the usual Cohen's f (0.25 gave 156 people instead of 28,
+  with three measurements and a correlation of 0.5). They now ask for that correlation and adjust f (`rho`); without `rho` the
+  functions take f as already adjusted, as `WebPower::wp.rmanova()` does. A very large effect no longer stops with an error.
+* **Two independent correlations** (`calc_correlation_two_independent()`): the formula left out a factor of 2, giving the size for
+  comparing one group with a known correlation. The size it gave per group had 52% power instead of 80% for correlations of 0.6
+  and 0.3. **The result roughly doubles** (0.6 against 0.3: 110 per group). The function now also returns `n_total`.
+* **Jonckheere-Terpstra** (`calc_jonckheere_terpstra()`): it used the formula for Kendall's tau between two continuous variables,
+  which does not allow for the ties within a group, and did not ask for the number of groups: 54% power with two groups, 70% with
+  three. It now uses the test's own variance and asks for the number of groups (`k`) and either the probability that the subject of
+  the later group has the larger value (`p1`) or the difference between neighbouring groups in SDs (`d`); `p2` is gone.
+* The **Hu, Mackey & Thomas** design for slopes with dropout now says that it holds when the analysis gives both arms one common
+  baseline mean. With an intercept for each arm the power is lower. Its results are unchanged.
+* **Pages that opened on an error**: chi-square goodness of fit and independence and the planned contrast started from values with no
+  effect to detect, and with 3, 6 or 7 groups the starting shares added up to 99.9% or 100.2%. They now open on a result, whatever number of
+  groups is chosen; the stratified log-rank, Mantel-Haenszel, ordinal logistic and kappa pages' starting shares are exact too.
+
 * Lan-DeMets designs with any number of looks: the sample size shown at the last look is now the maximum total sample size
   (it could be one lower, from rounding each look separately).
 

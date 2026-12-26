@@ -43,7 +43,8 @@ followed over time)}
 \item{power}{Desired power (0,1)}
 }
 \value{
-list(nclusters, achieved_power, deff_cluster, deff_time, vif, inputs)
+list(nclusters, achieved_power, deff_cluster, deff_time, vif, inputs); \code{nclusters} is the number of clusters crossing
+over at EACH step, so the trial needs \code{nclusters * ntimes} clusters
 }
 \description{
 Solves for the number of clusters crossing over to the intervention at

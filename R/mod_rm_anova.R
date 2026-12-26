@@ -29,7 +29,8 @@ mod_rm_anova_ui <- function(id) {
       ),
       numericInput(ns("ng"), "Number of between-subjects groups (ng)", value = 3, min = 1, step = 1),
       numericInput(ns("nm"), "Number of repeated measurements (nm)", value = 4, min = 2, step = 1),
-      effect_f_ui(ns, "f", 0.36),
+      effect_f_ui(ns, "f", 0.25),
+      rm_rho_ui(ns, "rho"),
       numericInput(ns("nscor"), "Nonsphericity correction (epsilon, 1 = sphericity met)",
                    value = 0.7, min = 0.01, max = 1, step = 0.01),
       pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
@@ -87,7 +88,7 @@ mod_rm_anova_server <- function(id) {
       tryCatch(
         list(ok = TRUE, value = calc_rm_anova(
           ng = input$ng, nm = input$nm, f = effect_f_value(input, "f"), nscor = input$nscor,
-          alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), type = input$design
+          alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), type = input$design, rho = rm_rho_value(input, "rho")
         )),
         error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
       )
@@ -102,7 +103,8 @@ mod_rm_anova_server <- function(id) {
       v <- res$value
       tagList(
         p(strong("Required total sample size: "), v$n),
-        p(sprintf("Achieved power at this n: %.4f", v$achieved_power))
+        p(sprintf("Achieved power at this n: %.4f", v$achieved_power)),
+        if (!is.null(v$f_adjusted)) p(sprintf("f adjusted for the correlation: %.3f", v$f_adjusted))
       )
     })
 
@@ -114,7 +116,8 @@ mod_rm_anova_server <- function(id) {
       list(
         calc_fn = calc_rm_anova,
         args = list(ng = input$ng, nm = input$nm, f = fv, nscor = input$nscor,
-                     alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), type = input$design),
+                     alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), type = input$design,
+                     rho = rm_rho_value(input, "rho")),
         effect = list(param = "f", values = curve_range_multiplicative(fv), label = "Cohen's f effect size"),
         power = list(param = "power", values = curve_range_power())
       )

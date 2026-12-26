@@ -52,7 +52,9 @@ mod_noninferiority_ui <- function(id) {
         condition = design_is("odds_ratio"),
         pct_input(ns("pt_or"), "pt (probability of outcome, test/new-treatment group)", 0.4, min = 0.001, max = 0.999, step = 0.01),
         pct_input(ns("pc_or"), "pc (probability of outcome, control/standard group)", 0.25, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("margin_or"), "Non-inferiority margin (log-odds-ratio scale)", value = 0.2, step = 0.05),
+        numericInput(ns("margin_or"), label_hint("Non-inferiority margin (log-odds-ratio scale)",
+                                                 "negative when a higher percentage is good (cure): -0.22 accepts an odds ratio down to 0.8; positive when it is bad (death): 0.22 accepts one up to 1.25"),
+                     value = -0.2, step = 0.05),
         numericInput(ns("k_or"), with_tip("Allocation ratio (k = n_test/n_control)", "allocation_ratio"), value = 1, min = 0.1, step = 0.1),
         pct_input(ns("alpha_or"), "Significance level, one-sided (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
         pct_input(ns("power_or"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01)
@@ -70,9 +72,11 @@ mod_noninferiority_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("hazard_ratio"),
-        numericInput(ns("hr_val"), "Expected hazard ratio (treatment vs. control)", value = 2, min = 0.001, step = 0.1),
+        numericInput(ns("hr_val"), "Expected hazard ratio (treatment vs. control)", value = 1, min = 0.001, step = 0.1),
         es_link_ui(ns, "hr_val"),
-        numericInput(ns("margin_hr"), "Non-inferiority margin (log-hazard-ratio scale)", value = 0.5, step = 0.05),
+        numericInput(ns("margin_hr"), label_hint("Non-inferiority margin (log-hazard-ratio scale)",
+                                                 "positive when the event is a bad one: 0.26 accepts a hazard ratio up to 1.3; negative when the event is a good one, such as recovery"),
+                     value = 0.26, step = 0.05),
         pct_input(ns("p1_hr"), "p1 (proportion allocated to treatment)", 0.5, min = 0.001, max = 0.999, step = 0.01),
         pct_input(ns("d_hr"), "d (probability of observing an event)", 0.8, min = 0.001, max = 0.999, step = 0.01),
         pct_input(ns("alpha_hr"), "Significance level, one-sided (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
@@ -220,10 +224,15 @@ mod_noninferiority_server <- function(id) {
           p(strong("Required sample size, test group: "), v$n_test),
           p(strong("Required sample size, control group: "), v$n_control),
           p(strong("Total sample size: "), v$n_total),
-          p(sprintf("Implied odds ratio: %.4f", v$or))
+          p(sprintf("Implied odds ratio: %.4f, against a margin of %.4f", v$or, exp(v$inputs$margin))),
+          if (!is.null(v$notes)) p(class = "text-warning", v$notes)
         )
       } else {
-        p(strong("Required total sample size: "), v$n)
+        tagList(
+          p(strong("Required total sample size: "), v$n),
+          p(sprintf("Expected hazard ratio %.4g, against a margin of %.4f", v$hr, exp(v$inputs$margin))),
+          if (!is.null(v$notes)) p(class = "text-warning", v$notes)
+        )
       }
     })
 

@@ -54,7 +54,7 @@ correlation_content <- list(
     title = "Compare Two Independent Pearson Correlations",
     formula_latex = paste0(
       "$$q = \\left|\\,\\text{arctanh}(r_1) - \\text{arctanh}(r_2)\\,\\right|$$",
-      "$$n_{\\text{per group}} = \\left(\\frac{Z_{1-\\alpha/2} + Z_{1-\\beta}}{q}\\right)^2 + 3$$"
+      "$$n_{\\text{per group}} = 2\\left(\\frac{Z_{1-\\alpha/2} + Z_{1-\\beta}}{q}\\right)^2 + 3$$"
     ),
     explanation = paste(
       "Use this to test whether the strength of a correlation between",
@@ -78,23 +78,20 @@ correlation_content <- list(
       sep = "\n"
     ),
     worked_example = paste(
-      "UCLA OARC's own G*Power worked example: comparing an established",
-      "chemical-detection test (r1 = 0.89) against a cheaper new test",
-      "(r2 = 0.76) using independent soil samples, two-sided alpha =",
-      "0.05. At 90% power, this calculator returns n = 61 per group,",
-      "matching the published table exactly; at 80% and 70% power the",
-      "published table shows n = 46 and n = 37 (rounded to the nearest",
-      "integer), while this calculator -- consistent with every other",
-      "calculator in this app -- rounds UP to guarantee the target power",
-      "is met, returning n = 47 and n = 38 respectively.",
+      "Correlations of 0.6 in one group and 0.3 in the other: q = 0.693 -",
+      "0.310 = 0.384. With two-sided alpha = 0.05 and 80% power, n = 2 x",
+      "(2.80 / 0.384)^2 + 3 = **110 per group** (220 in all). Simulated",
+      "studies of this size reach 80% power.",
+      "",
+      "For r1 = 0.89 and r2 = 0.76 at 90% power, 119 per group. Up to",
+      "version 1.1.1 this page gave 61, the figure of a published G*Power",
+      "example: that is the size for comparing one sample with a *known*",
+      "correlation, where only one of the two is estimated.",
       sep = "\n"
     ),
     citation = paste(
       "Cohen J. Statistical Power Analysis for the Behavioral Sciences.",
-      "2nd ed. Hillsdale, NJ: Lawrence Erlbaum Associates; 1988. Worked",
-      "example: UCLA Office of Advanced Research Computing, \"G*Power",
-      "Data Analysis Examples: Power Analysis for Correlations\"",
-      "(Correlations: Two independent Pearson r's)."
+      "2nd ed. Hillsdale, NJ: Lawrence Erlbaum Associates; 1988 (ch. 4)."
     ),
     backend = "closed-form (Cohen 1988)"
   ),

@@ -160,8 +160,8 @@ logrank_content <- list(
   stratified = list(
     title = "Stratified Log-Rank Test, Exponential Survival",
     formula_latex = paste0(
-      "$$n = \\frac{\\left(Z_{1-\\alpha/2}+Z_{1-\\beta}\\sqrt{B}\\right)^2}{A}$$",
-      "$$A = 2\\sum_{s=1}^{m} g_s P_s(1-P_s)V_s, \\qquad ",
+      "$$n = \\frac{\\left(Z_{1-\\alpha/2}+Z_{1-\\beta}\\right)^2}{(\\log HR)^2\\,A} \\quad (Z_{1-\\alpha} \\text{ for a one-sided test})$$",
+      "$$A = \\sum_{s=1}^{m} g_s P_s(1-P_s)V_s, \\qquad ",
       "V_s = P_s\\left[1-\\frac{e^{-\\lambda_{1s}(T-1)}-e^{-\\lambda_{1s}T}}{\\lambda_{1s}}\\right] + ",
       "(1-P_s)\\left[1-\\frac{e^{-\\lambda_{0s}(T-1)}-e^{-\\lambda_{0s}T}}{\\lambda_{0s}}\\right]$$"
     ),
@@ -173,7 +173,10 @@ logrank_content <- list(
       "analysis is a **stratified log-rank test**. With a single stratum",
       "(m = 1) this reduces to an unstratified exponential log-rank test.",
       "",
-      "- **timeUnit** - total study length (accrual + follow-up).",
+      "- **timeUnit** - total study length (accrual + follow-up), in units of",
+      "  the accrual period: subjects enter evenly over the first unit of",
+      "  time and are followed to the end, so 1.25 means one year of entry",
+      "  and three more months. The hazards are per this unit.",
       "- **gVec** - the proportion of the TOTAL sample size allocated to",
       "  each stratum (must sum to 1).",
       "- **pVec** - within each stratum, the proportion of subjects in the",
@@ -183,7 +186,9 @@ logrank_content <- list(
       "- **lambda0Vec** - the baseline (reference-group) hazard in each",
       "  stratum -- this is what lets strata have different underlying",
       "  event rates while sharing one hazard ratio.",
-      "- **alpha, power** - as elsewhere (two-sided test).",
+      "- **Test** - two-sided, or one-sided for an effect in the expected",
+      "  direction only.",
+      "- **alpha, power** - as elsewhere.",
       sep = "\n"
     ),
     worked_example = paste(
@@ -191,8 +196,10 @@ logrank_content <- list(
       "equal-sized strata (gVec = c(0.5, 0.5)) each with a 50/50 treatment",
       "split (PVec = c(0.5, 0.5)), a hazard ratio of 1/1.91, and stratum",
       "baseline hazards lambda0Vec = c(2.303, 1.139), 90% power and",
-      "alpha = 0.05 (two-sided). This calculator returns n = 146, matching",
-      "the paper's own worked example exactly.",
+      "a one-sided alpha = 0.05. This calculator returns n = 146, matching",
+      "the paper's own worked example exactly. A two-sided test needs",
+      "**179**. (Up to version 1.1.1 this page gave 146 and called it",
+      "two-sided.)",
       sep = "\n"
     ),
     citation = paste(

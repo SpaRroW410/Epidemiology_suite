@@ -18,19 +18,21 @@ observation; 0.5 under the null of no shift}
 X's}
 
 \item{p3}{P(Y_i1 >= X_j and Y_i2 >= X_j) for two independent Y's and
-one X}
+one X. Both p2 and p3 lie between p1^2 and p1 for any real pair of distributions; a note says so when they do not. For
+two normal distributions with p1 = 0.7, both are 0.56.}
 
-\item{alpha}{Significance level (0,1)}
+\item{alpha}{Significance level, two-sided (0,1)}
 
 \item{power}{Desired power (0,1)}
 }
 \value{
-list(n, inputs)
+list(n_group1, n_group2, n_total, notes, inputs). The formula gives the size of group 2; group 1 is k times that. (Up
+to version 1.1.1 the group size was returned as \code{n} and described as the total.)
 }
 \description{
 Wraps TrialSize::Nonpara.Two.Sample(). Tests the nonparametric location
 shift between two independent samples without assuming normality.
 }
 \examples{
-calc_wilcoxon_rank_sum(k = 1, p1 = 0.7, p2 = 0.8, p3 = 0.8, alpha = 0.05, power = 0.8)
+calc_wilcoxon_rank_sum(k = 1, p1 = 0.7, p2 = 0.56, p3 = 0.56, alpha = 0.05, power = 0.8)
 }

@@ -38,7 +38,8 @@
 #' @param vart Total outcome variance (> 0)
 #' @param alpha Two-sided type I error rate (0,1)
 #' @param power Desired power (0,1)
-#' @return list(nclusters, achieved_power, deff_cluster, deff_time, vif, inputs)
+#' @return list(nclusters, achieved_power, deff_cluster, deff_time, vif, inputs); `nclusters` is the number of clusters crossing
+#'   over at EACH step, so the trial needs `nclusters * ntimes` clusters
 #' @examples
 #' calc_stepped_wedge_normal(nsubjects = 50, ntimes = 5, d = 1.5, icc = 0.2, rho_c = 0.8, 
 #'     rho_s = 0, vart = 16)

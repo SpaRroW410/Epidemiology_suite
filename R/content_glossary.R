@@ -44,7 +44,8 @@ glossary <- list(
     label = "Cohen's f",
     short = "The spread of the group means divided by the within-group SD, for three or more groups. 0.10 small, 0.25 medium, 0.40 large.",
     long = paste("f = SD of the group means / common SD within groups; f squared = eta-squared / (1 - eta-squared). For two groups f = d / 2.",
-                 "It is the effect size that ANOVA, Kruskal-Wallis and repeated-measures sample-size calculations ask for."),
+                 "It is the effect size that ANOVA, Kruskal-Wallis and repeated-measures sample-size calculations ask for.",
+                 "For repeated measures it must also be adjusted for the correlation between a subject's measurements; those pages ask for the correlation and do it."),
     formula = "f = sd(means) / sd(within)", source = "Cohen 1988."),
   cohens_h = list(
     label = "Cohen's h",

@@ -7,8 +7,8 @@ crossover_content <- list(
   crossover_2x2 = list(
     title = "2x2 Crossover Trial (Continuous Outcome) -- Test for a Difference",
     formula_latex = paste0(
-      "$$n_{sequence} = \\frac{\\left(Z_{1-\\alpha/2}+Z_{1-\\beta}\\right)^2\\sigma^2}",
-      "{2\\delta^2}, \\qquad n_{total} = 2\\,n_{sequence}$$"
+      "$$n_{sequence} = \\frac{\\left(Z_{1-\\alpha/2}+Z_{1-\\beta}\\right)^2\\sigma_d^2}",
+      "{2\\delta^2}, \\qquad n_{total} = 2\\,n_{sequence}, \\qquad \\sigma_d = \\sqrt{2}\\,\\sigma_{within}$$"
     ),
     explanation = paste(
       "Use this for a **2x2 crossover trial** with a continuous outcome,",
@@ -21,13 +21,15 @@ crossover_content <- list(
       "",
       "- **delta** - the true mean difference you want to be able to",
       "  detect (test minus control).",
-      "- **sigma** - the *within-subject* standard deviation in the",
-      "  crossover design (how much an individual subject's response",
-      "  varies between periods, absent any treatment effect) -- not the",
-      "  between-subject SD you'd use for a parallel-group trial. Because",
-      "  each subject is compared to themselves, this is usually much",
-      "  smaller, which is exactly why crossover designs need far fewer",
-      "  subjects than a parallel-group trial of the same size effect.",
+      "- **sigma** - a standard deviation; say which one you have. The",
+      "  formula uses the **SD of each subject's difference** between the two",
+      "  treatments. If you have the **within-subject SD** (how much repeated",
+      "  measurements of one subject on one treatment vary, or the residual",
+      "  SD of a mixed model), choose it: a difference between two such",
+      "  measurements varies more, by the square root of 2, and the page",
+      "  converts it. Neither is the between-subject SD of a parallel-group",
+      "  trial, which is usually much larger; that is why crossover designs",
+      "  need far fewer subjects.",
       "- **alpha, power** - as elsewhere (two-sided test).",
       "",
       "n_sequence is the number of subjects needed in EACH of the two",
@@ -36,10 +38,13 @@ crossover_content <- list(
       sep = "\n"
     ),
     worked_example = paste(
-      "Using this calculator's own formula/backend directly: a",
-      "within-subject SD of sigma = 0.4, targeting a detectable",
-      "difference of delta = 0.2, with alpha = 0.05 (two-sided) and 80%",
-      "power, gives n = 15.7 per sequence -> 16 per sequence (32 total).",
+      "An SD of the differences of 0.4, a difference to detect of 0.2,",
+      "alpha = 0.05 (two-sided) and 80% power give n = 15.7 per sequence",
+      "-> 16 per sequence (32 total). If 0.4 is instead the within-subject",
+      "SD, the differences have an SD of 0.566 and 32 per sequence (64",
+      "total) are needed; simulated trials confirm both. (Up to version",
+      "1.1.1 this page asked for the within-subject SD but used it as the SD",
+      "of the differences, which gives half the subjects needed.)",
       "This reproduces `TrialSize::TwoSampleCrossOver.Equality()`'s output",
       "exactly for these inputs.",
       sep = "\n"

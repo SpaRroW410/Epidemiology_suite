@@ -215,7 +215,8 @@ mod_means_ui <- function(id) {
         p(class = "text-muted",
           "For each group: mu = expected mean, c = contrast coefficient (must",
           "sum to 0 across groups), f = share of the total sample, in percent (must sum to 100)."),
-        uiOutput(ns("contrast_ui"))
+        uiOutput(ns("contrast_ui")),
+        test_side_ui(ns, "alternative_contrast")
       ),
       conditionalPanel(
         condition = design_is("posthoc_pairwise"),
@@ -387,13 +388,13 @@ mod_means_server <- function(id) {
     output$contrast_ui <- renderUI({
       req(input$k_contrast)
       k <- as.integer(input$k_contrast)
-      default_f <- round(1 / k, 3)
+      default_f <- .equal_shares(k)   # with evenly spaced means and a linear contrast, a page that opens on a result
       tagList(lapply(seq_len(k), function(i) {
         fluidRow(
-          column(4, numericInput(session$ns(paste0("contrast_mu_", i)), sprintf("Group %d: mu", i), value = 0)),
-          column(4, numericInput(session$ns(paste0("contrast_c_", i)), sprintf("Group %d: c", i), value = 0, step = 0.5)),
+          column(4, numericInput(session$ns(paste0("contrast_mu_", i)), sprintf("Group %d: mu", i), value = round(0.05 + 0.04 * (i - 1), 2), step = 0.01)),
+          column(4, numericInput(session$ns(paste0("contrast_c_", i)), sprintf("Group %d: c", i), value = 2 * i - k - 1, step = 0.5)),
           column(4, pct_input(session$ns(paste0("contrast_f_", i)), sprintf("Group %d: share of n, f", i),
-                               default_f, min = 0.001, max = 0.999, step = 0.01))
+                               default_f[i], min = 0.001, max = 0.999, step = 0.01))
         )
       }))
     })
@@ -448,7 +449,8 @@ mod_means_server <- function(id) {
           list(ok = TRUE, value = calc_means_planned_contrast(
             mu = as.numeric(unlist(mu_vals)), sigma = input$sigma_contrast,
             ci = as.numeric(unlist(c_vals)), fi = as.numeric(unlist(f_vals)),
-            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+            alternative = test_side_value(input, "alternative_contrast")
           )),
           error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         ))
@@ -666,14 +668,15 @@ mod_means_server <- function(id) {
         req(!any(vapply(mu_vals, is.null, logical(1))), !any(vapply(c_vals, is.null, logical(1))),
             !any(vapply(f_vals, is.null, logical(1))))
         mu <- as.numeric(unlist(mu_vals))
-        contrast_by_scale <- function(mu, scale, sigma, ci, fi, alpha, power) {
+        contrast_by_scale <- function(mu, scale, sigma, ci, fi, alpha, power, alternative) {
           calc_means_planned_contrast(mu = curve_scale_about(mu, mean(mu), scale), sigma = sigma,
-                                      ci = ci, fi = fi, alpha = alpha, power = power)
+                                      ci = ci, fi = fi, alpha = alpha, power = power, alternative = alternative)
         }
         list(
           calc_fn = contrast_by_scale,
           args = list(mu = mu, scale = 1, sigma = input$sigma_contrast, ci = as.numeric(unlist(c_vals)),
-                       fi = as.numeric(unlist(f_vals)), alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
+                       fi = as.numeric(unlist(f_vals)), alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+                       alternative = test_side_value(input, "alternative_contrast")),
           effect = list(param = "scale", values = curve_range_multiplicative(1),
                         label = "Multiplier on the differences between group means (1 = as entered)"),
           power = list(param = "power", values = curve_range_power())

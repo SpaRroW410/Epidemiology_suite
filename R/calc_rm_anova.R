@@ -18,23 +18,35 @@
 #' interaction, using Cohen's (1988) noncentral-F approach -- the same
 #' algorithm as WebPower::wp.rmanova().
 #'
+#' **Which f.** The formula needs an effect size that already carries the gain from measuring each subject several times. Give the
+#' usual Cohen's f (the SD of the means divided by the SD of one measurement: 0.10 small, 0.25 medium, 0.40 large) together with
+#' `rho`, the correlation between two measurements of the same subject, and it is adjusted here: f is multiplied by
+#' sqrt(nm / (1 - rho)) for the within-subjects effect and the interaction, and by sqrt(nm / (1 + (nm - 1) rho)) for the
+#' between-subjects effect (the constant C of WebPower's manual; G*Power's u is its square). With `rho = NULL` f is used as given, as
+#' WebPower does, and must have been adjusted already; entering the usual f there gives a sample size several times too large
+#' (156 instead of 28 for f = 0.25, three measurements and a correlation of 0.5).
+#'
 #' @param ng Number of between-subjects groups (>= 1; >= 2 required for
 #'   "between" or "interaction", since a single group has no between-group
 #'   effect to test)
 #' @param nm Number of repeated measurements/occasions (>= 2)
-#' @param f Cohen's f effect size (> 0)
+#' @param f Cohen's f effect size (> 0): the usual f when `rho` is given, else f already adjusted for the correlation
 #' @param nscor Nonsphericity correction coefficient in (0, 1\]; 1 = sphericity
-#'   assumption met (default)
+#'   assumption met (default). With `rho` given it is not applied to the between-subjects effect, which does not depend on it.
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
 #' @param type One of "between", "within", "interaction"
-#' @return list(n, inputs)
+#' @param rho Correlation between two measurements of the same subject, in \[0, 1); NULL (the default) if f is already adjusted
+#' @return list(n, achieved_power, inputs), with f_adjusted when `rho` is given
 #' @examples
+#' # the usual f, one group measured three times, correlation 0.5: 28 subjects
+#' calc_rm_anova(ng = 1, nm = 3, f = 0.25, rho = 0.5, type = "within")
+#' # f already adjusted (WebPower's own example)
 #' calc_rm_anova(ng = 3, nm = 4, f = 0.36, nscor = 0.7, alpha = 0.05, power = 0.8, 
 #'     type = "between")
 #' @export
 calc_rm_anova <- function(ng, nm, f, nscor = 1, alpha = 0.05, power = 0.8,
-                           type = c("between", "within", "interaction")) {
+                           type = c("between", "within", "interaction"), rho = NULL) {
   type <- match.arg(type)
 
   if (!is.numeric(ng) || length(ng) != 1 || is.na(ng) || ng < 1 || ng != round(ng)) {
@@ -53,6 +65,14 @@ calc_rm_anova <- function(ng, nm, f, nscor = 1, alpha = 0.05, power = 0.8,
   .validate_unit_interval(alpha, "alpha")
   .validate_unit_interval(power, "power")
 
+  f_used <- f
+  eps_used <- nscor
+  if (!is.null(rho)) {
+    if (!is.numeric(rho) || length(rho) != 1 || is.na(rho) || rho < 0 || rho >= 1) stop("rho must be a single number in [0, 1).")
+    f_used <- f * sqrt(nm / (if (type == "between") 1 + (nm - 1) * rho else 1 - rho))
+    if (type == "between") eps_used <- 1   # sphericity concerns the within-subject F tests only
+  }
+
   power_given_n <- function(n) {
     if (type == "between") {
       df1 <- ng - 1
@@ -65,7 +85,7 @@ calc_rm_anova <- function(ng, nm, f, nscor = 1, alpha = 0.05, power = 0.8,
       df2 <- (n - ng) * (nm - 1) * nscor
     }
     if (df1 <= 0 || df2 <= 0) return(NA_real_)
-    lambda <- f^2 * n * nscor
+    lambda <- f_used^2 * n * eps_used
     pf(qf(alpha, df1, df2, lower.tail = FALSE), df1, df2, lambda, lower.tail = FALSE)
   }
 
@@ -75,12 +95,14 @@ calc_rm_anova <- function(ng, nm, f, nscor = 1, alpha = 0.05, power = 0.8,
     stop("No feasible sample size for these inputs (effect size likely too small).")
   }
 
-  n <- ceiling(uniroot(function(n) power_given_n(n) - power, c(n_lower, n_upper))$root)
+  # a large effect can reach the power at the smallest size the test allows
+  n <- if (power_given_n(n_lower) >= power) n_lower
+       else ceiling(uniroot(function(n) power_given_n(n) - power, c(n_lower, n_upper))$root)
 
-  new_ss_result(list(
-    n = n,
-    achieved_power = power_given_n(n),
-    inputs = list(ng = ng, nm = nm, f = f, nscor = nscor, alpha = alpha,
-                  power = power, type = type)
+  new_ss_result(c(
+    list(n = n, achieved_power = power_given_n(n)),
+    if (!is.null(rho)) list(f_adjusted = f_used),
+    list(inputs = c(list(ng = ng, nm = nm, f = f, nscor = nscor, alpha = alpha, power = power, type = type),
+                    if (!is.null(rho)) list(rho = rho)))
   ))
 }

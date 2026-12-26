@@ -36,21 +36,23 @@ mod_nonparametric_ui <- function(id) {
       conditionalPanel(
         condition = design_is("rank_sum"),
         numericInput(ns("k_rs"), with_tip("Allocation ratio (k = n1/n2)", "allocation_ratio"), value = 1, min = 0.1, step = 0.1),
-        numericInput(ns("p1_rs"), "p1 = P(Y >= X)", value = 0.7, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p2_rs"), "p2", value = 0.8, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p3_rs"), "p3", value = 0.8, min = 0.001, max = 0.999, step = 0.01)
+        numericInput(ns("p1_rs"), "p1 = P(Y >= X), one from each group", value = 0.7, min = 0.001, max = 0.999, step = 0.01),
+        numericInput(ns("p2_rs"), "p2 = P(one Y >= two different X)", value = 0.56, min = 0.001, max = 0.999, step = 0.01),
+        numericInput(ns("p3_rs"), "p3 = P(two different Y >= one X)", value = 0.56, min = 0.001, max = 0.999, step = 0.01),
+        p(class = "text-muted small", "p2 and p3 lie between p1 squared and p1. For two normal distributions: p1 0.6 gives 0.44, 0.7 gives 0.56, 0.8 gives 0.69.")
       ),
       conditionalPanel(
         condition = design_is("signed_rank"),
-        numericInput(ns("p2_sr"), "p2", value = 0.3, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p3_sr"), "p3", value = 0.4, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p4_sr"), "p4", value = 0.05, min = 0.001, max = 0.999, step = 0.01)
+        numericInput(ns("p2_sr"), "p2 = P(|Zi| >= |Zj|, Zi > 0); 0.25 under no effect", value = 0.33, min = 0.001, max = 0.999, step = 0.01),
+        numericInput(ns("p3_sr"), "p3 = P(|Zi| >= both |Zj| and |Zk|, Zi > 0)", value = 0.23, min = 0.001, max = 0.999, step = 0.01),
+        numericInput(ns("p4_sr"), "p4 = P(|Zj| >= |Zi| >= |Zk|, Zj > 0, Zi > 0)", value = 0.07, min = 0.001, max = 0.999, step = 0.01),
+        p(class = "text-muted small", "For normal differences whose mean is 0.2, 0.3 or 0.5 SD: p2 0.31, 0.33, 0.38; p3 0.21, 0.23, 0.27; p4 0.06, 0.07, 0.09.")
       ),
       conditionalPanel(
         condition = design_is("kendall"),
         numericInput(ns("p1_k"), "p1 = concordance probability (tau = 2*p1 - 1)",
                      value = 0.6, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p2_k"), "p2", value = 0.7, min = 0.001, max = 0.999, step = 0.01)
+        numericInput(ns("p2_k"), label_hint("p2 = P((X1 - X2)(Y1 - Y2)(X1 - X3)(Y1 - Y3) > 0)", "0.56 under no association; for two normal variables with p1 0.6 it is 0.57"), value = 0.7, min = 0.001, max = 0.999, step = 0.01)
       ),
       conditionalPanel(
         condition = design_is("kruskal_wallis"),
@@ -59,14 +61,21 @@ mod_nonparametric_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("jonckheere"),
-        numericInput(ns("p1_jt"), "p1 = concordance probability (tau = 2*p1 - 1)",
-                     value = 0.6, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("p2_jt"), "p2", value = 0.7, min = 0.001, max = 0.999, step = 0.01)
+        selectInput(ns("k_jt"), "Number of ordered groups (k), equal in size", choices = 2:8, selected = 4),
+        radioButtons(ns("as_jt"), "State the trend as", choices = c("A difference in means between neighbouring groups" = "d",
+                                                                      "A probability (p1)" = "p1")),
+        conditionalPanel(sprintf("input['%s'] == 'd'", ns("as_jt")),
+          numericInput(ns("d_jt"), "Difference between neighbouring groups, in SDs", value = 0.25, step = 0.05)),
+        conditionalPanel(sprintf("input['%s'] == 'p1'", ns("as_jt")),
+          numericInput(ns("p1_jt"), label_hint("p1", "of two subjects from different groups, the probability that the one from the later group has the larger value; 0.5 under no trend"),
+                       value = 0.6, min = 0.001, max = 0.999, step = 0.01)),
+        test_side_ui(ns, "alternative_jt")
       ),
       conditionalPanel(
         condition = design_is("friedman"),
         selectInput(ns("k_fr"), "Number of repeated measurements (k)", choices = 3:8, selected = 4),
         effect_f_ui(ns, "f_fr", 0.25),
+        rm_rho_ui(ns, "rho_fr"),
         numericInput(ns("nscor_fr"), "Nonsphericity correction (1 = sphericity assumed)",
                      value = 1, min = 0.01, max = 1, step = 0.01)
       ),
@@ -237,6 +246,15 @@ mod_nonparametric_server <- function(id) {
     # -- see monte_carlo_calculate_ui()'s comment in mod_shared_ui.R.
     SLOW_DESIGNS <- c("ks", "runs", "animal_rank")
 
+    jt_args <- function() {
+      by_p1 <- identical(input$as_jt, "p1")
+      effect <- if (by_p1) input$p1_jt else input$d_jt
+      req(effect, input$k_jt, pct_value(input, "alpha"), pct_value(input, "power"))
+      c(if (by_p1) list(p1 = effect) else list(d = effect),
+        list(k = as.integer(input$k_jt), alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+             alternative = test_side_value(input, "alternative_jt")))
+    }
+
     result_now <- reactive({
       req(input$design)
       is_slow <- input$design %in% SLOW_DESIGNS
@@ -270,15 +288,13 @@ mod_nonparametric_server <- function(id) {
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         } else if (input$design == "jonckheere") {
-          req(input$p1_jt, input$p2_jt)
-          calc_jonckheere_terpstra(
-            p1 = input$p1_jt, p2 = input$p2_jt, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
-          )
+          req(input$k_jt)
+          do.call(calc_jonckheere_terpstra, jt_args())
         } else if (input$design == "friedman") {
           req(input$k_fr, input$nscor_fr)
           calc_friedman(
             k = as.integer(input$k_fr), f = effect_f_value(input, "f_fr"), nscor = input$nscor_fr,
-            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), rho = rm_rho_value(input, "rho_fr")
           )
         } else if (input$design == "ks") {
           req(input$effect_size_ks, input$nsim_ks)
@@ -320,7 +336,13 @@ mod_nonparametric_server <- function(id) {
       }
 
       v <- res$value
-      if (res$design == "kendall" || res$design == "jonckheere") {
+      if (res$design == "jonckheere") {
+        tagList(
+          p(strong("Required sample size per group: "), v$n_per_group),
+          p(strong("Total sample size: "), v$n_total),
+          p(sprintf("Probability that the subject from the later group has the larger value (p1): %.3f", v$p1))
+        )
+      } else if (res$design == "kendall") {
         tagList(
           p(strong("Required sample size: "), v$n),
           p(sprintf("Implied Kendall's tau: %.3f", v$tau))
@@ -348,8 +370,15 @@ mod_nonparametric_server <- function(id) {
           p(strong("Total sample size: "), v$n_total, sprintf(" (%d groups)", v$k)),
           p(sprintf("Simulated achieved power at this n: %.3f (Monte Carlo estimate)", v$achieved_power))
         )
+      } else if (res$design == "rank_sum") {
+        tagList(
+          p(strong("Group 1 (X): "), v$n_group1),
+          p(strong("Group 2 (Y): "), v$n_group2),
+          p(strong("Total sample size: "), v$n_total),
+          if (!is.null(v$notes)) p(class = "text-warning", v$notes)
+        )
       } else {
-        p(strong("Required sample size: "), v$n)
+        tagList(p(strong("Required sample size: "), v$n), if (!is.null(v$notes)) p(class = "text-warning", v$notes))
       }
     })
 
@@ -361,7 +390,7 @@ mod_nonparametric_server <- function(id) {
 
     # Power curves (ROADMAP P1 item 10): wired for kruskal_wallis and
     # friedman, whose effect is one scalar (Cohen's f). Not wired:
-    # rank_sum / signed_rank / kendall / jonckheere (jointly-constrained
+    # rank_sum / signed_rank / kendall (jointly-constrained
     # probability tuples -- varying one alone gives an inconsistent set) and
     # the Monte Carlo designs (ks, runs, animal_rank).
     render_power_curves(output, function() {
@@ -374,13 +403,23 @@ mod_nonparametric_server <- function(id) {
           effect = list(param = "f", values = curve_range_multiplicative(fv), label = "Cohen's f"),
           power = list(param = "power", values = curve_range_power())
         )
+      } else if (input$design == "jonckheere") {
+        args <- jt_args()
+        by_p1 <- !is.null(args$p1)
+        list(
+          calc_fn = calc_jonckheere_terpstra,
+          args = args,
+          effect = if (by_p1) list(param = "p1", values = curve_range_around(0.5, 0.45), label = "p1")
+                   else list(param = "d", values = curve_range_multiplicative(args$d), label = "Difference between neighbouring groups (SDs)"),
+          power = list(param = "power", values = curve_range_power())
+        )
       } else if (input$design == "friedman") {
         fv <- effect_f_value(input, "f_fr")
         req(input$k_fr, fv, input$nscor_fr, pct_value(input, "alpha"), pct_value(input, "power"))
         list(
           calc_fn = calc_friedman,
           args = list(k = as.integer(input$k_fr), f = fv, nscor = input$nscor_fr,
-                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), rho = rm_rho_value(input, "rho_fr")),
           effect = list(param = "f", values = curve_range_multiplicative(fv), label = "Cohen's f"),
           power = list(param = "power", values = curve_range_power())
         )

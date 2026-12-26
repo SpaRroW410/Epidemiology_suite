@@ -210,17 +210,21 @@ calc_mantelhaenszel <- function(alpha = 0.05, power = 0.8, a, b, p1, phi) {
 #' @param ni Numeric vector, same length as pi: the planned *relative*
 #'   allocation across groups (e.g. all equal for equal allocation) --
 #'   only the ratios ni/ni\[1\] matter, not the absolute values
-#' @param delta Clinically meaningful minimal difference used in the
-#'   formula's small-sample correction term (Chow, Shao & Wang 2003);
-#'   0 is a reasonable default when no such minimal difference is known
-#' @param alpha Significance level (0,1)
+#' @param delta Continuity correction, in the units of `di` (>= 0): the spacing between neighbouring doses (1 for doses 1, 2, 3,
+#'   4) for a test with the correction, 0 (the default) for one without. It is not an effect size.
+#' @param alpha Significance level (0,1): two-sided or one-sided as `alternative` says
 #' @param power Desired power (0,1)
+#' @param alternative `"two.sided"` (the default, as `stats::prop.trend.test()` tests) or `"one.sided"`, for a trend in the
+#'   expected direction only, as in Chow, Shao & Wang's example. Up to version 1.1.1 the calculation was always one-sided and did not
+#'   say so; with the usual two-sided test its sizes gave about 70% power instead of 80%.
 #' @return list(n_group1, n_per_group, n_total, inputs)
 #' @examples
 #' calc_cochran_armitage_trend(pi = c(0.1, 0.3, 0.5, 0.7), di = c(1, 2, 3, 4), ni = c(10, 
-#'     10, 10, 10), delta = 1, alpha = 0.05, power = 0.8)
+#'     10, 10, 10), alpha = 0.05, power = 0.8)
 #' @export
-calc_cochran_armitage_trend <- function(pi, di, ni, delta = 0, alpha = 0.05, power = 0.8) {
+calc_cochran_armitage_trend <- function(pi, di, ni, delta = 0, alpha = 0.05, power = 0.8,
+                                        alternative = c("two.sided", "one.sided")) {
+  alternative <- match.arg(alternative)
   if (!is.numeric(pi) || length(pi) < 2 || anyNA(pi) || any(pi <= 0) || any(pi >= 1)) {
     stop("pi must be a numeric vector of at least 2 values, each strictly between 0 and 1.")
   }
@@ -235,10 +239,11 @@ calc_cochran_armitage_trend <- function(pi, di, ni, delta = 0, alpha = 0.05, pow
     stop("pi must not be identical across all groups (no trend to detect).")
   }
   .validate_number(delta, "delta")
+  if (delta < 0) stop("delta (the continuity correction) must be 0 or more.")
   .validate_unit_interval(alpha, "alpha")
   .validate_unit_interval(power, "power")
 
-  n1 <- .cf_ts_cochran_armitage(alpha = alpha, beta = 1 - power,
+  n1 <- .cf_ts_cochran_armitage(alpha = if (alternative == "two.sided") alpha / 2 else alpha, beta = 1 - power,
                                            pi = pi, di = di, ni = ni, delta = delta)
   if (!is.finite(n1) || n1 <= 0) {
     stop("could not solve for a valid sample size with these inputs -- try adjusting pi, di, ni, or delta.")
@@ -251,7 +256,7 @@ calc_cochran_armitage_trend <- function(pi, di, ni, delta = 0, alpha = 0.05, pow
     n_group1 = ceiling(n1),
     n_per_group = n_per_group,
     n_total = sum(n_per_group),
-    inputs = list(pi = pi, di = di, ni = ni, delta = delta, alpha = alpha, power = power)
+    inputs = list(pi = pi, di = di, ni = ni, delta = delta, alpha = alpha, power = power, alternative = alternative)
   ))
 }
 

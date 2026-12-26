@@ -210,12 +210,12 @@ mod_agreement_server <- function(id) {
     output$props_ui <- renderUI({
       req(input$n_category)
       k <- as.integer(input$n_category)
-      default <- round(1 / k, 2)
+      default <- .equal_shares(k, 2)
       # Built outside mod_agreement_ui(), so these inputs need session$ns()
       # (the module-scoped namespacer) rather than the ns() closure the
       # static UI function uses -- same namespace, different way to reach it.
       tagList(lapply(seq_len(k), function(i) {
-        pct_input(session$ns(paste0("prop_", i)), sprintf("Proportion in category %d", i), default,
+        pct_input(session$ns(paste0("prop_", i)), sprintf("Proportion in category %d", i), default[i],
                   min = 0.001, max = 0.999, step = 0.01)
       }))
     })

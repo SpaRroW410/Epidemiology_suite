@@ -12,13 +12,15 @@ calc_survival_stratified(
   pVec,
   hr,
   lambda0Vec,
-  alpha = 0.05
+  alpha = 0.05,
+  alternative = c("two.sided", "one.sided")
 )
 }
 \arguments{
 \item{power}{Desired power (0,1)}
 
-\item{timeUnit}{Total study length (accrual + follow-up), > 0}
+\item{timeUnit}{Total study length (accrual + follow-up), at least 1, in units of the accrual period: subjects enter evenly
+over the first unit of time and are followed until \code{timeUnit}. The hazards are per this unit.}
 
 \item{gVec}{Proportion of the total sample size in each stratum (sums to 1)}
 
@@ -30,7 +32,10 @@ stratum (0,1), same length as gVec}
 \item{lambda0Vec}{Hazard for treatment group 0 (reference) in each
 stratum, > 0, same length as gVec}
 
-\item{alpha}{Significance level, two-sided (0,1)}
+\item{alpha}{Significance level (0,1): two-sided or one-sided as \code{alternative} says}
+
+\item{alternative}{\code{"two.sided"} (the default) or \code{"one.sided"}, as in Palta & Amini's
+example. Up to version 1.1.1 the calculation was one-sided although this page called alpha two-sided.}
 }
 \value{
 list(n_total, inputs)

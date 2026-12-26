@@ -140,3 +140,31 @@ effect_d_server <- function(input, output, id) {
     div(class = "text-muted small mb-2", sprintf("Cohen's d = %s: %s.", formatC(d, digits = 3, format = "f"), sub(" \\(.*", "", .es_interpret(d, "d"))))
   })
 }
+
+# Repeated measures: the F formulas need f adjusted for the correlation between a subject's measurements (see calc_rm_anova()).
+rm_rho_ui <- function(ns, id) {
+  tagList(
+    numericInput(ns(id), "Correlation between two measurements of the same subject", value = 0.5, min = 0, max = 0.99, step = 0.05),
+    checkboxInput(ns(paste0(id, "_done")), "The f above is already adjusted for this correlation (the f WebPower asks for)", value = FALSE),
+    p(class = "text-muted small",
+      "Leave the box empty for the usual f (0.10 small, 0.25 medium, 0.40 large). The higher the correlation, the fewer subjects a change over time needs.")
+  )
+}
+rm_rho_value <- function(input, id) {
+  if (isTRUE(input[[paste0(id, "_done")]])) return(NULL)
+  req(!is.null(input[[id]]), !is.na(input[[id]]))
+  input[[id]]
+}
+
+# Two-sided or one-sided test, for designs whose published formula is one-sided.
+test_side_ui <- function(ns, id) {
+  radioButtons(ns(id), "Test", choices = c("Two-sided" = "two.sided", "One-sided (an effect in the expected direction only)" = "one.sided"))
+}
+test_side_value <- function(input, id) if (is.null(input[[id]])) "two.sided" else input[[id]]
+
+# k equal shares, rounded, that add up to exactly 1 (0.333, 0.333, 0.334), so that a page's starting values are accepted
+.equal_shares <- function(k, digits = 3) {
+  s <- rep(round(1 / k, digits), k)
+  s[k] <- round(1 - sum(s[-k]), digits)
+  s
+}

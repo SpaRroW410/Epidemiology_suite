@@ -12,24 +12,21 @@ test_that("calc_correlation rejects invalid inputs", {
   expect_error(calc_correlation(r = 0.3, alpha = 0), "between 0 and 1")
 })
 
-test_that("calc_correlation_two_independent matches UCLA's G*Power worked example (power = 0.90)", {
-  # r1 = 0.89, r2 = 0.76, alpha = 0.05 two-sided, power = 0.90 -> n = 61 per
-  # group -- this row matches exactly under both round-to-nearest (as UCLA's
-  # published table shows) and this project's ceiling() convention.
+test_that("calc_correlation_two_independent counts the uncertainty of both correlations", {
+  # n = 2 ((z_a + z_b) / q)^2 + 3 per group; the variance of the difference of two Fisher z' values is 2 / (n - 3)
   res <- calc_correlation_two_independent(r1 = 0.89, r2 = 0.76, alpha = 0.05, power = 0.90)
-  expect_equal(res$n_per_group, 61)
   expect_equal(round(res$q, 4), 0.4257)
-})
-
-test_that("calc_correlation_two_independent's other UCLA rows agree once ceiling()'d", {
-  # UCLA's table shows n = 46 (power = 0.80) and n = 37 (power = 0.70) using
-  # round-to-nearest; ceiling() of the same underlying continuous n (46.31,
-  # 37.06) gives one more in each case, consistent with every other
-  # calculator in this app always rounding up.
-  res80 <- calc_correlation_two_independent(r1 = 0.89, r2 = 0.76, alpha = 0.05, power = 0.80)
-  expect_equal(res80$n_per_group, 47)
-  res70 <- calc_correlation_two_independent(r1 = 0.89, r2 = 0.76, alpha = 0.05, power = 0.70)
-  expect_equal(res70$n_per_group, 38)
+  expect_equal(res$n_per_group, 119)
+  expect_equal(res$n_total, 238)
+  # with one correlation known (a published G*Power example, 61) half the variance is left
+  expect_equal(ceiling((119 - 3) / 2 + 3), 61)
+  res <- calc_correlation_two_independent(r1 = 0.6, r2 = 0.3)
+  expect_equal(res$n_per_group, 110)
+  skip_on_cran()
+  set.seed(108); n <- res$n_per_group
+  z <- function(r) { x <- rnorm(n); atanh(cor(x, r * x + sqrt(1 - r^2) * rnorm(n))) }
+  power <- mean(replicate(3000, abs(z(0.6) - z(0.3)) / sqrt(2 / (n - 3)) > qnorm(0.975)))
+  expect_gt(power, 0.77); expect_lt(power, 0.83)
 })
 
 test_that("calc_correlation_two_independent rejects invalid inputs", {

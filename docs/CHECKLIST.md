@@ -894,6 +894,22 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   release on a version tag; green on all four with the current CRAN versions, R-devel 4.7.0 "Status: OK" (6 Nov 2026).
 - [ ] **PKG-12** **[optional]** Ask epiR's maintainer about 3.0.0's population attributable fraction interval for a single 2 x 2 table:
   it is built from the limits of the two risks' intervals, where 2.0.67 reported Jewell's (2004) interval (this app keeps Jewell's).
+- [x] **PKG-14** Sample sizes that did not mean what the page said, reported by the owner from testing the examples (25 Dec 2026):
+  Wilcoxon rank-sum (per group, called the total), crossover (SD of the differences, called within-subject), non-inferiority by
+  odds ratio (margin of the wrong sign), Cochran-Armitage (one-sided, not said), repeated-measures ANOVA and Friedman (f without
+  the correlation). All five confirmed by simulation and corrected, with four more of the same kind found by looking for them: the
+  non-inferiority hazard ratio's default, and the one-sided alpha of the planned contrast, the case-cohort and the stratified
+  log-rank designs. Simulations in `test-power_as_labelled.R`; NEWS "Corrections". All are in 1.1.1 as submitted to CRAN.
+- [x] **PKG-15** The other hypothesis-test designs simulated the same way (26 Dec 2026; about 80 designs, each with one or a few sets
+  of inputs, 300 to 4000 simulated studies each). Two more were wrong and are corrected: two independent correlations (a factor
+  of 2 missing) and Jonckheere-Terpstra (Kendall's formula, no allowance for ties within a group). Hu-Mackey-Thomas is right only
+  for a common baseline mean; the page now says so. A little under target, as known approximations: Cox with a continuous
+  covariate (0.76 at a hazard ratio of 1.5 per SD), adjusted logistic (0.74 with a covariate correlated a little more than
+  entered). Conservative: nested case-control with a large odds ratio (0.94 at 3.5), small exact designs, and matched
+  case-control when the marginal odds ratio is given. Not simulated: scaled bioequivalence, assurance, FDR microarray, SEM
+  RMSEA, N-of-1 program, network and sequential meta-analysis, competing risks (joint), cluster regression discontinuity,
+  time-varying slope, interrupted time series, patients with several units needed, and the designs whose own search is a
+  simulation (GLMM, growth curve, RMST, Cochran's Q, Holm).
 - [ ] **PKG-13** RStudio / Positron addins that do not block the console and bring results back into the script: start the app in
   the background (Viewer pane), open a calculator in the running app (`?open=<key>`), *Insert sample-size code* (a gadget that
   writes the `calc_*()` call), *Methods sentence for the selected call* (`ss_text()`), stop the app. Plan, milestones and the

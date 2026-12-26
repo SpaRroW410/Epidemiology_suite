@@ -344,12 +344,16 @@ calc_means_2s_unequal_n <- function(mu1 = NULL, mu2 = NULL, sd = NULL, n1, alpha
 #'   sample (ni/n), summing to 1
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
+#' @param alternative `"two.sided"` (the default) or `"one.sided"`, for a contrast in the expected direction only, as
+#'   in Chow, Shao & Wang's example. Up to version 1.1.1 the calculation was always one-sided and did not say so.
 #' @return list(n_total, n_per_group, inputs)
 #' @examples
 #' calc_means_planned_contrast(mu = c(0.05, 0.12, 0.14, 0.16), sigma = 0.22, ci = c(-6, 
 #'     1, 2, 3), fi = rep(0.25, 4), alpha = 0.05, power = 0.8)
 #' @export
-calc_means_planned_contrast <- function(mu, sigma, ci, fi, alpha = 0.05, power = 0.8) {
+calc_means_planned_contrast <- function(mu, sigma, ci, fi, alpha = 0.05, power = 0.8,
+                                        alternative = c("two.sided", "one.sided")) {
+  alternative <- match.arg(alternative)
   k <- length(mu)
   if (!is.numeric(mu) || k < 2 || anyNA(mu)) {
     stop("mu must be a numeric vector of at least 2 values.")
@@ -368,14 +372,14 @@ calc_means_planned_contrast <- function(mu, sigma, ci, fi, alpha = 0.05, power =
   .validate_unit_interval(power, "power")
 
   n_solved <- .cf_ts_dose_response_linear(
-    alpha = alpha, beta = 1 - power, sigma = sigma, mui = mu, ci = ci, fi = fi
+    alpha = if (alternative == "two.sided") alpha / 2 else alpha, beta = 1 - power, sigma = sigma, mui = mu, ci = ci, fi = fi
   )
   n_total <- ceiling(n_solved)
 
   new_ss_result(list(
     n_total = n_total,
     n_per_group = ceiling(n_total * fi),
-    inputs = list(mu = mu, sigma = sigma, ci = ci, fi = fi, alpha = alpha, power = power)
+    inputs = list(mu = mu, sigma = sigma, ci = ci, fi = fi, alpha = alpha, power = power, alternative = alternative)
   ))
 }
 
