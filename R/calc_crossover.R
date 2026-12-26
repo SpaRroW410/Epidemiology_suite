@@ -15,29 +15,40 @@
 #' as their own control. Sizes the trial to detect a given true mean
 #' difference, given the within-subject standard deviation.
 #'
+#' The formula (Chow, Shao & Wang 2003, chapter 3) is written in the SD of a subject's *difference* between the two treatments.
+#' When `sigma` is the within-subject SD of one measurement (the usual meaning, and the default), that SD is sqrt(2) sigma, and
+#' the sample size is twice what the formula gives with sigma itself.
+#'
 #' @param delta True mean difference to detect (test minus control), != 0
-#' @param sigma Within-subject standard deviation in the crossover design, > 0
+#' @param sigma Standard deviation, > 0: see `sd_type`
 #' @param alpha Significance level, two-sided (0,1)
 #' @param power Desired power (0,1)
-#' @return list(n_per_sequence, n_total, inputs)
+#' @param sd_type What `sigma` is: `"within"` (the within-subject SD of one measurement, the square root of the residual mean square
+#'   of a crossover ANOVA) or `"difference"` (the SD of the subjects' differences between treatments, as in a paired t-test)
+#' @return list(n_per_sequence, n_total, sd_difference, inputs)
 #' @examples
 #' calc_crossover_2x2(delta = 0.2, sigma = 0.4, alpha = 0.05, power = 0.8)
+#' # the SD of the differences instead
+#' calc_crossover_2x2(delta = 0.2, sigma = 0.4, sd_type = "difference")
 #' @export
-calc_crossover_2x2 <- function(delta, sigma, alpha = 0.05, power = 0.8) {
+calc_crossover_2x2 <- function(delta, sigma, alpha = 0.05, power = 0.8, sd_type = c("within", "difference")) {
+  sd_type <- match.arg(sd_type)
   .validate_number(delta, "delta")
   if (isTRUE(all.equal(delta, 0))) stop("delta must differ from 0 (no effect to detect).")
   .validate_positive(sigma, "sigma")
   .validate_unit_interval(alpha, "alpha")
   .validate_unit_interval(power, "power")
 
+  sd_difference <- if (sd_type == "within") sqrt(2) * sigma else sigma
   n_per_sequence <- ceiling(.cf_ts_crossover_equality(
-    alpha = alpha, beta = 1 - power, sigma = sigma, margin = delta
+    alpha = alpha, beta = 1 - power, sigma = sd_difference, margin = delta
   ))
 
   new_ss_result(list(
     n_per_sequence = n_per_sequence,
     n_total = n_per_sequence * 2,
-    inputs = list(delta = delta, sigma = sigma, alpha = alpha, power = power)
+    sd_difference = sd_difference,
+    inputs = list(delta = delta, sigma = sigma, alpha = alpha, power = power, sd_type = sd_type)
   ))
 }
 

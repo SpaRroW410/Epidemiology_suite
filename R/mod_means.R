@@ -215,7 +215,9 @@ mod_means_ui <- function(id) {
         p(class = "text-muted",
           "For each group: mu = expected mean, c = contrast coefficient (must",
           "sum to 0 across groups), f = share of the total sample, in percent (must sum to 100)."),
-        uiOutput(ns("contrast_ui"))
+        uiOutput(ns("contrast_ui")),
+        selectInput(ns("alternative_contrast"), "Alternative hypothesis",
+                    choices = c("Two-sided" = "two.sided", "One-sided (in the expected direction only)" = "one.sided"))
       ),
       conditionalPanel(
         condition = design_is("posthoc_pairwise"),
@@ -448,7 +450,8 @@ mod_means_server <- function(id) {
           list(ok = TRUE, value = calc_means_planned_contrast(
             mu = as.numeric(unlist(mu_vals)), sigma = input$sigma_contrast,
             ci = as.numeric(unlist(c_vals)), fi = as.numeric(unlist(f_vals)),
-            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+            alternative = if (is.null(input$alternative_contrast)) "two.sided" else input$alternative_contrast
           )),
           error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         ))
@@ -666,9 +669,10 @@ mod_means_server <- function(id) {
         req(!any(vapply(mu_vals, is.null, logical(1))), !any(vapply(c_vals, is.null, logical(1))),
             !any(vapply(f_vals, is.null, logical(1))))
         mu <- as.numeric(unlist(mu_vals))
+        sided <- if (is.null(input$alternative_contrast)) "two.sided" else input$alternative_contrast
         contrast_by_scale <- function(mu, scale, sigma, ci, fi, alpha, power) {
           calc_means_planned_contrast(mu = curve_scale_about(mu, mean(mu), scale), sigma = sigma,
-                                      ci = ci, fi = fi, alpha = alpha, power = power)
+                                      ci = ci, fi = fi, alpha = alpha, power = power, alternative = sided)
         }
         list(
           calc_fn = contrast_by_scale,

@@ -67,6 +67,7 @@ mod_nonparametric_ui <- function(id) {
         condition = design_is("friedman"),
         selectInput(ns("k_fr"), "Number of repeated measurements (k)", choices = 3:8, selected = 4),
         effect_f_ui(ns, "f_fr", 0.25),
+        f_rm_scale_ui(ns, "fr"),
         numericInput(ns("nscor_fr"), "Nonsphericity correction (1 = sphericity assumed)",
                      value = 1, min = 0.01, max = 1, step = 0.01)
       ),
@@ -277,7 +278,7 @@ mod_nonparametric_server <- function(id) {
         } else if (input$design == "friedman") {
           req(input$k_fr, input$nscor_fr)
           calc_friedman(
-            k = as.integer(input$k_fr), f = effect_f_value(input, "f_fr"), nscor = input$nscor_fr,
+            k = as.integer(input$k_fr), f = effect_f_value(input, "f_fr"), nscor = input$nscor_fr, corr = f_rm_scale_value(input, "fr"),
             alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
           )
         } else if (input$design == "ks") {
@@ -320,7 +321,13 @@ mod_nonparametric_server <- function(id) {
       }
 
       v <- res$value
-      if (res$design == "kendall" || res$design == "jonckheere") {
+      if (res$design == "rank_sum") {
+        tagList(
+          p(strong("Required sample size, group 1: "), v$n1),
+          p(strong("Required sample size, group 2: "), v$n2),
+          p(strong("Total sample size: "), v$n_total)
+        )
+      } else if (res$design == "kendall" || res$design == "jonckheere") {
         tagList(
           p(strong("Required sample size: "), v$n),
           p(sprintf("Implied Kendall's tau: %.3f", v$tau))
@@ -379,7 +386,7 @@ mod_nonparametric_server <- function(id) {
         req(input$k_fr, fv, input$nscor_fr, pct_value(input, "alpha"), pct_value(input, "power"))
         list(
           calc_fn = calc_friedman,
-          args = list(k = as.integer(input$k_fr), f = fv, nscor = input$nscor_fr,
+          args = list(k = as.integer(input$k_fr), f = fv, nscor = input$nscor_fr, corr = f_rm_scale_value(input, "fr"),
                        alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
           effect = list(param = "f", values = curve_range_multiplicative(fv), label = "Cohen's f"),
           power = list(param = "power", values = curve_range_power())

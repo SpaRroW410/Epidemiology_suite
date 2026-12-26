@@ -140,3 +140,20 @@ effect_d_server <- function(input, output, id) {
     div(class = "text-muted small mb-2", sprintf("Cohen's d = %s: %s.", formatC(d, digits = 3, format = "f"), sub(" \\(.*", "", .es_interpret(d, "d"))))
   })
 }
+
+# Repeated measurements: is f Cohen's f (then the correlation between measurements is needed) or already adjusted, as WebPower takes it?
+f_rm_scale_ui <- function(ns, id) {
+  as <- paste0(id, "_f_scale")
+  tagList(
+    radioButtons(ns(as), "This f is",
+                 choices = c("Cohen's f: SD of the means / SD of one measurement" = "cohen",
+                             "Already adjusted for the repeated measurements (WebPower)" = "adjusted")),
+    conditionalPanel(.sh_cond(ns, as, "cohen"),
+      numericInput(ns(paste0(id, "_corr")), "Correlation between the repeated measurements", value = 0.5, min = 0, max = 0.99, step = 0.05))
+  )
+}
+f_rm_scale_value <- function(input, id) {
+  if (identical(input[[paste0(id, "_f_scale")]], "adjusted")) return(NULL)
+  req(!is.null(input[[paste0(id, "_corr")]]), !is.na(input[[paste0(id, "_corr")]]))
+  input[[paste0(id, "_corr")]]
+}

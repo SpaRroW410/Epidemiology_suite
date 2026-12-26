@@ -25,7 +25,7 @@ one X}
 \item{power}{Desired power (0,1)}
 }
 \value{
-list(n, inputs)
+list(n1, n2, n_total, inputs): the formula gives group 2's size n2, and n1 = k n2
 }
 \description{
 Wraps TrialSize::Nonpara.Two.Sample(). Tests the nonparametric location

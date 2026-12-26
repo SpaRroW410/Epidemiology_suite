@@ -11,7 +11,8 @@ calc_rm_anova(
   nscor = 1,
   alpha = 0.05,
   power = 0.8,
-  type = c("between", "within", "interaction")
+  type = c("between", "within", "interaction"),
+  corr = NULL
 )
 }
 \arguments{
@@ -21,7 +22,8 @@ effect to test)}
 
 \item{nm}{Number of repeated measurements/occasions (>= 2)}
 
-\item{f}{Cohen's f effect size (> 0)}
+\item{f}{Effect size f (> 0). With \code{corr} given: Cohen's f, the SD of the means divided by the SD of one measurement. With
+\code{corr = NULL}: f as WebPower::wp.rmanova() defines it, already multiplied by the factor below}
 
 \item{nscor}{Nonsphericity correction coefficient in (0, 1]; 1 = sphericity
 assumption met (default)}
@@ -31,9 +33,13 @@ assumption met (default)}
 \item{power}{Desired power (0,1)}
 
 \item{type}{One of "between", "within", "interaction"}
+
+\item{corr}{Correlation between the repeated measurements, 0 to below 1. Cohen's f is then multiplied by sqrt(nm / (1 - corr)) for
+the within and interaction effects and by sqrt(nm / (1 + (nm - 1) corr)) for the between effect (as G*Power does for "within
+factors" and "between factors"). \code{NULL} (the default) leaves f as it is}
 }
 \value{
-list(n, inputs)
+list(n, achieved_power, f_used, inputs)
 }
 \description{
 Solves for the total sample size needed to detect a between-subjects

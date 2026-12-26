@@ -1,7 +1,24 @@
 test_that("calc_wilcoxon_rank_sum matches Chow, Shao & Wang (2003) Example 14.3", {
   # k = 1, p1 = 0.7, p2 = 0.8, p3 = 0.8, alpha = 0.05, power = 0.80 -> n = 54.
+  # 54 is the size of one group (n2; n1 = k n2), not the total
   res <- calc_wilcoxon_rank_sum(k = 1, p1 = 0.7, p2 = 0.8, p3 = 0.8, alpha = 0.05, power = 0.80)
-  expect_equal(res$n, 54)
+  expect_equal(res$n2, 54)
+  expect_equal(res$n_total, 108)
+})
+
+test_that("calc_wilcoxon_rank_sum: the formula's n is per group (simulated power), and k = n1 / n2", {
+  # two normal groups, P(Y > X) = 0.65: P(both of two Y > X) = 0.497
+  d <- sqrt(2) * stats::qnorm(0.65)
+  res <- calc_wilcoxon_rank_sum(k = 1, p1 = 0.65, p2 = 0.497, p3 = 0.497)
+  expect_equal(res$n1, res$n2)
+  expect_equal(res$n_total, 2 * res$n2)
+  two <- calc_wilcoxon_rank_sum(k = 2, p1 = 0.65, p2 = 0.497, p3 = 0.497)
+  expect_equal(two$n1, 2 * two$n2)
+  skip_on_cran()
+  set.seed(20261226)
+  power <- function(n) mean(replicate(3000, stats::wilcox.test(stats::rnorm(n, d), stats::rnorm(n), exact = FALSE)$p.value < 0.05))
+  expect_equal(power(res$n2), 0.80, tolerance = 0.04)
+  expect_lt(power(ceiling(res$n2 / 2)), 0.60)
 })
 
 test_that("calc_wilcoxon_rank_sum rejects invalid inputs", {
@@ -89,6 +106,12 @@ test_that("calc_friedman matches hand computation (k=4, f=0.25 -> RM-ANOVA n=176
 test_that("calc_friedman's ARE formula reduces to the plain 3/pi constant as k grows large", {
   are_k1e6 <- (3 / pi) * 1e6 / (1e6 + 1)
   expect_equal(round(are_k1e6, 4), round(3 / pi, 4))
+})
+
+test_that("calc_friedman takes Cohen's f with the correlation between the measurements", {
+  res <- calc_friedman(k = 4, f = 0.25, corr = 0.5)
+  expect_equal(res$n_rm_anova, 24)
+  expect_equal(res$n, 32)
 })
 
 test_that("calc_friedman rejects invalid inputs", {

@@ -124,8 +124,10 @@ test_that("calc_means_planned_contrast matches Chow, Shao & Wang (2003) Example 
   res <- calc_means_planned_contrast(
     mu = c(0.05, 0.12, 0.14, 0.16), sigma = 0.22,
     ci = c(-6, 1, 2, 3), fi = rep(0.25, 4),
-    alpha = 0.05, power = 0.80
+    alpha = 0.05, power = 0.80, alternative = "one.sided"
   )
+  two <- calc_means_planned_contrast(mu = c(0.05, 0.12, 0.14, 0.16), sigma = 0.22, ci = c(-6, 1, 2, 3), fi = rep(0.25, 4))
+  expect_equal(two$n_total, 226)
   expect_equal(res$n_total, 178)
   expect_equal(res$n_per_group, rep(45, 4))
 })

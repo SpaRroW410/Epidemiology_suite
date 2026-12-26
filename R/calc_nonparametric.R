@@ -36,7 +36,7 @@
 #'   one X
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
-#' @return list(n, inputs)
+#' @return list(n1, n2, n_total, inputs): the formula gives group 2's size n2, and n1 = k n2
 #' @examples
 #' calc_wilcoxon_rank_sum(k = 1, p1 = 0.7, p2 = 0.8, p3 = 0.8, alpha = 0.05, power = 0.8)
 #' @export
@@ -49,10 +49,12 @@ calc_wilcoxon_rank_sum <- function(k = 1, p1, p2, p3, alpha = 0.05, power = 0.8)
   .validate_unit_interval(alpha, "alpha")
   .validate_unit_interval(power, "power")
 
-  n <- .cf_ts_nonpara_two(alpha = alpha, beta = 1 - power, k = k, p1 = p1, p2 = p2, p3 = p3)
+  # the formula solves for the size of group 2 (not for the total): checked by simulation in the tests
+  n2 <- ceiling(.cf_ts_nonpara_two(alpha = alpha, beta = 1 - power, k = k, p1 = p1, p2 = p2, p3 = p3))
+  n1 <- ceiling(n2 * k)
 
   new_ss_result(list(
-    n = ceiling(n),
+    n1 = n1, n2 = n2, n_total = n1 + n2,
     inputs = list(k = k, p1 = p1, p2 = p2, p3 = p3, alpha = alpha, power = power)
   ))
 }
@@ -217,11 +219,13 @@ calc_kruskal_wallis <- function(k, f, alpha = 0.05, power = 0.8) {
 #'   sphericity assumption met (default) -- same as calc_rm_anova()
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
+#' @param corr Correlation between the repeated measurements, as in calc_rm_anova(): given, f is Cohen's f; `NULL` (the default), f is
+#'   already adjusted for the repeated measurements
 #' @return list(n, n_rm_anova, are, inputs)
 #' @examples
 #' calc_friedman(k = 4, f = 0.25, alpha = 0.05, power = 0.8)
 #' @export
-calc_friedman <- function(k, f, nscor = 1, alpha = 0.05, power = 0.8) {
+calc_friedman <- function(k, f, nscor = 1, alpha = 0.05, power = 0.8, corr = NULL) {
   if (!is.numeric(k) || length(k) != 1 || is.na(k) || k < 3 || k != round(k)) {
     stop("k must be a whole number, at least 3 (use Wilcoxon signed-rank for k = 2).")
   }
@@ -233,7 +237,7 @@ calc_friedman <- function(k, f, nscor = 1, alpha = 0.05, power = 0.8) {
   .validate_unit_interval(power, "power")
 
   rm_fit <- calc_rm_anova(ng = 1, nm = k, f = f, nscor = nscor, alpha = alpha,
-                           power = power, type = "within")
+                           power = power, type = "within", corr = corr)
   are <- (3 / pi) * k / (k + 1)
   n <- ceiling(rm_fit$n / are)
 
@@ -241,7 +245,7 @@ calc_friedman <- function(k, f, nscor = 1, alpha = 0.05, power = 0.8) {
     n = n,
     n_rm_anova = rm_fit$n,
     are = are,
-    inputs = list(k = k, f = f, nscor = nscor, alpha = alpha, power = power)
+    inputs = list(k = k, f = f, nscor = nscor, alpha = alpha, power = power, corr = corr)
   ))
 }
 

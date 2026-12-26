@@ -65,6 +65,8 @@ mod_chisq_ui <- function(id) {
       conditionalPanel(
         condition = design_is("cochran_armitage"),
         selectInput(ns("k_ca"), "Number of dose/exposure groups (k)", choices = 2:8, selected = 4),
+        selectInput(ns("alternative_ca"), "Alternative hypothesis",
+                    choices = c("Two-sided" = "two.sided", "One-sided (a trend in the expected direction only)" = "one.sided")),
         numericInput(ns("delta_ca"), "Clinically meaningful minimal difference (delta)",
                      value = 0, step = 0.1),
         p(class = "text-muted",
@@ -260,7 +262,8 @@ mod_chisq_server <- function(id) {
           list(ok = TRUE, value = calc_cochran_armitage_trend(
             pi = as.numeric(unlist(pi_vals)), di = as.numeric(unlist(di_vals)),
             ni = as.numeric(unlist(ni_vals)), delta = input$delta_ca,
-            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+            alternative = if (is.null(input$alternative_ca)) "two.sided" else input$alternative_ca
           )),
           error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
@@ -450,7 +453,8 @@ mod_chisq_server <- function(id) {
         list(
           calc_fn = calc_cochran_armitage_trend,
           args = list(pi = pis, di = as.numeric(unlist(di_vals)), ni = as.numeric(unlist(ni_vals)),
-                       delta = input$delta_ca, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
+                       delta = input$delta_ca, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+                       alternative = if (is.null(input$alternative_ca)) "two.sided" else input$alternative_ca),
           effect = list(param = "delta", values = curve_range_around(0, 0.5 * diff(range(pis))),
                         label = "delta (clinically meaningful minimal difference)"),
           power = list(param = "power", values = curve_range_power())

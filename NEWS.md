@@ -1,5 +1,34 @@
 # epidemiologysuite (development version)
 
+## Corrections that change sample sizes (26 December 2026)
+
+Found while working through every calculator for a book. **Studies planned with these pages should be recalculated.**
+
+* **2x2 crossover:** the page asked for the within-subject SD, but the formula needs the SD of a person's *difference* between the two
+  treatments, so the answer was half of what is needed (about 50% power instead of 80%). The page now asks which SD you have and
+  converts it; `calc_crossover_2x2()` gains `sd_type`, and its default, a within-subject SD, gives twice the earlier number.
+
+* **Wilcoxon rank-sum:** the formula's answer is the size of one group, and the page showed it as the total. It now shows group 1,
+  group 2 and the total. `calc_wilcoxon_rank_sum()` returns `n1`, `n2` and `n_total` in place of `n`.
+
+* **Non-inferiority, odds ratio and hazard ratio margins:** the starting values (odds ratio 2 with a margin of +0.2, hazard ratio 2 with
+  +0.5, from a textbook) describe superiority by a margin, not non-inferiority. The pages start from equal effects, say which sign the
+  margin has for a good and for a bad outcome, show it as a ratio, and refuse an expected effect beyond the margin.
+
+* **Cochran-Armitage trend test:** the formula is one-sided and the page did not say so; for a two-sided test, the usual one, the answer
+  was too small (73% power in an example). The test is now two-sided unless one-sided is chosen (`alternative`).
+
+* **Repeated-measures ANOVA and Friedman:** the effect size had to be adjusted beforehand for the number of measurements and their
+  correlation, which the page did not say, so an ordinary Cohen's f gave far too many people (for example 156 instead of 28). The page
+  now asks for the correlation and makes the adjustment, as G*Power does; `calc_rm_anova()` and `calc_friedman()` gain `corr` (left
+  out, f is used as it is, as before).
+
+* **Planned contrast among several means:** the same one-sided formula as the trend test, also not stated on the page. Two-sided by default
+  now, with a choice (`alternative` in `calc_means_planned_contrast()`).
+
+* The reference table of default results (`tests/testthat/fixtures/percent_parity.csv`) is rebuilt for these changes and for the
+  designs added since it was made.
+
 ## New calculators and designs
 
 * **Cluster Trial Plan** (Plan > Trials and Experiments, `calc_crt_plan()`, `calc_crt_plan_allocate()`): the Survey Sampling Plan's
