@@ -23,6 +23,9 @@ Found while working through every calculator for a book. **Studies planned with 
   now asks for the correlation and makes the adjustment, as G*Power does; `calc_rm_anova()` and `calc_friedman()` gain `corr` (left
   out, f is used as it is, as before).
 
+* **Planned contrast among several means:** the same one-sided formula as the trend test, also not stated on the page. Two-sided by default
+  now, with a choice (`alternative` in `calc_means_planned_contrast()`).
+
 * The reference table of default results (`tests/testthat/fixtures/percent_parity.csv`) is rebuilt for these changes and for the
   designs added since it was made.
 
