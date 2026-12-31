@@ -202,6 +202,23 @@ studies_ui <- function() {
                 if (is.character(e$note)) e$note else "")
 }
 
+# The study's results as an R script (CHECKLIST PKG-13, milestone 4): one calc_*() call per result, in the order shown, with the
+# result's headline as a comment. A result without a single call behind it (and one saved by an earlier version) is named in a comment.
+study_code <- function(study) {
+  calcs <- unlist(study_groups(Filter(Negate(.study_is_design), study$entries)), recursive = FALSE)
+  has <- vapply(calcs, function(e) is.character(e$code) && length(e$code) == 1 && nzchar(e$code), logical(1))
+  if (!any(has)) return("")
+  one_line <- function(x) gsub("[[:space:]]+", " ", paste(x, collapse = " "))
+  parts <- vapply(seq_along(calcs), function(i) {
+    e <- calcs[[i]]
+    paste0("# ", i, ". ", one_line(study_entry_summary(e)), "\n",
+           if (has[i]) paste0("res", i, " <- ", e$code, "\nres", i)
+           else "# (no single function call behind this result; see its page in the app)")
+  }, character(1))
+  paste(c(paste0("# ", one_line(study$name), " -- calculations from Epidemiology Suite"), "library(epidemiologysuite)", "", 
+          paste(parts, collapse = "\n\n")), collapse = "\n")
+}
+
 study_view_ui <- function(study) {
   entries <- study$entries
   designs <- Filter(.study_is_design, entries)
@@ -295,7 +312,13 @@ study_view_ui <- function(study) {
                                                        tags$pre(class = "mb-1", first$formula_latex)),
           if (nzchar(first$citation)) p(class = "small mb-0 mt-2", strong("Source: "), first$citation)))
     }),
-    if (length(refs)) tagList(h5("References"), tags$ol(class = "small", lapply(refs, tags$li)))
+    if (length(refs)) tagList(h5("References"), tags$ol(class = "small", lapply(refs, tags$li))),
+    if (nzchar(code <- study_code(study))) tags$details(class = "mt-3", id = "studies_code_box",
+      tags$summary("R code for this study"),
+      p(class = "small text-muted mb-1", "The same calculations as calls of this app's R package. Proportions are fractions in the code (0.05 for 5%)."),
+      tags$button(type = "button", class = "btn btn-sm btn-outline-primary mb-2",
+                  onclick = "navigator.clipboard && navigator.clipboard.writeText(document.getElementById('studies_code').textContent);", "Copy as R code"),
+      tags$pre(id = "studies_code", class = "small", code))
   )
 }
 
@@ -384,6 +407,7 @@ study_capture_server <- function(result, content_fn, value_fn = function(res) re
     e <- tryCatch(study_entry(module_id, title, value_fn(res), content_fn(),
                               source = if (is.function(source_fn)) source_fn() else NULL), error = function(e) NULL)
     # a tool with its own methods paragraph (randomization list, survey selection) uses it instead of the generic one
+    if (!is.null(e)) e$code <- tryCatch(.ss_call_text(.ss_call_find(value_fn(res), session)), error = function(err) "")
     if (!is.null(e) && is.function(justification_fn)) e$justification <- tryCatch(justification_fn(res), error = function(err) e$justification)
     e
   }

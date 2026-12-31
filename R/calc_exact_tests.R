@@ -281,5 +281,6 @@ calc_sign_test <- function(p_pos, alpha = 0.05, power = 0.8,
   res <- calc_binomial_exact(p0 = 0.5, p1 = p_pos, alpha = alpha, power = power,
                               alternative = alternative, n_max = n_max)
   res$inputs <- list(p_pos = p_pos, alpha = alpha, power = power, alternative = alternative)
+  .ss_call_record(res)   # the fields set after new_ss_result() are part of the result
   res
 }

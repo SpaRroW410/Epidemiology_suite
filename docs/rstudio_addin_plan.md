@@ -2,7 +2,13 @@
 
 Status: milestone 1 built 25 Dec 2026 (`R/ss_app.R`, the `?open=` link in `R/run_app.R`); milestone 2 built 26 Dec 2026
 (`R/ss_insert.R`, `R/design_calls_data.R` made by `tools/ui-audit/design_calls.R`); milestone 3
-built 26 Dec 2026 (`R/ss_methods.R`); milestone 4 is a plan. The addins have not yet been tried inside RStudio or Positron.
+built 26 Dec 2026 (`R/ss_methods.R`); milestone 4 built 31 Dec 2026
+(`R/calc_result.R`, `study_code()` in `R/mod_studies.R`). The addins have not yet been tried inside RStudio or Positron.
+
+Milestone 4 as built: it does not use the map, which knows only each page's default inputs. In a Shiny session `new_ss_result()`
+keeps the outermost `calc_*()` call with its arguments, per page; a result added to a study takes the call whose value is identical
+to the result shown, so a result the page changed has no code rather than wrong code. Checked by running every design's page and
+its code: they agree for all designs with a single exported call.
 
 Milestone 3 as built: the generator also keeps each page's title, citation and backend, so `ss_methods()` names the same design and
 reference as the Studies tab. When several pages use one function, the page whose settings agree with the call is taken.

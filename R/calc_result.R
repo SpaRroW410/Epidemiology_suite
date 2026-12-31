@@ -25,7 +25,53 @@
 new_ss_result <- function(x) {
   stopifnot(is.list(x))
   class(x) <- c("ss_result", class(x))
+  .ss_call_record(x)
   x
+}
+
+# In the app, every calculator page keeps the calc_*() calls behind its last results, so that a saved result can also be given
+# as R code (Studies tab, CHECKLIST PKG-13, milestone 4). Outside a Shiny session nothing is recorded. The call kept is the
+# outermost calc_*() on the stack, with its arguments evaluated; .ss_call_find() returns a call only for a result identical to the
+# recorded one, so a result that the page or an outer function changed afterwards has no code rather than wrong code.
+# The sensitivity curves of a page make dozens of calls after the result shown, hence the number kept; attributes (tables, lists) are
+# left out, so a call takes a few kB.
+.ss_calls_max <- 200L
+.ss_plain <- function(x) {
+  attributes(x) <- list(names = names(x))
+  x
+}
+.ss_call_record <- function(x) {
+  session <- shiny::getDefaultReactiveDomain()
+  if (is.null(session) || !is.environment(session$userData)) return(invisible(NULL))
+  tryCatch({
+    calls <- sys.calls()
+    ns <- topenv(environment(.ss_call_record))
+    for (i in seq_along(calls)) {
+      f <- calls[[i]][[1]]
+      fun <- if (is.name(f)) as.character(f) else if (is.function(f)) {   # do.call() with the function itself, not its name
+        nms <- ls(ns, pattern = "^calc_")
+        c(nms[vapply(nms, function(n) identical(get(n, envir = ns), f), logical(1))], "")[1]
+      } else ""
+      if (!startsWith(fun, "calc_") || !exists(fun, envir = ns, inherits = FALSE)) next
+      mc <- match.call(sys.function(i), calls[[i]], envir = sys.frame(sys.parents()[i]))
+      args <- lapply(as.list(mc)[-1], eval, envir = sys.frame(sys.parents()[i]))
+      id <- paste0(".ss_calls_", session$ns(""))
+      kept <- c(list(list(fun = fun, args = args, value = .ss_plain(x))), session$userData[[id]])
+      assign(id, utils::head(kept, .ss_calls_max), envir = session$userData)
+      break
+    }
+  }, error = function(e) NULL)
+  invisible(NULL)
+}
+
+# The recorded call (list(fun, args)) of a result shown on this page, or NULL
+.ss_call_find <- function(value, session = shiny::getDefaultReactiveDomain()) {
+  if (is.null(session) || !is.environment(session$userData)) return(NULL)
+  # tables and lists that a function attaches as attributes after new_ss_result() are not compared; every field must be identical
+  for (r in session$userData[[paste0(".ss_calls_", session$ns(""))]]) {
+    if (identical(r$value, .ss_plain(value))) return(r[c("fun", "args")])
+  }
+  NULL
 }
 
 # Fields printed first, if present, ahead of any other top-level field --

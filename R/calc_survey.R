@@ -570,5 +570,6 @@ calc_survey_select_two_stage <- function(sizes, n_clusters, per_cluster, seed, l
   r$inputs$per_cluster <- per_cluster
   r$inputs$listed <- if (identical(listed, sizes)) "sizes" else "given"
   attr(r, "units") <- units
+  .ss_call_record(r)   # the fields of the second stage are part of the result
   r
 }

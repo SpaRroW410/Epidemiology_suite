@@ -239,6 +239,10 @@
   Studies tab writes for it, with the design's name and reference. The addin does this for the `calc_*()` call selected in the
   editor and inserts the sentence as comments below it. `ss_code(methods = TRUE)`, or the box in the *Insert sample-size code*
   window, adds the sentence to the code.
+* **R code of a study** (Studies tab, *R code for this study* and *Copy as R code*; milestone 4): the study's results as one script,
+  one `calc_*()` call for each result with the inputs as they were entered, and its headline as a comment. A result that no
+  single function gives (the two step-by-step plans, simulations run in the background, results saved by an earlier version) is
+  named in a comment instead. The code is kept only when its function returned exactly the result shown.
 
 ## Corrections
 

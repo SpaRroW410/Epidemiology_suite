@@ -96,6 +96,50 @@ test_that("JavaScript string literals are quoted safely", {
   expect_equal(.study_js_str("</script>"), "\"\\u003c/script>\"")
 })
 
+# --- R code of a study (CHECKLIST PKG-13, milestone 4) -----------------------------------------------------------------------------
+
+test_that("a result calculated in the app keeps its call; one changed afterwards has none", {
+  shiny::testServer(function(input, output, session) {}, {
+    x <- calc_means_1s(mu0 = 120, mu1 = 125, sd = 15, power = 0.9)
+    y <- do.call(calc_multiplicity_means_1s, list(mu0 = 0, mu1 = 0.5, sd = 1, m = 3))   # fields set after new_ss_result()
+    for (i in 1:60) calc_means_1s(mu0 = 120, mu1 = 125 + i, sd = 15)                    # a sensitivity curve
+    code <- .ss_call_text(.ss_call_find(x, session))
+    expect_match(code, "^calc_means_1s\\(")
+    expect_equal(eval(parse(text = code)), x)
+    expect_equal(eval(parse(text = .ss_call_text(.ss_call_find(y, session)))), y)
+    x$n <- x$n + 1
+    expect_null(.ss_call_find(x, session))
+    expect_equal(.ss_call_text(NULL), "")
+  })
+  expect_null(.ss_call_find(calc_means_1s(mu0 = 120, mu1 = 125, sd = 15)))   # outside a session nothing is kept
+})
+
+test_that("a page's result is found again as code, with the inputs as entered", {
+  shiny::testServer(mod_case_control_server, {
+    session$setInputs(design = "unmatched", p0 = 15, effect_as = "or", OR = 2.2, ratio = 3, alpha = 5, power = 80, alternative = "two.sided", N = NA)
+    expect_true(result()$ok)
+    code <- .ss_call_text(.ss_call_find(result()$value, session))
+    expect_equal(eval(parse(text = code))$n_case, 99)
+  })
+})
+
+test_that("a study's results are one script that runs; a result without a call is named in a comment", {
+  e1 <- prop_entry(0.05, "e1"); e1$code <- "calc_proportion_precision(\n  p = 0.3,\n  d = 0.05\n)"
+  e2 <- study_entry("means", "Means", calc_means_1s(mu0 = 120, mu1 = 125, sd = 15), means_content[["single"]]); e2$id <- "e2"
+  st <- list(id = "s1", name = "Two\nlines </pre>", entries = list(e1, e2))
+  code <- study_code(st)
+  env <- new.env()
+  eval(parse(text = sub("library(epidemiologysuite)", "", code, fixed = TRUE)), env)
+  expect_equal(env$res1$n, 323)
+  expect_false(exists("res2", env, inherits = FALSE))
+  expect_match(code, "no single function call", fixed = TRUE)
+  html <- as.character(study_view_ui(st))
+  expect_match(html, "Copy as R code", fixed = TRUE)
+  expect_false(grepl("lines </pre>", html, fixed = TRUE))
+  expect_equal(study_code(list(id = "s2", name = "x", entries = list(e2))), "")
+  expect_false(grepl("Copy as R code", as.character(study_view_ui(list(id = "s2", name = "x", entries = list(e2)))), fixed = TRUE))
+})
+
 # --- phase S-3: readable names, design choices, notes ---------------------------------------------------------------------------
 
 test_that("names that mean one thing everywhere get a label; names whose meaning depends on the calculator only where it is known", {

@@ -125,5 +125,6 @@ calc_its_n <- function(effect, effect_type = c("level", "slope"), sd = 1, rho = 
   res <- at(hi)
   res$inputs$power <- power
   res$inputs$pre_fraction <- pre_fraction
+  .ss_call_record(res)   # the fields set after new_ss_result() are part of the result
   res
 }

@@ -97,7 +97,8 @@ calculation in a script; the addin *Methods sentence for the selected call* inse
 - **Studies:** under every result, "Add this result to [Study 1 v] Add" (also at the end of the guide, for the design choice). The
   Studies tab collects the results of each study (repeated use of one calculator becomes a table), keeps notes and the order you choose,
   lists the recent calculations, and downloads the study as a Word file: the sample-size section of a protocol, with inputs, results,
-  formulas (LaTeX for Word's equation editor), justification paragraphs and references. The record is kept only in the browser tab (a reload
+  formulas (LaTeX for Word's equation editor), justification paragraphs and references. *R code for this study* gives the same
+  calculations as a script of `calc_*()` calls. The record is kept only in the browser tab (a reload
   keeps it, closing the tab loses it); nothing is saved on a server.
 - **On a phone** (screens up to 575 px wide) the navbar becomes a bottom tab bar (Home, Find, Plan, Analyze, Studies, Cite), the long list of
   calculators becomes one drop-down, and controls get touch-sized heights. It is the same app and the same address.

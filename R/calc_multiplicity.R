@@ -70,6 +70,7 @@ calc_multiplicity_proportion_1s <- function(p0, p1, m, method = c("bonferroni", 
   res$m <- m
   res$method <- method
   res$inputs$alpha_family <- alpha
+  .ss_call_record(res)   # the fields set after new_ss_result() are part of the result
   res
 }
 
@@ -95,6 +96,7 @@ calc_multiplicity_proportion_2s <- function(p1, p2, m, method = c("bonferroni", 
   res$m <- m
   res$method <- method
   res$inputs$alpha_family <- alpha
+  .ss_call_record(res)   # the fields set after new_ss_result() are part of the result
   res
 }
 
@@ -120,6 +122,7 @@ calc_multiplicity_means_1s <- function(mu0, mu1, sd, m, method = c("bonferroni",
   res$m <- m
   res$method <- method
   res$inputs$alpha_family <- alpha
+  .ss_call_record(res)   # the fields set after new_ss_result() are part of the result
   res
 }
 
@@ -145,6 +148,7 @@ calc_multiplicity_means_2s <- function(mu1, mu2, sd, m, method = c("bonferroni",
   res$m <- m
   res$method <- method
   res$inputs$alpha_family <- alpha
+  .ss_call_record(res)   # the fields set after new_ss_result() are part of the result
   res
 }
 

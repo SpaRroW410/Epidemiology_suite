@@ -60,6 +60,30 @@ print.ss_code <- function(x, ...) {
   paste0("There is no code for '", key, "' (", e$label, "): ", reason, ". Use the app's page: ss_app_start(\"", key, "\").")
 }
 
+# Of a call's arguments, those that differ from the function's own defaults (used here and by tools/ui-audit/design_calls.R)
+.ss_keep_args <- function(fun, args) {
+  f <- formals(get(fun, asNamespace("epidemiologysuite")))
+  keep <- vapply(names(args), function(a) {
+    if (!a %in% names(f) || identical(f[[a]], quote(expr = ))) return(TRUE)   # through ..., or no default
+    if (is.null(f[[a]])) return(!is.null(args[[a]]))                          # NULL, as the function's own default, is left out
+    d <- f[[a]]
+    if (is.call(d) && !identical(d[[1]], as.name("c"))) return(TRUE)
+    dv <- tryCatch(eval(d, baseenv()), error = function(e) NULL)
+    if (is.character(dv) && length(dv) > 1) dv <- dv[1]   # match.arg() choices: the first is the default
+    !isTRUE(all.equal(dv, args[[a]], check.attributes = FALSE))
+  }, logical(1))
+  args[keep]
+}
+
+# A recorded call (list(fun, args), .ss_call_find()) as R code, or "" when there is none or its data are too long to write out
+.ss_call_text <- function(call, max_chars = 20000) {
+  if (is.null(call)) return("")
+  a <- vapply(.ss_keep_args(call$fun, call$args), .ss_deparse, character(1))
+  body <- if (length(a)) paste0("\n", paste0("  ", names(a), " = ", gsub("\n", "\n  ", a, fixed = TRUE), collapse = ",\n"), "\n") else ""
+  out <- paste0(call$fun, "(", body, ")")
+  if (nchar(out) > max_chars) "" else out
+}
+
 # One argument value as R code: plain vectors as deparse() writes them, a data frame as data.frame(...), a plain matrix as
 # matrix(..., nrow = ).
 .ss_deparse <- function(v) {

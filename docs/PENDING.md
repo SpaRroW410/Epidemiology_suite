@@ -138,9 +138,8 @@
   app, two new addins; start, reuse, link and stop checked in a browser. Milestone 2 built 25-26 Dec 2026: `ss_code()` and the
   *Insert sample-size code* addin, from a design-to-function map made from each page (`tools/ui-audit/design_calls.R`): 249 of
   265 designs, each design's code giving the page's numbers. Milestone 3 built 26 Dec 2026: `ss_methods()` and the *Methods sentence
-  for the selected call* addin. Open: the 16 designs left to the app (3 guidance or list pages give no result; 5 compute without an
-  exported function; 8 change a function's result or need uploaded data); trying the addins inside RStudio and Positron (owner);
-  milestone 4 (optional).
+  for the selected call* addin. Milestone 4 built 31 Dec 2026: *R code for this study* on the Studies tab. Open: the 16 designs left to the app (3 guidance or list pages give no result; 5 compute without an
+  exported function; 8 change a function's result or need uploaded data); trying the addins inside RStudio and Positron (owner).
 
 ## 7. Versions, hosting and distribution (DIST) -- 11 open
 

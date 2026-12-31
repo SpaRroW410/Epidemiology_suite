@@ -235,5 +235,6 @@ calc_analyze_indirect <- function(person_time, reference_rates, observed, multip
   r$strata <- g; r$multiplier <- multiplier
   r$inputs <- c(r$inputs, list(person_time = paste(person_time, collapse = ","),
                                reference_rates = paste(reference_rates, collapse = ","), multiplier = multiplier))
+  .ss_call_record(r)   # the fields set after the shared helper are part of the result
   r
 }

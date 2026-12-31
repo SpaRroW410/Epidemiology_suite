@@ -129,21 +129,6 @@ design_calls_table <- function(keys = .home_search_table()$key) {
     list(key = k, module = NA_character_, calls = list(), status = paste("error:", conditionMessage(e)))))
 }
 
-# The arguments as R code: only those that differ from the function's own defaults are kept.
-.dc_keep_args <- function(fun, args) {
-  f <- formals(get(fun, asNamespace("epidemiologysuite")))
-  keep <- vapply(names(args), function(a) {
-    if (!a %in% names(f) || identical(f[[a]], quote(expr = ))) return(TRUE)   # through ..., or no default
-    if (is.null(f[[a]])) return(!is.null(args[[a]]))                          # NULL, as the function's own default, is left out
-    d <- f[[a]]
-    if (is.call(d) && !identical(d[[1]], as.name("c"))) return(TRUE)
-    dv <- tryCatch(eval(d, baseenv()), error = function(e) NULL)
-    if (is.character(dv) && length(dv) > 1) dv <- dv[1]   # match.arg() choices: the first is the default
-    !isTRUE(all.equal(dv, args[[a]], check.attributes = FALSE))
-  }, logical(1))
-  args[keep]
-}
-
 # Designs the addin leaves to the app: a page that changes a single call's result (the call alone would give other numbers), and
 # a page whose example data are too large to write out as code (the PSA draws of the value-of-information pages).
 .dc_classify <- function(tab, max_chars = 20000) {
@@ -159,7 +144,7 @@ write_design_calls <- function(tab, file) {
   tab <- .dc_classify(tab)
   ok <- Filter(function(x) x$status %in% c("ok", "assembled"), tab)
   rows <- lapply(ok, function(x) list(module = x$module, status = x$status,
-                                      calls = lapply(x$calls, function(cl) list(fun = cl$fun, args = .dc_keep_args(cl$fun, cl$args))),
+                                      calls = lapply(x$calls, function(cl) list(fun = cl$fun, args = .ss_keep_args(cl$fun, cl$args))),
                                       text = x$text))
   names(rows) <- vapply(ok, `[[`, "", "key")
   other <- Filter(function(x) !x$status %in% c("ok", "assembled"), tab)
