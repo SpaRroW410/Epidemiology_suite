@@ -19,6 +19,22 @@ test_that("calc_competing_risks_joint matches powerCompRisk::powerCompRisk()'s o
   expect_equal(res$bonferroni_n, 430)
 })
 
+test_that("calc_competing_risks_joint gives enough patients for the events whatever the accrual period", {
+  # share of patients with a cause-1 event, by numerical integration over uniform entry (powerCompRisk() is right only for accrual = 1)
+  f <- function(accrual, follow_up) {
+    r <- calc_competing_risks_joint(0.3, 1.44, 1.33, 0.8, accrual = accrual, follow_up = follow_up)
+    l1 <- c(0.3, 0.3 / 1.44); la <- 0.3 / 0.8 * sqrt(1.33 / 1.44) / c(1, 1.33)
+    p <- mean(vapply(1:2, function(g) l1[g] / la[g] * integrate(function(u) 1 - exp(-la[g] * (follow_up - u)), 0, accrual)$value / accrual, 0))
+    expect_equal(r$chi2_n * p, r$chi2_events, tolerance = 0.02)
+    expect_equal(r$max_n * p, r$max_events, tolerance = 0.02)
+    expect_equal(r$bonferroni_n * p, r$bonferroni_events, tolerance = 0.02)
+  }
+  f(1, 8); f(0.25, 2); f(3, 5); f(5, 6)
+  # a very short accrual period is close to none
+  expect_equal(calc_competing_risks_joint(0.3, 1.44, 1.33, 0.8, 1e-4, 2)$max_n, calc_competing_risks_joint(0.3, 1.44, 1.33, 0.8, 0, 2)$max_n,
+               tolerance = 0.01)
+})
+
 test_that("calc_competing_risks_joint needs more events/patients for a larger target power", {
   res_low <- calc_competing_risks_joint(
     lambda_11 = 0.3, hr_1 = 1.44, hr_all = 1.33, rr = 0.8,

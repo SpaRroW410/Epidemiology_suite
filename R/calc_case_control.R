@@ -1,7 +1,8 @@
 # Pure calculation functions for case-control study sample size.
 # No Shiny dependency here so these are directly unit-testable (see
-# tests/testthat). Both wrap epiR::epi.sscc() (Dupont 1988) rather than
-# reimplementing the underlying math (project convention).
+# tests/testthat). The matched design is epiR::epi.sscc()'s (Dupont 1988);
+# the unmatched one is the textbook two-proportion formula, equal to epiR's
+# only for one control per case (see .cf_sscc_unmatched).
 
 # The effect of a case-control design given either as the odds ratio or as the proportion of cases exposed (p1). The two are tied
 # by the definition of the odds ratio, p1 = OR p0 / (1 - p0 + OR p0), which is the relation the Dupont (1988) formulas use
@@ -23,7 +24,10 @@
 
 #' Sample size for an unmatched case-control study
 #'
-#' Wraps epiR::epi.sscc(method = "unmatched").
+#' The usual formula for two independent proportions (Fleiss, Kelsey), here the proportions of cases and of controls exposed, with
+#' `ratio` controls per case; equal to `Hmisc::bsamsize()`. Up to version 1.1.1 this followed `epiR::epi.sscc(method = "unmatched")`,
+#' which applies the ratio to the wrong group: the same for `ratio = 1`, but with 2 to 4 controls per case the power was between
+#' about 70% and 87% instead of 80%.
 #'
 #' @param p0 Expected prevalence of exposure among controls (0,1)
 #' @param OR Expected odds ratio (> 0, != 1). Give either `OR` or `p1`.
@@ -31,8 +35,7 @@
 #' @param ratio Number of controls per case (> 0)
 #' @param alpha Significance level (0,1)
 #' @param alternative "two.sided" or one-sided ("less"/"greater" -- both map
-#'   to the same one-sided critical value; epi.sscc doesn't distinguish
-#'   direction, only one- vs two-sided)
+#'   to the same one-sided critical value)
 #' @param N Optional finite eligible-population size. NULL (default) =
 #'   effectively infinite population.
 #' @param p1 Expected proportion of cases exposed (0,1), instead of `OR`: the odds ratio is then p1 (1 - p0) / (p0 (1 - p1)).

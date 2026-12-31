@@ -117,6 +117,34 @@ test_that("Jonckheere-Terpstra: the size depends on the number of groups and rea
   }
 })
 
+test_that("N-of-1 program: the SD of the difference between the treatments, simulated as the page words it", {
+  skip_on_cran()
+  r <- calc_nof1_program(9.6, 4.8, 1.6, 18, 4, effect_scale = "difference")
+  expect_equal(r$n_per_arm, calc_nof1_program(4.8, 4.8, 1.6, 18, 4)$n_per_arm)
+  expect_equal(calc_nof1_program(9.6, 4.8, 1.6, 18, 4, mean_effect = 2, effect_scale = "difference")$delta,
+               calc_nof1_program(4.8, 4.8, 1.6, 18, 4, mean_effect = 1)$delta)
+  set.seed(110); n <- r$n_per_arm
+  power <- mean(replicate(3000, {
+    a <- rnorm(2 * n, 0, 4.8); d <- rnorm(2 * n, 0, 9.6)                      # outcome on A = a - d / 2, on B = a + d / 2
+    seen <- d + rnorm(2 * n, 0, 1.6 * sqrt(1 / 2 + 1 / 2))                     # 2 periods on each treatment
+    nof1 <- rep(c(TRUE, FALSE), each = n); on_b <- ifelse(nof1, seen > 0, runif(2 * n) < 0.5)
+    y <- a + ifelse(on_b, d / 2, -d / 2) + rnorm(2 * n, 0, 1.6 / sqrt(14))
+    (mean(y[nof1]) - mean(y[!nof1])) / sqrt(var(y[nof1]) / n + var(y[!nof1]) / n) > qnorm(0.95)
+  }))
+  expect_gt(power, 0.77); expect_lt(power, 0.83)
+})
+
+test_that("unmatched case-control: the power holds with several controls per case", {
+  skip_on_cran()
+  set.seed(111)
+  for (a in list(c(0.15, 2.2, 3), c(0.1, 0.3, 4), c(0.05, 4, 2))) {
+    r <- calc_case_control_unmatched(p0 = a[1], OR = a[2], ratio = a[3]); n <- r$n_case; m <- r$n_control
+    x <- rbinom(20000, n, r$p1); y <- rbinom(20000, m, a[1]); p <- (x + y) / (n + m)
+    power <- mean(abs(x / n - y / m) / sqrt(p * (1 - p) * (1 / n + 1 / m)) > qnorm(0.975), na.rm = TRUE)
+    expect_gt(power, 0.78); expect_lt(power, 0.84)
+  }
+})
+
 test_that("planned contrast, case-cohort and stratified log-rank: two-sided unless asked", {
   mu <- c(0.05, 0.12, 0.14, 0.16); ci <- c(-6, 1, 2, 3)
   r <- calc_means_planned_contrast(mu, 0.22, ci, rep(0.25, 4))

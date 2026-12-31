@@ -7,9 +7,9 @@ case_control_content <- list(
   unmatched = list(
     title = "Unmatched Case-Control Study",
     formula_latex = paste0(
-      "$$n = \\left(\\frac{Z_{1-\\alpha/2}\\sqrt{(r+1)\\bar p(1-\\bar p)} + ",
-      "Z_{1-\\beta}\\sqrt{r\\,p_1(1-p_1) + p_0(1-p_0)}}{r(p_1-p_0)}\\right)^2 (r+1) ",
-      "\\quad \\text{(Fleiss/Kelsey approx.; package computes exactly per Dupont 1988)}$$",
+      "$$n_{\\text{total}} = \\frac{(r+1)\\left(Z_{1-\\alpha/2}\\sqrt{(r+1)\\bar p(1-\\bar p)} + ",
+      "Z_{1-\\beta}\\sqrt{r\\,p_1(1-p_1) + p_0(1-p_0)}\\right)^2}{r\\,(p_1-p_0)^2}, ",
+      "\\quad n_{\\text{cases}} = \\frac{n_{\\text{total}}}{r+1}$$",
       "$$p_1 = \\frac{OR \\times p_0}{1 - p_0 + OR \\times p_0}, ",
       "\\quad \\bar p = \\frac{p_1 + r\\,p_0}{r+1}$$"
     ),
@@ -43,6 +43,13 @@ case_control_content <- list(
       "(p0 = 0.30). To detect an odds ratio of 2.0 with 90% power using a",
       "two-sided 0.05 test, with equal cases and controls (ratio = 1),",
       "this calculator returns n = 376 total: 188 cases and 188 controls.",
+      "",
+      "With p0 = 0.15, OR = 2.2, 80% power and three controls per case,",
+      "99 cases and 297 controls. Simulated studies of this size reach 80%",
+      "power. Up to version 1.1.1 this page followed `epiR::epi.sscc()`,",
+      "which applies the ratio to the wrong group (109 cases here, and too",
+      "few when the odds ratio is below 1); with one control per case the",
+      "two are the same.",
       sep = "\n"
     ),
     citation = paste(
@@ -53,7 +60,7 @@ case_control_content <- list(
       "examples); Kelsey JL, Thompson WD, Evans AS. Methods in",
       "Observational Epidemiology. Oxford University Press; 1986."
     ),
-    backend = "closed form (Kelsey et al. 1996); identical to epiR::epi.sscc(method = \"unmatched\"), which it is tested against"
+    backend = "closed form (Fleiss; Kelsey et al.); identical to Hmisc::bsamsize(), which it is tested against"
   ),
 
   matched = list(

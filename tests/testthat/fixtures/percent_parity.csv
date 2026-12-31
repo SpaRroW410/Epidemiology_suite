@@ -2641,7 +2641,7 @@
 "crossover","nof1_program","m_patient_optimal",0.9201328816
 "crossover","nof1_program","var_nof1",31.99156244
 "crossover","nof1_program","var_soc",46.26285714
-"crossover","nof1_program","inputs.sd_effect",4.8
+"crossover","nof1_program","inputs.sd_effect",9.6
 "crossover","nof1_program","inputs.sd_between",4.8
 "crossover","nof1_program","inputs.sd_within",1.6
 "crossover","nof1_program","inputs.periods",18

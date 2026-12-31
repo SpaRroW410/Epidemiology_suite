@@ -34,8 +34,11 @@ mod_crossover_ui <- function(id) {
       ),
       conditionalPanel(
         condition = design_is("nof1_program"),
-        numericInput(ns("n1_sd_effect"), "SD of the treatment effect between patients (sigma_B, heterogeneity)",
-                     value = 4.8, min = 0.0001, step = 0.1),
+        radioButtons(ns("n1_effect_scale"), "The treatment effect is given as",
+                     choices = c("the difference between B and A" = "difference",
+                                 "half that difference (sigma_B and mu_B of the paper)" = "half")),
+        numericInput(ns("n1_sd_effect"), "SD of the treatment effect between patients (heterogeneity)",
+                     value = 9.6, min = 0.0001, step = 0.1),
         fluidRow(
           column(6, numericInput(ns("n1_sd_between"), "Between-patient SD of the outcome (sigma_A)", value = 4.8, min = 0, step = 0.1)),
           column(6, numericInput(ns("n1_sd_within"), "Within-patient SD of one period's outcome (sigma)", value = 1.6,
@@ -46,7 +49,7 @@ mod_crossover_ui <- function(id) {
           column(6, numericInput(ns("n1_m"), "Experimentation periods (m, even)", value = 4, min = 2, step = 2))
         ),
         numericInput(ns("n1_rho"), "Correlation between periods of one patient (rho)", value = 0, min = 0, max = 0.99, step = 0.1),
-        numericInput(ns("n1_mean_effect"), "Average effect of B over A (mu_B; 0 = neither better on average)", value = 0, step = 0.1),
+        numericInput(ns("n1_mean_effect"), "Average effect of B over A (0 = neither better on average)", value = 0, step = 0.1),
         conditionalPanel(
           condition = sprintf("input['%s'] != 0", ns("n1_mean_effect")),
           pct_input(ns("n1_p_soc_b"), "Probability that standard of care gives B (p1)", 0.5, min = 0.001, max = 0.999, step = 0.05)
@@ -105,7 +108,8 @@ mod_crossover_server <- function(id) {
       list(sd_effect = input$n1_sd_effect, sd_between = input$n1_sd_between, sd_within = input$n1_sd_within,
            periods = input$n1_periods, experiment_periods = input$n1_m, mean_effect = input$n1_mean_effect,
            p_soc_b = if (is.null(p_soc) || is.na(p_soc)) 0.5 else p_soc, rho = input$n1_rho,
-           alpha = pct_value(input, "n1_alpha"), power = pct_value(input, "n1_power"))
+           alpha = pct_value(input, "n1_alpha"), power = pct_value(input, "n1_power"),
+           effect_scale = if (is.null(input$n1_effect_scale)) "difference" else input$n1_effect_scale)
     }
 
     result <- reactive({
@@ -157,7 +161,7 @@ mod_crossover_server <- function(id) {
           calc_fn = calc_nof1_program,
           args = args,
           effect = list(param = "sd_effect", values = curve_range_within(args$sd_effect / 4, 3 * args$sd_effect),
-                        label = "SD of the treatment effect between patients (sigma_B)"),
+                        label = "SD of the treatment effect between patients"),
           power = list(param = "power", values = curve_range_power())
         )
       } else {

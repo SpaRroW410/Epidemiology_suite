@@ -27,8 +27,7 @@ calc_case_control_unmatched(
 \item{alpha}{Significance level (0,1)}
 
 \item{alternative}{"two.sided" or one-sided ("less"/"greater" -- both map
-to the same one-sided critical value; epi.sscc doesn't distinguish
-direction, only one- vs two-sided)}
+to the same one-sided critical value)}
 
 \item{N}{Optional finite eligible-population size. NULL (default) =
 effectively infinite population.}
@@ -40,7 +39,10 @@ A named list of class \code{ss_result} with \code{n_total}, \code{n_case}, \code
 \code{inputs}.
 }
 \description{
-Wraps epiR::epi.sscc(method = "unmatched").
+The usual formula for two independent proportions (Fleiss, Kelsey), here the proportions of cases and of controls exposed, with
+\code{ratio} controls per case; equal to \code{Hmisc::bsamsize()}. Up to version 1.1.1 this followed \code{epiR::epi.sscc(method = "unmatched")},
+which applies the ratio to the wrong group: the same for \code{ratio = 1}, but with 2 to 4 controls per case the power was between
+about 70\% and 87\% instead of 80\%.
 }
 \examples{
 calc_case_control_unmatched(p0 = 0.3, OR = 2, power = 0.9, ratio = 1, alpha = 0.05, 

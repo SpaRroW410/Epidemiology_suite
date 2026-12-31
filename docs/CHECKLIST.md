@@ -226,7 +226,7 @@ The guide's end points for designs not built yet are tested to be listed here (`
 
 ### Plan, Observational Studies and Natural Experiments: Observational Studies (OBS)
 
-- [x] **OBS-01** Unmatched case-control study -- Dupont 1988; `epiR::epi.sscc`
+- [x] **OBS-01** Unmatched case-control study -- two proportions (Fleiss; Kelsey), equal to `Hmisc::bsamsize`
 - [x] **OBS-02** Matched case-control study (1:1 or 1:m) -- Dupont 1988; `epiR::epi.sscc`
 - [x] **OBS-03** Matched case-control study, measured exposure (1:1 or 1:m) -- Lachin 2008; `powerSurvEpi::powerConLogistic.bin`,
   `survival::clogit`
@@ -906,10 +906,16 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   for a common baseline mean; the page now says so. A little under target, as known approximations: Cox with a continuous
   covariate (0.76 at a hazard ratio of 1.5 per SD), adjusted logistic (0.74 with a covariate correlated a little more than
   entered). Conservative: nested case-control with a large odds ratio (0.94 at 3.5), small exact designs, and matched
-  case-control when the marginal odds ratio is given. Not simulated: scaled bioequivalence, assurance, FDR microarray, SEM
-  RMSEA, N-of-1 program, network and sequential meta-analysis, competing risks (joint), cluster regression discontinuity,
-  time-varying slope, interrupted time series, patients with several units needed, and the designs whose own search is a
-  simulation (GLMM, growth curve, RMST, Cochran's Q, Holm).
+  case-control when the marginal odds ratio is given. Second round, 31 Dec 2026: the designs left out of the first (assurance, FDR
+  microarray, SEM RMSEA, N-of-1 program, network and sequential meta-analysis, competing risks, cluster regression
+  discontinuity, time-varying slope, interrupted time series, patients with several units, Holm) and about 30 designs again
+  with **unequal groups**, which the first round had simulated 1:1. Three more were wrong and are corrected: the number of
+  patients in the joint competing-risks test (right only for an accrual of 1), the N-of-1 program (the paper's effect is half
+  the difference between treatments, which the page did not say) and the unmatched case-control study with more than one
+  control per case (the ratio on the wrong group, as in `epiR::epi.sscc`; 70-87% power). With unequal groups the log-rank
+  (Freedman), group-sequential binary and unpaired AUC sizes are further from the target; their pages say by how much. Not
+  simulated: scaled bioequivalence (itself a simulation, compared with PowerTOST), two of the time-varying slope models, mixed
+  network meta-analysis, and the designs whose own search is a simulation (GLMM, growth curve, RMST, Cochran's Q).
 - [ ] **PKG-13** RStudio / Positron addins that do not block the console and bring results back into the script: start the app in
   the background (Viewer pane), open a calculator in the running app (`?open=<key>`), *Insert sample-size code* (a gadget that
   writes the `calc_*()` call), *Methods sentence for the selected call* (`ss_text()`), stop the app. Plan, milestones and the

@@ -230,7 +230,7 @@
            clusters = "Clusters to sample", k_max = "Largest number per cluster searched"),
   stratified = c(Nh = "Population size of each stratum", Sh = "Standard deviation in each stratum", e = "Margin of error (absolute)",
                  type = "Allocation"),
-  crossover = c(delta = "Mean difference to detect", sd_type = "Standard deviation given (of the differences, or within-subject)", sd_effect = "SD of the treatment effect between patients",
+  crossover = c(delta = "Mean difference to detect", sd_type = "Standard deviation given (of the differences, or within-subject)", sd_effect = "SD of the treatment effect between patients", effect_scale = "Treatment effect given as (half the B - A difference, or the difference)",
                 sd_between = "Between-patient SD of the outcome", sd_within = "Within-patient SD of one period's outcome",
                 periods = "Treatment periods in all", experiment_periods = "Experimentation periods",
                 mean_effect = "Average effect of B over A", p_soc_b = "Probability that standard of care gives B",
@@ -286,7 +286,7 @@
            shape1 = "Weibull shape, treatment", scale0 = "Weibull scale, control", scale1 = "Weibull scale, treatment",
            allocation1 = "Proportion allocated to treatment"),
   competing_risks = c(lambda_11 = "Cause-specific hazard of the event, group 1", hr_1 = "Cause-specific hazard ratio",
-                      hr_all = "Any-cause hazard ratio", rr = "Share of failures due to the event, group 1", accrual = "Accrual period",
+                      hr_all = "Any-cause hazard ratio", rr = "Share of failures due to the event", accrual = "Accrual period",
                       follow_up = "Follow-up period", attrition = "Loss to follow-up", a1 = "Proportion allocated to group 1")
 )
 

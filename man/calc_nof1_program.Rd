@@ -14,11 +14,12 @@ calc_nof1_program(
   p_soc_b = 0.5,
   rho = 0,
   alpha = 0.05,
-  power = 0.8
+  power = 0.8,
+  effect_scale = c("half", "difference")
 )
 }
 \arguments{
-\item{sd_effect}{SD of the patient-specific treatment effects, sigma_B (> 0): the effect size}
+\item{sd_effect}{SD between patients of the treatment effect (> 0): the effect size}
 
 \item{sd_between}{SD of the patient-specific mean outcome, sigma_A (>= 0)}
 
@@ -28,7 +29,7 @@ calc_nof1_program(
 
 \item{experiment_periods}{Periods in the experimentation phase m (even, 2 to T - 1)}
 
-\item{mean_effect}{Average treatment effect mu_B of B over A (default 0)}
+\item{mean_effect}{Average treatment effect of B over A (default 0), on the same scale as \code{sd_effect}}
 
 \item{p_soc_b}{Probability that standard of care gives treatment B (0,1)}
 
@@ -37,6 +38,9 @@ calc_nof1_program(
 \item{alpha}{One-sided significance level (0,1)}
 
 \item{power}{Desired power (0,1)}
+
+\item{effect_scale}{\code{"half"} (the default, the paper's sigma_B and mu_B: half the difference between B and A) or
+\code{"difference"} (\code{sd_effect} and \code{mean_effect} are of the difference B - A itself)}
 }
 \value{
 A \code{ss_result} list: n_per_arm, n_total, delta (quality improvement),
@@ -67,12 +71,21 @@ effect (mean_effect = 0) the power does not depend on \code{p_soc_b}, and the
 length of experimentation that is best for the patient is
 m* = 2T / (sqrt(9 + 8 xi T) + 3), xi = sd_effect^2 / ((1 - rho) sd_within^2)
 (equation 4.2), at most about T / 3.
+
+The paper codes the treatments as x = -1 and 1, so its effect b_i is HALF
+the difference between B and A in patient i. Say with \code{effect_scale}
+which of the two you give: taking the SD of the difference for that of
+the half gives a program about 4 times too small (42\% power in the
+example below).
 }
 \examples{
 # Cheung & Mitsumoto (2022), section 5: ALS muscle cramps, 18 two-week periods,
 # 4 of them experimenting; sigma_A = 4.8, sigma = 1.6, heterogeneity sigma_B = 4.8
 calc_nof1_program(sd_effect = 4.8, sd_between = 4.8, sd_within = 1.6, periods = 18,
                   experiment_periods = 4)
+# the same program, from the SD of the difference between the two treatments
+calc_nof1_program(sd_effect = 9.6, sd_between = 4.8, sd_within = 1.6, periods = 18,
+                  experiment_periods = 4, effect_scale = "difference")
 }
 \references{
 Cheung K, Mitsumoto H. Evaluating personalized (N-of-1) trials

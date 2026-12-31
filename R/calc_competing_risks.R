@@ -25,15 +25,19 @@
 #' component statistic clears its own, jointly-calibrated threshold), and
 #' a Bonferroni-corrected joint test -- each requiring somewhat different
 #' numbers of cause-1 events (and hence total patients) to reach the
-#' target power.
+#' target power. `powerCompRisk::powerCompRisk()`, which this follows, works out
+#' the patients needed for those events correctly only for an accrual period
+#' of 1 time unit; that is corrected here (and was not up to version 1.1.1).
 #'
 #' @param lambda_11 Cause-1 (event of interest) cause-specific hazard in
 #'   group 1 (> 0)
 #' @param hr_1 Cause-1 cause-specific hazard ratio, group 1 vs. group 2
 #'   (> 0, != 1)
 #' @param hr_all Any-cause hazard ratio, group 1 vs. group 2 (> 0, != 1)
-#' @param rr Relative risk of cause-1 failure vs. any-cause failure in
-#'   group 1 (0,1) -- must satisfy hr_1 > rr * hr_all
+#' @param rr Share of all failures that are due to cause 1 (0,1), averaged
+#'   over the two groups (geometric mean: the group 1 share is
+#'   `rr * sqrt(hr_1 / hr_all)`, the group 2 share `rr * sqrt(hr_all / hr_1)`)
+#'   -- must satisfy hr_1 > rr * hr_all
 #' @param accrual Length of the patient accrual (enrollment) period (>= 0)
 #' @param follow_up Maximum follow-up period, measured from the start of
 #'   accrual (> accrual)
@@ -117,10 +121,12 @@ calc_competing_risks_joint <- function(lambda_11, hr_1, hr_all, rr, accrual, fol
     p_12 <- lambda_12 / lambda_all2 * (1 - exp(-lambda_all2 * f))
     p_a2 <- lambda_a2 / lambda_all2 * (1 - exp(-lambda_all2 * f))
   } else {
-    p_11 <- lambda_11 / lambda_all1 * (1 - (exp(-lambda_all1 * (f - r)) - exp(-lambda_all1 * f)) / lambda_all1 * r)
-    p_a1 <- lambda_a1 / lambda_all1 * (1 - (exp(-lambda_all1 * (f - r)) - exp(-lambda_all1 * f)) / lambda_all1 * r)
-    p_12 <- lambda_12 / lambda_all2 * (1 - (exp(-lambda_all2 * (f - r)) - exp(-lambda_all2 * f)) / lambda_all2 * r)
-    p_a2 <- lambda_a2 / lambda_all2 * (1 - (exp(-lambda_all2 * (f - r)) - exp(-lambda_all2 * f)) / lambda_all2 * r)
+    # Entry uniform over the accrual period: P(event) = lambda / Lambda * (1 - (exp(-Lambda (f - r)) - exp(-Lambda f)) / (Lambda r)).
+    # powerCompRisk() divides by Lambda and then multiplies by r, which is the same only when r = 1 (as in its example).
+    p_11 <- lambda_11 / lambda_all1 * (1 - (exp(-lambda_all1 * (f - r)) - exp(-lambda_all1 * f)) / (lambda_all1 * r))
+    p_a1 <- lambda_a1 / lambda_all1 * (1 - (exp(-lambda_all1 * (f - r)) - exp(-lambda_all1 * f)) / (lambda_all1 * r))
+    p_12 <- lambda_12 / lambda_all2 * (1 - (exp(-lambda_all2 * (f - r)) - exp(-lambda_all2 * f)) / (lambda_all2 * r))
+    p_a2 <- lambda_a2 / lambda_all2 * (1 - (exp(-lambda_all2 * (f - r)) - exp(-lambda_all2 * f)) / (lambda_all2 * r))
   }
 
   p_1 <- a1 * p_11 + a2 * p_12

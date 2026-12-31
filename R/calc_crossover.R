@@ -74,16 +74,24 @@ calc_crossover_2x2 <- function(delta, sigma, alpha = 0.05, power = 0.8, sd_type 
 #' m* = 2T / (sqrt(9 + 8 xi T) + 3), xi = sd_effect^2 / ((1 - rho) sd_within^2)
 #' (equation 4.2), at most about T / 3.
 #'
-#' @param sd_effect SD of the patient-specific treatment effects, sigma_B (> 0): the effect size
+#' The paper codes the treatments as x = -1 and 1, so its effect b_i is HALF
+#' the difference between B and A in patient i. Say with `effect_scale`
+#' which of the two you give: taking the SD of the difference for that of
+#' the half gives a program about 4 times too small (42% power in the
+#' example below).
+#'
+#' @param sd_effect SD between patients of the treatment effect (> 0): the effect size
 #' @param sd_between SD of the patient-specific mean outcome, sigma_A (>= 0)
 #' @param sd_within Within-patient SD of one period's outcome, sigma (> 0)
 #' @param periods Total number of treatment periods T (whole number, >= 3)
 #' @param experiment_periods Periods in the experimentation phase m (even, 2 to T - 1)
-#' @param mean_effect Average treatment effect mu_B of B over A (default 0)
+#' @param mean_effect Average treatment effect of B over A (default 0), on the same scale as `sd_effect`
 #' @param p_soc_b Probability that standard of care gives treatment B (0,1)
 #' @param rho Within-patient correlation between periods [0, 1)
 #' @param alpha One-sided significance level (0,1)
 #' @param power Desired power (0,1)
+#' @param effect_scale `"half"` (the default, the paper's sigma_B and mu_B: half the difference between B and A) or
+#'   `"difference"` (`sd_effect` and `mean_effect` are of the difference B - A itself)
 #' @return A `ss_result` list: n_per_arm, n_total, delta (quality improvement),
 #'   achieved_power, m_patient_optimal (equation 4.2, NA when mean_effect is
 #'   not 0), var_nof1, var_soc, inputs.
@@ -95,9 +103,14 @@ calc_crossover_2x2 <- function(delta, sigma, alpha = 0.05, power = 0.8, sd_type 
 #' # 4 of them experimenting; sigma_A = 4.8, sigma = 1.6, heterogeneity sigma_B = 4.8
 #' calc_nof1_program(sd_effect = 4.8, sd_between = 4.8, sd_within = 1.6, periods = 18,
 #'                   experiment_periods = 4)
+#' # the same program, from the SD of the difference between the two treatments
+#' calc_nof1_program(sd_effect = 9.6, sd_between = 4.8, sd_within = 1.6, periods = 18,
+#'                   experiment_periods = 4, effect_scale = "difference")
 #' @export
 calc_nof1_program <- function(sd_effect, sd_between, sd_within, periods, experiment_periods,
-                              mean_effect = 0, p_soc_b = 0.5, rho = 0, alpha = 0.05, power = 0.8) {
+                              mean_effect = 0, p_soc_b = 0.5, rho = 0, alpha = 0.05, power = 0.8,
+                              effect_scale = c("half", "difference")) {
+  effect_scale <- match.arg(effect_scale)
   .validate_positive(sd_effect, "sd_effect")
   .validate_number(sd_between, "sd_between")
   if (sd_between < 0) stop("sd_between must be 0 or more.", call. = FALSE)
@@ -115,26 +128,28 @@ calc_nof1_program <- function(sd_effect, sd_between, sd_within, periods, experim
   if (rho < 0 || rho >= 1) stop("rho must be at least 0 and below 1.", call. = FALSE)
   .validate_unit_interval(alpha, "alpha")
   .validate_unit_interval(power, "power")
+  h <- if (effect_scale == "difference") 0.5 else 1   # to the paper's coding, x = -1 or 1
+  sb <- sd_effect * h
   tau2 <- (1 - rho) * sd_within^2 / m
-  s <- sqrt(sd_effect^2 + tau2)
-  mu <- mean_effect; p <- p_soc_b
-  delta <- 2 * mu * (stats::pnorm(mu / s) - p) + 2 * sd_effect^2 / s * stats::dnorm(mu / s)
+  s <- sqrt(sb^2 + tau2)
+  mu <- mean_effect * h; p <- p_soc_b
+  delta <- 2 * mu * (stats::pnorm(mu / s) - p) + 2 * sb^2 / s * stats::dnorm(mu / s)
   if (delta <= 0) {
     stop("With these values the N-of-1 trials would not improve on standard of care (quality improvement <= 0).", call. = FALSE)
   }
-  common <- sd_between^2 + sd_effect^2 + mu^2 + sd_within^2 / (T - m)
+  common <- sd_between^2 + sb^2 + mu^2 + sd_within^2 / (T - m)
   var_nof1 <- common - (delta + mu * (2 * p - 1))^2
   var_soc <- common - mu^2 * (2 * p - 1)^2
   n <- (stats::qnorm(1 - alpha) + stats::qnorm(power))^2 * (var_nof1 + var_soc) / delta^2
   n_arm <- .ceil_tol(n)
   achieved <- stats::pnorm(sqrt(n_arm) * delta / sqrt(var_nof1 + var_soc) - stats::qnorm(1 - alpha))
-  xi <- sd_effect^2 / ((1 - rho) * sd_within^2)
+  xi <- sb^2 / ((1 - rho) * sd_within^2)
   m_star <- if (mu == 0) 2 * T / (sqrt(9 + 8 * xi * T) + 3) else NA_real_
   new_ss_result(list(
     n_per_arm = n_arm, n_total = 2 * n_arm, delta = delta, achieved_power = achieved,
     m_patient_optimal = m_star, var_nof1 = var_nof1, var_soc = var_soc,
     inputs = list(sd_effect = sd_effect, sd_between = sd_between, sd_within = sd_within, periods = periods,
                   experiment_periods = experiment_periods, mean_effect = mean_effect, p_soc_b = p_soc_b,
-                  rho = rho, alpha = alpha, power = power)
+                  rho = rho, alpha = alpha, power = power, effect_scale = effect_scale)
   ))
 }

@@ -39,7 +39,7 @@ test_that("non-inferiority (means and proportions) and proportion equivalence eq
 # correction explicitly; the rounded results are compared directly where the conventions agree (no population size, unmatched).
 cochran <- function(n, N) if (is.na(N)) n else n * N / (n + N - 1)
 
-test_that("case-control sample sizes (unmatched and matched) equal epi.sscc()", {
+test_that("case-control sample sizes equal epi.sscc() (matched; unmatched 1:1) and Hmisc::bsamsize() (unmatched, any ratio)", {
   for (OR in c(1.5, 2, 3.5, 0.5)) for (p0 in c(0.1, 0.3)) for (r in c(1, 2, 4)) for (sd in c(1, 2)) for (N in list(NA, 3000)) {
     a <- .cf_sscc_unmatched(N, OR, p0, 0.8, r, 1, sd, 0.95)
     b <- epiR::epi.sscc(N = NA, OR = OR, p1 = NA, p0 = p0, n = NA, power = 0.8, r = r, phi.coef = 0, design = 1, sided.test = sd,
@@ -47,8 +47,13 @@ test_that("case-control sample sizes (unmatched and matched) equal epi.sscc()", 
     tot <- b$n.case + b$n.control
     share <- cochran(tot, N) / tot
     n1 <- ceiling(b$n.case * share); n0 <- ceiling(b$n.control * share)
-    near(a, list(n1 + n0, n1, n0), paste("unmatched", OR, p0, r, sd, N))
-    if (is.na(N)) {
+    # epiR applies r to the wrong group (see .cf_sscc_unmatched), so the two agree for r = 1; other ratios against Hmisc
+    if (r == 1) near(a, list(n1 + n0, n1, n0), paste("unmatched", OR, p0, r, sd, N))
+    if (is.na(N) && sd == 2) {
+      h <- Hmisc::bsamsize(OR * p0 / (1 + (OR - 1) * p0), p0, fraction = 1 / (1 + r), alpha = 0.05, power = 0.8)
+      near(a, list(sum(ceiling(h)), ceiling(h[[1]]), ceiling(h[[2]])), paste("unmatched, Hmisc", OR, p0, r))
+    }
+    if (is.na(N) && r == 1) {
       b <- epiR::epi.sscc(N = NA, OR = OR, p1 = NA, p0 = p0, n = NA, power = 0.8, r = r, phi.coef = 0, design = 1, sided.test = sd,
                           nfractional = FALSE, conf.level = 0.95, method = "unmatched", fleiss = FALSE)
       near(a, b[c("n.total", "n.case", "n.control")], paste("unmatched, rounded", OR, p0, r, sd))

@@ -71,16 +71,12 @@
 .cf_sscc_unmatched <- function(N = NA, OR, p0, power, r = 1, design = 1, sided.test = 2, conf.level = 0.95) {
   z.alpha <- stats::qnorm(1 - (1 - conf.level) / sided.test)
   z.beta <- stats::qnorm(p = 1 - power, lower.tail = FALSE)
-  Pc <- (p0 / (r + 1)) * ((r * OR / (1 + (OR - 1) * p0)) + 1)
-  t1 <- (r + 1) * (1 + (OR - 1) * p0)^2
-  t2 <- r * p0^2 * (p0 - 1)^2 * (OR - 1)^2
-  t3 <- z.alpha * sqrt((r + 1) * Pc * (1 - Pc))
-  t4 <- OR * p0 * (1 - p0)
-  t5 <- 1 + (OR - 1) * p0
-  t6 <- t4 / (t5^2)
-  t7 <- r * p0 * (1 - p0)
-  t8 <- z.beta * sqrt(t6 + t7)
-  n <- (t1 / t2) * (t3 + t8)^2
+  # r = controls per case: cases have weight 1 and controls r in the pooled proportion, and the variance of the difference is
+  # p1 q1 / n_case + p0 q0 / (r n_case). epiR's formula (from Woodward, where r is cases per control) puts r on the wrong group,
+  # so the two agree only for r = 1.
+  p1 <- OR * p0 / (1 + (OR - 1) * p0)
+  Pc <- (p1 + r * p0) / (r + 1)
+  n <- (r + 1) * (z.alpha * sqrt((r + 1) * Pc * (1 - Pc)) + z.beta * sqrt(r * p1 * (1 - p1) + p0 * (1 - p0)))^2 / (r * (p1 - p0)^2)
   n1 <- (n / (1 + r)) * design
   n0 <- r * n1
   n.total <- n0 + n1

@@ -27,8 +27,10 @@ group 1 (> 0)}
 
 \item{hr_all}{Any-cause hazard ratio, group 1 vs. group 2 (> 0, != 1)}
 
-\item{rr}{Relative risk of cause-1 failure vs. any-cause failure in
-group 1 (0,1) -- must satisfy hr_1 > rr * hr_all}
+\item{rr}{Share of all failures that are due to cause 1 (0,1), averaged
+over the two groups (geometric mean: the group 1 share is
+\code{rr * sqrt(hr_1 / hr_all)}, the group 2 share \code{rr * sqrt(hr_all / hr_1)})
+-- must satisfy hr_1 > rr * hr_all}
 
 \item{accrual}{Length of the patient accrual (enrollment) period (>= 0)}
 
@@ -59,7 +61,9 @@ testing both, and give three ways to combine them into a single test
 component statistic clears its own, jointly-calibrated threshold), and
 a Bonferroni-corrected joint test -- each requiring somewhat different
 numbers of cause-1 events (and hence total patients) to reach the
-target power.
+target power. \code{powerCompRisk::powerCompRisk()}, which this follows, works out
+the patients needed for those events correctly only for an accrual period
+of 1 time unit; that is corrected here (and was not up to version 1.1.1).
 }
 \examples{
 calc_competing_risks_joint(lambda_11 = 0.3, hr_1 = 1.44, hr_all = 1.33, rr = 0.8, 

@@ -274,8 +274,20 @@ following the page's own wording and simulating trials of the size it gave; the 
   which does not allow for the ties within a group, and did not ask for the number of groups: 54% power with two groups, 70% with
   three. It now uses the test's own variance and asks for the number of groups (`k`) and either the probability that the subject of
   the later group has the larger value (`p1`) or the difference between neighbouring groups in SDs (`d`); `p2` is gone.
+* **Unmatched case-control study with more than one control per case** (`calc_case_control_unmatched()`): the ratio was applied to
+  the wrong group, as in `epiR::epi.sscc()`, which this followed. With 2 to 4 controls per case the power was between about 70%
+  (odds ratio below 1) and 87% (odds ratio well above 1) instead of 80%. **Results with one control per case are unchanged.**
+* **Joint test in competing risks** (`calc_competing_risks_joint()`): the number of patients was right only for an accrual period of
+  1 time unit (an error in the formula of the `powerCompRisk` package, whose own example has an accrual of 1). With an accrual of
+  0.25 the size had 47% power; with 3 there was no result. The numbers of events are unchanged. The page also described the share
+  of failures due to the event (`rr`, an average over the two groups, not group 1's) and the Bonferroni size (the smaller of two,
+  not the larger) wrongly.
+* **Personalized (N-of-1) trials against standard of care** (`calc_nof1_program()`): the paper's treatment effect is half the
+  difference between the two treatments, which the page did not say; entering the SD of the difference gave 42% power. The page
+  now asks which of the two you give (`effect_scale`); the function's default is still the paper's.
 * The **Hu, Mackey & Thomas** design for slopes with dropout now says that it holds when the analysis gives both arms one common
-  baseline mean. With an intercept for each arm the power is lower. Its results are unchanged.
+  baseline mean. With an intercept for each arm the power is lower. Its results are unchanged. The log-rank, group
+  sequential (binary) and unpaired AUC pages say how far the power is from the target when the groups are unequal.
 * **Pages that opened on an error**: chi-square goodness of fit and independence and the planned contrast started from values with no
   effect to detect, and with 3, 6 or 7 groups the starting shares added up to 99.9% or 100.2%. They now open on a result, whatever number of
   groups is chosen; the stratified log-rank, Mantel-Haenszel, ordinal logistic and kappa pages' starting shares are exact too.
