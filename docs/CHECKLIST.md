@@ -1112,8 +1112,10 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   (`study_protocol_docx()`) -- the methods paragraphs of a study's results under Sample size, Sampling, Randomization and
   Statistical analysis, sources numbered, a bracketed placeholder where a heading has no result. An analysis paragraph written
   from the planned design is WB-19.
-- [ ] **WB-19** **[optional]** Protocol text, open part of WB-17: a planned-analysis paragraph written from each sample-size
-  design (the test or model the calculation assumes), in place of the placeholder.
+- [x] **WB-19** **[optional]** Protocol text, open part of WB-17: a planned-analysis paragraph written from each sample-size
+  design (the test or model the calculation assumes), in place of the placeholder. Built 31 Dec 2026: one sentence for each of
+  the 125 hypothesis-test functions (`R/content_planned_analysis.R`), with the direction and the significance level of the result,
+  then a bracketed note of what is left to state.
 - [x] **WB-07** **[optional]** Analyze: exact (conditional) intervals for the stratified rate ratio. Built 10 Dec 2026: the conditional
   MLE, exact and mid-P limits and the exact test (Martin & Austin 1996), on the stratified-rates design; one stratum equals
   binom.test(), the estimate equals stratified Poisson regression, tails equal brute-force enumeration.

@@ -41,3 +41,45 @@ test_that("the Studies tab offers the protocol text once there is a result", {
   empty <- as.character(study_view_ui(list(id = "s1", name = "S", note = "", entries = list())))
   expect_match(empty, 'id="studies_protocol"[^>]*disabled', perl = TRUE)
 })
+
+# --- the planned analysis from each sample-size design (WB-19, R/content_planned_analysis.R) --------------------------------------
+
+test_that("every hypothesis-test design has a planned-analysis sentence, with a direction its function has", {
+  ns <- asNamespace("epidemiologysuite")
+  args <- function(f) names(formals(get(f, ns)))
+  funs <- unique(unlist(lapply(.design_calls, function(r) if (length(r$calls) == 1) r$calls[[1]]$fun)))
+  need <- Filter(function(f) "alpha" %in% args(f) && any(c("power", "beta") %in% args(f)), funs)
+  expect_setequal(setdiff(sub("^calc_", "", need), names(.planned_analysis)), c("lqas", "lqas_cluster"))   # a decision rule per area
+  expect_true(all(paste0("calc_", names(.planned_analysis)) %in% getNamespaceExports(ns)))
+  how <- sub(" .*$", "", .planned_analysis)
+  expect_true(all(how %in% c("two", "one", "ask", "any", "each", "fam", "none")))
+  asks <- vapply(names(how), function(n) "alternative" %in% args(paste0("calc_", n)), logical(1))
+  expect_true(all(asks[how == "ask"]))
+  expect_true(all(how[asks] %in% c("ask", "none")))
+  # a documented direction of alpha is the one written
+  skip_if_not(dir.exists(test_path("..", "..", "man")))
+  for (n in names(how)[how %in% c("one", "two")]) {
+    f <- test_path("..", "..", "man", paste0("calc_", n, ".Rd"))
+    if (!file.exists(f)) next
+    a <- grep("item{alpha}", readLines(f), fixed = TRUE, value = TRUE)
+    said <- tolower(unlist(regmatches(a, gregexpr("(one|two)-sided", a, ignore.case = TRUE))))   # the first one named
+    if (length(said)) expect_equal(how[[n]], sub("-sided", "", said[1]), label = n)
+  }
+})
+
+test_that("the statistical analysis section names the test, its direction and level, then what is left to state", {
+  entry <- function(value, code, content) { e <- study_entry("means", "Means", value, content); e$id <- "m"; e$code <- code; e }
+  a <- entry(calc_means_1s(mu0 = 120, mu1 = 125, sd = 15), "calc_means_1s(\n  mu0 = 120,\n  mu1 = 125,\n  sd = 15\n)", means_content[["single"]])
+  expect_equal(.planned_analysis_text(a),
+               "The mean will be compared with the reference value by a one-sample t test, two-sided at a significance level of 5%.")
+  b <- entry(calc_means_1s(mu0 = 120, mu1 = 125, sd = 15, alpha = 0.025, alternative = "greater"), a$code, means_content[["single"]])
+  expect_match(.planned_analysis_text(b), "one-sided at a significance level of 2.5%.", fixed = TRUE)
+  tx <- study_protocol_text(list(id = "s", name = "S", entries = list(a)))
+  expect_length(tx$sections$analysis, 2)
+  expect_match(tx$sections$analysis[2], "^\\[This is the analysis that the sample size assumes")
+  # an estimate, a result without code, or an entry of an earlier version: the placeholder as before
+  a$code <- NULL
+  expect_equal(.planned_analysis_text(a), "")
+  a$code <- "calc_proportion_precision(p = 0.3, d = 0.05)"
+  expect_match(study_protocol_text(list(id = "s", name = "S", entries = list(a)))$sections$analysis, "^\\[Statistical analysis:")
+})

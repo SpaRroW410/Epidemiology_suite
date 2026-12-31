@@ -239,6 +239,9 @@
   Studies tab writes for it, with the design's name and reference. The addin does this for the `calc_*()` call selected in the
   editor and inserts the sentence as comments below it. `ss_code(methods = TRUE)`, or the box in the *Insert sample-size code*
   window, adds the sentence to the code.
+* **Protocol text**: "Statistical analysis" now starts with the test or model that each sample-size result assumes, with its
+  direction and significance level (125 functions), in place of the general placeholder; a bracketed note lists what is left to
+  state (outcome, covariates, missing data, software).
 * **R code of a study** (Studies tab, *R code for this study* and *Copy as R code*; milestone 4): the study's results as one script,
   one `calc_*()` call for each result with the inputs as they were entered, and its headline as a comment. A result that no
   single function gives (the two step-by-step plans, simulations run in the background, results saved by an earlier version) is
@@ -292,6 +295,9 @@ following the page's own wording and simulating trials of the size it gave; the 
 * The **Hu, Mackey & Thomas** design for slopes with dropout now says that it holds when the analysis gives both arms one common
   baseline mean. With an intercept for each arm the power is lower. Its results are unchanged. The log-rank, group
   sequential (binary) and unpaired AUC pages say how far the power is from the target when the groups are unequal.
+* **The margin in the text of a result**: the protocol paragraph, the Studies tab and the Word file gave the margin of the
+  non-inferiority designs for means, odds ratios and hazard ratios, and of the equivalence of two means, in percentage points (a
+  margin of 2 units read "200 percentage points"). It is now shown as entered. The sample sizes were not affected.
 * **Pages that opened on an error**: chi-square goodness of fit and independence and the planned contrast started from values with no
   effect to detect, and with 3, 6 or 7 groups the starting shares added up to 99.9% or 100.2%. They now open on a result, whatever number of
   groups is chosen; the stratified log-rank, Mantel-Haenszel, ordinal logistic and kappa pages' starting shares are exact too.

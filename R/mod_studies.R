@@ -673,7 +673,8 @@ latex_plain <- function(latex) {
 # The protocol section of a study (WB-17, 11 Dec 2026): the methods paragraphs of its results, gathered under the headings a protocol
 # uses -- sample size, sampling, randomization, statistical analysis -- with the sources numbered in the text. Each calculator design
 # contributes its first result's paragraph (a section with several results notes how many scenarios were calculated); nothing is
-# computed again, so the text says exactly what the results said. A heading with no result gets a bracketed placeholder.
+# computed again, so the text says exactly what the results said. The statistical analysis starts with the test or model that each
+# sample-size result assumes (WB-19). A heading with no result gets a bracketed placeholder.
 .study_protocol_section <- function(module) {
   if (module %in% c("survey_plan", "survey_selection")) "sampling"
   else if (identical(module, "randomization")) "randomization"
@@ -687,12 +688,18 @@ latex_plain <- function(latex) {
   sampling = NA, randomization = NA,
   analysis = paste("[Statistical analysis: state the primary outcome and how it will be summarized, the test or model with its",
                    "covariates, the significance level, how missing data will be handled, and the software.]"))
+# after the planned analyses taken from the sample-size results (WB-19, R/content_planned_analysis.R)
+.study_protocol_analysis_note <- paste("[This is the analysis that the sample size assumes. State the primary outcome, any covariates, how missing",
+                                       "data will be handled and the software; if another analysis is planned, change the calculation to match.]")
 
 # list(sections = named list of character paragraphs, refs = character) -- the text of the protocol section, without Word markup
 study_protocol_text <- function(study) {
   groups <- study_groups(study$entries)
   refs <- character()
   out <- setNames(vector("list", length(.study_protocol_headings)), names(.study_protocol_headings))
+  planned <- unique(unlist(lapply(groups, function(g) .planned_analysis_text(g[[1]]))))
+  planned <- planned[nzchar(planned)]
+  if (length(planned)) out$analysis <- c(planned, .study_protocol_analysis_note)
   for (g in groups) {
     first <- g[[1]]
     j <- if (is.character(first$justification)) trimws(first$justification) else ""

@@ -159,3 +159,24 @@ test_that("pct_value(quiet = TRUE) gives NULL, not the question, for an unconfir
     session$setInputs(a = 5); expect_equal(pct_value(input, "a", quiet = TRUE), 0.05)
   })
 })
+
+test_that("a margin is in percentage points only when the design compares proportions", {
+  # until 31 Dec 2026 every margin of these two calculators was: "margin = -20 percentage points" for a log odds ratio of -0.2
+  shown <- function(module, v) .percent_display(module, v$inputs)$margin
+  expect_equal(shown("noninferiority", calc_noninferiority_proportions(0.85, 0.65, 0.1)), "10 percentage points")
+  expect_equal(shown("tost", calc_tost_proportions(0.5, 0.5, 0.2)), "20 percentage points")
+  expect_null(shown("noninferiority", calc_noninferiority_or(pt = 0.4, pc = 0.25, margin = -0.2)))
+  expect_null(shown("noninferiority", calc_noninferiority_means(0.2, 0.2, 0.1, 0.05)))
+  expect_null(.percent_kind("noninferiority", "margin", list(hr = 1, margin = 0.26, p1 = 0.5, d = 0.8)))
+  expect_null(.percent_kind("tost", "margin", list(mean_new = 0, mean_standard = 0, sd = 5, margin = 2)))
+  # and no design shows a number above 1 (100%) as a percentage: a sign of an input that is not a proportion
+  reg <- module_registry()
+  for (k in names(.design_calls)) {
+    e <- catalog_entry(k)
+    m <- Filter(function(x) identical(x$title, e$nav_target), reg)[[1]]$id
+    for (cl in .design_calls[[k]]$calls) for (a in names(cl$args)) {
+      if (is.null(.percent_kind(m, a, cl$args)) || !is.numeric(cl$args[[a]])) next
+      expect_true(all(abs(cl$args[[a]]) <= 1), label = paste(k, a))
+    }
+  }
+})
