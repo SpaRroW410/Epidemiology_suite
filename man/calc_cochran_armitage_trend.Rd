@@ -5,7 +5,15 @@
 \title{Sample size for the Cochran-Armitage trend test (dose-response
 proportions)}
 \usage{
-calc_cochran_armitage_trend(pi, di, ni, delta = 0, alpha = 0.05, power = 0.8)
+calc_cochran_armitage_trend(
+  pi,
+  di,
+  ni,
+  delta = 0,
+  alpha = 0.05,
+  power = 0.8,
+  alternative = c("two.sided", "one.sided")
+)
 }
 \arguments{
 \item{pi}{Numeric vector (length >= 2) of assumed response
@@ -18,13 +26,16 @@ for each group (e.g. 1,2,3,4, or actual doses)}
 allocation across groups (e.g. all equal for equal allocation) --
 only the ratios ni/ni[1] matter, not the absolute values}
 
-\item{delta}{Clinically meaningful minimal difference used in the
-formula's small-sample correction term (Chow, Shao & Wang 2003);
-0 is a reasonable default when no such minimal difference is known}
+\item{delta}{Continuity correction, in the units of \code{di} (>= 0): the spacing between neighbouring doses (1 for doses 1, 2, 3,
+4) for a test with the correction, 0 (the default) for one without. It is not an effect size.}
 
-\item{alpha}{Significance level (0,1)}
+\item{alpha}{Significance level (0,1): two-sided or one-sided as \code{alternative} says}
 
 \item{power}{Desired power (0,1)}
+
+\item{alternative}{\code{"two.sided"} (the default, as \code{stats::prop.trend.test()} tests) or \code{"one.sided"}, for a trend in the
+expected direction only, as in Chow, Shao & Wang's example. Up to version 1.1.1 the calculation was always one-sided and did not
+say so; with the usual two-sided test its sizes gave about 70\% power instead of 80\%.}
 }
 \value{
 list(n_group1, n_per_group, n_total, inputs)
@@ -50,5 +61,5 @@ was adopted instead.
 }
 \examples{
 calc_cochran_armitage_trend(pi = c(0.1, 0.3, 0.5, 0.7), di = c(1, 2, 3, 4), ni = c(10, 
-    10, 10, 10), delta = 1, alpha = 0.05, power = 0.8)
+    10, 10, 10), alpha = 0.05, power = 0.8)
 }

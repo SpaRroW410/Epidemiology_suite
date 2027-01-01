@@ -1,0 +1,104 @@
+# A new renv.lock on the current R (CHECKLIST ENG-10). The lock in the repository is still on R 4.3.3, where the current Matrix and
+# MASS (which lme4 2.x needs) cannot be installed, so a new lock has to be made on a current R. This workflow does it in two jobs:
+#
+#   snapshot  installs the package's current dependencies (Imports and Suggests) on the R release, runs the test suite and saves the
+#             lockfile of what it installed (artifact "renv-lock", with the test summary);
+#   restore   restores that lockfile the way the tests workflow does (setup-r with r-version: renv, then setup-renv) and runs the
+#             suite again, so the lock is known to restore and to pass before it replaces renv.lock.
+#
+# It runs by hand from the Actions tab, and on a push to a claude/ work branch that changes this file. Nothing is committed: the
+# lockfile is taken from the artifact and committed on a branch by hand.
+name: renv-lock
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/renv-lock.yml"]
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      # The same system libraries as the tests workflow (fonts and images, udunits2, GDAL / GEOS / PROJ, V8, zlib, ...).
+      - name: Install system libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig1-dev libfreetype-dev libharfbuzz-dev libfribidi-dev \
+            libpng-dev libtiff-dev libjpeg-dev libwebp-dev libcairo2-dev \
+            libudunits2-dev libgdal-dev libgeos-dev libproj-dev libsqlite3-dev \
+            libabsl-dev libssl-dev libcurl4-openssl-dev libxml2-dev libuv1-dev \
+            libnode-dev zlib1g-dev
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - name: Install the current dependencies (Imports and Suggests)
+        run: |
+          Rscript -e 'install.packages(c("pak", "renv"))'
+          Rscript -e 'pak::local_install_dev_deps(dependencies = TRUE, upgrade = TRUE)'
+          Rscript -e 'sessionInfo(); for (p in c("lme4", "Matrix", "MASS", "mvtnorm", "epiR", "officer", "shiny", "testthat")) cat(p, as.character(packageVersion(p)), "\n")'
+
+      - name: Run tests
+        id: tests
+        continue-on-error: true
+        run: |
+          Rscript -e 'r <- as.data.frame(testthat::test_local(".", reporter = "summary", stop_on_failure = FALSE)); s <- sprintf("R %s: %d tests, %d failed, %d errors, %d skipped", getRversion(), sum(r$nb), sum(r$failed), sum(r$error), sum(r$skipped)); cat(s, "\n"); writeLines(c(s, paste("Failed or erroring:", r$file[r$failed > 0 | r$error], "|", r$test[r$failed > 0 | r$error])), "test-summary.txt"); quit(status = as.integer(sum(r$failed) + sum(r$error) > 0))'
+
+      # Every package the DESCRIPTION names, Suggests included, with its dependencies, as installed above.
+      - name: Save the lockfile
+        if: always()
+        run: |
+          Rscript -e 'renv::snapshot(project = ".", library = .libPaths(), lockfile = "renv.lock", type = "explicit", dev = TRUE, prompt = FALSE, force = TRUE); l <- jsonlite::read_json("renv.lock"); cat("R", l$R$Version, "-", length(l$Packages), "packages\n")'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: renv-lock
+          path: |
+            renv.lock
+            test-summary.txt
+
+  restore:
+    needs: snapshot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: renv-lock
+
+      - name: Install system libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig1-dev libfreetype-dev libharfbuzz-dev libfribidi-dev \
+            libpng-dev libtiff-dev libjpeg-dev libwebp-dev libcairo2-dev \
+            libudunits2-dev libgdal-dev libgeos-dev libproj-dev libsqlite3-dev \
+            libabsl-dev libssl-dev libcurl4-openssl-dev libxml2-dev libuv1-dev \
+            libnode-dev zlib1g-dev
+
+      # As in the tests workflow, from the new lock.
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: renv
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-renv@v2
+        env:
+          RENV_INSTALL_TEST_LOAD: "false"
+
+      - name: Packages the lock leaves out
+        run: |
+          Rscript -e 'for (p in c("shinytest2", "mirai")) if (!requireNamespace(p, quietly = TRUE)) install.packages(p); for (p in c("lme4", "Matrix", "shinytest2", "mirai")) cat(p, as.character(packageVersion(p)), "\n")'
+
+      - name: Run tests
+        run: Rscript -e 'testthat::test_local(".", stop_on_failure = TRUE)'

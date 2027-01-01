@@ -314,7 +314,7 @@ policy or programme evaluated from routine data.
 
 | Answer | Module |
 |---|---|
-| Unmatched | `mod_case_control` (`epiR::epi.sscc`) |
+| Unmatched | `mod_case_control` (closed form, as `Hmisc::bsamsize`) |
 | Individually matched 1:1 or 1:m | `mod_case_control_matched` (needs exposure correlation φ, m) |
 | Frequency-matched | `mod_case_control` + note stratified analysis |
 
@@ -398,7 +398,7 @@ Means calculator) and offers the rank-based alternative (Wilcoxon rank-sum, sign
 | 2 | Independent, small n | Fisher exact | `mod_fisher_exact` | exact |
 | 2 | Paired | McNemar | `mod_mcnemar` | — |
 | 2 | Cohort framing | RR | `mod_cohort_rr` | `epiR::epi.sscohortc` |
-| 2 | Case-control framing | OR | `mod_case_control` | `epiR::epi.sscc` |
+| 2 | Case-control framing | OR | `mod_case_control` | closed form, as `Hmisc::bsamsize` |
 | >2 | Independent | χ² independence | `mod_chisq` | `pwr::pwr.chisq.test` |
 | >2 | Ordered exposure | Cochran-Armitage trend | `mod_trend` | — |
 | — | Multivariable | Logistic regression | `mod_logistic` | `WebPower::wp.logistic` |
@@ -516,7 +516,7 @@ design_nodes <- list(
     terminal   = TRUE,
     design     = "Unmatched case-control study",
     module     = "mod_case_control",
-    backend    = "epiR::epi.sscc",
+    backend    = "Hmisc::bsamsize",
     citation   = "Schlesselman JJ (1982); Kelsey et al. (1996); Fleiss (1981)",
     inputs     = c("prop_exposed_controls", "odds_ratio",
                    "control_case_ratio", "power", "conf_level"),

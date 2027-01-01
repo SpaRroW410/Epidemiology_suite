@@ -70,6 +70,7 @@ calc_multiplicity_proportion_1s <- function(p0, p1, m, method = c("bonferroni", 
   res$m <- m
   res$method <- method
   res$inputs$alpha_family <- alpha
+  .ss_call_record(res)   # the fields set after new_ss_result() are part of the result
   res
 }
 
@@ -95,6 +96,7 @@ calc_multiplicity_proportion_2s <- function(p1, p2, m, method = c("bonferroni", 
   res$m <- m
   res$method <- method
   res$inputs$alpha_family <- alpha
+  .ss_call_record(res)   # the fields set after new_ss_result() are part of the result
   res
 }
 
@@ -120,6 +122,7 @@ calc_multiplicity_means_1s <- function(mu0, mu1, sd, m, method = c("bonferroni",
   res$m <- m
   res$method <- method
   res$inputs$alpha_family <- alpha
+  .ss_call_record(res)   # the fields set after new_ss_result() are part of the result
   res
 }
 
@@ -145,6 +148,7 @@ calc_multiplicity_means_2s <- function(mu1, mu2, sd, m, method = c("bonferroni",
   res$m <- m
   res$method <- method
   res$inputs$alpha_family <- alpha
+  .ss_call_record(res)   # the fields set after new_ss_result() are part of the result
   res
 }
 
@@ -317,6 +321,142 @@ calc_multiplicity_dunnett <- function(d, k, alpha = 0.05, power = 0.8, seed = 20
     critical_value = dunnett_critical_value(n_per_arm),
     achieved_power = power_at_n(n_per_arm),
     inputs = list(d = d, k = k, alpha = alpha, power = power)
+  ))
+}
+
+# --- Dunnett for proportions (GEN-77, 1 Jan 2027) -----------------------------------------------------------------------------
+# Every active arm shares the control arm, and only that: given the control arm's sampling error the active arms' results are
+# independent. So each joint probability is a one-dimensional integral over that error (a product over the arms inside it), for the
+# critical value (all proportions equal: comparisons correlated 1 / (1 + ratio)) and for the power (each arm with its own binomial
+# variance) alike; nothing is simulated. Checked against mvtnorm and by simulating trials in test-calc_multiplicity_dunnett_prop.R.
+.dunnett_integrate <- function(f) stats::integrate(function(x) f(x) * stats::dnorm(x), -8.5, 8.5, rel.tol = 1e-9, subdivisions = 400L)$value
+.dunnett_crit_z <- function(k, ratio, alpha, two_sided = TRUE) {
+  rho <- 1 / (1 + ratio)
+  a <- sqrt(rho); b <- sqrt(1 - rho)
+  miss <- function(c) {
+    1 - .dunnett_integrate(function(x) {
+      (stats::pnorm((c - a * x) / b) - if (two_sided) stats::pnorm((-c - a * x) / b) else 0)^k
+    }) - alpha
+  }
+  tail <- if (two_sided) 2 else 1
+  lo <- stats::qnorm(1 - alpha / tail)                     # one comparison
+  hi <- stats::qnorm(1 - alpha / (tail * k)) + 1e-6        # Bonferroni
+  stats::uniroot(miss, c(lo - 1e-6, hi), tol = 1e-9)$root
+}
+.dunnett_prop_power <- function(n, n0, p0, p, crit, target, two_sided = TRUE) {
+  delta <- abs(p - p0)
+  pbar <- (n * p + n0 * p0) / (n + n0)
+  edge <- crit * sqrt(pbar * (1 - pbar) * (1 / n + 1 / n0))       # the test's own (pooled) standard error
+  s <- sqrt(p * (1 - p) / n); s0 <- sqrt(p0 * (1 - p0) / n0)
+  total <- sqrt(s^2 + s0^2)
+  each <- stats::pnorm((delta - edge) / total) + if (two_sided) stats::pnorm((-delta - edge) / total) else 0
+  # Arms on either side of the control share its error with opposite signs.
+  sgn <- ifelse(p >= p0, 1, -1)
+  joint <- switch(target,
+    each = min(each),
+    any = 1 - .dunnett_integrate(function(x) {
+      out <- 1
+      for (i in seq_along(p)) {
+        m <- delta[i] + sgn[i] * s0 * x
+        out <- out * (stats::pnorm((edge[i] - m) / s[i]) - if (two_sided) stats::pnorm((-edge[i] - m) / s[i]) else 0)
+      }
+      out
+    }),
+    all = .dunnett_integrate(function(x) {
+      out <- 1
+      for (i in seq_along(p)) out <- out * stats::pnorm((delta[i] + sgn[i] * s0 * x - edge[i]) / s[i])
+      out
+    }))
+  list(power = joint, each = each)
+}
+
+#' Sample size for several active arms against one control, yes/no outcome (Dunnett)
+#'
+#' The binary-outcome counterpart of [calc_multiplicity_dunnett()]. Each active arm's proportion is compared with the control's by
+#' the usual z (chi-square) test with the pooled variance of the two arms, without continuity correction, against one critical
+#' value that keeps the family-wise error at `alpha`. That value allows for the comparisons being correlated, because all use the
+#' same control arm (Dunnett 1955; correlation `1 / (1 + ratio)`), so it is smaller than Bonferroni's.
+#'
+#' @details
+#' Large-sample calculation: the critical value and the power come from the joint normal distribution of the observed proportions,
+#' worked out exactly as one-dimensional integrals over the control arm's error. In simulated trials the power is within about one
+#' percentage point of the target and the family-wise error close to `alpha`, unless the events are few (below about 10 expected
+#' events, or non-events, in an arm, check the design by simulation).
+#'
+#' More controls than patients per active arm usually save patients in total; about the square root of the number of active
+#' arms is the best ratio when the effects are small. `n_total_sqrt_k` is the total with that ratio.
+#'
+#' @param p_control Expected proportion in the control arm (0, 1).
+#' @param p_active Expected proportion in each active arm: one value per arm, two or more. An arm may have the control's
+#'   proportion (no effect) with `target = "any"`.
+#' @param ratio Number of controls per patient of one active arm (1 = all arms equal).
+#' @param alpha Family-wise significance level.
+#' @param power Power wanted.
+#' @param target What the power is for: `"each"` comparison on its own (the arm with the least power has `power`), `"any"` at least
+#'   one comparison significant, `"all"` every comparison significant in the expected direction.
+#' @param alternative `"two.sided"`, or `"one.sided"` in the direction of the expected differences, which must then be the same for
+#'   every arm.
+#' @return An `ss_result` with `n_per_active_arm`, `n_control`, `n_total`, `k` (number of active arms), `critical_value`,
+#'   `achieved_power`, `power_each_arm`, `n_bonferroni` (per active arm with the Bonferroni critical value), `n_total_sqrt_k`,
+#'   `notes` (a warning when few events are expected) and `inputs`.
+#' @references Dunnett CW. A multiple comparison procedure for comparing several treatments with a control. J Am Stat Assoc.
+#'   1955;50(272):1096-1121. \doi{10.1080/01621459.1955.10501294}
+#' @seealso [calc_multiplicity_dunnett()] for means.
+#' @examples
+#' # 30% respond on control; three active arms expected at 45%
+#' calc_multiplicity_dunnett_prop(p_control = 0.30, p_active = c(0.45, 0.45, 0.45))
+#' @export
+calc_multiplicity_dunnett_prop <- function(p_control, p_active, ratio = 1, alpha = 0.05, power = 0.8,
+                                           target = c("each", "any", "all"), alternative = c("two.sided", "one.sided")) {
+  target <- match.arg(target)
+  alternative <- match.arg(alternative)
+  .validate_unit_interval(p_control, "p_control")
+  if (!is.numeric(p_active) || length(p_active) < 2 || length(p_active) > 20 || anyNA(p_active) || any(p_active <= 0 | p_active >= 1)) {
+    stop("p_active needs one proportion between 0 and 1 for each active arm, for 2 to 20 arms.")
+  }
+  .validate_positive(ratio, "ratio")
+  if (ratio < 0.1 || ratio > 20) stop("ratio must be between 0.1 and 20.")
+  .validate_unit_interval(alpha, "alpha")
+  .validate_unit_interval(power, "power")
+  diff <- p_active - p_control
+  null_arm <- abs(diff) < 1e-9
+  if (all(null_arm)) stop("At least one active arm must differ from the control.")
+  if (any(null_arm) && target != "any") {
+    stop("An active arm has the control's proportion, so its comparison cannot reach the power; choose the power for at least one comparison.")
+  }
+  if (alternative == "one.sided" && length(unique(sign(diff[!null_arm]))) > 1) {
+    stop("A one-sided test needs every active arm on the same side of the control.")
+  }
+  two <- alternative == "two.sided"
+  k <- length(p_active)
+  if (power <= alpha) stop("power must be larger than alpha.")
+
+  size <- function(ratio, crit) {
+    at <- function(n) .dunnett_prop_power(n, ceiling(n * ratio - 1e-9), p_control, p_active, crit, target, two)$power
+    hi <- 4
+    while (at(hi) < power) {
+      hi <- hi * 2
+      if (hi > 5e6) stop("The differences are too small: no sample size below five million per arm reaches the power.")
+    }
+    lo <- hi / 2
+    while (hi - lo > 1) { mid <- floor((lo + hi) / 2); if (at(mid) >= power) hi <- mid else lo <- mid }
+    hi
+  }
+  crit <- .dunnett_crit_z(k, ratio, alpha, two)
+  n <- size(ratio, crit)
+  n0 <- ceiling(n * ratio - 1e-9)
+  got <- .dunnett_prop_power(n, n0, p_control, p_active, crit, target, two)
+  few <- min(n * p_active, n * (1 - p_active), n0 * p_control, n0 * (1 - p_control))
+  n_s <- size(sqrt(k), .dunnett_crit_z(k, sqrt(k), alpha, two))
+  new_ss_result(list(
+    n_per_active_arm = n, n_control = n0, n_total = k * n + n0, k = k,
+    critical_value = crit, achieved_power = got$power, power_each_arm = got$each,
+    n_bonferroni = size(ratio, stats::qnorm(1 - alpha / (k * if (two) 2 else 1))),
+    n_total_sqrt_k = k * n_s + ceiling(n_s * sqrt(k) - 1e-9),
+    notes = if (few < 10) sprintf(
+      "Only %.1f events (or non-events) are expected in the smallest cell: the normal approximation is rough here, and the real power can differ by several percentage points. Check this design by simulation.", few),
+    inputs = list(p_control = p_control, p_active = p_active, ratio = ratio, alpha = alpha, power = power, target = target,
+                  alternative = alternative)
   ))
 }
 

@@ -18,7 +18,7 @@ mod_competing_risks_ui <- function(id) {
                    value = 0.3, min = 0.0001, step = 0.01),
       numericInput(ns("hr_1"), "Cause-1 cause-specific hazard ratio (hr_1)", value = 1.44, min = 0.001, step = 0.01),
       numericInput(ns("hr_all"), "Any-cause hazard ratio (hr_all)", value = 1.33, min = 0.001, step = 0.01),
-      numericInput(ns("rr"), "Relative risk, cause-1 vs. any-cause failure, group 1 (rr)",
+      numericInput(ns("rr"), "Share of all failures due to cause 1 (rr)",
                    value = 0.8, min = 0.001, max = 0.999, step = 0.01),
       numericInput(ns("accrual"), "Accrual (enrollment) period length", value = 1, min = 0, step = 0.1),
       numericInput(ns("follow_up"), "Total follow-up period", value = 8, min = 0.001, step = 0.5),

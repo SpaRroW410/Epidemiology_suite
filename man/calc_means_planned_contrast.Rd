@@ -4,7 +4,15 @@
 \alias{calc_means_planned_contrast}
 \title{Sample size for a planned linear contrast among k group means}
 \usage{
-calc_means_planned_contrast(mu, sigma, ci, fi, alpha = 0.05, power = 0.8)
+calc_means_planned_contrast(
+  mu,
+  sigma,
+  ci,
+  fi,
+  alpha = 0.05,
+  power = 0.8,
+  alternative = c("two.sided", "one.sided")
+)
 }
 \arguments{
 \item{mu}{Numeric vector of length k (>= 2): the assumed/expected mean
@@ -22,6 +30,9 @@ sample (ni/n), summing to 1}
 \item{alpha}{Significance level (0,1)}
 
 \item{power}{Desired power (0,1)}
+
+\item{alternative}{\code{"two.sided"} (the default) or \code{"one.sided"}, for a contrast in the expected direction only, as
+in Chow, Shao & Wang's example. Up to version 1.1.1 the calculation was always one-sided and did not say so.}
 }
 \value{
 list(n_total, n_per_group, inputs)

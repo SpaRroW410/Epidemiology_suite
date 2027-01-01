@@ -426,7 +426,12 @@ calc_longitudinal_edland <- function(visit_times, delta, sigma2_slope, sigma2_re
 #' last observed visit occurs, in addition to random-slope, random-
 #' intercept, and residual error variances. This is the random
 #' coefficient regression model (RCRM) method of Hu, Mackey & Thomas
-#' (2021), assuming equal baseline values in both arms.
+#' (2021), assuming equal baseline values in both arms: the analysis must
+#' give both arms one common intercept (`time + time:group` as fixed
+#' effects, without `group`), as is usual in a randomized trial. A model
+#' with an intercept for each arm needs more people: in the example with an
+#' intercept variance of 55 and correlation 0.8, 62% power instead of 80%.
+#' For that model use [calc_longitudinal_slope_diff()].
 #'
 #' @param visit_times Numeric vector of visit times, must start at 0 (length >= 2)
 #' @param p Proportion vector the same length as `visit_times`; `p\[i\]` is

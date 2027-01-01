@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 265 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 269 designs of the app's catalog are built (1 Jan 2027); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -151,9 +151,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [x] **TRIAL-23** Trial sequential analysis, risk difference
 - [x] **TRIAL-24** Trial sequential analysis, mean difference
 
-- [ ] **TRIAL-25** **[blocked]** Dose-finding / phase I (3+3, CRM): the output is operating characteristics at a fixed n. *Unblock:* an
-  operating-characteristics simulator, verified against `dfcrm::crmsim()`.
-- [ ] **TRIAL-26** **[blocked]** Platform / basket / umbrella trials. *Unblock:* the same simulator framework, or a multi-arm
+- [x] **TRIAL-25** Dose-finding / phase I (3+3, CRM): the output is operating characteristics at a fixed n. Built 1 Jan 2027, page
+  *Phase I Dose-Finding*: `calc_dose_finding_n()` (patients for a CRM trial, Cheung 2013, PMC3843987; equal to `dfcrm::getn()` in
+  1,008 cases), `calc_dose_finding_crm()` (simulation; the dose chosen equals `dfcrm::crm()`'s in 1,500 random data sets, Table 6 of
+  the paper within simulation error) and `calc_dose_finding_3plus3()` (exact probabilities, checked by a separate simulation). Not
+  covered: a stopping rule for a too toxic lowest dose, the time-to-event CRM, two-parameter models.
+- [ ] **TRIAL-26** **[blocked]** Platform / basket / umbrella trials. *Unblock:* a simulator for trials with several
+  treatments or diseases and a package or paper to verify it, or a multi-arm
   group-sequential design verified against `rpact`.
 - [x] **TRIAL-27** N-of-1 trials: `nof1` / `Nof1` not reachable, no single accepted formula. Built 9 Dec 2026 from Cheung &
   Mitsumoto (2022, Harv Data Sci Rev Special Issue 3, doi:10.1162/99608f92.e11adff0, PMC10813653, read in full through the PubMed
@@ -226,7 +230,7 @@ The guide's end points for designs not built yet are tested to be listed here (`
 
 ### Plan, Observational Studies and Natural Experiments: Observational Studies (OBS)
 
-- [x] **OBS-01** Unmatched case-control study -- Dupont 1988; `epiR::epi.sscc`
+- [x] **OBS-01** Unmatched case-control study -- two proportions (Fleiss; Kelsey), equal to `Hmisc::bsamsize`
 - [x] **OBS-02** Matched case-control study (1:1 or 1:m) -- Dupont 1988; `epiR::epi.sscc`
 - [x] **OBS-03** Matched case-control study, measured exposure (1:1 or 1:m) -- Lachin 2008; `powerSurvEpi::powerConLogistic.bin`,
   `survival::clogit`
@@ -375,8 +379,10 @@ The guide's end points for designs not built yet are tested to be listed here (`
   served by the exact Liu & Hwang FDR design (GEN-57). *Unblock:* Bioconductor access.
 - [ ] **GEN-65** **[blocked]** Random-model multiple regression (Gatsonis & Sampson 1989): no R implementation. *Unblock:* paper access,
   checked against G*Power's random-model output.
-- [ ] **GEN-66** **[blocked]** Exact bivariate-normal correlation test (Fisher's exact distribution of r). *Unblock:* G*Power's worked
-  values from a citable table.
+- [x] **GEN-66** Exact bivariate-normal correlation test (exact distribution of r). Built 1 Jan 2027: `calc_correlation()` also gives
+  `n_exact` (Hotelling 1953), shown under the result. In place of G*Power's values: 200,000 simulated studies in each of five cases,
+  and the size of the test under no correlation. Over 2,880 settings the two sizes differ by at most one: the z' size is one too
+  large in 450, and one too small in 47, all with 99% power. A null correlation other than zero is not covered.
 - [ ] **GEN-67** **[optional]** General permutation-test power: no general formula; out of scope unless a specific statistic is named (KS
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
@@ -441,10 +447,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
   (`procedure =`), on the same simulated tests: equal to their closed forms for uncorrelated endpoints (200,000 trials), Hochberg
   rejects whatever Holm rejects, family-wise error at most alpha with correlated endpoints and no effects. Open: binary endpoints,
   graphical procedures.
-- [ ] **GEN-77** **[blocked]** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
+- [x] **GEN-77** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
   Bonferroni / Sidak). Candidate sources found 16 Nov 2026, no free full text, not read: Piegorsch 1991-type many-to-one comparisons
   in Stat Med 1995;14:2547 (PMID 8746885) and Stat Med 2003;22:2031 (PMID 12802814). Searched PubMed again 10 Dec 2026 (Dunnett,
-  binary, many-to-one, sample size): no new source with a free full text. *Unblock:* paper access.
+  binary, many-to-one, sample size): no new source with a free full text. Built 1 Jan 2027 without the papers,
+  from its own derivation: given the control arm's error the active arms are independent, so the critical value and the power (each,
+  any, all) are one-dimensional integrals (`calc_multiplicity_dunnett_prop()`, Multiplicity Adjustment; unequal arms, different
+  proportions). Checked against `mvtnorm`, Dunnett's table and simulated trials (`test-calc_multiplicity_dunnett_prop.R`).
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Diagnostic & Screening (DX)
 
 - [x] **DX-01** Sensitivity & specificity -- precision-based (no reference value) -- Buderer 1996
@@ -755,7 +764,9 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   inputs from its functions' help pages (number of units to select, shuffle the list, clusters to select, subjects per cluster);
   Diagnostic Test Evaluation, Standardization and SMR, Survey Weights and the two guidance pages record no study entry, so they
   have no names to label.
-- [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
+- [ ] **STUDY-09** Check Word on phones and Google Docs (pasted LaTeX, table styles); a long study on a phone. LibreOffice done 1 Jan
+  2027 (24.2: the report and the protocol text of a study with eight results: headings, tables, symbols, accents and references are
+  right). Found on the way: a Simon two-stage entry had an empty Result table; fixed.
 - [x] **STUDY-10** "Add to study" for Diagnostic Test Evaluation, Standardization and SMR, and Survey Weights. 10 Dec 2026: checked in
   the running app (Playwright): all three do add their result to a study (the finding of 4 Dec 2026 no longer holds), but the entry
   led with whatever came first (Diagnostic Test Evaluation's n_total, Standardization's strata and events). Now each leads its entry,
@@ -871,13 +882,13 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   check-machine notes; version 1.0.0, `NEWS.md`, Zenodo DOI 10.5281/zenodo.23794230, ORCID in `DESCRIPTION` (30 Oct - 3 Nov 2026).
 - [ ] **PKG-06** **[owner]** **[next]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`.
   1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on
-  each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**:
-  `DESCRIPTION`, `NEWS.md` and the "Resubmission" section of `cran-comments.md` are ready on `main` (PR #61, 7 Dec 2026). Its
-  tarball must be built from `main` as it is now, with the presize 0.3.14 test fix (PKG-07): a tarball without it fails its tests
-  against the presize now on CRAN. The package workflow's `R CMD check --as-cran` (`NOT_CRAN=false`, as on CRAN) on 7 Dec 2026:
-  Status OK on Ubuntu (R 4.6.2 and R-devel), Windows (R 4.6.2) and macOS (R 4.6.2, arm64). Left for the owner: publish release
-  `v1.1.1` on `main` (the tag's workflow builds the tarball and attaches it to the release), submit that tarball with the CRAN web
-  form and confirm the e-mail, answer the reviewers; r-universe (`docs/release.md`, section 3) is not set up yet.
+  each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**, built
+  from `main` with the presize 0.3.14 test fix (PKG-07), and it passed the package workflow's `R CMD check --as-cran` on Ubuntu,
+  Windows and macOS (7 Dec 2026). It was submitted: on 1 Jan 2027 CRAN's public queue lists it under `newbies` (dated 7 Dec 2026),
+  where new packages wait for a person's review after the automatic checks. Left for the owner: answer the reviewers' e-mails. After
+  acceptance, 1.1.2 with the corrections made since (the kappa sizes above all); if changes are asked for, they go into the
+  resubmission. Release `v1.1.1` is not on GitHub yet, and r-universe (`docs/release.md`, section 3) is not set up yet.
+
 - [x] **PKG-07** **[owner]** File the two upstream bug reports drafted in `docs/upstream_reports.md`: presize as an issue on its GitHub
   tracker, pmsampsize by e-mail to its maintainer (it has no tracker); both still unfixed on CRAN on 6 Nov 2026. Done by the owner (3 Dec 2026).
   7 Dec 2026: presize 0.3.14 fixes its bug (NEWS: conf.level now passed from prec_pos_lr / prec_neg_lr to prec_lr). The test that
@@ -894,6 +905,43 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   release on a version tag; green on all four with the current CRAN versions, R-devel 4.7.0 "Status: OK" (6 Nov 2026).
 - [ ] **PKG-12** **[optional]** Ask epiR's maintainer about 3.0.0's population attributable fraction interval for a single 2 x 2 table:
   it is built from the limits of the two risks' intervals, where 2.0.67 reported Jewell's (2004) interval (this app keeps Jewell's).
+- [x] **PKG-14** Sample sizes that did not mean what the page said, reported by the owner from testing the examples (25 Dec 2026):
+  Wilcoxon rank-sum (per group, called the total), crossover (SD of the differences, called within-subject), non-inferiority by
+  odds ratio (margin of the wrong sign), Cochran-Armitage (one-sided, not said), repeated-measures ANOVA and Friedman (f without
+  the correlation). All five confirmed by simulation and corrected, with four more of the same kind found by looking for them: the
+  non-inferiority hazard ratio's default, and the one-sided alpha of the planned contrast, the case-cohort and the stratified
+  log-rank designs. Simulations in `test-power_as_labelled.R`; NEWS "Corrections". All are in 1.1.1 as submitted to CRAN.
+- [x] **PKG-15** The other hypothesis-test designs simulated the same way (26 Dec 2026; about 80 designs, each with one or a few sets
+  of inputs, 300 to 4000 simulated studies each). Two more were wrong and are corrected: two independent correlations (a factor
+  of 2 missing) and Jonckheere-Terpstra (Kendall's formula, no allowance for ties within a group). Hu-Mackey-Thomas is right only
+  for a common baseline mean; the page now says so. A little under target, as known approximations: Cox with a continuous
+  covariate (0.76 at a hazard ratio of 1.5 per SD), adjusted logistic (0.74 with a covariate correlated a little more than
+  entered). Conservative: nested case-control with a large odds ratio (0.94 at 3.5), small exact designs, and matched
+  case-control when the marginal odds ratio is given. Second round, 31 Dec 2026: the designs left out of the first (assurance, FDR
+  microarray, SEM RMSEA, N-of-1 program, network and sequential meta-analysis, competing risks, cluster regression
+  discontinuity, time-varying slope, interrupted time series, patients with several units, Holm) and about 30 designs again
+  with **unequal groups**, which the first round had simulated 1:1. Three more were wrong and are corrected: the number of
+  patients in the joint competing-risks test (right only for an accrual of 1), the N-of-1 program (the paper's effect is half
+  the difference between treatments, which the page did not say) and the unmatched case-control study with more than one
+  control per case (the ratio on the wrong group, as in `epiR::epi.sscc`; 70-87% power). With unequal groups the log-rank
+  (Freedman), group-sequential binary and unpaired AUC sizes are further from the target; their pages say by how much. Not
+  simulated: scaled bioequivalence (itself a simulation, compared with PowerTOST), two of the time-varying slope models, mixed
+  network meta-analysis, and the designs whose own search is a simulation (GLMM, growth curve, RMST, Cochran's Q).
+  Third round, 1 Jan 2027: 30 designs that give a size for a **precision** (interval width) rather than a power: proportions, means,
+  rates, SD, risk, odds and rate ratios with 1:3 to 3:1 groups, sensitivity, specificity, PPV, likelihood ratios, ICC, alpha,
+  Bland-Altman, concordance, stratified and cluster samples, capture-recapture, detection of disease. All give the width asked
+  for and about 95% coverage except **Cohen's kappa**, which was sized for a 90% interval (as `presize::prec_kappa()` does) and is
+  corrected. One mean with n below 30 falls short because its formula uses z, not t; the size for the t interval is now given too.
+- [ ] **PKG-13** RStudio / Positron addins that do not block the console and bring results back into the script: start the app in
+  the background (Viewer pane), open a calculator in the running app (`?open=<key>`), *Insert sample-size code* (a gadget that
+  writes the `calc_*()` call), *Methods sentence for the selected call* (`ss_text()`), stop the app. Plan, milestones and the
+  owner's decisions: [`docs/rstudio_addin_plan.md`](rstudio_addin_plan.md) (25 Dec 2026). Milestone 1 built 25 Dec 2026:
+  `ss_app_start()` / `ss_app_stop()` (a separate R process, the Viewer pane), the `?open=<key>` link, *Find* opening in the running
+  app, two new addins; start, reuse, link and stop checked in a browser. Milestone 2 built 25-26 Dec 2026: `ss_code()` and the
+  *Insert sample-size code* addin, from a design-to-function map made from each page (`tools/ui-audit/design_calls.R`): 253 of
+  269 designs, each design's code giving the page's numbers. Milestone 3 built 26 Dec 2026: `ss_methods()` and the *Methods sentence
+  for the selected call* addin. Milestone 4 built 31 Dec 2026: *R code for this study* on the Studies tab. Open: the 16 designs left to the app (3 guidance or list pages give no result; 5 compute without an
+  exported function; 8 change a function's result or need uploaded data); trying the addins inside RStudio and Positron (owner).
 
 ## 7. Versions, hosting and distribution (DIST)
 
@@ -958,14 +1006,14 @@ Decisions S1-S5 are in `SDD.md`, section 17.
 - [x] **ENG-08** The sandbox's `R CMD check` ends with a locale warning and a clock note that are not the package's; confirm on a normal
   machine or in CI. Confirmed 4 Dec 2026: the package workflow's `R CMD check` on Ubuntu (R release and R-devel) and Windows
   (run 47202751594, 3 Dec 2026) ends "Status: OK", with "checking for future file timestamps ... OK" and no locale warning.
-- [ ] **ENG-10** Bring `renv.lock` up to the current CRAN versions (lme4 2.1-0, mvtnorm 1.4-2, epiR 3.0.0, officer 0.7.7, ...): the suite
-  passes with them (6 Nov 2026, PKG-11); the test workflow, the server version and the browser build still use the locked ones.
-  4 Dec 2026: not possible on the lock's R 4.3.3 -- the current Matrix and MASS (which lme4 2.x needs) require R 4.4 or later. Moving
-  the lock to R 4.6 needs a snapshot made on R 4.6 (a CI job: install the current packages, run the suite, save the lockfile); the
-  sandbox has R 4.3.3 only. Only the test workflow restores from the lock (Connect records the installed versions, the Docker image
-  is R 4.4.3, the browser build uses webR's own packages).
-  **Next step:** a CI job on R 4.6 that installs the current packages, runs the suite and saves a new `renv.lock` as an artifact
-  (or commits it to a branch); then switch the tests workflow to that lock.
+- [x] **ENG-10** Bring `renv.lock` up to the current CRAN versions. Done 25 Dec 2026: the lock could not move on R 4.3.3 (the
+  current Matrix and MASS, which lme4 2.x needs, require R 4.4 or later), so a new workflow (`renv-lock`, by hand from the Actions
+  tab) installs the current Imports and Suggests on the R release, runs the suite, saves the lockfile, then restores it as the
+  tests workflow does and runs the suite again. The lock is now R 4.6.2 with 249 packages (lme4 2.1-0, Matrix 1.7-8, mvtnorm 1.5-0,
+  epiR 3.0.3, officer 0.7.9, shiny 1.16.1, testthat 3.3.2); restored from it: 0 failures, 19134 passed, 112 skipped. shinytest2
+  (0.6.0) and mirai are in the lock, so the tests workflow no longer installs them separately. `clusterPower`, archived on CRAN in
+  2023, is no longer in Suggests (its cross-checks skip when it is not installed). Still on older versions: the Docker image
+  (R 4.4.3; Connect and the browser build do not use the lock).
 - [x] **ENG-12** The weekly slow-lane test run on `main` failed every Monday (9, 16 and 23 Nov 2026; 9 failures): the UI test
   files share one app, and `test-ui_every_design.R` left every calculator on its last design for the files after it. It now uses
   its own app; slow run on the branch: 0 failures, 13319 passed; Monday 7 Dec on `main`: passed. The docs and docker workflows no
@@ -982,7 +1030,7 @@ Formulas behind these were checked numerically (against a package or a published
 help text says so.
 
 - [ ] **SRC-01** **[blocked]** Rothman & Boice 1979, Greenland & Robins 1985, Newcombe 1998, Miettinen & Nurminen 1985, Mee 1984, Koopman
-  1984, Orenstein 1985, Lachin 1981, Rouder et al. 2009, Matts & Lachin 1988, Lachin & Foulkes 1986, and the others named in the
+  1984, Orenstein 1985, Lachin 1981, Rouder et al. 2009, Matts & Lachin 1988, Lachin & Foulkes 1986, Hotelling 1953, and the others named in the
   archived ROADMAP. *Unblock:* paper access.
 - [ ] **SRC-02** **[blocked]** Kish 1965 (design effect); Killip et al. 2004 and Chinn 2000 in full (only the abstracts were read).
 - [x] **SRC-03** A source for "design effect 1.5 or 2 when nothing is known" (the owner's wording). Found 16 Nov 2026 (PubMed,
@@ -1080,8 +1128,10 @@ Scope decision D1 (`SDD.md`, section 17): calculators from summary data only; ra
   (`study_protocol_docx()`) -- the methods paragraphs of a study's results under Sample size, Sampling, Randomization and
   Statistical analysis, sources numbered, a bracketed placeholder where a heading has no result. An analysis paragraph written
   from the planned design is WB-19.
-- [ ] **WB-19** **[optional]** Protocol text, open part of WB-17: a planned-analysis paragraph written from each sample-size
-  design (the test or model the calculation assumes), in place of the placeholder.
+- [x] **WB-19** **[optional]** Protocol text, open part of WB-17: a planned-analysis paragraph written from each sample-size
+  design (the test or model the calculation assumes), in place of the placeholder. Built 31 Dec 2026: one sentence for each of
+  the 125 hypothesis-test functions (`R/content_planned_analysis.R`), with the direction and the significance level of the result,
+  then a bracketed note of what is left to state.
 - [x] **WB-07** **[optional]** Analyze: exact (conditional) intervals for the stratified rate ratio. Built 10 Dec 2026: the conditional
   MLE, exact and mid-P limits and the exact test (Martin & Austin 1996), on the stratified-rates design; one stratum equals
   binom.test(), the estimate equals stratified Poisson regression, tails equal brute-force enumeration.

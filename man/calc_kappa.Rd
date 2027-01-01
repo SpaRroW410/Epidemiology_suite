@@ -29,15 +29,22 @@ must equal n_category and sum to 1}
 \item{conf_level}{Confidence level (0,1), e.g. 0.95}
 }
 \value{
-list(n, inputs)
+list(n, lwr, upr, inputs); \code{lwr} and \code{upr} are the limits of the interval expected with n subjects
 }
 \description{
-The method of presize::prec_kappa() and the kappaSize package's
-CI-width-based functions (Donner & Eliasziw 1987 for the 2-category case;
-Rotondi & Donner 2012 for multi-category/multi-rater), written out in the
-package (no runtime dependency) and tested equal to both. Precision-based: no
-hypothesis test, no power target -- just an expected kappa, a desired
-confidence-interval width, and how the categories are expected to split.
+The goodness-of-fit confidence interval of Donner & Eliasziw (1987; two
+categories) and Rotondi & Donner (2012; more categories or raters), as in the
+kappaSize package, written out in the package (no runtime dependency).
+Precision-based: no hypothesis test, no power target -- just an expected kappa,
+a desired confidence-interval width, and how the categories are expected to split.
+}
+\details{
+The size is the smallest n whose expected two-sided interval is \code{conf_width} wide. The interval is
+not symmetric: it reaches further below kappa than above it. Two other sizes are in use.
+\code{kappaSize::CIBinary()} and its relatives, given kappa -/+ half the width as limits, ask for both
+limits to lie inside them, which needs more subjects. \code{presize::prec_kappa()} calls them with twice
+the alpha, so its size is the one for a 90\% interval when 95\% is asked for, and the 95\% interval is
+about 10\% wider than wanted with two raters; this function gave the same size up to version 1.1.1.
 }
 \examples{
 calc_kappa(kappa = 0.5, n_category = 2, raters = 4, props = c(0.3, 0.7), conf_width = 0.15, 

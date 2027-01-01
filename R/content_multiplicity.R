@@ -293,6 +293,54 @@ multiplicity_content <- list(
     backend = "mvtnorm::qmvt() for the exact Dunnett critical value (multivariate-t quantile), noncentral-t power search (this app's own engine)"
   ),
 
+  dunnett_prop = list(
+    title = "Dunnett-Adjusted Sample Size: Several Active Arms vs. One Control, Proportions",
+    formula_latex = paste0(
+      "$$Z_i = \\frac{\\hat p_i - \\hat p_0}{\\sqrt{\\bar p_i(1-\\bar p_i)\\left(\\frac{1}{n}+\\frac{1}{n_0}\\right)}}, \\quad ",
+      "P\\!\\left(\\max_{i=1,\\dots,k} |Z_i| > c\\right) = \\alpha, \\quad \\rho_{ij} = \\frac{1}{1 + n_0/n}$$",
+      "$$P(\\text{all } |Z_i| \\le c) = \\int \\prod_{i=1}^{k} P(|Z_i| \\le c \\mid \\text{control arm}) \\, dP(\\text{control arm})$$"
+    ),
+    explanation = paste(
+      "Use this when several active arms are each compared with the **same control arm** and the outcome is yes/no (cured,",
+      "infected, responded). The comparisons are not independent, because they share the controls; Dunnett's critical value",
+      "allows for that and is a little smaller than Bonferroni's.",
+      "",
+      "- **Control arm** - the percentage expected to have the outcome in the control arm.",
+      "- **Active arms** - the percentage expected in each active arm, separated by commas. The number of values is the number",
+      "  of arms. They may differ.",
+      "- **Controls per patient in one active arm** - 1 gives equal arms. A larger control arm usually saves patients in total,",
+      "  because every comparison uses it: about the square root of the number of active arms is best when the effects are",
+      "  small. The result says what the total would be with that ratio.",
+      "- **Power for** - *each comparison on its own* (the arm with the least power has the power you ask for), *at least one*",
+      "  significant comparison, or *every* comparison significant. For *at least one*, an arm may have the control's percentage.",
+      "",
+      "The analysis it plans for is the chi-square (z) test of each active arm against control, without continuity correction,",
+      "with z compared with the Dunnett critical value shown instead of 1.96.",
+      "",
+      "Given the control arm's result, the active arms are independent of each other. The critical value and the power are",
+      "therefore one-dimensional integrals over the control arm's error and are calculated exactly, for the normal approximation",
+      "to the observed proportions. When fewer than about 10 events are expected in an arm, that approximation is rough and the",
+      "result says so.",
+      sep = "\n"
+    ),
+    worked_example = paste(
+      "A trial of three doses against placebo: 30% respond on placebo and 45% are expected to on each dose. With a family-wise",
+      "alpha of 5% (two-sided) and 80% power for each comparison, 211 patients per arm are needed, 844 in total (critical value",
+      "2.349; Bonferroni would need 217 per arm). With 1.73 controls per patient of one dose arm the total falls to 791: 167 in",
+      "each dose arm and 290 controls.",
+      "",
+      "In 40,000 simulated trials of 211 per arm each comparison was significant in 80% of them, and with no effect of any dose",
+      "at least one comparison was significant in 5%.",
+      sep = "\n"
+    ),
+    citation = paste(
+      "Dunnett CW. A multiple comparison procedure for comparing several treatments with a control. J Am Stat Assoc.",
+      "1955;50(272):1096-1121. doi:10.1080/01621459.1955.10501294. The extension to proportions with unequal arms and a joint power",
+      "is this app's own, from the joint normal distribution of the observed proportions, checked by simulation."
+    ),
+    backend = "calc_multiplicity_dunnett_prop(): stats::integrate() over the control arm's error (critical values checked against mvtnorm::qmvnorm())"
+  ),
+
   holm = list(
     title = "Several Endpoints Tested with Holm, Hochberg or a Fixed Sequence (Simulated)",
     formula_latex = paste0(

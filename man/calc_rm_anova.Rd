@@ -11,7 +11,8 @@ calc_rm_anova(
   nscor = 1,
   alpha = 0.05,
   power = 0.8,
-  type = c("between", "within", "interaction")
+  type = c("between", "within", "interaction"),
+  rho = NULL
 )
 }
 \arguments{
@@ -21,19 +22,21 @@ effect to test)}
 
 \item{nm}{Number of repeated measurements/occasions (>= 2)}
 
-\item{f}{Cohen's f effect size (> 0)}
+\item{f}{Cohen's f effect size (> 0): the usual f when \code{rho} is given, else f already adjusted for the correlation}
 
 \item{nscor}{Nonsphericity correction coefficient in (0, 1]; 1 = sphericity
-assumption met (default)}
+assumption met (default). With \code{rho} given it is not applied to the between-subjects effect, which does not depend on it.}
 
 \item{alpha}{Significance level (0,1)}
 
 \item{power}{Desired power (0,1)}
 
 \item{type}{One of "between", "within", "interaction"}
+
+\item{rho}{Correlation between two measurements of the same subject, in [0, 1); NULL (the default) if f is already adjusted}
 }
 \value{
-list(n, inputs)
+list(n, achieved_power, inputs), with f_adjusted when \code{rho} is given
 }
 \description{
 Solves for the total sample size needed to detect a between-subjects
@@ -41,7 +44,19 @@ group effect, a within-subjects (repeated-measures) effect, or their
 interaction, using Cohen's (1988) noncentral-F approach -- the same
 algorithm as WebPower::wp.rmanova().
 }
+\details{
+\strong{Which f.} The formula needs an effect size that already carries the gain from measuring each subject several times. Give the
+usual Cohen's f (the SD of the means divided by the SD of one measurement: 0.10 small, 0.25 medium, 0.40 large) together with
+\code{rho}, the correlation between two measurements of the same subject, and it is adjusted here: f is multiplied by
+sqrt(nm / (1 - rho)) for the within-subjects effect and the interaction, and by sqrt(nm / (1 + (nm - 1) rho)) for the
+between-subjects effect (the constant C of WebPower's manual; G*Power's u is its square). With \code{rho = NULL} f is used as given, as
+WebPower does, and must have been adjusted already; entering the usual f there gives a sample size several times too large
+(156 instead of 28 for f = 0.25, three measurements and a correlation of 0.5).
+}
 \examples{
+# the usual f, one group measured three times, correlation 0.5: 28 subjects
+calc_rm_anova(ng = 1, nm = 3, f = 0.25, rho = 0.5, type = "within")
+# f already adjusted (WebPower's own example)
 calc_rm_anova(ng = 3, nm = 4, f = 0.36, nscor = 0.7, alpha = 0.05, power = 0.8, 
     type = "between")
 }

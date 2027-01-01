@@ -186,7 +186,7 @@ means_content <- list(
     formula_latex = paste0(
       "$$H_0: L(\\mu) = \\sum_{i=1}^{k} c_i \\mu_i = 0 \\quad \\text{vs.} \\quad ",
       "H_1: L(\\mu) = \\epsilon \\ne 0, \\quad \\sum_{i=1}^{k} c_i = 0$$",
-      "$$n = \\frac{(Z_{1-\\alpha}+Z_{1-\\beta})^2 \\sigma^2 \\sum_i c_i^2/f_i}{\\epsilon^2}$$"
+      "$$n = \\frac{(Z_{1-\\alpha/2}+Z_{1-\\beta})^2 \\sigma^2 \\sum_i c_i^2/f_i}{\\epsilon^2} \\quad (Z_{1-\\alpha} \\text{ for a one-sided test})$$"
     ),
     explanation = paste(
       "Use this when you have a *specific, pre-specified* (\"planned\")",
@@ -213,6 +213,8 @@ means_content <- list(
       "- **Allocation fractions (f_i)** - each group's share of the total",
       "  sample size (n_i/n), summing to 1; equal allocation across k",
       "  groups uses f_i = 1/k for every group.",
+      "- **Test** - two-sided, or one-sided for a contrast in the expected",
+      "  direction only.",
       "- **alpha, power** - as elsewhere.",
       sep = "\n"
     ),
@@ -221,9 +223,12 @@ means_content <- list(
       "trial with expected group means 0.05, 0.12, 0.14, 0.16, a common",
       "SD of 0.22, and contrast coefficients -6, 1, 2, 3 (an a priori",
       "weighting emphasizing the placebo-vs-active contrast), with equal",
-      "allocation (f_i = 0.25 for all 4 groups). At alpha = 0.05 and 80%",
-      "power, this calculator returns a total sample size of n = 178,",
-      "matching the textbook's own worked answer exactly.",
+      "allocation (f_i = 0.25 for all 4 groups). With a one-sided alpha of",
+      "0.05 and 80% power, this calculator returns a total sample size of",
+      "n = 178, matching the textbook's own worked answer exactly. A",
+      "two-sided test needs **226** (57 per group); with 178 it has only 71%",
+      "power. Up to version 1.1.1 this page gave the one-sided size without",
+      "saying so.",
       sep = "\n"
     ),
     citation = paste(

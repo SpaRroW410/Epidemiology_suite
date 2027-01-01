@@ -96,6 +96,50 @@ test_that("JavaScript string literals are quoted safely", {
   expect_equal(.study_js_str("</script>"), "\"\\u003c/script>\"")
 })
 
+# --- R code of a study (CHECKLIST PKG-13, milestone 4) -----------------------------------------------------------------------------
+
+test_that("a result calculated in the app keeps its call; one changed afterwards has none", {
+  shiny::testServer(function(input, output, session) {}, {
+    x <- calc_means_1s(mu0 = 120, mu1 = 125, sd = 15, power = 0.9)
+    y <- do.call(calc_multiplicity_means_1s, list(mu0 = 0, mu1 = 0.5, sd = 1, m = 3))   # fields set after new_ss_result()
+    for (i in 1:60) calc_means_1s(mu0 = 120, mu1 = 125 + i, sd = 15)                    # a sensitivity curve
+    code <- .ss_call_text(.ss_call_find(x, session))
+    expect_match(code, "^calc_means_1s\\(")
+    expect_equal(eval(parse(text = code)), x)
+    expect_equal(eval(parse(text = .ss_call_text(.ss_call_find(y, session)))), y)
+    x$n <- x$n + 1
+    expect_null(.ss_call_find(x, session))
+    expect_equal(.ss_call_text(NULL), "")
+  })
+  expect_null(.ss_call_find(calc_means_1s(mu0 = 120, mu1 = 125, sd = 15)))   # outside a session nothing is kept
+})
+
+test_that("a page's result is found again as code, with the inputs as entered", {
+  shiny::testServer(mod_case_control_server, {
+    session$setInputs(design = "unmatched", p0 = 15, effect_as = "or", OR = 2.2, ratio = 3, alpha = 5, power = 80, alternative = "two.sided", N = NA)
+    expect_true(result()$ok)
+    code <- .ss_call_text(.ss_call_find(result()$value, session))
+    expect_equal(eval(parse(text = code))$n_case, 99)
+  })
+})
+
+test_that("a study's results are one script that runs; a result without a call is named in a comment", {
+  e1 <- prop_entry(0.05, "e1"); e1$code <- "calc_proportion_precision(\n  p = 0.3,\n  d = 0.05\n)"
+  e2 <- study_entry("means", "Means", calc_means_1s(mu0 = 120, mu1 = 125, sd = 15), means_content[["single"]]); e2$id <- "e2"
+  st <- list(id = "s1", name = "Two\nlines </pre>", entries = list(e1, e2))
+  code <- study_code(st)
+  env <- new.env()
+  eval(parse(text = sub("library(epidemiologysuite)", "", code, fixed = TRUE)), env)
+  expect_equal(env$res1$n, 323)
+  expect_false(exists("res2", env, inherits = FALSE))
+  expect_match(code, "no single function call", fixed = TRUE)
+  html <- as.character(study_view_ui(st))
+  expect_match(html, "Copy as R code", fixed = TRUE)
+  expect_false(grepl("lines </pre>", html, fixed = TRUE))
+  expect_equal(study_code(list(id = "s2", name = "x", entries = list(e2))), "")
+  expect_false(grepl("Copy as R code", as.character(study_view_ui(list(id = "s2", name = "x", entries = list(e2)))), fixed = TRUE))
+})
+
 # --- phase S-3: readable names, design choices, notes ---------------------------------------------------------------------------
 
 test_that("names that mean one thing everywhere get a label; names whose meaning depends on the calculator only where it is known", {
@@ -259,4 +303,32 @@ test_that("tools that analyze data lead their entry and paragraph with their fin
               analyze_std = c("calc_analyze_dsr", "calc_analyze_indirect", "calc_analyze_smr"),
               survey_weights = c("calc_survey_weights", "calc_survey_effective_n", "calc_survey_rake", "calc_survey_response_rates", "calc_survey_estimate"))
   for (id in names(fns)) expect_equal(setdiff(names(.study_labels_module[[id]]), args_of(fns[[id]])), character(0), info = id)
+})
+
+test_that("an argument that itself calls a calculator: each result has its own code, and nothing is evaluated over and over", {
+  # Kruskal-Wallis with Cohen's f from group means: effect_f_value() calls calc_es_f() while calc_kruskal_wallis() is running. Until
+  # 1 Jan 2027 the recorder went round some 590 times (a minute on R 4.6) and kept calc_es_f()'s result as calc_kruskal_wallis().
+  times <- 0
+  server <- function(id) moduleServer(id, function(input, output, session) {
+    f_of <- function() { times <<- times + 1; calc_es_f(means = c(10, 12, 14), sd = 5) }
+    r <- reactive(calc_kruskal_wallis(k = 3, f = f_of()$f))
+  })
+  testServer(server, args = list(id = "m"), {
+    v <- r()
+    expect_lte(times, 2)
+    found <- .ss_call_find(v, session)
+    expect_equal(found$fun, "calc_kruskal_wallis")
+    expect_equal(eval(parse(text = .ss_call_text(found))), v)
+    expect_true(all(vapply(session$userData[[paste0(".ss_calls_", session$ns(""))]], function(x) x$fun, "") %in% c("calc_kruskal_wallis", "calc_es_f")))
+    es <- .ss_call_find(f_of(), session)
+    expect_equal(es$fun, "calc_es_f")
+    expect_false(.ss_recording$on)
+  })
+})
+
+test_that("Simon's two designs are in the study entry, each number with its name", {
+  e <- study_entry("simon", "Simon Two-Stage", calc_simon(0.2, 0.4), simon_content$ph2simon)
+  expect_match(e$results$minimax, "(r1 3, n1 19, r 10, n 36, EN 28.26", fixed = TRUE)
+  expect_match(e$results$optimal, "n 37", fixed = TRUE)
+  expect_match(e$justification, "minimax = (r1 3, n1 19", fixed = TRUE)
 })

@@ -193,7 +193,7 @@ Epidemiology_suite/
 ## 7. Functional Design — Calculator Catalog
 
 Every design of the catalog, with its source and the package it is tested against, is listed by group in
-[`CHECKLIST.md`](CHECKLIST.md) section 2 (265 designs built on 11 Dec 2026), together with the designs not built yet and the open halves
+[`CHECKLIST.md`](CHECKLIST.md) section 2 (269 designs built on 1 Jan 2027), together with the designs not built yet and the open halves
 of built ones, each with what would unblock it. The module list in `R/registry.R` and the catalog in `R/home_catalog.R` are
 authoritative; every built design is reachable from Home's browse lists, the search box and, where the decision tree has a
 branch, from the guide (consistency tests: section 12). The two checklists the catalog was first built from (by study design; by
@@ -320,6 +320,10 @@ markdown. `tests/testthat/test-help_pages.R` enforces all of it. Internal helper
 7. Check the new page with `tools/ui-audit/audit.R` and `tools/ui-audit/a11y.R` (no horizontal scroll, no accessibility rule violations).
 8. Add the design to `docs/CHECKLIST.md` (its group, the next free ID, its source and reference package), regenerate
    `docs/PENDING.md` and add a line to `NEWS.md` (section 18).
+9. Rebuild the design-to-function map that `ss_code()` and the *Insert sample-size code* addin read:
+   `Rscript tools/ui-audit/design_calls.R .` rewrites `R/design_calls_data.R` from each page's default inputs (about 4 minutes).
+   `tests/testthat/test-design_calls.R` fails if a design is in neither the map nor its app-only list, or if a design's code no
+   longer gives the page's numbers.
 
 ### 8.2 Shiny patterns that are not plain R
 

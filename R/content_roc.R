@@ -122,6 +122,11 @@ roc_content <- list(
       "The variance of an AUC is Hanley & McNeil's (1982) large-sample form, V(A) per case; Q1 and Q2 are its",
       "approximations, exact when the scores are exponentially distributed. Under the null hypothesis both AUCs are",
       "taken as their average. n is the number of cases in EACH sample; the controls follow from kappa.",
+      "",
+      "With **normally distributed scores and unequal numbers of cases and controls** the approximation is less good: in",
+      "simulated studies (AUC 0.70 against 0.80 or 0.85, 80% power asked for) the power was 87-88% with three controls",
+      "per case and 74% with three cases per control. With exponential scores it was 80-82% at each of these ratios. If",
+      "there are more cases than controls, ask for a higher power or check the plan by simulation.",
       sep = "\n"
     ),
     worked_example = paste(

@@ -27,6 +27,11 @@ correlation_content <- list(
       "  one-sided only if you have a directional hypothesis (e.g. \"the",
       "  correlation is positive\").",
       "",
+      "The result also gives the size from the **exact distribution of r**",
+      "for normally distributed data (Hotelling 1953), without the z'",
+      "approximation. It is usually the same or one less than the main",
+      "figure; with a very high power (99%) it can be one more.",
+      "",
       "The Pearson correlation assumes the two variables are bivariate",
       "normal; if that assumption is doubtful, a rank-based coefficient",
       "may be more appropriate -- see the Nonparametric Tests module's",
@@ -38,14 +43,17 @@ correlation_content <- list(
       "correlation of r = 0.3 at alpha = 0.05 (two-sided) with 80% power,",
       "this calculator returns n = 85 -- one of the most frequently",
       "quoted sample-size figures in the behavioral and health sciences",
-      "literature.",
+      "literature. The exact distribution gives 84.",
       sep = "\n"
     ),
     citation = paste(
       "Cohen J. Statistical Power Analysis for the Behavioral Sciences.",
       "2nd ed. Hillsdale, NJ: Lawrence Erlbaum Associates; 1988.",
       "(Fisher z' transformation and correlation power analysis, as",
-      "implemented by pwr::pwr.r.test)."
+      "implemented by pwr::pwr.r.test); Hotelling H. New light on the",
+      "correlation coefficient and its transforms. J R Stat Soc B.",
+      "1953;15(2):193-225. doi:10.1111/j.2517-6161.1953.tb00135.x",
+      "(exact distribution of r; formula checked by simulation)."
     ),
     backend = "closed form written out in the app, equal to pwr::pwr.r.test() (compared with the package in the tests; the package is not a dependency)"
   ),
@@ -54,7 +62,7 @@ correlation_content <- list(
     title = "Compare Two Independent Pearson Correlations",
     formula_latex = paste0(
       "$$q = \\left|\\,\\text{arctanh}(r_1) - \\text{arctanh}(r_2)\\,\\right|$$",
-      "$$n_{\\text{per group}} = \\left(\\frac{Z_{1-\\alpha/2} + Z_{1-\\beta}}{q}\\right)^2 + 3$$"
+      "$$n_{\\text{per group}} = 2\\left(\\frac{Z_{1-\\alpha/2} + Z_{1-\\beta}}{q}\\right)^2 + 3$$"
     ),
     explanation = paste(
       "Use this to test whether the strength of a correlation between",
@@ -78,23 +86,20 @@ correlation_content <- list(
       sep = "\n"
     ),
     worked_example = paste(
-      "UCLA OARC's own G*Power worked example: comparing an established",
-      "chemical-detection test (r1 = 0.89) against a cheaper new test",
-      "(r2 = 0.76) using independent soil samples, two-sided alpha =",
-      "0.05. At 90% power, this calculator returns n = 61 per group,",
-      "matching the published table exactly; at 80% and 70% power the",
-      "published table shows n = 46 and n = 37 (rounded to the nearest",
-      "integer), while this calculator -- consistent with every other",
-      "calculator in this app -- rounds UP to guarantee the target power",
-      "is met, returning n = 47 and n = 38 respectively.",
+      "Correlations of 0.6 in one group and 0.3 in the other: q = 0.693 -",
+      "0.310 = 0.384. With two-sided alpha = 0.05 and 80% power, n = 2 x",
+      "(2.80 / 0.384)^2 + 3 = **110 per group** (220 in all). Simulated",
+      "studies of this size reach 80% power.",
+      "",
+      "For r1 = 0.89 and r2 = 0.76 at 90% power, 119 per group. Up to",
+      "version 1.1.1 this page gave 61, the figure of a published G*Power",
+      "example: that is the size for comparing one sample with a *known*",
+      "correlation, where only one of the two is estimated.",
       sep = "\n"
     ),
     citation = paste(
       "Cohen J. Statistical Power Analysis for the Behavioral Sciences.",
-      "2nd ed. Hillsdale, NJ: Lawrence Erlbaum Associates; 1988. Worked",
-      "example: UCLA Office of Advanced Research Computing, \"G*Power",
-      "Data Analysis Examples: Power Analysis for Correlations\"",
-      "(Correlations: Two independent Pearson r's)."
+      "2nd ed. Hillsdale, NJ: Lawrence Erlbaum Associates; 1988 (ch. 4)."
     ),
     backend = "closed-form (Cohen 1988)"
   ),

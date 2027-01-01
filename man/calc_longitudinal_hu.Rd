@@ -57,7 +57,12 @@ attrition (dropout) via a proportion vector describing when subjects'
 last observed visit occurs, in addition to random-slope, random-
 intercept, and residual error variances. This is the random
 coefficient regression model (RCRM) method of Hu, Mackey & Thomas
-(2021), assuming equal baseline values in both arms.
+(2021), assuming equal baseline values in both arms: the analysis must
+give both arms one common intercept (\code{time + time:group} as fixed
+effects, without \code{group}), as is usual in a randomized trial. A model
+with an intercept for each arm needs more people: in the example with an
+intercept variance of 55 and correlation 0.8, 62\% power instead of 80\%.
+For that model use \code{\link[=calc_longitudinal_slope_diff]{calc_longitudinal_slope_diff()}}.
 }
 \examples{
 # no attrition until the last visit (p gives the share of subjects whose last visit is each one)

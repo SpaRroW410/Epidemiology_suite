@@ -83,13 +83,15 @@ test_that("ICC, Cronbach's alpha and limits-of-agreement precision equal presize
   }
 })
 
-test_that("kappa sample size equals presize::prec_kappa", {
+test_that("presize::prec_kappa is the kappa size with twice the alpha, below the size for the width asked for", {
   skip_on_cran() # over 1 s; see helper-slow.R
   skip_if_not_installed("presize")
   for (nc in 2:4) for (raters in c(2, 3)) for (cw in c(0.15, 0.25)) {
     props <- switch(nc - 1, c(0.4, 0.6), c(0.3, 0.3, 0.4), c(0.2, 0.3, 0.3, 0.2))
     a <- .cf_prec_kappa(0.7, raters, nc, props, cw); b <- presize::prec_kappa(kappa = 0.7, conf.width = cw, raters = raters, n_category = nc, props = props)
-    near(c(a$n, a$lwr, a$upr), c(b$n, b$lwr, b$upr), paste("kappa", nc, raters, cw))
+    both <- function(alpha) .kappa_ci_n(0.7, 0.7 - cw / 2, 0.7 + cw / 2, props, raters, alpha)
+    near(both(0.10), b$n, paste("kappa", nc, raters, cw))
+    expect_true(a$n > b$n && a$n <= both(0.05), info = paste("kappa", nc, raters, cw))
   }
 })
 

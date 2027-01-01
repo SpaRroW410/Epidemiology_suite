@@ -217,8 +217,10 @@ calc_means_anova <- function(group_means, sd, alpha = 0.05, power = 0.8) {
 #' @param nonresponse Expected fraction not analyzable (non-response, refusal or loss to follow-up), in \[0, 1); the number to enrol
 #'   is n / (1 - nonresponse), rounded up
 #' @details A relative precision of 100% or more is refused (the interval would reach 0). A relative precision above 20%, and an
-#'   absolute precision at least as large as the mean, give a warning in `precision_notes`.
-#' @return A named list of class `ss_result` with `n` (to analyze), `n_enrolled` (when `nonresponse` > 0), `d_absolute`,
+#'   absolute precision at least as large as the mean, give a warning in `precision_notes`. The formula uses the normal
+#'   distribution; the interval computed from the data uses the t distribution and is wider when n is small (62% at n = 4, 4% at n = 30).
+#'   `n_t` is the size that allows for this, 2 more than `n` in most cases.
+#' @return A named list of class `ss_result` with `n` (to analyze), `n_enrolled` (when `nonresponse` > 0), `n_t`, `d_absolute`,
 #'   `epsilon_relative`, `N`, `precision_notes` (warnings) and `inputs`.
 #' @examples
 #' calc_means_single_precision(mean = 1500 * 0.05, sd = 300 * 0.05, epsilon = 0.2, 
@@ -245,9 +247,15 @@ calc_means_single_precision <- function(mean, sd, epsilon,
     conf.level = conf_level
   )
 
+  # The size with which the t interval, the one computed from the data, is expected to have that half-width.
+  n_t <- max(2, n)
+  top <- if (is.null(N)) Inf else N
+  while (n_t < top && stats::qt((1 + conf_level) / 2, n_t - 1) * sd * sqrt((1 - n_t / top) / n_t) > chk$d) n_t <- n_t + 1
+
   out <- list(n = n)
   if (nonresponse > 0) out$n_enrolled <- .inflate_nonresponse(n, nonresponse)
   new_ss_result(c(out, list(
+    n_t = n_t,
     d_absolute = chk$d,
     epsilon_relative = chk$epsilon,
     N = N,
@@ -344,12 +352,16 @@ calc_means_2s_unequal_n <- function(mu1 = NULL, mu2 = NULL, sd = NULL, n1, alpha
 #'   sample (ni/n), summing to 1
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
+#' @param alternative `"two.sided"` (the default) or `"one.sided"`, for a contrast in the expected direction only, as
+#'   in Chow, Shao & Wang's example. Up to version 1.1.1 the calculation was always one-sided and did not say so.
 #' @return list(n_total, n_per_group, inputs)
 #' @examples
 #' calc_means_planned_contrast(mu = c(0.05, 0.12, 0.14, 0.16), sigma = 0.22, ci = c(-6, 
 #'     1, 2, 3), fi = rep(0.25, 4), alpha = 0.05, power = 0.8)
 #' @export
-calc_means_planned_contrast <- function(mu, sigma, ci, fi, alpha = 0.05, power = 0.8) {
+calc_means_planned_contrast <- function(mu, sigma, ci, fi, alpha = 0.05, power = 0.8,
+                                        alternative = c("two.sided", "one.sided")) {
+  alternative <- match.arg(alternative)
   k <- length(mu)
   if (!is.numeric(mu) || k < 2 || anyNA(mu)) {
     stop("mu must be a numeric vector of at least 2 values.")
@@ -368,14 +380,14 @@ calc_means_planned_contrast <- function(mu, sigma, ci, fi, alpha = 0.05, power =
   .validate_unit_interval(power, "power")
 
   n_solved <- .cf_ts_dose_response_linear(
-    alpha = alpha, beta = 1 - power, sigma = sigma, mui = mu, ci = ci, fi = fi
+    alpha = if (alternative == "two.sided") alpha / 2 else alpha, beta = 1 - power, sigma = sigma, mui = mu, ci = ci, fi = fi
   )
   n_total <- ceiling(n_solved)
 
   new_ss_result(list(
     n_total = n_total,
     n_per_group = ceiling(n_total * fi),
-    inputs = list(mu = mu, sigma = sigma, ci = ci, fi = fi, alpha = alpha, power = power)
+    inputs = list(mu = mu, sigma = sigma, ci = ci, fi = fi, alpha = alpha, power = power, alternative = alternative)
   ))
 }
 

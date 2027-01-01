@@ -366,6 +366,8 @@ test_that("3+ groups branches by question and outcome type", {
   ctrl <- .walk(c(base, "Continuous (e.g. BP, Hb, BMI, a score)", "Mean and standard deviation (roughly symmetric)", "3 or more groups",
                   "Does each group differ from one common control?"))
   expect_equal(ctrl$node$catalog_key(ctrl$flags), "multiplicity_dunnett")
+  ctrl_bin <- .walk(c(base, "Binary (e.g. cured/not, positive/negative)", "3 or more groups", "Does each group differ from one common control?"))
+  expect_equal(ctrl_bin$node$catalog_key(ctrl_bin$flags), "multiplicity_dunnett_prop")
 })
 
 test_that("prediction branch routes development and validation to the Prediction Model module", {
@@ -408,7 +410,7 @@ test_that("every not-built terminal is an open item of docs/CHECKLIST.md", {
   tracked <- c(term_mrmc = "MRMC",
                term_deming = "Deming / Passing-Bablok", term_pred_extval_tte = "time-to-event (Riley et al. 2022)",
                term_pred_updating = "Model updating",
-               term_dose_finding = "Dose-finding", term_platform = "Platform / basket",
+               term_platform = "Platform / basket",
                term_psm = "Propensity-score",
                term_gwas = "GWAS",
                term_gxe = "environment interaction")
@@ -467,4 +469,12 @@ test_that("a continuous outcome summarised by median and IQR reaches the same pa
   expect_equal(.key(cc), "means_two_dep")
   # the free-text parser answers the new question from the words used
   expect_equal(walk_free_text("Cohort study, difference in median length of stay (IQR) between exposed and unexposed")$flags$summary, "median")
+})
+
+test_that("the phase I dose-finding branch leads to its three designs", {
+  n <- design_nodes[["dose_finding_kind"]]
+  ends <- vapply(n$options, function(o) design_nodes[[o$next_id]]$catalog_key, "")
+  expect_equal(ends, c("dose_finding_n", "dose_finding_crm", "dose_finding_3plus3"))
+  expect_true(all(ends %in% vapply(calculator_catalog, function(e) e$key, "")))
+  expect_true(all(vapply(n$options, function(o) identical(design_nodes[[o$next_id]]$card, "dose_finding"), NA)))
 })

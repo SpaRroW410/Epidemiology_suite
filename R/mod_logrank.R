@@ -86,6 +86,7 @@ mod_logrank_ui <- function(id) {
         es_link_ui(ns, "hr_strat"),
         selectInput(ns("m_strata"), "Number of strata", choices = 2:6, selected = 2),
         uiOutput(ns("strata_ui")),
+        test_side_ui(ns, "alternative_strat"),
         pct_input(ns("alpha_strat"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
         pct_input(ns("power_strat"), "Desired power", 0.9, min = 0.5, max = 0.999, step = 0.01)
       ),
@@ -264,7 +265,7 @@ mod_logrank_server <- function(id) {
       tagList(lapply(seq_len(m), function(i) {
         fluidRow(
           column(4, pct_input(session$ns(paste0("g_", i)), sprintf("Stratum %d: share of total n", i),
-                               round(1 / m, 3), min = 0.001, max = 0.999, step = 0.01)),
+                               .equal_shares(m)[i], min = 0.001, max = 0.999, step = 0.01)),
           column(4, pct_input(session$ns(paste0("p_", i)), sprintf("Stratum %d: proportion treated", i),
                                0.5, min = 0.001, max = 0.999, step = 0.01)),
           column(4, numericInput(session$ns(paste0("lambda0_", i)), sprintf("Stratum %d: baseline hazard", i),
@@ -326,7 +327,7 @@ mod_logrank_server <- function(id) {
             power = pct_value(input, "power_strat"), timeUnit = input$timeUnit,
             gVec = as.numeric(unlist(g_vals)), pVec = as.numeric(unlist(p_vals)),
             hr = input$hr_strat, lambda0Vec = as.numeric(unlist(lambda0_vals)),
-            alpha = pct_value(input, "alpha_strat")
+            alpha = pct_value(input, "alpha_strat"), alternative = test_side_value(input, "alternative_strat")
           )),
           error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
@@ -462,7 +463,7 @@ mod_logrank_server <- function(id) {
           args = list(power = pct_value(input, "power_strat"), timeUnit = input$timeUnit,
                        gVec = as.numeric(unlist(g_vals)), pVec = as.numeric(unlist(p_vals)),
                        hr = input$hr_strat, lambda0Vec = as.numeric(unlist(lambda0_vals)),
-                       alpha = pct_value(input, "alpha_strat")),
+                       alpha = pct_value(input, "alpha_strat"), alternative = test_side_value(input, "alternative_strat")),
           effect = list(param = "hr", values = curve_range_ratio(n = 20), label = "Hazard ratio (HR)"),
           power = list(param = "power", values = curve_range_power(n = 20))
         )

@@ -5,26 +5,38 @@
 \title{Sample size for a 2x2 crossover trial, continuous outcome, testing
 for a difference between treatments}
 \usage{
-calc_crossover_2x2(delta, sigma, alpha = 0.05, power = 0.8)
+calc_crossover_2x2(
+  delta,
+  sigma,
+  alpha = 0.05,
+  power = 0.8,
+  sd_type = c("differences", "within")
+)
 }
 \arguments{
 \item{delta}{True mean difference to detect (test minus control), != 0}
 
-\item{sigma}{Within-subject standard deviation in the crossover design, > 0}
+\item{sigma}{Standard deviation, > 0; which one is said by \code{sd_type}}
 
 \item{alpha}{Significance level, two-sided (0,1)}
 
 \item{power}{Desired power (0,1)}
+
+\item{sd_type}{\code{"differences"} (the default): \code{sigma} is the SD of each subject's difference between the two treatments, which
+is what the formula uses. \code{"within"}: \code{sigma} is the within-subject SD (of repeated measurements on one treatment, or the
+residual SD of a mixed model), which is multiplied by the square root of 2. Up to version 1.1.1 \code{sigma} was described as the
+within-subject SD but used as the SD of the differences, which gave half the subjects needed.}
 }
 \value{
-list(n_per_sequence, n_total, inputs)
+list(n_per_sequence, n_total, sd_difference, inputs)
 }
 \description{
 Each subject receives both treatments (in one of two sequences, AB or
 BA, separated by a washout period), so the analysis uses each subject
 as their own control. Sizes the trial to detect a given true mean
-difference, given the within-subject standard deviation.
+difference, given the standard deviation of the within-subject differences.
 }
 \examples{
 calc_crossover_2x2(delta = 0.2, sigma = 0.4, alpha = 0.05, power = 0.8)
+calc_crossover_2x2(delta = 0.2, sigma = 0.4, sd_type = "within")
 }

@@ -21,7 +21,7 @@
 # --- entries ---------------------------------------------------------------------------------------------------------------
 
 .study_fmt <- function(v) {
-  if (is.null(v) || length(v) == 0 || is.list(v)) return(NULL)
+  if (is.null(v) || length(v) == 0 || (is.list(v) && !.ss_is_nested(v))) return(NULL)
   if (is.numeric(v) && all(is.na(v))) return(NULL)
   .ss_result_fmt_value(v)
 }
@@ -202,6 +202,23 @@ studies_ui <- function() {
                 if (is.character(e$note)) e$note else "")
 }
 
+# The study's results as an R script (CHECKLIST PKG-13, milestone 4): one calc_*() call per result, in the order shown, with the
+# result's headline as a comment. A result without a single call behind it (and one saved by an earlier version) is named in a comment.
+study_code <- function(study) {
+  calcs <- unlist(study_groups(Filter(Negate(.study_is_design), study$entries)), recursive = FALSE)
+  has <- vapply(calcs, function(e) is.character(e$code) && length(e$code) == 1 && nzchar(e$code), logical(1))
+  if (!any(has)) return("")
+  one_line <- function(x) gsub("[[:space:]]+", " ", paste(x, collapse = " "))
+  parts <- vapply(seq_along(calcs), function(i) {
+    e <- calcs[[i]]
+    paste0("# ", i, ". ", one_line(study_entry_summary(e)), "\n",
+           if (has[i]) paste0("res", i, " <- ", e$code, "\nres", i)
+           else "# (no single function call behind this result; see its page in the app)")
+  }, character(1))
+  paste(c(paste0("# ", one_line(study$name), " -- calculations from Epidemiology Suite"), "library(epidemiologysuite)", "", 
+          paste(parts, collapse = "\n\n")), collapse = "\n")
+}
+
 study_view_ui <- function(study) {
   entries <- study$entries
   designs <- Filter(.study_is_design, entries)
@@ -295,7 +312,13 @@ study_view_ui <- function(study) {
                                                        tags$pre(class = "mb-1", first$formula_latex)),
           if (nzchar(first$citation)) p(class = "small mb-0 mt-2", strong("Source: "), first$citation)))
     }),
-    if (length(refs)) tagList(h5("References"), tags$ol(class = "small", lapply(refs, tags$li)))
+    if (length(refs)) tagList(h5("References"), tags$ol(class = "small", lapply(refs, tags$li))),
+    if (nzchar(code <- study_code(study))) tags$details(class = "mt-3", id = "studies_code_box",
+      tags$summary("R code for this study"),
+      p(class = "small text-muted mb-1", "The same calculations as calls of this app's R package. Proportions are fractions in the code (0.05 for 5%)."),
+      tags$button(type = "button", class = "btn btn-sm btn-outline-primary mb-2",
+                  onclick = "navigator.clipboard && navigator.clipboard.writeText(document.getElementById('studies_code').textContent);", "Copy as R code"),
+      tags$pre(id = "studies_code", class = "small", code))
   )
 }
 
@@ -384,6 +407,7 @@ study_capture_server <- function(result, content_fn, value_fn = function(res) re
     e <- tryCatch(study_entry(module_id, title, value_fn(res), content_fn(),
                               source = if (is.function(source_fn)) source_fn() else NULL), error = function(e) NULL)
     # a tool with its own methods paragraph (randomization list, survey selection) uses it instead of the generic one
+    if (!is.null(e)) e$code <- tryCatch(.ss_call_text(.ss_call_find(value_fn(res), session)), error = function(err) "")
     if (!is.null(e) && is.function(justification_fn)) e$justification <- tryCatch(justification_fn(res), error = function(err) e$justification)
     e
   }
@@ -649,7 +673,8 @@ latex_plain <- function(latex) {
 # The protocol section of a study (WB-17, 11 Dec 2026): the methods paragraphs of its results, gathered under the headings a protocol
 # uses -- sample size, sampling, randomization, statistical analysis -- with the sources numbered in the text. Each calculator design
 # contributes its first result's paragraph (a section with several results notes how many scenarios were calculated); nothing is
-# computed again, so the text says exactly what the results said. A heading with no result gets a bracketed placeholder.
+# computed again, so the text says exactly what the results said. The statistical analysis starts with the test or model that each
+# sample-size result assumes (WB-19). A heading with no result gets a bracketed placeholder.
 .study_protocol_section <- function(module) {
   if (module %in% c("survey_plan", "survey_selection")) "sampling"
   else if (identical(module, "randomization")) "randomization"
@@ -663,12 +688,18 @@ latex_plain <- function(latex) {
   sampling = NA, randomization = NA,
   analysis = paste("[Statistical analysis: state the primary outcome and how it will be summarized, the test or model with its",
                    "covariates, the significance level, how missing data will be handled, and the software.]"))
+# after the planned analyses taken from the sample-size results (WB-19, R/content_planned_analysis.R)
+.study_protocol_analysis_note <- paste("[This is the analysis that the sample size assumes. State the primary outcome, any covariates, how missing",
+                                       "data will be handled and the software; if another analysis is planned, change the calculation to match.]")
 
 # list(sections = named list of character paragraphs, refs = character) -- the text of the protocol section, without Word markup
 study_protocol_text <- function(study) {
   groups <- study_groups(study$entries)
   refs <- character()
   out <- setNames(vector("list", length(.study_protocol_headings)), names(.study_protocol_headings))
+  planned <- unique(unlist(lapply(groups, function(g) .planned_analysis_text(g[[1]]))))
+  planned <- planned[nzchar(planned)]
+  if (length(planned)) out$analysis <- c(planned, .study_protocol_analysis_note)
   for (g in groups) {
     first <- g[[1]]
     j <- if (is.character(first$justification)) trimws(first$justification) else ""

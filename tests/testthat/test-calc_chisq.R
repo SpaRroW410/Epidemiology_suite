@@ -83,7 +83,7 @@ test_that("calc_cochran_armitage_trend matches Chow, Shao & Wang (2003) Example 
   # the textbook's own worked answer ("~7.5 for one group, total 28-32").
   res <- calc_cochran_armitage_trend(pi = c(0.1, 0.3, 0.5, 0.7), di = c(1, 2, 3, 4),
                                       ni = c(10, 10, 10, 10), delta = 1,
-                                      alpha = 0.05, power = 0.80)
+                                      alpha = 0.05, power = 0.80, alternative = "one.sided")
   expect_equal(res$n_group1, 8)
   expect_equal(res$n_per_group, c(8, 8, 8, 8))
   expect_equal(res$n_total, 32)

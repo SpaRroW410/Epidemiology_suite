@@ -5,40 +5,57 @@
 \title{Sample size for the Jonckheere-Terpstra test (ordered alternatives
 across k groups)}
 \usage{
-calc_jonckheere_terpstra(p1, p2, alpha = 0.05, power = 0.8)
+calc_jonckheere_terpstra(
+  p1 = NULL,
+  k = 3,
+  d = NULL,
+  ratio = NULL,
+  alpha = 0.05,
+  power = 0.8,
+  alternative = c("two.sided", "one.sided")
+)
 }
 \arguments{
-\item{p1}{P((X1-X2)(Y1-Y2) > 0) -- concordance probability between the
-outcome and the ordinal group score; 0.5 under no trend}
+\item{p1}{Probability that, of two subjects from different groups, the one from the later group has the larger outcome, averaged
+over all such pairs; 0.5 under no trend. Give \code{p1} or \code{d}.}
 
-\item{p2}{Higher-order concordance probability (three independent
-pairs sharing one member), needed for the variance under the
-alternative}
+\item{k}{Number of ordered groups (whole number, >= 2)}
 
-\item{alpha}{Significance level (0,1)}
+\item{d}{Instead of \code{p1}: the difference between the means of neighbouring groups in SDs, for a normal outcome that changes by the
+same amount from each group to the next (not 0)}
+
+\item{ratio}{Relative group sizes, k positive numbers; NULL (the default) for equal groups}
+
+\item{alpha}{Significance level (0,1), two-sided or one-sided as \code{alternative} says}
 
 \item{power}{Desired power (0,1)}
+
+\item{alternative}{\code{"two.sided"} (the default) or \code{"one.sided"}, for a trend in the expected direction only}
 }
 \value{
-list(n, tau, inputs)
+list(n_total, n_per_group, p1, inputs); \code{n_per_group} has one value for equal groups, else one per group
 }
 \description{
-The Jonckheere-Terpstra test looks for a monotonic trend in a
-continuous outcome across k \emph{ordered} groups (e.g. increasing dose
-levels), without assuming normality. clinfun::jonckheere.test() itself
-documents that "the asymptotic version is equivalent to cor.test(x, g,
-method = \"k\")" -- i.e. the same statistic as Kendall's tau computed
-between the outcome and an ordinal group score -- a classical result
-(Terpstra 1952; Jonckheere 1954; see also Hollander & Wolfe,
-Nonparametric Statistical Methods). clinfun itself provides no sample
-size function at all (jonckheere.test() is an analysis-only function,
-like stats::kruskal.test()), so this is a thin wrapper around this
-module's own already-verified calc_kendall_tau() (TrialSize::
-Nonpara.Independ(), verified exactly against Chow, Shao & Wang (2003)
-Example 14.4) -- no new formula, no new verification risk, the same
-pattern as the Exact Tests module's sign-test wrap around the binomial
-test.
+The Jonckheere-Terpstra test looks for a monotonic trend in an outcome across k \emph{ordered} groups (e.g. increasing dose levels),
+without assuming normality. Its statistic J counts, over all pairs of subjects from different groups, those in which the subject
+of the later group has the larger value. With group shares w_i and average probability p1 of such a pair, J is above its null
+mean by N^2 (p1 - 1/2) (1 - sum w_i^2) / 2, and its null variance is N^3 (1 - sum w_i^3) / 36 for large N (Hollander & Wolfe), so
+}
+\details{
+N = (z_alpha + z_beta)^2 (1 - sum w_i^3) / (9 (1 - sum w_i^2)^2 (p1 - 1/2)^2),
+
+the approach of Noether (1987), whose formula for the Wilcoxon rank-sum test it is when k = 2. Simulated trials reach the power
+asked for (\code{tests/testthat/test-power_as_labelled.R}).
+
+Up to version 1.1.1 this function used the formula for Kendall's tau between two continuous variables. The two statistics are
+the same, but subjects of one group are tied, which that formula does not allow for: its sizes gave 54\% power instead of 80\% with
+two groups and 70\% with three. The argument \code{p2} is gone and \code{k} is new.
 }
 \examples{
-calc_jonckheere_terpstra(p1 = 0.6, p2 = 0.7, alpha = 0.05, power = 0.8)
+calc_jonckheere_terpstra(p1 = 0.6, k = 3)
+# four doses, the mean rising by 0.3 SD from each to the next
+calc_jonckheere_terpstra(d = 0.3, k = 4)
+}
+\references{
+Noether GE. Sample size determination for some common nonparametric tests. J Am Stat Assoc 1987;82(398):645-647.
 }

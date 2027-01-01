@@ -303,6 +303,10 @@ mod_evpi_server <- function(id) {
           p(strong("Expected net benefit of sampling at this size: "), signif(v$enbs_at_optimal, 4)),
           p(strong("EVSI at this size (population-scaled): "), signif(v$evsi_at_optimal, 4)),
           p(strong("Population EVPI (upper bound for comparison): "), signif(v$evpi_population, 4)),
+          if (v$enbs_at_optimal <= 0) {
+            p(class = "text-danger",
+              "The net benefit is negative: at these costs and this population, no study of any size is worth what it costs. The size above is only the least costly one.")
+          },
           boundary_note
         )
       }

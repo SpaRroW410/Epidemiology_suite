@@ -59,7 +59,8 @@ test_that("the right card follows the path: the answer that decided the design, 
   for (o in design_nodes$mr_outcome$options)   # Mendelian randomisation: the outcome question, then the same card at both end points
     expect_equal(key(c(obs, design_nodes$selection_basis$options[[11]]$label, o$label)), "mr")
   expect_equal(key(c("Estimate a parameter with precision (prevalence, mean, rate...)", "A proportion / prevalence")), "descriptive_cs")
-  expect_equal(key(c(cmp, assign, "Individual subjects", "Phase I dose-finding (3+3, continual reassessment method)")), "dose_finding")
+  for (o in design_nodes$dose_finding_kind$options)   # phase I: what is asked, then the same card at each end point
+    expect_equal(key(c(cmp, assign, "Individual subjects", "Phase I dose-finding (3+3, continual reassessment method)", o$label)), "dose_finding")
   expect_equal(.design_card_key(design_nodes$term_sccs, list()), "sccs")
   expect_equal(.design_card_key(design_nodes$term_kappa, list(design = "cohort")), "agreement")   # the end point's own card wins
   for (id in c("term_diag_precision", "term_auc_paired", "term_mrmc")) expect_equal(.design_card_key(design_nodes[[id]], list()), "diagnostic_accuracy")

@@ -89,7 +89,7 @@ noninferiority_content <- list(
   odds_ratio = list(
     title = "Non-Inferiority Trial, Odds Ratio Outcome",
     formula_latex = paste0(
-      "$$H_0: \\log(OR) \\le \\Delta \\quad \\text{vs.} \\quad H_1: \\log(OR) > \\Delta$$",
+      "$$H_0: \\log(OR) \\le \\Delta \\quad \\text{vs.} \\quad H_1: \\log(OR) > \\Delta \\quad (\\Delta < 0: \\text{higher is good; reversed for } \\Delta > 0)$$",
       "$$OR = \\frac{p_t(1-p_c)}{p_c(1-p_t)}$$"
     ),
     explanation = paste(
@@ -99,10 +99,13 @@ noninferiority_content <- list(
       "",
       "- **pt, pc** - the expected probability of the outcome in the",
       "  test/new-treatment and control/standard groups.",
-      "- **Non-inferiority margin** - the largest acceptable log-odds-ratio",
-      "  still considered non-inferior (0 means the new treatment's odds",
-      "  must be at least as good; a small negative number allows some",
-      "  acceptable shortfall).",
+      "- **Non-inferiority margin**, on the log-odds-ratio scale. Its sign",
+      "  says which way is good. When a **higher percentage is good** (cure),",
+      "  it is **negative**: -0.22 = log(0.8) accepts an odds ratio down to",
+      "  0.8. When a **higher percentage is bad** (death), it is **positive**:",
+      "  0.22 = log(1.25) accepts an odds ratio up to 1.25. If the expected",
+      "  odds ratio lies beyond the margin, the page says that the number is",
+      "  not a non-inferiority sample size.",
       "- **k (allocation ratio)** - n_test / n_control.",
       "- **alpha** - the one-sided significance level.",
       "- **power** - the desired probability of concluding non-inferiority.",
@@ -116,12 +119,17 @@ noninferiority_content <- list(
       sep = "\n"
     ),
     worked_example = paste(
-      "Chow, Shao & Wang (2003), Example 4.6.4: pt = 0.4, pc = 0.25",
-      "(implied odds ratio = 2), a non-inferiority margin of 0.2 on the",
-      "log-odds-ratio scale, equal allocation (k = 1), alpha = 0.05",
-      "(one-sided), and 80% power. This calculator returns n = 242 per",
-      "group (484 total), matching the textbook's own worked answer",
-      "exactly.",
+      "Response, which is good, is expected in 40% with the new treatment",
+      "and 25% with the standard (odds ratio 2), and an odds ratio down to",
+      "exp(-0.2) = 0.82 would still be acceptable. With equal groups, alpha",
+      "= 0.05 (one-sided) and 80% power, **74 per group** (148 total) are",
+      "needed; simulated trials of this size reach 80% power.",
+      "",
+      "Chow, Shao & Wang (2003), Example 4.6.4, uses the same percentages",
+      "with a margin of +0.2 and obtains 242 per group (484 total), which",
+      "this calculator reproduces. That is the size of a trial to show that",
+      "the odds ratio is *above* 1.22, superiority by a margin; +0.2 was this",
+      "page's example up to version 1.1.1.",
       sep = "\n"
     ),
     citation = paste(
@@ -184,7 +192,10 @@ noninferiority_content <- list(
       "  below 1 favor the new treatment.",
       "- **Non-inferiority margin** - the largest acceptable log-hazard-",
       "  ratio still considered non-inferior (typically a small positive",
-      "  number, since HR > 1 usually means worse outcomes).",
+      "  number, since HR > 1 usually means worse outcomes): 0.26 = log(1.3)",
+      "  accepts a hazard ratio up to 1.3. Use a negative number when the",
+      "  event is a good one, such as recovery. If the expected hazard ratio",
+      "  lies beyond the margin, the page says so.",
       "- **p1** - the proportion of patients allocated to the treatment",
       "  group.",
       "- **d** - the overall probability of observing an event during the",
@@ -194,12 +205,19 @@ noninferiority_content <- list(
       sep = "\n"
     ),
     worked_example = paste(
+      "The two treatments are expected to be equal (hazard ratio 1), and a",
+      "hazard ratio up to 1.3 is acceptable (margin 0.26). Half the patients",
+      "in each arm, 80% having the event, alpha = 0.05 (one-sided) and 80%",
+      "power: **458 patients** in all.",
+      "",
       "Chow, Shao & Wang (2003), Example 7.3.4: an expected hazard ratio",
       "of 2, a non-inferiority margin of 0.5 on the log-hazard-ratio",
       "scale, half the patients allocated to treatment (p1 = 0.5), an 80%",
       "probability of observing an event (d = 0.8), alpha = 0.05",
       "(one-sided), and 80% power. This calculator returns n = 829,",
-      "matching the textbook's own worked answer exactly.",
+      "matching the textbook's own worked answer exactly. (There the",
+      "expected ratio lies beyond the margin, so it is not a",
+      "non-inferiority trial.)",
       sep = "\n"
     ),
     citation = paste(

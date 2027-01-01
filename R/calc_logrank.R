@@ -152,22 +152,28 @@ calc_cox_continuous <- function(power, theta, sigma2, psi, rho2 = 0, alpha = 0.0
 #' log-rank test when m = 1.
 #'
 #' @param power Desired power (0,1)
-#' @param timeUnit Total study length (accrual + follow-up), > 0
+#' @param timeUnit Total study length (accrual + follow-up), at least 1, in units of the accrual period: subjects enter evenly
+#'   over the first unit of time and are followed until `timeUnit`. The hazards are per this unit.
 #' @param gVec Proportion of the total sample size in each stratum (sums to 1)
 #' @param pVec Proportion of subjects in treatment group 1 within each
 #'   stratum (0,1), same length as gVec
 #' @param hr Postulated hazard ratio (treatment group 1 vs. group 0), > 0, != 1
 #' @param lambda0Vec Hazard for treatment group 0 (reference) in each
 #'   stratum, > 0, same length as gVec
-#' @param alpha Significance level, two-sided (0,1)
+#' @param alpha Significance level (0,1): two-sided or one-sided as `alternative` says
+#' @param alternative `"two.sided"` (the default) or `"one.sided"`, as in Palta & Amini's
+#'   example. Up to version 1.1.1 the calculation was one-sided although this page called alpha two-sided.
 #' @return list(n_total, inputs)
 #' @examples
 #' calc_survival_stratified(power = 0.9, timeUnit = 1.25, gVec = c(0.5, 0.5), pVec = c(0.5, 
 #'     0.5), hr = 1/1.91, lambda0Vec = c(2.303, 1.139), alpha = 0.05)
 #' @export
-calc_survival_stratified <- function(power, timeUnit, gVec, pVec, hr, lambda0Vec, alpha = 0.05) {
+calc_survival_stratified <- function(power, timeUnit, gVec, pVec, hr, lambda0Vec, alpha = 0.05,
+                                     alternative = c("two.sided", "one.sided")) {
+  alternative <- match.arg(alternative)
   .validate_unit_interval(power, "power")
   .validate_positive(timeUnit, "timeUnit")
+  if (timeUnit < 1) stop("timeUnit must be at least 1: time is measured in units of the accrual period.")
   .validate_positive(hr, "hr")
   if (isTRUE(all.equal(hr, 1))) stop("hr must differ from 1 (no effect to detect).")
   .validate_unit_interval(alpha, "alpha")
@@ -183,12 +189,12 @@ calc_survival_stratified <- function(power, timeUnit, gVec, pVec, hr, lambda0Vec
 
   n <- .cf_pse_ssize_stratify(power = power, timeUnit = timeUnit, gVec = gVec,
                                     PVec = pVec, HR = hr, lambda0Vec = lambda0Vec,
-                                    alpha = alpha)
+                                    alpha = if (alternative == "two.sided") alpha / 2 else alpha)
 
   new_ss_result(list(
     n_total = ceiling(n),
     inputs = list(power = power, timeUnit = timeUnit, gVec = gVec, pVec = pVec,
-                  hr = hr, lambda0Vec = lambda0Vec, alpha = alpha)
+                  hr = hr, lambda0Vec = lambda0Vec, alpha = alpha, alternative = alternative)
   ))
 }
 

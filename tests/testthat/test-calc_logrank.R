@@ -43,7 +43,7 @@ test_that("calc_cox_continuous rejects invalid inputs", {
 test_that("calc_survival_stratified matches powerSurvEpi::ssize.stratify()'s own documented example (Palta & Amini 1985, p.803) exactly", {
   res <- calc_survival_stratified(power = 0.9, timeUnit = 1.25, gVec = c(0.5, 0.5),
                                    pVec = c(0.5, 0.5), hr = 1 / 1.91,
-                                   lambda0Vec = c(2.303, 1.139), alpha = 0.05)
+                                   lambda0Vec = c(2.303, 1.139), alpha = 0.05, alternative = "one.sided")
   expect_equal(res$n_total, 146)
 })
 

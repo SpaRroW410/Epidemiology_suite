@@ -103,6 +103,11 @@
     if (alternative == "two.sided") stats::pnorm((zr - zrc) * sqrt(n - 3)) + stats::pnorm((-zr - zrc) * sqrt(n - 3))
     else stats::pnorm((zr - zrc) * sqrt(n - 3))
   }
+  # pwr::pwr.r.test() stops with uniroot()'s own message in these two cases
+  if (is.null(n) && p_fn(4 + 1e-10) >= power) return(list(n = 4, power = p_fn(4)))      # the smallest size is already enough
+  if (is.null(n) && alternative != "two.sided" && (if (alternative == "less") -r else r) <= 0) {
+    stop("The expected correlation is on the other side of zero from the alternative hypothesis, so no sample size reaches this power.")
+  }
   .cf_pwr_run(p_fn, n, power, 4 + 1e-10)
 }
 

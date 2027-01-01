@@ -129,8 +129,9 @@ mod_case_control_ui <- function(id) {
         numericInput(ns("n_full"), "Full cohort size (n)", value = 15792, min = 1, step = 1),
         pct_input(ns("pD"), "Proportion of the cohort expected to fail (pD)", 0.03, min = 0.001, max = 0.999, step = 0.001),
         pct_input(ns("p1"), "Proportion of the cohort in exposure group 1 (p1)", 0.25, min = 0.001, max = 0.999, step = 0.01),
-        numericInput(ns("hr"), "Hazard ratio to detect (HR)", value = 1.35, min = 0.01, step = 0.05),
-        es_link_ui(ns, "hr")
+        numericInput(ns("hr"), "Hazard ratio to detect (HR)", value = 1.45, min = 0.01, step = 0.05),
+        es_link_ui(ns, "hr"),
+        test_side_ui(ns, "alternative_cc")
       ),
       pct_input(ns("alpha"), "Significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01),
       pct_input(ns("power"), "Desired power", 0.8, min = 0.5, max = 0.999, step = 0.01),
@@ -277,7 +278,7 @@ mod_case_control_server <- function(id) {
           req(input$n_full, pct_value(input, "pD"), pct_value(input, "p1"), input$hr)
           calc_case_control_case_cohort(
             n = input$n_full, pD = pct_value(input, "pD"), p1 = pct_value(input, "p1"), hr = input$hr,
-            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), alternative = test_side_value(input, "alternative_cc")
           )
         }
         list(ok = TRUE, design = input$design, value = value)
@@ -349,7 +350,8 @@ mod_case_control_server <- function(id) {
         list(
           calc_fn = calc_case_control_case_cohort,
           args = list(n = input$n_full, pD = pct_value(input, "pD"), p1 = pct_value(input, "p1"), hr = input$hr,
-                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
+                       alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+                       alternative = test_side_value(input, "alternative_cc")),
           effect = list(param = "hr", values = curve_range_ratio(), label = "Hazard ratio (HR)"),
           power = list(param = "power", values = curve_range_power())
         )

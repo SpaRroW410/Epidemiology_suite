@@ -6,7 +6,7 @@ epidemiology and clinical research. Every calculator comes with its formula
 example, the original methodological citation, and the name of the package or
 formula that implements it.
 
-**Current state (11 December 2026):** 265 designs in 76 calculators -- sample size and power (*Plan*), analysis of counts you
+**Current state (1 January 2027):** 269 designs in 77 calculators -- sample size and power (*Plan*), analysis of counts you
 already have (*Analyze*), effect-size converters, planning, survey, outbreak and surveillance tools -- each with its formula, a worked
 example and a citable source, checked against a published value, a real package or a simulation. The app is called **Epidemiological
 suite**; the R package is `epidemiologysuite`. There are three ways to use it (see below): the browser build on GitHub Pages, the phone /
@@ -77,8 +77,14 @@ reimplements the verified formula instead of adding a runtime dependency.
 - **Browse** (Home, "I want to browse") -- every built design by study design or by test family (G*Power-style), and a glossary.
 
 From R, without opening the app: `ss_find("eyes per patient")` returns the matching designs, and
-`run_app(calculator = "eyes per patient")` opens the app on one (a design key from `ss_find()` or a few words). An RStudio /
-Positron addin, *Find a sample size calculator*, wraps both.
+`run_app(calculator = "eyes per patient")` opens the app on one (a design key from `ss_find()` or a few words).
+`ss_app_start()` runs the app in the background instead, so the console stays free, and shows it in the RStudio / Positron
+Viewer pane; `ss_app_start("kappa")` points the running app at a calculator, and `ss_app_stop()` ends it. The addins
+*Open Epidemiology Suite*, *Find a sample size calculator* and *Stop Epidemiology Suite* call these. `ss_code("two means")`
+writes the `calc_*()` call a design's page makes, with the page's inputs (or `values = list(power = 0.9)`), so a calculation
+can be kept in a script and run again; the addin *Insert sample-size code* does it from a window, shows the result as the
+inputs change, and inserts the code at the cursor. `ss_methods(calc_...(...))` gives the methods sentence, with the reference, for a
+calculation in a script; the addin *Methods sentence for the selected call* inserts it below the call.
 
 ## Using a calculator page
 
@@ -91,7 +97,8 @@ Positron addin, *Find a sample size calculator*, wraps both.
 - **Studies:** under every result, "Add this result to [Study 1 v] Add" (also at the end of the guide, for the design choice). The
   Studies tab collects the results of each study (repeated use of one calculator becomes a table), keeps notes and the order you choose,
   lists the recent calculations, and downloads the study as a Word file: the sample-size section of a protocol, with inputs, results,
-  formulas (LaTeX for Word's equation editor), justification paragraphs and references. The record is kept only in the browser tab (a reload
+  formulas (LaTeX for Word's equation editor), justification paragraphs and references. *R code for this study* gives the same
+  calculations as a script of `calc_*()` calls. The record is kept only in the browser tab (a reload
   keeps it, closing the tab loses it); nothing is saved on a server.
 - **On a phone** (screens up to 575 px wide) the navbar becomes a bottom tab bar (Home, Find, Plan, Analyze, Studies, Cite), the long list of
   calculators becomes one drop-down, and controls get touch-sized heights. It is the same app and the same address.
@@ -111,10 +118,10 @@ Positron addin, *Find a sample size calculator*, wraps both.
 - `testthat` (and `withr`) to run the tests; `epiR`, `rstatix`, `Hmisc`, `tseries` and `BayesFactor` are optional (tests only: they are the
   verification oracles for the closed-form routines that used to call them).
 
-Exact versions are recorded in [`renv.lock`](renv.lock) (R 4.3.3); CI restores
-from it. To reproduce that environment: `renv::restore()`. After adding or updating
-a package, re-snapshot the runtime and test packages with
-`renv::snapshot(packages = c(<DESCRIPTION Imports>, "testthat", "withr", "lmerTest"))`.
+Exact versions are recorded in [`renv.lock`](renv.lock) (R 4.6.2); CI restores
+from it. To reproduce that environment: `renv::restore()`. To update it to the current CRAN
+versions, run the `renv-lock` workflow from the Actions tab: it installs the current Imports and Suggests on the R
+release, runs the tests, saves the lockfile and checks that it restores.
 
 In Claude Code on the web, `.claude/hooks/session-start.sh` rebuilds this
 environment automatically on a fresh container (Ubuntu `r-cran-*` binaries where
@@ -165,8 +172,10 @@ worked example taken from a verified test, for scripts, Quarto and R Markdown:
 calc_cluster_deff(n_base = 200, icc = 0.05, cluster_size = 10)   # design effect 1.45, effective n 290
 ```
 
-In RStudio or Positron, *Addins > Find a sample size calculator* does the same from a search window. Setting the
-environment variable `EPIDEMIOLOGYSUITE_OPEN` to a design key makes a deployment open on that calculator.
+In RStudio or Positron, *Addins > Find a sample size calculator* does the same from a search window, and opens the choice in
+the app running in the background (*Addins > Open Epidemiology Suite* starts it; *Stop Epidemiology Suite* ends it). A link
+ending in `?open=<design key>` opens the app on that calculator, and setting the environment variable `EPIDEMIOLOGYSUITE_OPEN`
+to a design key makes a deployment open on it.
 
 On a server, the Monte Carlo calculators run in a background R process (package `mirai`, suggested), so one user's
 simulation does not hold up the others. `EPIDEMIOLOGYSUITE_WORKERS` sets the number of background processes (default 1,

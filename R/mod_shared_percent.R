@@ -153,7 +153,9 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
 #   points  differences and margins of proportions: "5 percentage points"
 #   switch  margins that are absolute (percentage points) or relative (percent of the estimate) as the calculation's `error` says
 #   when    arguments in percent for one setting only: list(arg = list(kind, field, value)), e.g. TSA's effect `mc` is a risk
-#           difference (percentage points) when outcome = "RD" and a ratio or a mean difference otherwise
+#           difference (percentage points) when outcome = "RD" and a ratio or a mean difference otherwise; or list(kind, has), in
+#           percent only when the calculation has that other argument: a margin is one of proportions when it has p_new, and else
+#           in the units of the mean or on the log scale of the odds or hazard ratio
 .percent_input_specs <- list(
   proportion = list(pct = c("p", "conf_level", "nonresponse", "p0", "p1", "p2", "alpha", "power"), switch = "d"),
   means = list(pct = c("alpha", "power", "conf_level", "nonresponse", "fi")),
@@ -174,15 +176,17 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   crt = list(pct = c("alpha", "power", "p1", "p2")),
   crt_plan = list(pct = c("alpha", "power", "p1", "p2", "loss_people", "loss_clusters", "cutoff")),
   simon = list(pct = c("alpha", "beta", "pa", "pu")),
-  tost = list(pct = c("alpha", "power", "p_new", "p_standard", "cv", "cv_ref"), points = "margin"),
-  noninferiority = list(pct = c("alpha", "power", "p_new", "p_standard", "p1", "pt", "pc", "d"), points = "margin"),
+  dose_finding = list(pct = c("target", "accuracy", "p_tox", "halfwidth")),
+  tost = list(pct = c("alpha", "power", "p_new", "p_standard", "cv", "cv_ref"), when = list(margin = list(kind = "points", has = "p_new"))),
+  noninferiority = list(pct = c("alpha", "power", "p_new", "p_standard", "p1", "pt", "pc", "d"),
+                        when = list(margin = list(kind = "points", has = "p_new"))),
   crossover = list(pct = c("alpha", "power", "p_soc_b")),
   group_sequential = list(pct = c("alpha", "power", "pC", "pE", "p_true", "target_power")),
   glmm = list(pct = c("alpha", "power", "baseline_prob")),
   tsa = list(pct = c("alpha", "power", "pC", "p1"), when = list(mc = list(kind = "points", field = "outcome", value = "RD"))),
   stepped_wedge = list(pct = c("alpha", "power", "p0", "p1")),
   patient_units = list(pct = c("alpha", "power", "p1", "p2")),
-  multiplicity = list(pct = c("alpha", "power", "fdr_level", "p0", "p1", "p2", "pi0", "pi1")),
+  multiplicity = list(pct = c("alpha", "power", "fdr_level", "p0", "p1", "p2", "pi0", "pi1", "p_control", "p_active")),
   exact_tests = list(pct = c("alpha", "power", "p0", "p1", "p2", "p_pos")),
   bayesian = list(pct = c("alpha", "power", "p1", "p2")),
   case_control = list(pct = c("alpha", "power", "p0", "p1", "pD", "pE")),
@@ -237,6 +241,7 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   if (arg %in% sp$points) return("points")
   if (arg %in% sp$switch) return(if (identical(inputs$error, "relative")) "pct" else "points")
   w <- sp$when[[arg]]
+  if (!is.null(w$has)) return(if (w$has %in% names(inputs)) w$kind)
   if (!is.null(w) && identical(as.character(inputs[[w$field]]), w$value)) return(w$kind)
   NULL
 }
@@ -273,13 +278,14 @@ html[data-bs-theme='dark'] .seg-control input:checked + span, html[data-bs-theme
   cohort = list(pct = "^p[0-9]+$", points = "^risk_difference$"),
   cluster = list(pct = "^epsilon_relative$", points = "^d_absolute$"),
   diagnostic = list(pct = "^(npv|ppv|psi_min|psi_max)$", points = "^prec_(sens|spec)_absolute$"),
+  dose_finding = list(pct = "^(tox_below|tox_above|p_above|p_correct|p_none|overdosed|prob_untried|mc_error)$"),
   effect_size = list(pct = "^p[0-9]+$", points = "^RD$"),
   epidemic_model = list(pct = paste0("^(coverage|coverage_needed|final_attack_rate|final_attack_rate_no_vaccination|final_size_fraction|",
                                      "final_size_fraction_no_vaccination|herd_immunity_threshold|immune_share|max_reduction_in_r0|",
                                      "peak_infectious_fraction|simulated_attack_fraction|vaccine_efficacy)$")),
   group_sequential = list(pct = "^(alpha_spent|power_recalc|type1_recalc|power_fixed_planned|p_n_max)$"),
   lqas = list(pct = "^(alpha_achieved|beta_achieved)$"),
-  multiplicity = list(pct = "^(alpha_adjusted|alpha_star|p[0-9]+|pi[0-9]+)$"),
+  multiplicity = list(pct = "^(alpha_adjusted|alpha_star|power_each_arm|p[0-9]+|pi[0-9]+)$"),
   proportion = list(pct = "^(epsilon_relative|p[0-9]+)$", points = "^d_absolute$"),
   rate = list(pct = "^epsilon_relative$"),
   rule_of_three = list(pct = "^(approx_bound|exact_bound)$"),

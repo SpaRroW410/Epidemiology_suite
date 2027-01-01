@@ -176,9 +176,9 @@ mod_logistic_server <- function(id) {
     output$ordcat_ui <- renderUI({
       req(input$k_ord)
       k <- as.integer(input$k_ord)
-      default_p <- round(1 / k, 3)
+      default_p <- .equal_shares(k)
       tagList(lapply(seq_len(k), function(i) {
-        pct_input(session$ns(paste0("ordcat_p_", i)), sprintf("Category %d probability", i), default_p, min = 0.001, max = 0.999, step = 0.01)
+        pct_input(session$ns(paste0("ordcat_p_", i)), sprintf("Category %d probability", i), default_p[i], min = 0.001, max = 0.999, step = 0.01)
       }))
     })
 

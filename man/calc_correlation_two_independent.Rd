@@ -24,12 +24,16 @@ calc_correlation_two_independent(
 \item{alternative}{"two.sided", "less", or "greater"}
 }
 \value{
-list(n_per_group, q, inputs)
+list(n_per_group, n_total, q, inputs)
 }
 \description{
 Closed-form (Cohen 1988): Cohen's q effect size via the Fisher z'
 transformation of each correlation, then the standard two-sample
-normal-test sample size formula for a known-variance difference. No
+normal-test sample size formula for a known-variance difference,
+n = 2 ((z_alpha + z_beta) / q)^2 + 3 per group: each group's z' has variance
+1 / (n - 3). (Up to version 1.1.1 the factor 2 was missing, which is the size for
+comparing one group with a known correlation; two groups of that size had
+about 50\% power instead of 80\%.) No
 dedicated function exists in pwr for this two-sample case (only
 pwr::pwr.r.test() for a single correlation against zero), so this is
 reimplemented directly from the closed-form algebra rather than a

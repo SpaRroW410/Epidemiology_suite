@@ -16,6 +16,17 @@
   into the field, so a chain such as Proportions, then the design effect, then non-response needs no retyping. Opening the list
   does not count as a calculation of its own.
 
+* **Phase I Dose-Finding** (Plan > Trials and Experiments), for the maximum tolerated dose: the number of patients for a trial with the
+  continual reassessment method (`calc_dose_finding_n()`, Cheung 2013), how often a given design picks the right dose, how many
+  patients it treats at each dose and how many have a toxicity (`calc_dose_finding_crm()`, by simulation), and the same for the 3+3
+  design, with the number of patients it takes (`calc_dose_finding_3plus3()`, exact). Checked against the package `dfcrm`. The study
+  design guide now leads here; before, it said the design was not built.
+
+* **Several active arms against one control, yes/no outcome** (Multiplicity Adjustment, `calc_multiplicity_dunnett_prop()`):
+  Dunnett's correction for proportions, with a different percentage in each arm if wanted, any size of the control arm, and power
+  for each comparison, at least one or all of them. Worked out from the joint normal distribution of the observed proportions and
+  checked by simulating trials. The study design guide now leads here instead of to a Bonferroni-adjusted two-group comparison.
+
 * **Weighted kappa between two raters** (Agreement / Reliability, `calc_kappa_weighted()`): the number of subjects for a
   confidence interval of a given width around a quadratic- or linear-weighted (or unweighted) kappa, or for a one-sided test
   that kappa exceeds a lower value, from the expected share of each category and kappa or from a full expected table
@@ -29,8 +40,8 @@
 * **More kinds of study for EVSI from PSA draws** (`calc_evsi_psa()`, Value of Information page): a two-arm trial of a
   continuous outcome, one group whose outcome SD is also uncertain, time to an event with exponential survival and a fixed
   follow-up (one group, or a two-arm trial on the log hazard ratio), and gamma-distributed costs. Each agrees with `voi::evsi()`
-  run with a matching data-generating function on the same draws. `voi` and `clusterPower`, which the tests use as references,
-  are added to Suggests.
+  run with a matching data-generating function on the same draws. `voi`, which the tests use as a reference, is added to
+  Suggests (`clusterPower`, archived on CRAN in 2023, is not: its cross-checks skip when it is not installed).
 
 * **Every stratum's clusters in one step** (Survey Sampling Plan, `calc_survey_plan_clusters_strata()`): head each stratum's
   clusters in the step 4 list with a line such as [Urban] and choose "every stratum at once" in step 3b; each stratum's clusters
@@ -218,7 +229,105 @@
   reproducing the paper's Table 1.
 * The study design guide offers the plan for a cluster or multistage survey, and its note on surveys in a named place now links to it.
 
+## RStudio and Positron
+
+* **The app in the background** (`ss_app_start()`, `ss_app_stop()`; CHECKLIST PKG-13, milestone 1 of
+  `docs/rstudio_addin_plan.md`): the app runs in a separate R process, so the console stays free, and is shown in the RStudio or
+  Positron Viewer pane (or the browser). Calling it again shows the running app instead of starting another, and
+  `ss_app_start("kappa")` points it at a calculator without a restart. The app also stops when the R session ends. Two new
+  addins, *Open Epidemiology Suite* and *Stop Epidemiology Suite*; *Find a sample size calculator* now opens its choice in the
+  background app instead of blocking the console. No new dependencies.
+* A link ending in `?open=<design key>` (a key from `ss_find()`) opens the app on that calculator; an unknown key opens Home.
+* **Code for a design** (`ss_code()`, the *Insert sample-size code* addin `ss_insert_addin()`; milestone 2): `ss_code("two means")`
+  writes the `calc_*()` call that the design's page makes, with the page's default inputs or `values = list(...)`, as code that
+  can be run again. The addin opens a window to choose a design, change its inputs (and the function's other arguments, such as
+  `alpha` and `power`), see the result as they change, and insert the code at the cursor. The calls come from a map made from each
+  page (`tools/ui-audit/design_calls.R`, `R/design_calls_data.R`): 249 of the 265 designs; the other 16 (guidance pages, pages
+  that need uploaded data or that change a function's result) say so and point to the page. Each design's code gives the page's
+  numbers (checked against the percent-parity fixture for over 200 designs). `rstudioapi` is added to Suggests.
+* **The methods sentence from a script** (`ss_methods()`, the *Methods sentence for the selected call* addin `ss_methods_addin()`;
+  milestone 3): `ss_methods(calc_means_2s_indep(mu1 = 12.5, mu2 = 11.5, sd = 2))` runs the call and returns the sentence the app's
+  Studies tab writes for it, with the design's name and reference. The addin does this for the `calc_*()` call selected in the
+  editor and inserts the sentence as comments below it. `ss_code(methods = TRUE)`, or the box in the *Insert sample-size code*
+  window, adds the sentence to the code.
+* **Protocol text**: "Statistical analysis" now starts with the test or model that each sample-size result assumes, with its
+  direction and significance level (125 functions), in place of the general placeholder; a bracketed note lists what is left to
+  state (outcome, covariates, missing data, software).
+* **R code of a study** (Studies tab, *R code for this study* and *Copy as R code*; milestone 4): the study's results as one script,
+  one `calc_*()` call for each result with the inputs as they were entered, and its headline as a comment. A result that no
+  single function gives (the two step-by-step plans, simulations run in the background, results saved by an earlier version) is
+  named in a comment instead. The code is kept only when its function returned exactly the result shown.
+
 ## Corrections
+
+**These change sample sizes. If you used one of these designs in version 1.1.1 or earlier, please recalculate.** Each was found by
+following the page's own wording and simulating trials of the size it gave; the simulations are now tests
+(`test-power_as_labelled.R`).
+
+* **Wilcoxon rank-sum** (`calc_wilcoxon_rank_sum()`): the number given is the size of each group, but the page called it the total;
+  half of it per group has about 50% power. The page and the function now give both groups and the total (`n_group1`, `n_group2`,
+  `n_total`; the ambiguous `n` is gone). The default p2 and p3 were values that cannot occur with p1 = 0.7; they are now those of
+  two normal distributions, and impossible values are pointed out. The same for the signed-rank design's p3.
+* **2x2 crossover** (`calc_crossover_2x2()`): the page asked for the within-subject SD but the formula uses the SD of each subject's
+  difference, which is larger by the square root of 2, so half the subjects needed were given. The page now asks which of the two
+  SDs you have (`sd_type = "differences"`, the default and what the function always computed, or `"within"`).
+* **Non-inferiority by odds ratio** (`calc_noninferiority_or()`): when a higher percentage is good the margin must be negative. The
+  page's default, +0.2, sized a superiority trial (242 per group instead of 74); it is now -0.2. The page and the function
+  (`test`, `notes`) say so when the expected ratio lies beyond the margin. The **hazard ratio** design had the same fault in its
+  default (now an expected hazard ratio of 1 with a margin of 0.26, a ratio of 1.3) and has the same check.
+* **One-sided alpha that was not mentioned**: the **Cochran-Armitage trend** test, the **planned contrast** of k means, the
+  **case-cohort** study and the **stratified log-rank** test (whose page even said two-sided) were calculated with a one-sided alpha,
+  as in their published examples. A two-sided test, the usual one, had about 70% power instead of 80%. They now take
+  `alternative`, `"two.sided"` by default, so **their results increase by about a quarter** (by more for the case-cohort
+  subcohort); `"one.sided"` gives the former numbers. The trend test's delta is now described as what it is, the continuity
+  correction, and a falling trend needs the same size as a rising one with it.
+* **Repeated-measures ANOVA and Friedman** (`calc_rm_anova()`, `calc_friedman()`): the formula needs an f that already carries the
+  correlation between a subject's measurements, but the pages asked for the usual Cohen's f (0.25 gave 156 people instead of 28,
+  with three measurements and a correlation of 0.5). They now ask for that correlation and adjust f (`rho`); without `rho` the
+  functions take f as already adjusted, as `WebPower::wp.rmanova()` does. A very large effect no longer stops with an error.
+* **Two independent correlations** (`calc_correlation_two_independent()`): the formula left out a factor of 2, giving the size for
+  comparing one group with a known correlation. The size it gave per group had 52% power instead of 80% for correlations of 0.6
+  and 0.3. **The result roughly doubles** (0.6 against 0.3: 110 per group). The function now also returns `n_total`.
+* **Jonckheere-Terpstra** (`calc_jonckheere_terpstra()`): it used the formula for Kendall's tau between two continuous variables,
+  which does not allow for the ties within a group, and did not ask for the number of groups: 54% power with two groups, 70% with
+  three. It now uses the test's own variance and asks for the number of groups (`k`) and either the probability that the subject of
+  the later group has the larger value (`p1`) or the difference between neighbouring groups in SDs (`d`); `p2` is gone.
+* **Unmatched case-control study with more than one control per case** (`calc_case_control_unmatched()`): the ratio was applied to
+  the wrong group, as in `epiR::epi.sscc()`, which this followed. With 2 to 4 controls per case the power was between about 70%
+  (odds ratio below 1) and 87% (odds ratio well above 1) instead of 80%. **Results with one control per case are unchanged.**
+* **Joint test in competing risks** (`calc_competing_risks_joint()`): the number of patients was right only for an accrual period of
+  1 time unit (an error in the formula of the `powerCompRisk` package, whose own example has an accrual of 1). With an accrual of
+  0.25 the size had 47% power; with 3 there was no result. The numbers of events are unchanged. The page also described the share
+  of failures due to the event (`rr`, an average over the two groups, not group 1's) and the Bonferroni size (the smaller of two,
+  not the larger) wrongly.
+* **Personalized (N-of-1) trials against standard of care** (`calc_nof1_program()`): the paper's treatment effect is half the
+  difference between the two treatments, which the page did not say; entering the SD of the difference gave 42% power. The page
+  now asks which of the two you give (`effect_scale`); the function's default is still the paper's.
+* **Cohen's kappa, interval width** (`calc_kappa()`): the size was that of a 90% interval when 95% was asked for, because it followed
+  `presize::prec_kappa()`, which passes twice the alpha to `kappaSize`. With two raters the 95% interval was about 10% wider than
+  wanted. It is now the smallest n whose expected interval has the width entered (kappa 0.6, categories 40%/60%, width 0.2: 254
+  subjects instead of 211), which agrees with the Fleiss-Cohen-Everitt standard error and with simulated studies. The limits shown
+  are those expected at that n; they reach a little further below kappa than above it.
+* The **Hu, Mackey & Thomas** design for slopes with dropout now says that it holds when the analysis gives both arms one common
+  baseline mean. With an intercept for each arm the power is lower. Its results are unchanged. The log-rank, group
+  sequential (binary) and unpaired AUC pages say how far the power is from the target when the groups are unequal.
+* **The margin in the text of a result**: the protocol paragraph, the Studies tab and the Word file gave the margin of the
+  non-inferiority designs for means, odds ratios and hazard ratios, and of the equivalence of two means, in percentage points (a
+  margin of 2 units read "200 percentage points"). It is now shown as entered. The sample sizes were not affected.
+* **Pages that opened on an error**: chi-square goodness of fit and independence and the planned contrast started from values with no
+  effect to detect, and with 3, 6 or 7 groups the starting shares added up to 99.9% or 100.2%. They now open on a result, whatever number of
+  groups is chosen; the stratified log-rank, Mantel-Haenszel, ordinal logistic and kappa pages' starting shares are exact too.
+
+* **One mean, by precision** (`calc_means_single_precision()`) also gives `n_t`, the size that allows for the t interval computed from
+  the data; the page shows it when fewer than 30 people are needed (a mean of 75, SD 15, within 20%: 7 instead of 4).
+* **Pearson correlation** also gives the size from the exact distribution of r (`n_exact`): usually the same or one
+  less, and one more in some cases with 99% power. A very strong correlation with a low power now gives 4 pairs, and a direction
+  opposite to the expected correlation a plain message, in place of an internal error.
+* **Simon's two-stage design in a study**: the Word file had an empty Result table; both designs are now in it, each number with its name.
+* **`ss_methods()`** leads with the findings a tool reports first (sensitivity, a standardized rate, the chance of the right dose), as
+  the app does.
+* **Optimal sample size by net benefit** (Value of Information): the page now says so when the net benefit is negative at every size,
+  instead of recommending a study of one patient without comment.
 
 * Lan-DeMets designs with any number of looks: the sample size shown at the last look is now the maximum total sample size
   (it could be one lower, from rounding each look separately).

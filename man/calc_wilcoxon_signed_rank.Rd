@@ -21,7 +21,8 @@ independent observations}
 \item{power}{Desired power (0,1)}
 }
 \value{
-list(n, inputs)
+list(n, notes, inputs); \code{notes} appears when p3 is above p2, which no real distribution allows (it is so in Chow, Shao &
+Wang's own example)
 }
 \description{
 Wraps TrialSize::Nonpara.One.Sample(). Tests whether the median of a
@@ -29,5 +30,6 @@ single (or paired-difference) distribution differs from zero, without
 assuming normality.
 }
 \examples{
-calc_wilcoxon_signed_rank(p2 = 0.3, p3 = 0.4, p4 = 0.05, alpha = 0.05, power = 0.8)
+# normal differences with a mean of 0.3 SD
+calc_wilcoxon_signed_rank(p2 = 0.332, p3 = 0.230, p4 = 0.071, alpha = 0.05, power = 0.8)
 }

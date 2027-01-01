@@ -254,7 +254,10 @@ mod_correlation_server <- function(id) {
 
       v <- res$value
       if (res$design == "single") {
-        p(strong("Required sample size: "), v$n)
+        tagList(
+          p(strong("Required sample size: "), v$n),
+          p(class = "text-muted small", sprintf("From the exact distribution of r for normally distributed data: %d.", as.integer(v$n_exact)))
+        )
       } else if (res$design == "two_independent") {
         tagList(
           p(strong("Required sample size per group: "), v$n_per_group),

@@ -86,6 +86,11 @@ group_sequential_content <- list(
       "A small-sample continuity correction (Casagrande, Pike & Smith",
       "1978) is applied by default, matching common practice for",
       "two-proportion sample-size formulas.",
+      "",
+      "With unequal arms, plan the unpooled test of the two proportions:",
+      "with 3:1 and proportions of 0.1 and 0.3 it has 83 to 88% power with",
+      "these sizes, the pooled (chi-square) test 75% when the proportion is",
+      "higher in the larger arm.",
       sep = "\n"
     ),
     worked_example = paste(

@@ -21,11 +21,17 @@ calc_correlation(
 \item{alternative}{"two.sided", "less", or "greater"}
 }
 \value{
-list(n, inputs)
+list(n, n_exact, inputs)
 }
 \description{
-Wraps pwr::pwr.r.test() (Cohen 1988), using the Fisher z' transformation.
+Equal to pwr::pwr.r.test() (Cohen 1988), using the Fisher z' transformation. \code{n_exact} is the size from the exact distribution of r
+when both variables are normally distributed (Hotelling 1953), for the usual test of zero correlation: usually the
+same as \code{n}, sometimes one less, and one more in some cases with a power of 99\%.
 }
 \examples{
 calc_correlation(r = 0.3, alpha = 0.05, power = 0.8, alternative = "two.sided")
+}
+\references{
+Hotelling H. New light on the correlation coefficient and its transforms. J R Stat Soc B. 1953;15(2):193-225.
+doi:10.1111/j.2517-6161.1953.tb00135.x
 }

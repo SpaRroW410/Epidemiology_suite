@@ -13,9 +13,10 @@ group (0,1)}
 \item{pc}{Expected probability of the outcome in the control/standard
 group (0,1)}
 
-\item{margin}{Non-inferiority margin, on the log-odds-ratio scale
-(i.e. the smallest acceptable log(OR); a negative value if a lower
-odds ratio would still be acceptable for non-inferiority)}
+\item{margin}{Non-inferiority margin, on the log-odds-ratio scale. NEGATIVE when a higher percentage is good (cure, response): the
+lowest log(OR) still acceptable, e.g. log(0.8) = -0.22. POSITIVE when a higher percentage is bad (failure, death): the highest
+log(OR) still acceptable. When the expected odds ratio lies beyond the margin the calculation is not one of non-inferiority,
+and \code{test} and \code{notes} say so.}
 
 \item{k}{Allocation ratio, n_test / n_control (> 0)}
 
@@ -24,7 +25,7 @@ odds ratio would still be acceptable for non-inferiority)}
 \item{power}{Desired power (0,1)}
 }
 \value{
-list(n_control, n_test, n_total, or, inputs)
+list(n_control, n_test, n_total, or, test, notes, inputs)
 }
 \description{
 Wraps TrialSize::RelativeRisk.NIS() -- despite that function's name (and
@@ -41,6 +42,7 @@ what the formula actually computes. TrialSize already a project
 dependency (zero package dependencies of its own).
 }
 \examples{
-calc_noninferiority_or(pt = 0.4, pc = 0.25, margin = 0.2, k = 1, alpha = 0.05, 
+# cure expected in 40\% against 25\%; an odds ratio down to 0.8 would be acceptable
+calc_noninferiority_or(pt = 0.4, pc = 0.25, margin = log(0.8), k = 1, alpha = 0.05, 
     power = 0.8)
 }

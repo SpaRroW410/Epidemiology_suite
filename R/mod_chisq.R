@@ -65,8 +65,9 @@ mod_chisq_ui <- function(id) {
       conditionalPanel(
         condition = design_is("cochran_armitage"),
         selectInput(ns("k_ca"), "Number of dose/exposure groups (k)", choices = 2:8, selected = 4),
-        numericInput(ns("delta_ca"), "Clinically meaningful minimal difference (delta)",
-                     value = 0, step = 0.1),
+        test_side_ui(ns, "alternative_ca"),
+        numericInput(ns("delta_ca"), label_hint("Continuity correction (delta)", "0 for the usual test; the spacing between doses, 1 for doses 1, 2, 3, for a test with the correction"),
+                     value = 0, min = 0, step = 0.1),
         p(class = "text-muted",
           "For each group: pi = expected response proportion, di = dose/exposure",
           "level, ni = planned relative allocation (only the ratios matter)."),
@@ -164,15 +165,18 @@ mod_chisq_server <- function(id) {
     output$gof_props_ui <- renderUI({
       req(input$k_gof)
       k <- as.integer(input$k_gof)
-      default <- round(1 / k, 3)
+      default <- .equal_shares(k)
+      # an alternative to start from: a third of a share moved from the last category to the first
+      shift <- round(default[1] / 3, 3)
+      alternative <- default + c(shift, rep(0, k - 2), -shift)
       tagList(
         h5("Null (expected) proportions"),
         lapply(seq_len(k), function(i) {
-          pct_input(session$ns(paste0("p0_", i)), sprintf("P0, category %d", i), default, min = 0.001, max = 0.999, step = 0.01)
+          pct_input(session$ns(paste0("p0_", i)), sprintf("P0, category %d", i), default[i], min = 0.001, max = 0.999, step = 0.01)
         }),
         h5("Alternative (anticipated) proportions"),
         lapply(seq_len(k), function(i) {
-          pct_input(session$ns(paste0("p1_", i)), sprintf("P1, category %d", i), default, min = 0.001, max = 0.999, step = 0.01)
+          pct_input(session$ns(paste0("p1_", i)), sprintf("P1, category %d", i), alternative[i], min = 0.001, max = 0.999, step = 0.01)
         })
       )
     })
@@ -181,13 +185,17 @@ mod_chisq_server <- function(id) {
       req(input$rows, input$cols)
       r <- as.integer(input$rows)
       cols <- as.integer(input$cols)
-      default <- round(1 / (r * cols), 3)
+      # equal cells, then a third of a share moved between the four corner cells, so that rows and columns are associated
+      default <- matrix(.equal_shares(r * cols), r, cols, byrow = TRUE)
+      shift <- round(default[1, 1] / 3, 3)
+      default[1, 1] <- default[1, 1] + shift; default[r, cols] <- default[r, cols] + shift
+      default[1, cols] <- default[1, cols] - shift; default[r, 1] <- default[r, 1] - shift
       col_width <- max(1, floor(12 / cols))
       tagList(lapply(seq_len(r), function(i) {
         fluidRow(lapply(seq_len(cols), function(j) {
           column(col_width, pct_input(
             session$ns(sprintf("p_%d_%d", i, j)), sprintf("Row %d, Col %d", i, j),
-            default, min = 0.001, max = 0.999, step = 0.01
+            default[i, j], min = 0.001, max = 0.999, step = 0.01
           ))
         }))
       }))
@@ -196,10 +204,10 @@ mod_chisq_server <- function(id) {
     output$mh_strata_ui <- renderUI({
       req(input$J_mh)
       J <- as.integer(input$J_mh)
-      default_a <- round(1 / J, 3)
+      default_a <- .equal_shares(J)
       tagList(lapply(seq_len(J), function(j) {
         fluidRow(
-          column(4, pct_input(session$ns(paste0("mh_a_", j)), sprintf("Stratum %d: a", j), default_a, min = 0.001, max = 0.999, step = 0.01)),
+          column(4, pct_input(session$ns(paste0("mh_a_", j)), sprintf("Stratum %d: a", j), default_a[j], min = 0.001, max = 0.999, step = 0.01)),
           column(4, pct_input(session$ns(paste0("mh_b_", j)), sprintf("Stratum %d: b", j), 0.5, min = 0.001, max = 0.999, step = 0.01)),
           column(4, pct_input(session$ns(paste0("mh_p1_", j)), sprintf("Stratum %d: p1", j), 0.5, min = 0.001, max = 0.999, step = 0.01))
         )
@@ -260,7 +268,8 @@ mod_chisq_server <- function(id) {
           list(ok = TRUE, value = calc_cochran_armitage_trend(
             pi = as.numeric(unlist(pi_vals)), di = as.numeric(unlist(di_vals)),
             ni = as.numeric(unlist(ni_vals)), delta = input$delta_ca,
-            alpha = pct_value(input, "alpha"), power = pct_value(input, "power")
+            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+            alternative = test_side_value(input, "alternative_ca")
           )),
           error = function(e) list(ok = FALSE, message = .ui_message(conditionMessage(e)))
         )
@@ -447,12 +456,14 @@ mod_chisq_server <- function(id) {
         req(!any(vapply(pi_vals, is.null, logical(1))), !any(vapply(di_vals, is.null, logical(1))),
             !any(vapply(ni_vals, is.null, logical(1))))
         pis <- as.numeric(unlist(pi_vals))
+        dis <- as.numeric(unlist(di_vals))
         list(
           calc_fn = calc_cochran_armitage_trend,
-          args = list(pi = pis, di = as.numeric(unlist(di_vals)), ni = as.numeric(unlist(ni_vals)),
-                       delta = input$delta_ca, alpha = pct_value(input, "alpha"), power = pct_value(input, "power")),
-          effect = list(param = "delta", values = curve_range_around(0, 0.5 * diff(range(pis))),
-                        label = "delta (clinically meaningful minimal difference)"),
+          args = list(pi = pis, di = dis, ni = as.numeric(unlist(ni_vals)),
+                       delta = input$delta_ca, alpha = pct_value(input, "alpha"), power = pct_value(input, "power"),
+                       alternative = test_side_value(input, "alternative_ca")),
+          effect = list(param = "delta", values = seq(0, max(diff(range(dis)) / (k - 1), 0.01), length.out = 30),
+                        label = "delta (continuity correction)"),
           power = list(param = "power", values = curve_range_power())
         )
       } else {

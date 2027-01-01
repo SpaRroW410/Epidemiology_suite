@@ -12,24 +12,21 @@ test_that("calc_correlation rejects invalid inputs", {
   expect_error(calc_correlation(r = 0.3, alpha = 0), "between 0 and 1")
 })
 
-test_that("calc_correlation_two_independent matches UCLA's G*Power worked example (power = 0.90)", {
-  # r1 = 0.89, r2 = 0.76, alpha = 0.05 two-sided, power = 0.90 -> n = 61 per
-  # group -- this row matches exactly under both round-to-nearest (as UCLA's
-  # published table shows) and this project's ceiling() convention.
+test_that("calc_correlation_two_independent counts the uncertainty of both correlations", {
+  # n = 2 ((z_a + z_b) / q)^2 + 3 per group; the variance of the difference of two Fisher z' values is 2 / (n - 3)
   res <- calc_correlation_two_independent(r1 = 0.89, r2 = 0.76, alpha = 0.05, power = 0.90)
-  expect_equal(res$n_per_group, 61)
   expect_equal(round(res$q, 4), 0.4257)
-})
-
-test_that("calc_correlation_two_independent's other UCLA rows agree once ceiling()'d", {
-  # UCLA's table shows n = 46 (power = 0.80) and n = 37 (power = 0.70) using
-  # round-to-nearest; ceiling() of the same underlying continuous n (46.31,
-  # 37.06) gives one more in each case, consistent with every other
-  # calculator in this app always rounding up.
-  res80 <- calc_correlation_two_independent(r1 = 0.89, r2 = 0.76, alpha = 0.05, power = 0.80)
-  expect_equal(res80$n_per_group, 47)
-  res70 <- calc_correlation_two_independent(r1 = 0.89, r2 = 0.76, alpha = 0.05, power = 0.70)
-  expect_equal(res70$n_per_group, 38)
+  expect_equal(res$n_per_group, 119)
+  expect_equal(res$n_total, 238)
+  # with one correlation known (a published G*Power example, 61) half the variance is left
+  expect_equal(ceiling((119 - 3) / 2 + 3), 61)
+  res <- calc_correlation_two_independent(r1 = 0.6, r2 = 0.3)
+  expect_equal(res$n_per_group, 110)
+  skip_on_cran()
+  set.seed(108); n <- res$n_per_group
+  z <- function(r) { x <- rnorm(n); atanh(cor(x, r * x + sqrt(1 - r^2) * rnorm(n))) }
+  power <- mean(replicate(3000, abs(z(0.6) - z(0.3)) / sqrt(2 / (n - 3)) > qnorm(0.975)))
+  expect_gt(power, 0.77); expect_lt(power, 0.83)
 })
 
 test_that("calc_correlation_two_independent rejects invalid inputs", {
@@ -227,4 +224,27 @@ test_that("calc_correlation_two_nonoverlap rejects inconsistent or equal inputs"
   expect_error(calc_correlation_two_nonoverlap(0.5, 0.5, 0.1, 0.1, 0.1, 0.1), "differ")
   expect_error(calc_correlation_two_nonoverlap(0.9, 0.9 - 0.2, 0.9, -0.9, 0.9, -0.9), "valid correlation matrix")
   expect_error(calc_correlation_two_nonoverlap(1.2, 0.4, 0.1, 0.1, 0.1, 0.1), "r_jk")
+})
+
+test_that("the exact distribution of r: size under no correlation, simulated power, and n within one of the z' size", {
+  for (n in c(4, 5, 10, 200)) expect_equal(.cor_power_exact(n, 1e-12, 0.05), 0.05, tolerance = 1e-6)
+  for (n in c(5, 30)) expect_equal(.cor_upper(-1 + 1e-9, 0.5, n), 1, tolerance = 1e-6)
+  # power by simulation, 200,000 studies each (seed 1, 1 Jan 2027)
+  sim <- rbind(c(4, 0.9, 0.433415), c(6, 0.8, 0.55584), c(12, 0.7, 0.777915), c(29, 0.5, 0.814685), c(84, 0.3, 0.80229))
+  for (i in seq_len(nrow(sim))) expect_lt(abs(.cor_power_exact(sim[i, 1], sim[i, 2], 0.05) - sim[i, 3]), 0.004)
+  for (r in c(0.05, 0.1, 0.3, 0.5, 0.7, 0.9, 0.95)) for (p in c(0.8, 0.9)) for (alt in c("two.sided", "greater")) {
+    x <- calc_correlation(r, 0.05, p, alt)
+    expect_true(x$n_exact %in% (x$n - 0:1))
+    expect_gte(.cor_power_exact(x$n_exact, r, 0.05, alt == "two.sided"), p)
+    if (x$n_exact > 4) expect_lt(.cor_power_exact(x$n_exact - 1, r, 0.05, alt == "two.sided"), p)
+  }
+  expect_equal(calc_correlation(-0.3)$n_exact, 84); expect_equal(calc_correlation(0.3)$n_exact, 84)
+})
+
+test_that("the smallest size, a power of 99% and the wrong direction give an answer or a plain message", {
+  for (x in list(calc_correlation(0.95, 0.05, 0.5), calc_correlation(0.97, 0.2, 0.7, "greater"))) expect_equal(c(x$n, x$n_exact), c(4, 4))
+  g <- expand.grid(r = c(0.05, 0.15, 0.35, 0.59), a = c(0.001, 0.05, 0.2), alt = c("two.sided", "greater"), stringsAsFactors = FALSE)
+  for (i in seq_len(nrow(g))) { x <- calc_correlation(g$r[i], g$a[i], 0.99, g$alt[i]); expect_lte(abs(x$n - x$n_exact), 1) }
+  expect_error(calc_correlation(0.3, alternative = "less"), "other side of zero")
+  expect_equal(calc_correlation(-0.3, alternative = "less")$n, calc_correlation(0.3, alternative = "greater")$n)
 })
