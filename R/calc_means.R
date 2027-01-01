@@ -217,8 +217,10 @@ calc_means_anova <- function(group_means, sd, alpha = 0.05, power = 0.8) {
 #' @param nonresponse Expected fraction not analyzable (non-response, refusal or loss to follow-up), in \[0, 1); the number to enrol
 #'   is n / (1 - nonresponse), rounded up
 #' @details A relative precision of 100% or more is refused (the interval would reach 0). A relative precision above 20%, and an
-#'   absolute precision at least as large as the mean, give a warning in `precision_notes`.
-#' @return A named list of class `ss_result` with `n` (to analyze), `n_enrolled` (when `nonresponse` > 0), `d_absolute`,
+#'   absolute precision at least as large as the mean, give a warning in `precision_notes`. The formula uses the normal
+#'   distribution; the interval computed from the data uses the t distribution and is wider when n is small (62% at n = 4, 4% at n = 30).
+#'   `n_t` is the size that allows for this, 2 more than `n` in most cases.
+#' @return A named list of class `ss_result` with `n` (to analyze), `n_enrolled` (when `nonresponse` > 0), `n_t`, `d_absolute`,
 #'   `epsilon_relative`, `N`, `precision_notes` (warnings) and `inputs`.
 #' @examples
 #' calc_means_single_precision(mean = 1500 * 0.05, sd = 300 * 0.05, epsilon = 0.2, 
@@ -245,9 +247,15 @@ calc_means_single_precision <- function(mean, sd, epsilon,
     conf.level = conf_level
   )
 
+  # The size with which the t interval, the one computed from the data, is expected to have that half-width.
+  n_t <- max(2, n)
+  top <- if (is.null(N)) Inf else N
+  while (n_t < top && stats::qt((1 + conf_level) / 2, n_t - 1) * sd * sqrt((1 - n_t / top) / n_t) > chk$d) n_t <- n_t + 1
+
   out <- list(n = n)
   if (nonresponse > 0) out$n_enrolled <- .inflate_nonresponse(n, nonresponse)
   new_ss_result(c(out, list(
+    n_t = n_t,
     d_absolute = chk$d,
     epsilon_relative = chk$epsilon,
     N = N,

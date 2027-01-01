@@ -18,20 +18,48 @@ test_that("calc_icc rejects invalid inputs", {
   expect_error(calc_icc(rho = 0.8, k = 2, conf_width = 0), "between 0 and 2")
 })
 
-test_that("calc_kappa matches presize::prec_kappa()'s own documented example", {
-  # presize's own example: kappa = 0.5, CI width 0.15, 4 raters, 2 categories,
-  # props = (0.3, 0.7) -> n = 198.
+test_that("calc_kappa sizes the two-sided 95% interval (presize's own example asks kappaSize for a 90% one)", {
+  # presize's example: kappa = 0.5, CI width 0.15, 4 raters, 2 categories, props = (0.3, 0.7) -> n = 198, the size of a 90%
+  # interval because prec_kappa() passes 2 * alpha to kappaSize.
   res <- calc_kappa(kappa = 0.5, n_category = 2, raters = 4,
                      props = c(0.3, 0.7), conf_width = 0.15, conf_level = 0.95)
-  expect_equal(res$n, 198)
+  expect_equal(res$n, 268)
+  expect_lte(res$upr - res$lwr, 0.15)
 })
 
 test_that("calc_kappa: 2-rater worked example from content_agreement.R", {
   res <- calc_kappa(kappa = 0.6, n_category = 2, raters = 2,
                      props = c(0.4, 0.6), conf_width = 0.2, conf_level = 0.95)
-  expect_equal(res$n, 211)
-  expect_equal(round(res$lwr, 1), 0.5)
-  expect_equal(round(res$upr, 1), 0.7)
+  expect_equal(res$n, 254)
+  expect_equal(round(res$lwr, 2), 0.49)
+  expect_equal(round(res$upr, 2), 0.69)
+})
+
+test_that("calc_kappa: the n is the smallest with the width asked for, and agrees with the Fleiss-Cohen-Everitt standard error", {
+  for (a in list(list(0.6, c(0.5, 0.5), 2, 0.2), list(0.6, c(0.3, 0.3, 0.4), 2, 0.2), list(0.5, c(0.3, 0.7), 4, 0.2), list(0.6, c(0.2, 0.3, 0.5), 3, 0.2))) {
+    r <- calc_kappa(a[[1]], length(a[[2]]), a[[3]], a[[2]], a[[4]])
+    w <- function(n) diff(.kappa_expected_limits(n, a[[1]], a[[2]], a[[3]], 0.95))
+    expect_lte(w(r$n), a[[4]])
+    expect_gt(w(r$n - 1), a[[4]])
+    if (a[[3]] == 2) {
+      fce <- calc_kappa_weighted(a[[1]], a[[2]], weights = "unweighted", conf_width = a[[4]], n_sims = 0)$n
+      expect_lt(abs(r$n / fce - 1), 0.03)
+    }
+  }
+  # a wider confidence level needs more subjects; the former size was that of the 90% interval
+  expect_gt(calc_kappa(0.6, props = c(0.5, 0.5), conf_width = 0.2)$n, calc_kappa(0.6, props = c(0.5, 0.5), conf_width = 0.2, conf_level = 0.9)$n)
+})
+
+test_that("calc_kappa: simulated two-rater studies of that size have a 95% interval of the width asked for", {
+  skip_on_cran()
+  set.seed(41)
+  k <- 0.6; p <- 0.4
+  n <- calc_kappa(k, props = c(p, 1 - p), conf_width = 0.2)$n
+  q <- p * (1 - p)
+  x <- stats::rmultinom(20000, n, c(p^2 + k * q, q * (1 - k), q * (1 - k), (1 - p)^2 + k * q)) / n
+  po <- x[1, ] + x[4, ]; a <- x[1, ] + x[2, ]; b <- x[1, ] + x[3, ]
+  pe <- a * b + (1 - a) * (1 - b)
+  expect_equal(2 * stats::qnorm(0.975) * stats::sd((po - pe) / (1 - pe)), 0.2, tolerance = 0.03)
 })
 
 test_that("calc_kappa's >2-rater (Fleiss-generalization) support is genuine across all documented raters x n_category combinations", {

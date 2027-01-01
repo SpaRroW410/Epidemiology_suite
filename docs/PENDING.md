@@ -3,7 +3,7 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**49 open** of 408 items (359 done).
+**48 open** of 408 items (360 done).
 
 ## Next, in order
 
@@ -27,7 +27,7 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 16 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 15 open
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 
@@ -66,10 +66,6 @@
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
   method; partly served by Bayesian assurance and BFDA. *Unblock:* paper access or an implementation to verify against.
-- [ ] **GEN-77** **[blocked]** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
-  Bonferroni / Sidak). Candidate sources found 16 Nov 2026, no free full text, not read: Piegorsch 1991-type many-to-one comparisons
-  in Stat Med 1995;14:2547 (PMID 8746885) and Stat Med 2003;22:2031 (PMID 12802814). Searched PubMed again 10 Dec 2026 (Dunnett,
-  binary, many-to-one, sample size): no new source with a free full text. *Unblock:* paper access.
 
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Diagnostic & Screening (DX)
 

@@ -366,6 +366,8 @@ test_that("3+ groups branches by question and outcome type", {
   ctrl <- .walk(c(base, "Continuous (e.g. BP, Hb, BMI, a score)", "Mean and standard deviation (roughly symmetric)", "3 or more groups",
                   "Does each group differ from one common control?"))
   expect_equal(ctrl$node$catalog_key(ctrl$flags), "multiplicity_dunnett")
+  ctrl_bin <- .walk(c(base, "Binary (e.g. cured/not, positive/negative)", "3 or more groups", "Does each group differ from one common control?"))
+  expect_equal(ctrl_bin$node$catalog_key(ctrl_bin$flags), "multiplicity_dunnett_prop")
 })
 
 test_that("prediction branch routes development and validation to the Prediction Model module", {

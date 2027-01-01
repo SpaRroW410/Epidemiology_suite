@@ -743,6 +743,7 @@ design_nodes <- list(
       list(label = "Two independent means (family-wise error, Bonferroni / Sidak)", next_id = "term_mult_m2"),
       list(label = "Two independent means (false discovery rate, Benjamini-Hochberg)", next_id = "term_mult_fdr"),
       list(label = "Several arms vs. one common control, means (Dunnett)", next_id = "term_dunnett"),
+      list(label = "Several arms vs. one common control, proportions (Dunnett)", next_id = "term_dunnett_prop"),
       list(label = "Two independent means on several endpoints, Holm's step-down", next_id = "term_mult_holm")
     )
   ),
@@ -1147,6 +1148,7 @@ design_nodes <- list(
   term_mult_m2 = .term("term_mult_m2", "Multiplicity-adjusted, two means", "multiplicity_means_2s"),
   term_mult_fdr = .term("term_mult_fdr", "FDR-controlled, two means", "multiplicity_fdr_means_2s"),
   term_dunnett = .term("term_dunnett", "Multi-arm trial vs. a common control (Dunnett)", "multiplicity_dunnett"),
+  term_dunnett_prop = .term("term_dunnett_prop", "Several active arms vs. one control, yes/no outcome (Dunnett)", "multiplicity_dunnett_prop"),
   term_mult_holm = .term("term_mult_holm", "Several endpoints, Holm's step-down", "multiplicity_holm"),
   term_subgroup = .term("term_subgroup", "Subgroup / interaction testing", "subgroup_interaction"),
   term_bayes_assurance = .term("term_bayes_assurance", "Bayesian assurance, two proportions", "bayesian_assurance_or"),
@@ -1303,12 +1305,11 @@ design_nodes <- list(
   term_k_pairwise = .term("term_k_pairwise", "All pairwise comparisons (post-hoc)",
     .by_outcome("means_posthoc_pairwise", "proportion_posthoc_pairwise")),
   term_k_vs_control = .term("term_k_vs_control", "Each group vs. one common control",
-    .by_outcome("multiplicity_dunnett", "multiplicity_proportion_2s"),
+    .by_outcome("multiplicity_dunnett", "multiplicity_dunnett_prop"),
     note = paste(
-      "For means this is the exact Dunnett many-to-one design. For",
-      "proportions no Dunnett calculator is built, so this uses the",
-      "two-proportion calculation at a Bonferroni/Sidak-adjusted alpha for",
-      "the k-1 comparisons -- valid, but somewhat conservative.")),
+      "Dunnett's many-to-one design, for means or for proportions: every arm",
+      "is compared with the same control, and the family-wise error is kept",
+      "for all the comparisons together.")),
 
   # ================================================================== #
   # Terminal nodes -- not yet built (honest placeholder, no catalog_key).

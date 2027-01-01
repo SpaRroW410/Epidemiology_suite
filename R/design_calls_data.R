@@ -1580,6 +1580,12 @@ list(effect_size_two_means = list(module = "effect_size", status = "ok",
             args = list(d = 0.5, k = 3L))), text = list(title = "Dunnett-Adjusted Sample Size: Multi-Arm Trial vs. Common Control", 
             citation = "Dunnett CW. A multiple comparison procedure for comparing several treatments with a control. J Am Stat Assoc. 1955;50(272):1096-1121.", 
             backend = "mvtnorm::qmvt() for the exact Dunnett critical value (multivariate-t quantile), noncentral-t power search (this app's own engine)")), 
+    multiplicity_dunnett_prop = list(module = "multiplicity", 
+        status = "ok", calls = list(list(fun = "calc_multiplicity_dunnett_prop", 
+            args = list(p_control = 0.3, p_active = c(0.45, 0.45, 
+            0.45)))), text = list(title = "Dunnett-Adjusted Sample Size: Several Active Arms vs. One Control, Proportions", 
+            citation = "Dunnett CW. A multiple comparison procedure for comparing several treatments with a control. J Am Stat Assoc. 1955;50(272):1096-1121. doi:10.1080/01621459.1955.10501294. The extension to proportions with unequal arms and a joint power is this app's own, from the joint normal distribution of the observed proportions, checked by simulation.", 
+            backend = "calc_multiplicity_dunnett_prop(): stats::integrate() over the control arm's error (critical values checked against mvtnorm::qmvnorm())")), 
     multiplicity_holm = list(module = "multiplicity", status = "ok", 
         calls = list(list(fun = "calc_multiplicity_holm", args = list(
             d = c(0.4, 0.5, 0.5), m = 3L, rho = 0.3))), text = list(

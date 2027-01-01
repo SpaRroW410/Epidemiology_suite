@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 265 designs of the app's catalog are built (11 Dec 2026); the open items are designs not built yet, or the open half of a built one.
+All 266 designs of the app's catalog are built (1 Jan 2027); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -441,10 +441,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
   (`procedure =`), on the same simulated tests: equal to their closed forms for uncorrelated endpoints (200,000 trials), Hochberg
   rejects whatever Holm rejects, family-wise error at most alpha with correlated endpoints and no effects. Open: binary endpoints,
   graphical procedures.
-- [ ] **GEN-77** **[blocked]** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
+- [x] **GEN-77** Multi-arm vs. common control, open half: Dunnett for binary outcomes (means only; the guide falls back to
   Bonferroni / Sidak). Candidate sources found 16 Nov 2026, no free full text, not read: Piegorsch 1991-type many-to-one comparisons
   in Stat Med 1995;14:2547 (PMID 8746885) and Stat Med 2003;22:2031 (PMID 12802814). Searched PubMed again 10 Dec 2026 (Dunnett,
-  binary, many-to-one, sample size): no new source with a free full text. *Unblock:* paper access.
+  binary, many-to-one, sample size): no new source with a free full text. Built 1 Jan 2027 without the papers,
+  from its own derivation: given the control arm's error the active arms are independent, so the critical value and the power (each,
+  any, all) are one-dimensional integrals (`calc_multiplicity_dunnett_prop()`, Multiplicity Adjustment; unequal arms, different
+  proportions). Checked against `mvtnorm`, Dunnett's table and simulated trials (`test-calc_multiplicity_dunnett_prop.R`).
 ### Plan, Diagnosis, Agreement, Prediction and Measurement: Diagnostic & Screening (DX)
 
 - [x] **DX-01** Sensitivity & specificity -- precision-based (no reference value) -- Buderer 1996
@@ -916,6 +919,11 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   (Freedman), group-sequential binary and unpaired AUC sizes are further from the target; their pages say by how much. Not
   simulated: scaled bioequivalence (itself a simulation, compared with PowerTOST), two of the time-varying slope models, mixed
   network meta-analysis, and the designs whose own search is a simulation (GLMM, growth curve, RMST, Cochran's Q).
+  Third round, 1 Jan 2027: 30 designs that give a size for a **precision** (interval width) rather than a power: proportions, means,
+  rates, SD, risk, odds and rate ratios with 1:3 to 3:1 groups, sensitivity, specificity, PPV, likelihood ratios, ICC, alpha,
+  Bland-Altman, concordance, stratified and cluster samples, capture-recapture, detection of disease. All give the width asked
+  for and about 95% coverage except **Cohen's kappa**, which was sized for a 90% interval (as `presize::prec_kappa()` does) and is
+  corrected. One mean with n below 30 falls short because its formula uses z, not t; the size for the t interval is now given too.
 - [ ] **PKG-13** RStudio / Positron addins that do not block the console and bring results back into the script: start the app in
   the background (Viewer pane), open a calculator in the running app (`?open=<key>`), *Insert sample-size code* (a gadget that
   writes the `calc_*()` call), *Methods sentence for the selected call* (`ss_text()`), stop the app. Plan, milestones and the

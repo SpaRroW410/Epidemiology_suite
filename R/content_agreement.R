@@ -47,8 +47,9 @@ agreement_content <- list(
       "expect moderate-to-substantial agreement (kappa = 0.6), and expect",
       "about 40% of patients to be classified as having the condition",
       "(props = 0.4, 0.6). For a 95% CI of width 0.2 (e.g. reported as",
-      "\"kappa = 0.6, 95% CI 0.5-0.7\"), this calculator returns n = 211",
-      "subjects.",
+      "\"kappa = 0.6, 95% CI 0.5-0.7\"), this calculator returns n = 254",
+      "subjects, with an expected interval of 0.49 to 0.69: it reaches a",
+      "little further below kappa than above it.",
       sep = "\n"
     ),
     citation = paste(
@@ -91,7 +92,7 @@ agreement_content <- list(
       "small n the test falls short of the target; the result then also gives the n that reaches it by simulation.",
       "",
       "For two categories, the Cohen's kappa design above uses the Donner & Eliasziw (1987) goodness-of-fit interval, which",
-      "gives a somewhat smaller n than this Wald interval (211 against 257 subjects for kappa 0.6, 40%/60%, width 0.2).",
+      "gives nearly the same n as this Wald interval (254 against 257 subjects for kappa 0.6, 40%/60%, width 0.2).",
       sep = "\n"
     ),
     worked_example = paste(

@@ -16,6 +16,11 @@
   into the field, so a chain such as Proportions, then the design effect, then non-response needs no retyping. Opening the list
   does not count as a calculation of its own.
 
+* **Several active arms against one control, yes/no outcome** (Multiplicity Adjustment, `calc_multiplicity_dunnett_prop()`):
+  Dunnett's correction for proportions, with a different percentage in each arm if wanted, any size of the control arm, and power
+  for each comparison, at least one or all of them. Worked out from the joint normal distribution of the observed proportions and
+  checked by simulating trials. The study design guide now leads here instead of to a Bonferroni-adjusted two-group comparison.
+
 * **Weighted kappa between two raters** (Agreement / Reliability, `calc_kappa_weighted()`): the number of subjects for a
   confidence interval of a given width around a quadratic- or linear-weighted (or unweighted) kappa, or for a one-sided test
   that kappa exceeds a lower value, from the expected share of each category and kappa or from a full expected table
@@ -292,6 +297,11 @@ following the page's own wording and simulating trials of the size it gave; the 
 * **Personalized (N-of-1) trials against standard of care** (`calc_nof1_program()`): the paper's treatment effect is half the
   difference between the two treatments, which the page did not say; entering the SD of the difference gave 42% power. The page
   now asks which of the two you give (`effect_scale`); the function's default is still the paper's.
+* **Cohen's kappa, interval width** (`calc_kappa()`): the size was that of a 90% interval when 95% was asked for, because it followed
+  `presize::prec_kappa()`, which passes twice the alpha to `kappaSize`. With two raters the 95% interval was about 10% wider than
+  wanted. It is now the smallest n whose expected interval has the width entered (kappa 0.6, categories 40%/60%, width 0.2: 254
+  subjects instead of 211), which agrees with the Fleiss-Cohen-Everitt standard error and with simulated studies. The limits shown
+  are those expected at that n; they reach a little further below kappa than above it.
 * The **Hu, Mackey & Thomas** design for slopes with dropout now says that it holds when the analysis gives both arms one common
   baseline mean. With an intercept for each arm the power is lower. Its results are unchanged. The log-rank, group
   sequential (binary) and unpaired AUC pages say how far the power is from the target when the groups are unequal.
@@ -301,6 +311,11 @@ following the page's own wording and simulating trials of the size it gave; the 
 * **Pages that opened on an error**: chi-square goodness of fit and independence and the planned contrast started from values with no
   effect to detect, and with 3, 6 or 7 groups the starting shares added up to 99.9% or 100.2%. They now open on a result, whatever number of
   groups is chosen; the stratified log-rank, Mantel-Haenszel, ordinal logistic and kappa pages' starting shares are exact too.
+
+* **One mean, by precision** (`calc_means_single_precision()`) also gives `n_t`, the size that allows for the t interval computed from
+  the data; the page shows it when fewer than 30 people are needed (a mean of 75, SD 15, within 20%: 7 instead of 4).
+* **Optimal sample size by net benefit** (Value of Information): the page now says so when the net benefit is negative at every size,
+  instead of recommending a study of one patient without comment.
 
 * Lan-DeMets designs with any number of looks: the sample size shown at the last look is now the maximum total sample size
   (it could be one lower, from rounding each look separately).

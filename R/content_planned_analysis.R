@@ -121,6 +121,7 @@
   lan_demets_k = "two The groups will be compared at each planned analysis with the boundaries of the alpha-spending function",
   lan_demets_normal = "two The means will be compared at each planned analysis with the boundaries of the alpha-spending function",
   multiplicity_dunnett = "fam Each active arm will be compared with the common control by Dunnett's test",
+  multiplicity_dunnett_prop = "fam The proportion in each active arm will be compared with the control arm's by a chi-square test without continuity correction, against Dunnett's critical value",
   multiplicity_holm = "fam The endpoints will be tested by two-sample t tests, with the multiple-testing procedure chosen in the calculation",
   multiplicity_means_1s = "none Each endpoint will be tested by a one-sample t test at the adjusted significance level of the calculation",
   multiplicity_means_2s = "none Each comparison will be made by a two-sample t test at the adjusted significance level of the calculation",

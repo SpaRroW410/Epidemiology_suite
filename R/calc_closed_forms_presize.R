@@ -199,7 +199,10 @@
 # For two raters both patterns give the same answer.
 # The sample size is the smallest n (from 11, as kappaSize) at which the chi-square distance between the cell counts expected under
 # kappa0 and under each bound, n * sum((P0 - P1)^2 / P1), reaches the critical value plus 0.001 (kappaSize's own stopping rule).
-# test-calc_closed_forms_presize.R checks it against kappaSize (now only a test oracle) for 2-5 categories and 2-6 raters.
+# The app asks for the WIDTH of the interval, so .cf_prec_kappa() returns the smallest n whose expected two-sided interval is that
+# wide. presize::prec_kappa() calls kappaSize with alpha * 2, which gives the n of a 90% interval when 95% is asked for (simulated
+# 95% intervals about 10% too wide with two raters); this package did the same until 1 Jan 2027.
+# test-calc_closed_forms_presize.R checks the cells against kappaSize (now only a test oracle) for 2-5 categories and 2-6 raters.
 .kappa_splits <- function(raters, n_cat) {
   if (n_cat == 1) return(matrix(raters, 1, 1))
   do.call(rbind, lapply(raters:0, function(x1) cbind(x1, .kappa_splits(raters - x1, n_cat - 1))))
@@ -214,17 +217,32 @@
 .kappa_unanimous_dm <- function(kappa, props, raters) {
   vapply(props, function(p) prod(vapply(0:(raters - 1), function(i) (p * (1 - kappa) + i * kappa) / ((1 - kappa) + i * kappa), numeric(1))), numeric(1))
 }
-.kappa_ci_n <- function(kappa0, kappaL, kappaU = NA, props, raters = 2, alpha = 0.05) {
-  if (!raters %in% 2:6) stop("this design is for 2 to 6 raters")
-  if (length(props) == 1) props <- c(props, 1 - props)
-  if (abs(sum(props) - 1) >= 0.001 || any(props <= 0) || any(props >= 1)) stop("the category proportions must each lie in (0, 1) and sum to 1")
-  crit <- if (is.na(kappaU)) stats::qchisq(1 - 2 * alpha, 1) else stats::qchisq(1 - alpha, 1)
-  cells <- if (length(props) == 2) {
+# the cells the chi-square distance is taken over, as a function of kappa
+.kappa_cells <- function(props, raters) {
+  if (length(props) == 2) {
     splits <- .kappa_splits(raters, 2)
     function(k) .kappa_cell_probs(k, props, splits)
   } else {
     function(k) { u <- .kappa_unanimous_dm(k, props, raters); c(1 - sum(u), u) }
   }
+}
+# The two-sided goodness-of-fit interval expected with n subjects: the kappas at which n * sum((P0 - P1)^2 / P1) is the chi-square
+# value of the confidence level. (NA, NA) when the lower limit would be below 0, where the cell model for 3+ raters stops.
+.kappa_expected_limits <- function(n, kappa, props, raters, conf.level) {
+  cells <- .kappa_cells(props, raters)
+  P0 <- cells(kappa)
+  crit <- stats::qchisq(conf.level, 1)
+  f <- function(k1) { P1 <- cells(k1); d <- (P0 - P1)^2 / P1; n * sum(d[is.finite(d)]) - crit }
+  eps <- 1e-9
+  if (f(eps) < 0 || f(1 - eps) < 0) return(c(NA_real_, NA_real_))
+  c(stats::uniroot(f, c(eps, kappa), tol = 1e-10)$root, stats::uniroot(f, c(kappa, 1 - eps), tol = 1e-10)$root)
+}
+.kappa_ci_n <- function(kappa0, kappaL, kappaU = NA, props, raters = 2, alpha = 0.05) {
+  if (!raters %in% 2:6) stop("this design is for 2 to 6 raters")
+  if (length(props) == 1) props <- c(props, 1 - props)
+  if (abs(sum(props) - 1) >= 0.001 || any(props <= 0) || any(props >= 1)) stop("the category proportions must each lie in (0, 1) and sum to 1")
+  crit <- if (is.na(kappaU)) stats::qchisq(1 - 2 * alpha, 1) else stats::qchisq(1 - alpha, 1)
+  cells <- .kappa_cells(props, raters)
   P0 <- cells(kappa0)
   dist <- function(k1) {
     P1 <- cells(k1)
@@ -243,6 +261,12 @@
   alpha <- 1 - conf.level
   kL <- kappa - conf.width / 2; kU <- kappa + conf.width / 2
   if (kL <= 0 || kU >= 1) stop("'conf.width' too wide", call. = FALSE)
-  n <- .kappa_ci_n(kappa0 = kappa, kappaL = kL, kappaU = kU, props = props, raters = raters, alpha = alpha * 2)
-  list(kappa = kappa, n = n, lwr = kL, upr = kU, conf.width = conf.width, conf.level = conf.level)
+  width <- function(n) { w <- diff(.kappa_expected_limits(n, kappa, props, raters, conf.level)); if (is.na(w)) Inf else w }
+  # With n_both subjects both limits are inside kappa -/+ conf.width / 2, so the width is at most conf.width; the smallest n with
+  # that width is not above it (bisection: the width falls with n).
+  hi <- .kappa_ci_n(kappa0 = kappa, kappaL = kL, kappaU = kU, props = props, raters = raters, alpha = alpha)
+  lo <- 10
+  while (hi - lo > 1) { mid <- (lo + hi) %/% 2; if (width(mid) <= conf.width) hi <- mid else lo <- mid }
+  ci <- .kappa_expected_limits(hi, kappa, props, raters, conf.level)
+  list(kappa = kappa, n = hi, lwr = ci[1], upr = ci[2], conf.width = ci[2] - ci[1], conf.level = conf.level)
 }

@@ -32,7 +32,8 @@ mod_multiplicity_ui <- function(id) {
           "Two independent means" = "means_2s",
           "Two independent means, FDR (Benjamini-Hochberg)-controlled" = "fdr_means_2s",
           "Two-sample microarray/genomics, FDR-controlled (exact)" = "fdr_microarray",
-          "Multi-arm trial vs. common control (Dunnett)" = "dunnett",
+          "Multi-arm trial vs. common control, means (Dunnett)" = "dunnett",
+          "Multi-arm trial vs. common control, proportions (Dunnett)" = "dunnett_prop",
           "Several endpoints: Holm, Hochberg or fixed sequence (simulated)" = "holm"
         ),
         selected = "proportion_2s"
@@ -85,6 +86,18 @@ mod_multiplicity_ui <- function(id) {
         numericInput(ns("k_dunnett"), "Number of active (non-control) arms, k", value = 3, min = 2, step = 1)
       ),
       conditionalPanel(
+        condition = design_is("dunnett_prop"),
+        pct_input(ns("p_control"), "Proportion with the outcome in the control arm", 0.3, min = 0.001, max = 0.999, step = 0.01),
+        textInput(ns("p_active"), "Percentage with the outcome in each active arm (comma-separated, one per arm)", value = "45, 45, 45"),
+        numericInput(ns("ratio_dp"), "Controls per patient in one active arm (1 = all arms equal)", value = 1, min = 0.1, max = 20, step = 0.1),
+        radioButtons(ns("target_dp"), "Power for",
+                     choices = c("Each comparison on its own" = "each",
+                                 "At least one comparison significant" = "any",
+                                 "Every comparison significant" = "all")),
+        radioButtons(ns("side_dp"), "Alternative hypothesis",
+                     choices = c("Two-sided" = "two.sided", "One-sided, in the expected direction" = "one.sided"))
+      ),
+      conditionalPanel(
         condition = design_is("holm"),
         textInput(ns("d_holm"), "Cohen's d for each endpoint (comma-separated; one value = the same for all m)",
                   value = "0.4, 0.5, 0.5"),
@@ -99,7 +112,7 @@ mod_multiplicity_ui <- function(id) {
       ),
       hr(),
       conditionalPanel(
-        condition = paste0("!(", design_is("dunnett", "fdr_microarray"), ")"),
+        condition = paste0("!(", design_is("dunnett", "dunnett_prop", "fdr_microarray"), ")"),
         numericInput(ns("m"), "Number of planned simultaneous comparisons (m)", value = 4, min = 1, step = 1)
       ),
       conditionalPanel(
@@ -107,7 +120,7 @@ mod_multiplicity_ui <- function(id) {
         pct_input(ns("alpha"), "Family-wise significance level (alpha)", 0.05, min = 0.001, max = 0.5, step = 0.01)
       ),
       conditionalPanel(
-        condition = paste0("!(", design_is("fdr_means_2s", "fdr_microarray", "dunnett", "holm"), ")"),
+        condition = paste0("!(", design_is("fdr_means_2s", "fdr_microarray", "dunnett", "dunnett_prop", "holm"), ")"),
         radioButtons(
           ns("method"), "Correction method",
           choices = c("Bonferroni (always valid)" = "bonferroni",
@@ -116,7 +129,7 @@ mod_multiplicity_ui <- function(id) {
         )
       ),
       advanced_options_ui(
-        ns, condition = paste0("!(", design_is("fdr_means_2s", "fdr_microarray", "dunnett", "holm"), ")"),
+        ns, condition = paste0("!(", design_is("fdr_means_2s", "fdr_microarray", "dunnett", "dunnett_prop", "holm"), ")"),
         selectInput(
           ns("alternative"), "Alternative hypothesis",
           choices = c("Two-sided" = "two.sided", "Less" = "less", "Greater" = "greater")
@@ -156,6 +169,12 @@ mod_multiplicity_ui <- function(id) {
       h5("Worked example"),
       shiny::markdown(multiplicity_content$dunnett$worked_example),
       hr(),
+      h4(multiplicity_content$dunnett_prop$title),
+      render_formula_block(multiplicity_content$dunnett_prop$formula_latex),
+      shiny::markdown(multiplicity_content$dunnett_prop$explanation),
+      h5("Worked example"),
+      shiny::markdown(multiplicity_content$dunnett_prop$worked_example),
+      hr(),
       h4(multiplicity_content$holm$title),
       render_formula_block(multiplicity_content$holm$formula_latex),
       shiny::markdown(multiplicity_content$holm$explanation),
@@ -181,6 +200,10 @@ mod_multiplicity_ui <- function(id) {
       p(strong("Citation: "), multiplicity_content$dunnett$citation),
       p(strong("Implemented via: "), code(multiplicity_content$dunnett$backend)),
       hr(),
+      h4(multiplicity_content$dunnett_prop$title),
+      p(strong("Citation: "), multiplicity_content$dunnett_prop$citation),
+      p(strong("Implemented via: "), code(multiplicity_content$dunnett_prop$backend)),
+      hr(),
       h4(multiplicity_content$holm$title),
       p(strong("Citation: "), multiplicity_content$holm$citation),
       p(strong("Implemented via: "), code(multiplicity_content$holm$backend)),
@@ -202,6 +225,18 @@ mod_multiplicity_server <- function(id) {
       list(d = d, m = if (length(d) > 1) length(d) else input$m, rho = input$rho_holm,
            alpha = pct_value(input, "alpha"), power = pct_value(input, "power"), target = input$target_holm,
            procedure = if (is.null(input$procedure_holm)) "holm" else input$procedure_holm)
+    }
+    dunnett_prop_args <- function() {
+      req(input$p_active, pct_value(input, "p_control"), input$ratio_dp, input$target_dp, input$side_dp,
+          pct_value(input, "alpha"), pct_value(input, "power"))
+      p <- suppressWarnings(as.numeric(strsplit(trimws(gsub("%", "", input$p_active, fixed = TRUE)), "[,;[:space:]]+")[[1]]))
+      if (length(p) == 0 || anyNA(p)) stop("Give the percentage in each active arm as numbers separated by commas, for example 45, 45, 50.")
+      if (all(p < 1) && pct_value(input, "p_control") > 0.01) {
+        stop(sprintf("Enter percentages for the active arms, for example %s instead of %s.",
+                     paste(100 * p, collapse = ", "), paste(p, collapse = ", ")))
+      }
+      list(p_control = pct_value(input, "p_control"), p_active = p / 100, ratio = input$ratio_dp, alpha = pct_value(input, "alpha"),
+           power = pct_value(input, "power"), target = input$target_dp, alternative = input$side_dp)
     }
     result <- reactive({
       req(input$design, input$m, pct_value(input, "power"))
@@ -256,6 +291,7 @@ mod_multiplicity_server <- function(id) {
             )
           },
           holm = do.call(calc_multiplicity_holm, holm_args()),
+          dunnett_prop = do.call(calc_multiplicity_dunnett_prop, dunnett_prop_args()),
           dunnett = {
             req(input$k_dunnett, pct_value(input, "alpha"))
             calc_multiplicity_dunnett(
@@ -287,7 +323,7 @@ mod_multiplicity_server <- function(id) {
           p(sprintf("Per-test alpha* = %.5f (m = %d, m1 = %d truly non-null, m0 = %d truly null, FDR level = %.3f)",
                      v$alpha_star, v$m, v$m1, v$m0, v$inputs$fdr_level))
         )
-      } else if (!is.null(v$n_bonferroni)) {
+      } else if (input$design == "holm") {
         target <- c(all = "every endpoint rejected", each = "each endpoint's own power (smallest shown)",
                     any = "at least one endpoint rejected")[[v$target]]
         tagList(
@@ -298,6 +334,23 @@ mod_multiplicity_server <- function(id) {
                     paste(sprintf("%.3f", v$marginal_power), collapse = ", "))),
           p(class = "text-muted small", sprintf("Bonferroni (alpha / %d for every endpoint) would need %d per group.",
                                                 v$m, v$n_bonferroni))
+        )
+      } else if (!is.null(v$power_each_arm)) {
+        what <- c(each = "each comparison on its own", any = "at least one comparison significant",
+                  all = "every comparison significant")[[v$inputs$target]]
+        tagList(
+          p(strong("Required sample size: "), sprintf("%d in each of the %d active arms and %d controls (%d total)",
+                                                       as.integer(v$n_per_active_arm), as.integer(v$k), as.integer(v$n_control),
+                                                       as.integer(v$n_total))),
+          p(sprintf("Power for %s: %.1f%%. Dunnett critical value: %.3f.", what, 100 * v$achieved_power, v$critical_value)),
+          p(sprintf("Each comparison's own power: %s.", paste(sprintf("%.1f%%", 100 * v$power_each_arm), collapse = ", "))),
+          if (!is.null(v$notes)) p(class = "text-danger", v$notes),
+          p(class = "text-muted small", sprintf("With Bonferroni instead of Dunnett: %d in each active arm.", as.integer(v$n_bonferroni))),
+          if (v$n_total_sqrt_k < v$n_total) {
+            p(class = "text-muted small", sprintf(
+              "With %.2f controls per patient of one active arm (the square root of the number of active arms), the total would be %d.",
+              sqrt(v$k), as.integer(v$n_total_sqrt_k)))
+          }
         )
       } else if (!is.null(v$n_per_arm)) {
         tagList(
@@ -414,6 +467,24 @@ mod_multiplicity_server <- function(id) {
                         label = "Cohen's d"),
           power = list(param = "power", values = curve_range_power(n = 8)),
           gated = list(note = "Each point needs a multivariate-t quantile search (~1.4 s), so these 16 points take about 20-25 seconds.")
+        )
+      } else if (input$design == "dunnett_prop") {
+        a <- dunnett_prop_args()
+        gaps <- abs(a$p_active - a$p_control)
+        d1 <- min(gaps[gaps > 1e-9])
+        most <- min(ifelse(a$p_active > a$p_control, 1 - a$p_control, a$p_control)[gaps > 1e-9] / gaps[gaps > 1e-9])
+        vals <- curve_range_multiplicative(d1)
+        list(
+          calc_fn = function(d, ...) {
+            b <- a
+            b$p_active <- a$p_control + (a$p_active - a$p_control) * d / d1
+            b$power <- list(...)$power
+            do.call(calc_multiplicity_dunnett_prop, b)
+          },
+          args = list(d = d1, power = a$power),
+          effect = list(param = "d", values = vals[vals < 0.99 * most * d1],
+                        label = "Smallest difference from control, as a fraction (the others scaled with it)"),
+          power = list(param = "power", values = curve_range_power())
         )
       } else if (input$design == "holm") {
         a <- holm_args()

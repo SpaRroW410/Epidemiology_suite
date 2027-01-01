@@ -530,6 +530,10 @@ mod_means_server <- function(id) {
           p(strong("Required sample size (to analyze): "), v$n),
           if (!is.null(v$N)) p(sprintf("(finite population correction applied, N = %s)", v$N)),
           nonresponse_result_ui(v$n_enrolled, v$n, v$inputs$nonresponse),
+          if (v$n < 30 && v$n_t > v$n) {
+            p(class = "text-muted", sprintf(
+              "With so few people the interval computed from your data (t distribution) is wider than this formula allows for: analyze %d to reach the precision.", as.integer(v$n_t)))
+          },
           p(sprintf("Precision (%s): +/- %s in the units of the mean = +/- %s of the mean.", v$inputs$error,
                     .prec_fmt(v$d_absolute), .prec_pct(v$epsilon_relative))),
           precision_notes_ui(v$precision_notes)

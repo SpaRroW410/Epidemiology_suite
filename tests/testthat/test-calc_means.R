@@ -190,3 +190,16 @@ test_that("calc_means_welch rejects invalid inputs", {
   expect_error(calc_means_welch(mu1 = 1, mu2 = 2, sd1 = 1, sd2 = 1, ratio = -1), "positive")
   expect_error(calc_means_welch(mu1 = 1, mu2 = 2, sd1 = 1, sd2 = 1, alpha = 0), "between 0 and 1")
 })
+
+test_that("calc_means_single_precision: n_t allows for the t interval", {
+  half <- function(n, N = Inf) stats::qt(0.975, n - 1) * 15 * sqrt((1 - n / N) / n)
+  for (e in c(0.2, 0.1, 0.05, 0.02)) {
+    r <- calc_means_single_precision(mean = 75, sd = 15, epsilon = e)
+    expect_gte(r$n_t, r$n)
+    expect_lte(half(r$n_t), 75 * e)
+    expect_gt(half(r$n_t - 1), 75 * e)
+  }
+  expect_equal(calc_means_single_precision(mean = 75, sd = 15, epsilon = 0.2)[c("n", "n_t")], list(n = 4, n_t = 7), ignore_attr = TRUE)
+  small <- calc_means_single_precision(mean = 75, sd = 15, epsilon = 0.05, N = 40)
+  expect_true(small$n_t >= small$n && small$n_t <= 40)
+})

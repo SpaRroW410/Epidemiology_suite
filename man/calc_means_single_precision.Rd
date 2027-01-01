@@ -34,7 +34,7 @@ effectively infinite population.}
 is n / (1 - nonresponse), rounded up}
 }
 \value{
-A named list of class \code{ss_result} with \code{n} (to analyze), \code{n_enrolled} (when \code{nonresponse} > 0), \code{d_absolute},
+A named list of class \code{ss_result} with \code{n} (to analyze), \code{n_enrolled} (when \code{nonresponse} > 0), \code{n_t}, \code{d_absolute},
 \code{epsilon_relative}, \code{N}, \code{precision_notes} (warnings) and \code{inputs}.
 }
 \description{
@@ -47,7 +47,9 @@ legitimately be zero or negative (e.g. a symmetric change score).
 }
 \details{
 A relative precision of 100\% or more is refused (the interval would reach 0). A relative precision above 20\%, and an
-absolute precision at least as large as the mean, give a warning in \code{precision_notes}.
+absolute precision at least as large as the mean, give a warning in \code{precision_notes}. The formula uses the normal
+distribution; the interval computed from the data uses the t distribution and is wider when n is small (62\% at n = 4, 4\% at n = 30).
+\code{n_t} is the size that allows for this, 2 more than \code{n} in most cases.
 }
 \examples{
 calc_means_single_precision(mean = 1500 * 0.05, sd = 300 * 0.05, epsilon = 0.2, 
