@@ -74,6 +74,10 @@ test_that("the statistical analysis section names the test, its direction and le
                "The mean will be compared with the reference value by a one-sample t test, two-sided at a significance level of 5%.")
   b <- entry(calc_means_1s(mu0 = 120, mu1 = 125, sd = 15, alpha = 0.025, alternative = "greater"), a$code, means_content[["single"]])
   expect_match(.planned_analysis_text(b), "one-sided at a significance level of 2.5%.", fixed = TRUE)
+  d <- entry(calc_multiplicity_dunnett_prop(0.3, c(0.45, 0.5), alternative = "one.sided"),
+             'calc_multiplicity_dunnett_prop(\n  p_control = 0.3,\n  p_active = c(0.45, 0.5),\n  alternative = "one.sided"\n)',
+             multiplicity_content[["dunnett_prop"]])
+  expect_match(.planned_analysis_text(d), "Dunnett's critical value.*one-sided at a significance level of 5%")
   tx <- study_protocol_text(list(id = "s", name = "S", entries = list(a)))
   expect_length(tx$sections$analysis, 2)
   expect_match(tx$sections$analysis[2], "^\\[This is the analysis that the sample size assumes")
