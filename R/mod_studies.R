@@ -21,7 +21,7 @@
 # --- entries ---------------------------------------------------------------------------------------------------------------
 
 .study_fmt <- function(v) {
-  if (is.null(v) || length(v) == 0 || is.list(v)) return(NULL)
+  if (is.null(v) || length(v) == 0 || (is.list(v) && !.ss_is_nested(v))) return(NULL)
   if (is.numeric(v) && all(is.na(v))) return(NULL)
   .ss_result_fmt_value(v)
 }

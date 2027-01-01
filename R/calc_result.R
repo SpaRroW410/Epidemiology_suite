@@ -98,7 +98,14 @@ new_ss_result <- function(x) {
 # Shared by format.ss_result() and calc_export.R's CSV/JSON/justification-
 # paragraph generators, so every rendering of a result formats the same
 # value the same way.
+.ss_is_nested <- function(v) {
+  is.list(v) && !is.data.frame(v) && length(v) > 0 && !is.null(names(v)) && all(nzchar(names(v))) &&
+    all(vapply(v, function(x) is.atomic(x) && length(x) == 1, NA))
+}
 .ss_result_fmt_value <- function(v) {
+  if (.ss_is_nested(v)) {        # a design inside a result (Simon's minimax and optimal designs): each number with its name
+    return(paste0("(", paste(names(v), vapply(v, .ss_result_fmt_value, ""), collapse = ", "), ")"))
+  }
   if (is.numeric(v) && length(v) == 1 && is.finite(v) && v == round(v)) {
     as.character(as.integer(v))
   } else if (is.numeric(v)) {

@@ -16,6 +16,12 @@
   into the field, so a chain such as Proportions, then the design effect, then non-response needs no retyping. Opening the list
   does not count as a calculation of its own.
 
+* **Phase I Dose-Finding** (Plan > Trials and Experiments), for the maximum tolerated dose: the number of patients for a trial with the
+  continual reassessment method (`calc_dose_finding_n()`, Cheung 2013), how often a given design picks the right dose, how many
+  patients it treats at each dose and how many have a toxicity (`calc_dose_finding_crm()`, by simulation), and the same for the 3+3
+  design, with the number of patients it takes (`calc_dose_finding_3plus3()`, exact). Checked against the package `dfcrm`. The study
+  design guide now leads here; before, it said the design was not built.
+
 * **Several active arms against one control, yes/no outcome** (Multiplicity Adjustment, `calc_multiplicity_dunnett_prop()`):
   Dunnett's correction for proportions, with a different percentage in each arm if wanted, any size of the control arm, and power
   for each comparison, at least one or all of them. Worked out from the joint normal distribution of the observed proportions and
@@ -314,6 +320,12 @@ following the page's own wording and simulating trials of the size it gave; the 
 
 * **One mean, by precision** (`calc_means_single_precision()`) also gives `n_t`, the size that allows for the t interval computed from
   the data; the page shows it when fewer than 30 people are needed (a mean of 75, SD 15, within 20%: 7 instead of 4).
+* **Pearson correlation** also gives the size from the exact distribution of r (`n_exact`): usually the same or one
+  less, and one more in some cases with 99% power. A very strong correlation with a low power now gives 4 pairs, and a direction
+  opposite to the expected correlation a plain message, in place of an internal error.
+* **Simon's two-stage design in a study**: the Word file had an empty Result table; both designs are now in it, each number with its name.
+* **`ss_methods()`** leads with the findings a tool reports first (sensitivity, a standardized rate, the chance of the right dose), as
+  the app does.
 * **Optimal sample size by net benefit** (Value of Information): the page now says so when the net benefit is negative at every size,
   instead of recommending a study of one patient without comment.
 

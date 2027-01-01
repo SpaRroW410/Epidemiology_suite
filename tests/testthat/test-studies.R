@@ -325,3 +325,10 @@ test_that("an argument that itself calls a calculator: each result has its own c
     expect_false(.ss_recording$on)
   })
 })
+
+test_that("Simon's two designs are in the study entry, each number with its name", {
+  e <- study_entry("simon", "Simon Two-Stage", calc_simon(0.2, 0.4), simon_content$ph2simon)
+  expect_match(e$results$minimax, "(r1 3, n1 19, r 10, n 36, EN 28.26", fixed = TRUE)
+  expect_match(e$results$optimal, "n 37", fixed = TRUE)
+  expect_match(e$justification, "minimax = (r1 3, n1 19", fixed = TRUE)
+})

@@ -5,13 +5,17 @@
 
 #' Sample size to detect a Pearson correlation
 #'
-#' Wraps pwr::pwr.r.test() (Cohen 1988), using the Fisher z' transformation.
+#' Equal to pwr::pwr.r.test() (Cohen 1988), using the Fisher z' transformation. `n_exact` is the size from the exact distribution of r
+#' when both variables are normally distributed (Hotelling 1953), for the usual test of zero correlation: usually the
+#' same as `n`, sometimes one less, and one more in some cases with a power of 99%.
 #'
 #' @param r Expected correlation coefficient (-1, 1), != 0
 #' @param alpha Significance level (0,1)
 #' @param power Desired power (0,1)
 #' @param alternative "two.sided", "less", or "greater"
-#' @return list(n, inputs)
+#' @return list(n, n_exact, inputs)
+#' @references Hotelling H. New light on the correlation coefficient and its transforms. J R Stat Soc B. 1953;15(2):193-225.
+#'   doi:10.1111/j.2517-6161.1953.tb00135.x
 #' @examples
 #' calc_correlation(r = 0.3, alpha = 0.05, power = 0.8, alternative = "two.sided")
 #' @export
@@ -30,8 +34,44 @@ calc_correlation <- function(r, alpha = 0.05, power = 0.8,
 
   new_ss_result(list(
     n = ceiling(fit$n),
+    n_exact = .cor_n_exact(abs(r), alpha, power, two_sided = alternative == "two.sided", start = ceiling(fit$n)),
     inputs = list(r = r, alpha = alpha, power = power, alternative = alternative)
   ))
+}
+
+# The exact distribution of r for bivariate normal data (GEN-66, 1 Jan 2027; Hotelling 1953), on the scale z = atanh(r),
+# where it is nearly normal. The hypergeometric series converges fast (its argument is at most 1 and n is in the denominator).
+.cor_density_z <- function(z, rho, n) {
+  r <- tanh(z)
+  x <- (1 + rho * r) / 2
+  term <- total <- rep(1, length(z))
+  for (k in 0:500) {
+    term <- term * (k + 0.5)^2 / ((n - 0.5 + k) * (k + 1)) * x
+    total <- total + term
+    if (max(term) < 1e-14 * max(total)) break
+  }
+  total * exp(log(n - 2) + lgamma(n - 1) - 0.5 * log(2 * pi) - lgamma(n - 0.5) + (n - 1) / 2 * log1p(-rho^2) -
+                (n - 2) * log(cosh(z)) - (n - 1.5) * log1p(-rho * r))
+}
+# P(R > r0) when the correlation is rho
+.cor_upper <- function(r0, rho, n) {
+  mid <- atanh(rho)
+  from <- atanh(r0)
+  reach <- (if (n > 12) 14 else 40) / sqrt(n - 3)
+  area <- function(a, b) if (b > a) stats::integrate(.cor_density_z, a, b, rho = rho, n = n, rel.tol = 1e-8)$value else 0
+  if (from < mid) area(max(from, mid - reach), mid) + area(mid, mid + reach) else area(from, from + reach)
+}
+# Power of the t test of zero correlation with n pairs, for a true correlation rho > 0
+.cor_power_exact <- function(n, rho, alpha, two_sided = TRUE) {
+  t <- stats::qt(1 - alpha / (1 + two_sided), n - 2)
+  r0 <- t / sqrt(n - 2 + t^2)
+  .cor_upper(r0, rho, n) + if (two_sided) .cor_upper(r0, -rho, n) else 0
+}
+.cor_n_exact <- function(rho, alpha, power, two_sided, start) {
+  enough <- function(n) .cor_power_exact(n, rho, alpha, two_sided) >= power
+  n <- max(4, start)
+  if (enough(n)) while (n > 4 && enough(n - 1)) n <- n - 1 else while (!enough(n)) n <- n + 1
+  n
 }
 
 #' Sample size to compare two independent Pearson correlations

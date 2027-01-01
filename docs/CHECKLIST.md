@@ -26,7 +26,7 @@ Steps only the owner can take that belong to no section below; the section items
 
 ## 2. Calculators (Plan: Sample Size and Analyze)
 
-All 266 designs of the app's catalog are built (1 Jan 2027); the open items are designs not built yet, or the open half of a built one.
+All 269 designs of the app's catalog are built (1 Jan 2027); the open items are designs not built yet, or the open half of a built one.
 The guide's end points for designs not built yet are tested to be listed here (`tests/testthat/test-design_tree.R`).
 
 ### Plan, Effect Sizes: Effect Sizes (ES)
@@ -151,9 +151,13 @@ The guide's end points for designs not built yet are tested to be listed here (`
 - [x] **TRIAL-23** Trial sequential analysis, risk difference
 - [x] **TRIAL-24** Trial sequential analysis, mean difference
 
-- [ ] **TRIAL-25** **[blocked]** Dose-finding / phase I (3+3, CRM): the output is operating characteristics at a fixed n. *Unblock:* an
-  operating-characteristics simulator, verified against `dfcrm::crmsim()`.
-- [ ] **TRIAL-26** **[blocked]** Platform / basket / umbrella trials. *Unblock:* the same simulator framework, or a multi-arm
+- [x] **TRIAL-25** Dose-finding / phase I (3+3, CRM): the output is operating characteristics at a fixed n. Built 1 Jan 2027, page
+  *Phase I Dose-Finding*: `calc_dose_finding_n()` (patients for a CRM trial, Cheung 2013, PMC3843987; equal to `dfcrm::getn()` in
+  1,008 cases), `calc_dose_finding_crm()` (simulation; the dose chosen equals `dfcrm::crm()`'s in 1,500 random data sets, Table 6 of
+  the paper within simulation error) and `calc_dose_finding_3plus3()` (exact probabilities, checked by a separate simulation). Not
+  covered: a stopping rule for a too toxic lowest dose, the time-to-event CRM, two-parameter models.
+- [ ] **TRIAL-26** **[blocked]** Platform / basket / umbrella trials. *Unblock:* a simulator for trials with several
+  treatments or diseases and a package or paper to verify it, or a multi-arm
   group-sequential design verified against `rpact`.
 - [x] **TRIAL-27** N-of-1 trials: `nof1` / `Nof1` not reachable, no single accepted formula. Built 9 Dec 2026 from Cheung &
   Mitsumoto (2022, Harv Data Sci Rev Special Issue 3, doi:10.1162/99608f92.e11adff0, PMC10813653, read in full through the PubMed
@@ -375,8 +379,10 @@ The guide's end points for designs not built yet are tested to be listed here (`
   served by the exact Liu & Hwang FDR design (GEN-57). *Unblock:* Bioconductor access.
 - [ ] **GEN-65** **[blocked]** Random-model multiple regression (Gatsonis & Sampson 1989): no R implementation. *Unblock:* paper access,
   checked against G*Power's random-model output.
-- [ ] **GEN-66** **[blocked]** Exact bivariate-normal correlation test (Fisher's exact distribution of r). *Unblock:* G*Power's worked
-  values from a citable table.
+- [x] **GEN-66** Exact bivariate-normal correlation test (exact distribution of r). Built 1 Jan 2027: `calc_correlation()` also gives
+  `n_exact` (Hotelling 1953), shown under the result. In place of G*Power's values: 200,000 simulated studies in each of five cases,
+  and the size of the test under no correlation. Over 2,880 settings the two sizes differ by at most one: the z' size is one too
+  large in 450, and one too small in 47, all with 99% power. A null correlation other than zero is not covered.
 - [ ] **GEN-67** **[optional]** General permutation-test power: no general formula; out of scope unless a specific statistic is named (KS
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
@@ -758,7 +764,9 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   inputs from its functions' help pages (number of units to select, shuffle the list, clusters to select, subjects per cluster);
   Diagnostic Test Evaluation, Standardization and SMR, Survey Weights and the two guidance pages record no study entry, so they
   have no names to label.
-- [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
+- [ ] **STUDY-09** Check Word on phones and Google Docs (pasted LaTeX, table styles); a long study on a phone. LibreOffice done 1 Jan
+  2027 (24.2: the report and the protocol text of a study with eight results: headings, tables, symbols, accents and references are
+  right). Found on the way: a Simon two-stage entry had an empty Result table; fixed.
 - [x] **STUDY-10** "Add to study" for Diagnostic Test Evaluation, Standardization and SMR, and Survey Weights. 10 Dec 2026: checked in
   the running app (Playwright): all three do add their result to a study (the finding of 4 Dec 2026 no longer holds), but the entry
   led with whatever came first (Diagnostic Test Evaluation's n_total, Standardization's strata and events). Now each leads its entry,
@@ -874,13 +882,13 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   check-machine notes; version 1.0.0, `NEWS.md`, Zenodo DOI 10.5281/zenodo.23794230, ORCID in `DESCRIPTION` (30 Oct - 3 Nov 2026).
 - [ ] **PKG-06** **[owner]** **[next]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`.
   1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on
-  each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**:
-  `DESCRIPTION`, `NEWS.md` and the "Resubmission" section of `cran-comments.md` are ready on `main` (PR #61, 7 Dec 2026). Its
-  tarball must be built from `main` as it is now, with the presize 0.3.14 test fix (PKG-07): a tarball without it fails its tests
-  against the presize now on CRAN. The package workflow's `R CMD check --as-cran` (`NOT_CRAN=false`, as on CRAN) on 7 Dec 2026:
-  Status OK on Ubuntu (R 4.6.2 and R-devel), Windows (R 4.6.2) and macOS (R 4.6.2, arm64). Left for the owner: publish release
-  `v1.1.1` on `main` (the tag's workflow builds the tarball and attaches it to the release), submit that tarball with the CRAN web
-  form and confirm the e-mail, answer the reviewers; r-universe (`docs/release.md`, section 3) is not set up yet.
+  each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**, built
+  from `main` with the presize 0.3.14 test fix (PKG-07), and it passed the package workflow's `R CMD check --as-cran` on Ubuntu,
+  Windows and macOS (7 Dec 2026). It was submitted: on 1 Jan 2027 CRAN's public queue lists it under `newbies` (dated 7 Dec 2026),
+  where new packages wait for a person's review after the automatic checks. Left for the owner: answer the reviewers' e-mails. After
+  acceptance, 1.1.2 with the corrections made since (the kappa sizes above all); if changes are asked for, they go into the
+  resubmission. Release `v1.1.1` is not on GitHub yet, and r-universe (`docs/release.md`, section 3) is not set up yet.
+
 - [x] **PKG-07** **[owner]** File the two upstream bug reports drafted in `docs/upstream_reports.md`: presize as an issue on its GitHub
   tracker, pmsampsize by e-mail to its maintainer (it has no tracker); both still unfixed on CRAN on 6 Nov 2026. Done by the owner (3 Dec 2026).
   7 Dec 2026: presize 0.3.14 fixes its bug (NEWS: conf.level now passed from prec_pos_lr / prec_neg_lr to prec_lr). The test that
@@ -930,8 +938,8 @@ Decisions S1-S5 are in `SDD.md`, section 17.
   owner's decisions: [`docs/rstudio_addin_plan.md`](rstudio_addin_plan.md) (25 Dec 2026). Milestone 1 built 25 Dec 2026:
   `ss_app_start()` / `ss_app_stop()` (a separate R process, the Viewer pane), the `?open=<key>` link, *Find* opening in the running
   app, two new addins; start, reuse, link and stop checked in a browser. Milestone 2 built 25-26 Dec 2026: `ss_code()` and the
-  *Insert sample-size code* addin, from a design-to-function map made from each page (`tools/ui-audit/design_calls.R`): 249 of
-  265 designs, each design's code giving the page's numbers. Milestone 3 built 26 Dec 2026: `ss_methods()` and the *Methods sentence
+  *Insert sample-size code* addin, from a design-to-function map made from each page (`tools/ui-audit/design_calls.R`): 253 of
+  269 designs, each design's code giving the page's numbers. Milestone 3 built 26 Dec 2026: `ss_methods()` and the *Methods sentence
   for the selected call* addin. Milestone 4 built 31 Dec 2026: *R code for this study* on the Studies tab. Open: the 16 designs left to the app (3 guidance or list pages give no result; 5 compute without an
   exported function; 8 change a function's result or need uploaded data); trying the addins inside RStudio and Positron (owner).
 
@@ -1022,7 +1030,7 @@ Formulas behind these were checked numerically (against a package or a published
 help text says so.
 
 - [ ] **SRC-01** **[blocked]** Rothman & Boice 1979, Greenland & Robins 1985, Newcombe 1998, Miettinen & Nurminen 1985, Mee 1984, Koopman
-  1984, Orenstein 1985, Lachin 1981, Rouder et al. 2009, Matts & Lachin 1988, Lachin & Foulkes 1986, and the others named in the
+  1984, Orenstein 1985, Lachin 1981, Rouder et al. 2009, Matts & Lachin 1988, Lachin & Foulkes 1986, Hotelling 1953, and the others named in the
   archived ROADMAP. *Unblock:* paper access.
 - [ ] **SRC-02** **[blocked]** Kish 1965 (design effect); Killip et al. 2004 and Chinn 2000 in full (only the abstracts were read).
 - [x] **SRC-03** A source for "design effect 1.5 or 2 when nothing is known" (the owner's wording). Found 16 Nov 2026 (PubMed,

@@ -63,7 +63,8 @@ ss_methods <- function(call, calculator = NULL) {
          if (!is.null(key)) paste0(" ('", key, "')"), "; give calculator = , or use ss_text() with your own design name and citation.",
          call. = FALSE)
   }
-  ss_text(value, design = text$title, citation = text$citation, backend = text$backend)
+  # the results the page reports first, for the tools whose findings are not a sample size (.study_headline_fields())
+  format_justification(text$title, value, text$citation, text$backend, headline = .study_headline_fields(.design_calls[[key]]$module, names(value)))
 }
 
 #' RStudio / Positron addin: methods sentence for the selected call

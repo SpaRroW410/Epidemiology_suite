@@ -223,6 +223,8 @@ ss_result_to_json <- function(result) {
 # out (Diagnostic Test Evaluation's n_total is the size of the table, not the finding), so the entry in a study, its summary and the
 # protocol paragraph lead with these instead. The first that are in the result are used, in this order.
 .study_headline_module <- list(
+  # phase I: how often the right dose is found matters as much as the number of patients
+  dose_finding = c("n", "expected_n", "n_90", "n_max", "p_correct", "p_above", "mean_dlt"),
   analyze_dx = c("sensitivity", "specificity", "parallel_sensitivity", "parallel_specificity", "serial_sensitivity",
                  "serial_specificity"),
   analyze_std = c("standardized_rate", "b_standardized_rate", "standardized_rate_ratio", "smr", "smr_exact_lower",

@@ -27,6 +27,11 @@ correlation_content <- list(
       "  one-sided only if you have a directional hypothesis (e.g. \"the",
       "  correlation is positive\").",
       "",
+      "The result also gives the size from the **exact distribution of r**",
+      "for normally distributed data (Hotelling 1953), without the z'",
+      "approximation. It is usually the same or one less than the main",
+      "figure; with a very high power (99%) it can be one more.",
+      "",
       "The Pearson correlation assumes the two variables are bivariate",
       "normal; if that assumption is doubtful, a rank-based coefficient",
       "may be more appropriate -- see the Nonparametric Tests module's",
@@ -38,14 +43,17 @@ correlation_content <- list(
       "correlation of r = 0.3 at alpha = 0.05 (two-sided) with 80% power,",
       "this calculator returns n = 85 -- one of the most frequently",
       "quoted sample-size figures in the behavioral and health sciences",
-      "literature.",
+      "literature. The exact distribution gives 84.",
       sep = "\n"
     ),
     citation = paste(
       "Cohen J. Statistical Power Analysis for the Behavioral Sciences.",
       "2nd ed. Hillsdale, NJ: Lawrence Erlbaum Associates; 1988.",
       "(Fisher z' transformation and correlation power analysis, as",
-      "implemented by pwr::pwr.r.test)."
+      "implemented by pwr::pwr.r.test); Hotelling H. New light on the",
+      "correlation coefficient and its transforms. J R Stat Soc B.",
+      "1953;15(2):193-225. doi:10.1111/j.2517-6161.1953.tb00135.x",
+      "(exact distribution of r; formula checked by simulation)."
     ),
     backend = "closed form written out in the app, equal to pwr::pwr.r.test() (compared with the package in the tests; the package is not a dependency)"
   ),

@@ -3,11 +3,11 @@
 > Generated from `docs/CHECKLIST.md` by `tools/docs/build_pending.R`; do not edit by hand. Tick an item in the checklist when
 > it is done and run the script again (a test fails while this file is out of date).
 
-**48 open** of 408 items (360 done).
+**46 open** of 408 items (362 done).
 
 ## Next, in order
 
-- **PKG-06** **[owner]**  Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`. 1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**: `DESCRIPTION`, `NEWS.md` and the "Resubmission" section of `cran-comments.md` are ready on `main` (PR #61, 7 Dec 2026). Its tarball must be built from `main` as it is now, with the presize 0.3.14 test fix (PKG-07): a tarball without it fails its tests against the presize now on CRAN. The package workflow's `R CMD check --as-cran` (`NOT_CRAN=false`, as on CRAN) on 7 Dec 2026: Status OK on Ubuntu (R 4.6.2 and R-devel), Windows (R 4.6.2) and macOS (R 4.6.2, arm64). Left for the owner: publish release `v1.1.1` on `main` (the tag's workflow builds the tarball and attaches it to the release), submit that tarball with the CRAN web form and confirm the e-mail, answer the reviewers; r-universe (`docs/release.md`, section 3) is not set up yet.
+- **PKG-06** **[owner]**  Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`. 1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**, built from `main` with the presize 0.3.14 test fix (PKG-07), and it passed the package workflow's `R CMD check --as-cran` on Ubuntu, Windows and macOS (7 Dec 2026). It was submitted: on 1 Jan 2027 CRAN's public queue lists it under `newbies` (dated 7 Dec 2026), where new packages wait for a person's review after the automatic checks. Left for the owner: answer the reviewers' e-mails. After acceptance, 1.1.2 with the corrections made since (the kappa sizes above all); if changes are asked for, they go into the resubmission. Release `v1.1.1` is not on GitHub yet, and r-universe (`docs/release.md`, section 3) is not set up yet.
 - **DIST-16** **[owner]**  Turn GitHub Pages back on: Settings > Pages > Source: "GitHub Actions". The repository has no Pages site (7 Dec 2026), so the docs workflow's deploy step fails on every push to `main` ("Failed to create deployment (status: 404) ... Ensure GitHub Pages has been enabled"), and each one sends a failure e-mail; the site and the browser build still build. It last deployed on 3 Dec 2026. Then check the Pages address (DIST-08).
 
 ## Waiting for the owner
@@ -17,7 +17,7 @@
 - **STUDY-06** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - **STUDY-07** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
 - **UI-13** Phone: a layout pass on a real phone; **[optional]** a slimmer phone-only app. (The dark-mode switch is in the phone's bottom bar and tested, `test-phone_shell.R`; checked 16 Nov 2026.) 2 Dec 2026: checked in phone-sized browser windows (360 and 390 px, light and dark, scripted; `test-phone_shell.R` at 360 px); a pass on a real phone is still the owner's. The slimmer phone-only app is not started.
-- **PKG-06** **[next]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`. 1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**: `DESCRIPTION`, `NEWS.md` and the "Resubmission" section of `cran-comments.md` are ready on `main` (PR #61, 7 Dec 2026). Its tarball must be built from `main` as it is now, with the presize 0.3.14 test fix (PKG-07): a tarball without it fails its tests against the presize now on CRAN. The package workflow's `R CMD check --as-cran` (`NOT_CRAN=false`, as on CRAN) on 7 Dec 2026: Status OK on Ubuntu (R 4.6.2 and R-devel), Windows (R 4.6.2) and macOS (R 4.6.2, arm64). Left for the owner: publish release `v1.1.1` on `main` (the tag's workflow builds the tarball and attaches it to the release), submit that tarball with the CRAN web form and confirm the e-mail, answer the reviewers; r-universe (`docs/release.md`, section 3) is not set up yet.
+- **PKG-06** **[next]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`. 1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**, built from `main` with the presize 0.3.14 test fix (PKG-07), and it passed the package workflow's `R CMD check --as-cran` on Ubuntu, Windows and macOS (7 Dec 2026). It was submitted: on 1 Jan 2027 CRAN's public queue lists it under `newbies` (dated 7 Dec 2026), where new packages wait for a person's review after the automatic checks. Left for the owner: answer the reviewers' e-mails. After acceptance, 1.1.2 with the corrections made since (the kappa sizes above all); if changes are asked for, they go into the resubmission. Release `v1.1.1` is not on GitHub yet, and r-universe (`docs/release.md`, section 3) is not set up yet.
 - **DIST-06** Republish on Connect Cloud after each merge; try the redirect, Find, Effect Size, the links, the server notice and dark mode on a real phone (Android and iPhone / Safari).
 - **DIST-07** Long-term hosting: check the Connect Cloud free-plan limits (apps, active hours, memory, idle sleep); decide whether a paid plan or the Docker image elsewhere is needed.
 - **DIST-08** After the repository rename: check the Pages address; rename `EPIDEMIOLOGICASUITE_OPEN` to `EPIDEMIOLOGYSUITE_OPEN` on Connect if it was set there.
@@ -27,13 +27,12 @@
 
 - [ ] **OWN-04** **[owner]** Decision D6: when to reopen the paused items (PRED, section 2).
 
-## 2. Calculators (Plan: Sample Size and Analyze) -- 15 open
+## 2. Calculators (Plan: Sample Size and Analyze) -- 13 open
 
 ### Plan, Trials and Experiments: Clinical Trials (TRIAL)
 
-- [ ] **TRIAL-25** **[blocked]** Dose-finding / phase I (3+3, CRM): the output is operating characteristics at a fixed n. *Unblock:* an
-  operating-characteristics simulator, verified against `dfcrm::crmsim()`.
-- [ ] **TRIAL-26** **[blocked]** Platform / basket / umbrella trials. *Unblock:* the same simulator framework, or a multi-arm
+- [ ] **TRIAL-26** **[blocked]** Platform / basket / umbrella trials. *Unblock:* a simulator for trials with several
+  treatments or diseases and a package or paper to verify it, or a multi-arm
   group-sequential design verified against `rpact`.
 
 ### Plan, Trials and Experiments: Several Measurements per Patient (UNIT)
@@ -60,8 +59,6 @@
   served by the exact Liu & Hwang FDR design (GEN-57). *Unblock:* Bioconductor access.
 - [ ] **GEN-65** **[blocked]** Random-model multiple regression (Gatsonis & Sampson 1989): no R implementation. *Unblock:* paper access,
   checked against G*Power's random-model output.
-- [ ] **GEN-66** **[blocked]** Exact bivariate-normal correlation test (Fisher's exact distribution of r). *Unblock:* G*Power's worked
-  values from a citable table.
 - [ ] **GEN-67** **[optional]** General permutation-test power: no general formula; out of scope unless a specific statistic is named (KS
   and runs tests are covered).
 - [ ] **GEN-68** **[blocked]** Average coverage criterion / HPD interval width (Joseph & Belisle): `BayesianPower` implements a different
@@ -99,7 +96,9 @@
 
 - [ ] **STUDY-06** **[owner]** Open one downloaded file in Word (desktop and phone) and try Insert > Equation > LaTeX on a formula.
 - [ ] **STUDY-07** **[owner]** Real-phone check on Connect Cloud and the browser build: sleep, switch apps, reload.
-- [ ] **STUDY-09** Check Word on phones, Google Docs and LibreOffice (pasted LaTeX, table styles); a long study on a phone.
+- [ ] **STUDY-09** Check Word on phones and Google Docs (pasted LaTeX, table styles); a long study on a phone. LibreOffice done 1 Jan
+  2027 (24.2: the report and the protocol text of a study with eight results: headings, tables, symbols, accents and references are
+  right). Found on the way: a Simon two-stage entry had an empty Result table; fixed.
 
 ## 5. Interface and accessibility (UI) -- 3 open
 
@@ -114,13 +113,12 @@
 
 - [ ] **PKG-06** **[owner]** **[next]** Release on r-universe, then submit to CRAN: the steps are in `docs/release.md`.
   1.1.0 (released 3 Dec 2026, Zenodo 10.5281/zenodo.24798157) failed CRAN's automatic pre-tests on 4 Dec 2026 with one note on
-  each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**:
-  `DESCRIPTION`, `NEWS.md` and the "Resubmission" section of `cran-comments.md` are ready on `main` (PR #61, 7 Dec 2026). Its
-  tarball must be built from `main` as it is now, with the presize 0.3.14 test fix (PKG-07): a tarball without it fails its tests
-  against the presize now on CRAN. The package workflow's `R CMD check --as-cran` (`NOT_CRAN=false`, as on CRAN) on 7 Dec 2026:
-  Status OK on Ubuntu (R 4.6.2 and R-devel), Windows (R 4.6.2) and macOS (R 4.6.2, arm64). Left for the owner: publish release
-  `v1.1.1` on `main` (the tag's workflow builds the tarball and attaches it to the release), submit that tarball with the CRAN web
-  form and confirm the e-mail, answer the reviewers; r-universe (`docs/release.md`, section 3) is not set up yet.
+  each platform (check time over 10 minutes on Windows; possibly misspelled words in DESCRIPTION). **1.1.1 is the resubmission**, built
+  from `main` with the presize 0.3.14 test fix (PKG-07), and it passed the package workflow's `R CMD check --as-cran` on Ubuntu,
+  Windows and macOS (7 Dec 2026). It was submitted: on 1 Jan 2027 CRAN's public queue lists it under `newbies` (dated 7 Dec 2026),
+  where new packages wait for a person's review after the automatic checks. Left for the owner: answer the reviewers' e-mails. After
+  acceptance, 1.1.2 with the corrections made since (the kappa sizes above all); if changes are asked for, they go into the
+  resubmission. Release `v1.1.1` is not on GitHub yet, and r-universe (`docs/release.md`, section 3) is not set up yet.
 - [ ] **PKG-08** **[optional]** Tell powerSurvEpi's maintainer that `powerConLogistic.con()` uses Lachin's information factor, which is too
   large for two or more cases per set (NEWS, 5 Nov 2026); Tang's 2009 comment (Stat Med 28:175-177) was not read and may say the same.
 - [ ] **PKG-09** **[optional]** Split a computation-only core package from the app (CRAN).
@@ -132,8 +130,8 @@
   owner's decisions: [`docs/rstudio_addin_plan.md`](rstudio_addin_plan.md) (25 Dec 2026). Milestone 1 built 25 Dec 2026:
   `ss_app_start()` / `ss_app_stop()` (a separate R process, the Viewer pane), the `?open=<key>` link, *Find* opening in the running
   app, two new addins; start, reuse, link and stop checked in a browser. Milestone 2 built 25-26 Dec 2026: `ss_code()` and the
-  *Insert sample-size code* addin, from a design-to-function map made from each page (`tools/ui-audit/design_calls.R`): 249 of
-  265 designs, each design's code giving the page's numbers. Milestone 3 built 26 Dec 2026: `ss_methods()` and the *Methods sentence
+  *Insert sample-size code* addin, from a design-to-function map made from each page (`tools/ui-audit/design_calls.R`): 253 of
+  269 designs, each design's code giving the page's numbers. Milestone 3 built 26 Dec 2026: `ss_methods()` and the *Methods sentence
   for the selected call* addin. Milestone 4 built 31 Dec 2026: *R code for this study* on the Studies tab. Open: the 16 designs left to the app (3 guidance or list pages give no result; 5 compute without an
   exported function; 8 change a function's result or need uploaded data); trying the addins inside RStudio and Positron (owner).
 
@@ -164,7 +162,7 @@
 ## 9. Sources not yet read (SRC) -- 5 open
 
 - [ ] **SRC-01** **[blocked]** Rothman & Boice 1979, Greenland & Robins 1985, Newcombe 1998, Miettinen & Nurminen 1985, Mee 1984, Koopman
-  1984, Orenstein 1985, Lachin 1981, Rouder et al. 2009, Matts & Lachin 1988, Lachin & Foulkes 1986, and the others named in the
+  1984, Orenstein 1985, Lachin 1981, Rouder et al. 2009, Matts & Lachin 1988, Lachin & Foulkes 1986, Hotelling 1953, and the others named in the
   archived ROADMAP. *Unblock:* paper access.
 - [ ] **SRC-02** **[blocked]** Kish 1965 (design effect); Killip et al. 2004 and Chinn 2000 in full (only the abstracts were read).
 - [ ] **SRC-04** Regidor et al. 1993 (epiR's source for the Byar SMR interval) could not be found; not cited.

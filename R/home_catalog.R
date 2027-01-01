@@ -2105,6 +2105,36 @@ calculator_catalog <- list(
        built = TRUE, nav_target = "Pilot / Feasibility",
        module_input_id = NA, design_value = NA),
 
+  list(key = "dose_finding_n",
+       label = "Phase I dose-finding, continual reassessment method: number of patients",
+       answers = paste(
+         "Answers: \"How many patients do I need in a phase I trial to find the maximum tolerated dose among my dose levels with the",
+         "continual reassessment method (CRM)?\""
+       ),
+       outcome_type = "phase1", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Phase I Dose-Finding",
+       module_input_id = "dose_finding-design", design_value = "n"),
+
+  list(key = "dose_finding_crm",
+       label = "Phase I dose-finding, continual reassessment method: how a design performs (simulation)",
+       answers = paste(
+         "Answers: \"With this many patients and these true toxicity rates, how often does my CRM trial pick the right dose, how many",
+         "patients are treated above it and how many dose-limiting toxicities should I expect?\""
+       ),
+       outcome_type = "phase1", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Phase I Dose-Finding",
+       module_input_id = "dose_finding-design", design_value = "crm"),
+
+  list(key = "dose_finding_3plus3",
+       label = "Phase I dose-finding, 3+3 design: how it performs and how many patients it takes",
+       answers = paste(
+         "Answers: \"How many patients will a 3+3 dose-escalation trial take, and how often will it find the right maximum tolerated",
+         "dose?\""
+       ),
+       outcome_type = "phase1", groups = NA, dependency = NA, reference_based = NA,
+       built = TRUE, nav_target = "Phase I Dose-Finding",
+       module_input_id = "dose_finding-design", design_value = "three"),
+
   list(key = "simon_two_stage",
        label = "Simon two-stage Phase II design",
        answers = paste(
@@ -2985,8 +3015,8 @@ study_design_families <- list(
        hint = "Whole groups (villages, schools, clinics) randomized to two arms: clusters per arm from the ICC or from the between-cluster coefficient of variation, for means, proportions or rates, and the whole trial plan step by step (randomizing the clusters, recruitment, a methods paragraph).",
        catalog_keys = c("crt_icc", "crt_k", "crt_plan")),
   list(id = "clinical_trials", label = "Clinical Trials",
-       hint = "Pilot/feasibility studies, Phase II designs, crossover and N-of-1 trials, equivalence, non-inferiority, and group-sequential (interim-monitoring) testing.",
-       catalog_keys = c("pilot_feasibility", "simon_two_stage", "crossover_2x2", "nof1_program",
+       hint = "Pilot/feasibility studies, Phase I dose-finding, Phase II designs, crossover and N-of-1 trials, equivalence, non-inferiority, and group-sequential (interim-monitoring) testing.",
+       catalog_keys = c("pilot_feasibility", "dose_finding_n", "dose_finding_crm", "dose_finding_3plus3", "simon_two_stage", "crossover_2x2", "nof1_program",
                          "tost_means", "tost_proportions", "tost_bioequivalence",
                          "tost_assurance", "tost_scaled",
                          "noninferiority_means", "noninferiority_proportions",

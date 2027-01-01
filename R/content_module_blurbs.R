@@ -17,6 +17,7 @@ module_blurbs <- c(
   survey_selection     = "Draw the sample: random, systematic, PPS, 30 x 7",
   survey_weights       = "Survey weights, non-response, effective n",
   pilot                = "How many for a pilot or feasibility study",
+  dose_finding         = "Phase I: maximum tolerated dose, CRM and 3+3",
   simon                = "Phase II single-arm trial in two stages",
   tost                 = "Equivalence and bioequivalence (TOST)",
   noninferiority       = "Non-inferiority: means, proportions, OR, HR",

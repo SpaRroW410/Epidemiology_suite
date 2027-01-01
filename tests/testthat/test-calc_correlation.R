@@ -225,3 +225,26 @@ test_that("calc_correlation_two_nonoverlap rejects inconsistent or equal inputs"
   expect_error(calc_correlation_two_nonoverlap(0.9, 0.9 - 0.2, 0.9, -0.9, 0.9, -0.9), "valid correlation matrix")
   expect_error(calc_correlation_two_nonoverlap(1.2, 0.4, 0.1, 0.1, 0.1, 0.1), "r_jk")
 })
+
+test_that("the exact distribution of r: size under no correlation, simulated power, and n within one of the z' size", {
+  for (n in c(4, 5, 10, 200)) expect_equal(.cor_power_exact(n, 1e-12, 0.05), 0.05, tolerance = 1e-6)
+  for (n in c(5, 30)) expect_equal(.cor_upper(-1 + 1e-9, 0.5, n), 1, tolerance = 1e-6)
+  # power by simulation, 200,000 studies each (seed 1, 1 Jan 2027)
+  sim <- rbind(c(4, 0.9, 0.433415), c(6, 0.8, 0.55584), c(12, 0.7, 0.777915), c(29, 0.5, 0.814685), c(84, 0.3, 0.80229))
+  for (i in seq_len(nrow(sim))) expect_lt(abs(.cor_power_exact(sim[i, 1], sim[i, 2], 0.05) - sim[i, 3]), 0.004)
+  for (r in c(0.05, 0.1, 0.3, 0.5, 0.7, 0.9, 0.95)) for (p in c(0.8, 0.9)) for (alt in c("two.sided", "greater")) {
+    x <- calc_correlation(r, 0.05, p, alt)
+    expect_true(x$n_exact %in% (x$n - 0:1))
+    expect_gte(.cor_power_exact(x$n_exact, r, 0.05, alt == "two.sided"), p)
+    if (x$n_exact > 4) expect_lt(.cor_power_exact(x$n_exact - 1, r, 0.05, alt == "two.sided"), p)
+  }
+  expect_equal(calc_correlation(-0.3)$n_exact, 84); expect_equal(calc_correlation(0.3)$n_exact, 84)
+})
+
+test_that("the smallest size, a power of 99% and the wrong direction give an answer or a plain message", {
+  for (x in list(calc_correlation(0.95, 0.05, 0.5), calc_correlation(0.97, 0.2, 0.7, "greater"))) expect_equal(c(x$n, x$n_exact), c(4, 4))
+  g <- expand.grid(r = c(0.05, 0.15, 0.35, 0.59), a = c(0.001, 0.05, 0.2), alt = c("two.sided", "greater"), stringsAsFactors = FALSE)
+  for (i in seq_len(nrow(g))) { x <- calc_correlation(g$r[i], g$a[i], 0.99, g$alt[i]); expect_lte(abs(x$n - x$n_exact), 1) }
+  expect_error(calc_correlation(0.3, alternative = "less"), "other side of zero")
+  expect_equal(calc_correlation(-0.3, alternative = "less")$n, calc_correlation(0.3, alternative = "greater")$n)
+})

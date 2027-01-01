@@ -359,6 +359,12 @@ free_text_rules <- list(
          option_index = 1, confidence = "Medium")
   ),
 
+  dose_finding_kind = list(
+    list(pattern = "3 ?\\+ ?3|three.plus.three|rule.based",                     option_index = 3, confidence = "High"),
+    list(pattern = "operating characteristic|how often|simulat|performance", option_index = 2, confidence = "High"),
+    list(pattern = "how many patients|number of patients|sample size",       option_index = 1, confidence = "High")
+  ),
+
   exp_intent = list(
     list(pattern = "bioequivalen|pharmacokinetic",                           option_index = 4, confidence = "High"),
     list(pattern = "non.?inferior",                                          option_index = 2, confidence = "High"),

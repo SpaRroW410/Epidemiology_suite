@@ -684,7 +684,7 @@ design_nodes <- list(
       list(label = "Several primary endpoints or comparisons (multiplicity adjustment)", next_id = "mult_type"),
       list(label = "Detect whether the effect differs between subgroups (interaction)", next_id = "term_subgroup"),
       list(label = "A Bayesian design (assurance, or a Bayes-factor target)", next_id = "bayes_type"),
-      list(label = "Phase I dose-finding (3+3, continual reassessment method)", next_id = "term_dose_finding", set = list(design = "none")),
+      list(label = "Phase I dose-finding (3+3, continual reassessment method)", next_id = "dose_finding_kind", set = list(design = "none")),
       list(label = "Platform / basket / umbrella trial", next_id = "term_platform", set = list(design = "none"))
     )
   ),
@@ -1330,11 +1330,20 @@ design_nodes <- list(
   term_pred_updating = .term_open("term_pred_updating", "Model updating / recalibration, or a machine-learning model",
     would_use = "paused by the project owner (docs/PENDING.md, PRED-06)"),
   term_nma = .term("term_nma", "Network meta-analysis", "meta_power_nma"),
-  term_dose_finding = .term_open("term_dose_finding", "Phase I dose-finding (3+3, CRM)",
-    would_use = "an operating-characteristics simulator verified against dfcrm::crmsim() (docs/PENDING.md, TRIAL-25)",
-    citation = "O'Quigley, Pepe & Fisher (1990) Biometrics 46:33-48"),
+  dose_finding_kind = list(
+    id = "dose_finding_kind",
+    question = "What do you want to know about the phase I trial?",
+    options = list(
+      list(label = "How many patients a continual reassessment method (CRM) trial needs", next_id = "term_dose_finding_n"),
+      list(label = "How often a CRM design with a given number of patients picks the right dose", next_id = "term_dose_finding_crm"),
+      list(label = "How a 3+3 design performs and how many patients it takes", next_id = "term_dose_finding_3plus3")
+    )
+  ),
+  term_dose_finding_n = .term("term_dose_finding_n", "Phase I dose-finding (CRM): number of patients", "dose_finding_n"),
+  term_dose_finding_crm = .term("term_dose_finding_crm", "Phase I dose-finding (CRM): how a design performs", "dose_finding_crm"),
+  term_dose_finding_3plus3 = .term("term_dose_finding_3plus3", "Phase I dose-finding (3+3)", "dose_finding_3plus3"),
   term_platform = .term_open("term_platform", "Platform / basket / umbrella trial",
-    would_use = "the same simulator framework as dose-finding, or a multi-arm group-sequential design verified against rpact (docs/PENDING.md, TRIAL-26)",
+    would_use = "a simulator for trials with several treatments or diseases, or a multi-arm group-sequential design verified against rpact (docs/PENDING.md, TRIAL-26)",
     note = "For several arms against one shared control, the multiplicity option (Dunnett) covers the fixed-design case."),
   term_surv_one_sample = .term("term_surv_one_sample", "One-sample survival vs. a historical control", "survival_one_sample"),
   term_psm = .term_open("term_psm", "Propensity-score-matched comparison",
@@ -1605,7 +1614,8 @@ design_nodes <- list(
   term_pred_extval = "prediction", term_pred_extval_tte = "prediction", term_pred_updating = "prediction",
   term_sccs = "sccs", term_case_cohort = "case_cohort", term_psm = "psm", term_time_varying = "time_varying",
   term_time_varying_slope = "time_varying",
-  term_simon = "phase2", term_dose_finding = "dose_finding")
+  term_simon = "phase2", term_dose_finding_n = "dose_finding", term_dose_finding_crm = "dose_finding",
+  term_dose_finding_3plus3 = "dose_finding")
 for (.id in names(.terminal_cards)) design_nodes[[.id]]$card <- .terminal_cards[[.id]]
 rm(.id)
 

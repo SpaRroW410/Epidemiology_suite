@@ -42,6 +42,9 @@
   noninferiority_or = "one Non-inferiority will be concluded if the test of the log odds ratio against the margin rejects",
   noninferiority_rr = "one Non-inferiority will be concluded if the Farrington-Manning test of the relative risk against the margin rejects",
   bayesian_assurance_or = "none The treatment effect will be estimated as a log odds ratio with a credible interval of the level used in the calculation, and success will be declared if the interval lies on the required side of the threshold",
+  dose_finding_n = "none The maximum tolerated dose will be the dose whose probability of a dose-limiting toxicity, estimated by the model of the continual reassessment method from the outcomes of all patients, is nearest the target",
+  dose_finding_crm = "none The maximum tolerated dose will be the dose whose probability of a dose-limiting toxicity, estimated by the model of the continual reassessment method from the outcomes of all patients, is nearest the target",
+  dose_finding_3plus3 = "none The maximum tolerated dose will be chosen by the rules of the 3+3 design from the number of patients with a dose-limiting toxicity at each dose",
   simon = "none The treatment will be judged by the decision rule of the two-stage design: the trial stops for futility after the first stage, or the treatment is declared promising at the end, according to the numbers of responses given above",
   # rates and counts
   rate_comparison = "ask The incidence rates of the two groups will be compared by Poisson regression of the event counts, with person-time as offset",
