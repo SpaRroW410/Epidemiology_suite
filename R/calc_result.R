@@ -40,21 +40,32 @@ new_ss_result <- function(x) {
   attributes(x) <- list(names = names(x))
   x
 }
+# The calc_*() is looked for among the callers of this function (parent frames), not on the whole stack: an argument such as
+# effect_f_value(input, "f") runs while the outer calc_*() is already on the stack, and may itself call a calc_*(), whose result is
+# its own. The arguments are evaluated once more here; that must not record again, or it would go round without end (1 Jan 2027).
+.ss_recording <- new.env(parent = emptyenv())
+.ss_recording$on <- FALSE
 .ss_call_record <- function(x) {
   session <- shiny::getDefaultReactiveDomain()
-  if (is.null(session) || !is.environment(session$userData)) return(invisible(NULL))
+  if (.ss_recording$on || is.null(session) || !is.environment(session$userData)) return(invisible(NULL))
+  calls <- sys.calls()
+  parents <- sys.parents()
+  i <- sys.nframe()
+  callers <- integer(0)
+  while (i > 0) { callers <- c(i, callers); i <- if (parents[i] < i) parents[i] else 0 }   # outermost first
+  .ss_recording$on <- TRUE
+  on.exit(.ss_recording$on <- FALSE)
   tryCatch({
-    calls <- sys.calls()
     ns <- topenv(environment(.ss_call_record))
-    for (i in seq_along(calls)) {
+    for (i in callers) {
       f <- calls[[i]][[1]]
       fun <- if (is.name(f)) as.character(f) else if (is.function(f)) {   # do.call() with the function itself, not its name
         nms <- ls(ns, pattern = "^calc_")
         c(nms[vapply(nms, function(n) identical(get(n, envir = ns), f), logical(1))], "")[1]
       } else ""
       if (!startsWith(fun, "calc_") || !exists(fun, envir = ns, inherits = FALSE)) next
-      mc <- match.call(sys.function(i), calls[[i]], envir = sys.frame(sys.parents()[i]))
-      args <- lapply(as.list(mc)[-1], eval, envir = sys.frame(sys.parents()[i]))
+      mc <- match.call(sys.function(i), calls[[i]], envir = sys.frame(parents[i]))
+      args <- lapply(as.list(mc)[-1], eval, envir = sys.frame(parents[i]))
       id <- paste0(".ss_calls_", session$ns(""))
       kept <- c(list(list(fun = fun, args = args, value = .ss_plain(x))), session$userData[[id]])
       assign(id, utils::head(kept, .ss_calls_max), envir = session$userData)

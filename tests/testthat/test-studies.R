@@ -304,3 +304,24 @@ test_that("tools that analyze data lead their entry and paragraph with their fin
               survey_weights = c("calc_survey_weights", "calc_survey_effective_n", "calc_survey_rake", "calc_survey_response_rates", "calc_survey_estimate"))
   for (id in names(fns)) expect_equal(setdiff(names(.study_labels_module[[id]]), args_of(fns[[id]])), character(0), info = id)
 })
+
+test_that("an argument that itself calls a calculator: each result has its own code, and nothing is evaluated over and over", {
+  # Kruskal-Wallis with Cohen's f from group means: effect_f_value() calls calc_es_f() while calc_kruskal_wallis() is running. Until
+  # 1 Jan 2027 the recorder went round some 590 times (a minute on R 4.6) and kept calc_es_f()'s result as calc_kruskal_wallis().
+  times <- 0
+  server <- function(id) moduleServer(id, function(input, output, session) {
+    f_of <- function() { times <<- times + 1; calc_es_f(means = c(10, 12, 14), sd = 5) }
+    r <- reactive(calc_kruskal_wallis(k = 3, f = f_of()$f))
+  })
+  testServer(server, args = list(id = "m"), {
+    v <- r()
+    expect_lte(times, 2)
+    found <- .ss_call_find(v, session)
+    expect_equal(found$fun, "calc_kruskal_wallis")
+    expect_equal(eval(parse(text = .ss_call_text(found))), v)
+    expect_true(all(vapply(session$userData[[paste0(".ss_calls_", session$ns(""))]], function(x) x$fun, "") %in% c("calc_kruskal_wallis", "calc_es_f")))
+    es <- .ss_call_find(f_of(), session)
+    expect_equal(es$fun, "calc_es_f")
+    expect_false(.ss_recording$on)
+  })
+})
